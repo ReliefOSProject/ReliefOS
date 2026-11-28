@@ -34,6 +34,10 @@ Runtime, libraries, and applications
 * GNU findutils 4.10.0: GPL-3.0-or-later. The unmodified official Alpine APK
   and its pinned checksum are recorded in configs/openrc-packages.json.
 * sudo 1.9.17p2: ISC and upstream file-specific terms; see LICENSE.md.
+* Paru 2.2.1 (Arch testing packages): GPL-3.0-or-later. See
+  packages/arch/paru/PKGBUILD for the pinned source commit and checksum;
+  the archive's Cargo.lock pins its crates. The upstream license is installed
+  as /usr/share/licenses/paru/LICENSE.
 * Linux-PAM 1.7.2: upstream BSD/GPL alternatives and file-specific terms;
   see Copyright and the recorded platform patch in patches/linux-pam/.
 * util-linux 2.42.4 (su/runuser and storage utilities/libraries): unmodified

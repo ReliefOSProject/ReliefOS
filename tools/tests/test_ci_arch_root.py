@@ -85,14 +85,17 @@ elif args[0] == 'build':
         result, calls = self.make("arch-fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("build", [call[0] for call in calls])
-        fetch = next(call for call in calls if call[0] == "run")
-        self.assertIn("reliefnt-fetch", fetch)
-        self.assertNotIn("none", fetch)
+        kernel_fetch, paru_fetch = [call for call in calls if call[0] == "run"]
+        self.assertIn("reliefnt-fetch", kernel_fetch)
+        self.assertEqual(paru_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-paru.sh"), "fetch"])
+        for run in (kernel_fetch, paru_fetch):
+            self.assertEqual(run[run.index("--network") + 1], "bridge")
+            self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
         result, calls = self.make("arch-build", "ARCH_JOBS=2")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 2)
+        self.assertEqual(len(runs), 3)
         for run in runs:
             self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
             self.assertEqual(run[run.index("--network") + 1], "none")
@@ -100,10 +103,12 @@ elif args[0] == 'build':
             self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
             self.assertIn("--read-only", run)
             self.assertIn("--pull=never", run)
-        kernel, package = runs
+        kernel, paru, package = runs
         self.assertIn("kernel", kernel)
         self.assertIn("RELIEFNT_CACHE=/reliefos-build/downloads/reliefnt", kernel)
         self.assertIn("-j2", kernel)
+        self.assertEqual(paru[-6:], ["bash", str(self.source / "tools/build/arch-paru.sh"), "build",
+                                     str(self.source), "/reliefos-build", "2"])
         self.assertEqual(package[-6:], ["bash", str(self.source / "tools/build/arch-libreliefos.sh"),
                                         str(self.source), "/reliefos-build", "release", "2"])
 

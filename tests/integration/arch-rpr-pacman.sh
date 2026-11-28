@@ -11,6 +11,13 @@ mkdir -p "$served" "$work/root" "$work/db" "$work/cache"
 cp -a /var/lib/pacman/local "$work/db/"
 cp -- /rpr/* "$served/"
 (cd -- "$served" && sha256sum --quiet -c SHA256SUMS)
+shopt -s nullglob
+paru=("$served"/paru-*-x86_64.pkg.tar.zst)
+if (( ${#paru[@]} != 1 )); then
+    echo 'testing RPR: expected one signed paru archive' >&2
+    exit 1
+fi
+test -s "${paru[0]}.sig"
 python3 - "$served" "$work/port" <<'PY' &
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -35,6 +42,7 @@ cat > "$work/pacman.conf" <<CONF
 [options]
 Architecture = x86_64
 SigLevel = Required TrustedOnly
+LocalFileSigLevel = Required TrustedOnly
 
 [$repo]
 Server = http://127.0.0.1:$port
@@ -63,7 +71,6 @@ grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-db.log" || 
 cp -- "/rpr/$repo.db" "$served/$repo.db"
 
 # Keep package bytes and checksums intact; give pacman the wrong signature.
-shopt -s nullglob
 archives=("$served"/libreliefos-*.pkg.tar.zst)
 [[ ${#archives[@]} == 1 ]]
 cp -- "/rpr/$repo.db.sig" "${archives[0]}.sig"
@@ -77,11 +84,24 @@ grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-package.log
 cp -- "/rpr/${archives[0]##*/}.sig" "${archives[0]}.sig"
 # Use a fresh cache so a rejected signature cannot survive the retry.
 mkdir "$work/cache-good"
-"${pacman[@]}" --cachedir "$work/cache-good" -Syy --noscriptlet libreliefos "$repo-keyring"
-"${pacman[@]}" -Q libreliefos "$repo-keyring"
+"${pacman[@]}" -U --noscriptlet /previous/paru-0.0.0-1-x86_64.pkg.tar.gz
+[[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
+printf '# locally customized\n' > "$work/root/etc/paru.conf"
+"${pacman[@]}" --cachedir "$work/cache-good" -Syyu --noscriptlet libreliefos "$repo-keyring"
+"${pacman[@]}" -Q libreliefos "$repo-keyring" paru
+[[ $("${pacman[@]}" -Q paru) == "$(pacman -Qp -- "${paru[0]}")" ]]
+grep -Fxq '# locally customized' "$work/root/etc/paru.conf"
+test -s "$work/root/etc/paru.conf.pacnew"
+test -s "$work/root/usr/share/licenses/paru/LICENSE"
+
+# Execute the installed binary against the Arch runtime as a non-root UID.
+chmod 711 "$work"
+install -d -o 65534 -g 65534 -m 700 "$work/user"
+setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
+    env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 test -s "$work/root/usr/lib/libreliefos.so.2"
 keyrings=$work/root/usr/share/pacman/keyrings
 cmp -- "/rpr/$repo.gpg" "$keyrings/$repo.gpg"
 grep -Fxq "$fingerprint:4:" "$keyrings/$repo-trusted"
 test -f "$keyrings/$repo-revoked"
-printf 'testing RPR: pacman installed both signed packages over HTTP and refused invalid trust/signatures\n'
+printf 'testing RPR: pacman installed signed packages, upgraded paru over HTTP and refused invalid trust/signatures\n'

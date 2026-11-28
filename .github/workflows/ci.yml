@@ -83,7 +83,7 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos}.sh \
+          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru}.sh \
             tools/build/glibc-runtime-headers.sh tools/build/arch-rpr-{sign,trust}.sh \
             tests/integration/arch-runtime-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
@@ -370,7 +370,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - name: Build the production kernel and verify the glibc runtime package
+      - name: Build the kernel and verify the Arch runtime and paru packages
         env:
           HOST_USERSPACE: ${{ matrix.host }}
         run: |
@@ -398,8 +398,10 @@ jobs:
           test -s out/ci-arch-root/kernel-install/install.bundle.json
           # arch-build validates the archive and its consumer before publishing it here.
           shopt -s nullglob
-          archives=(out/ci-arch-root/packages/arch/libreliefos-*.pkg.tar.zst)
-          [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
+          for package in libreliefos paru; do
+            archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
+            [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
+          done
       - name: Verify signed testing RPR over local HTTP
         if: matrix.host == 'ubuntu-24.04'
         run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root

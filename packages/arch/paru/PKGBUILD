@@ -1,0 +1,41 @@
+# Build the pinned upstream release, not the AUR recipe or a prebuilt binary.
+pkgname=paru
+pkgver=2.2.1
+pkgrel=1
+pkgdesc='AUR helper for pacman'
+arch=('x86_64')
+url='https://github.com/Morganamilo/paru'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libgcc' 'git>=2.40' 'pacman>=7.1' 'libalpm.so' 'libssl.so' 'libcrypto.so' 'ca-certificates')
+makedepends=('cargo' 'gettext' 'pkgconf')
+optdepends=('base-devel: tools for building AUR packages' 'sudo: authorize pacman transactions')
+backup=('etc/paru.conf')
+options=('!debug' '!lto')
+_commit=f3448894939f665befeed319a569eea13f6e21f0
+source=("$pkgname-$_commit.tar.gz::https://codeload.github.com/Morganamilo/paru/tar.gz/$_commit")
+sha256sums=('df3c15c093364ddf3b41ca5540df94775e4477c420b6220c9ce3dda41c147a10')
+
+prepare() {
+    cd "$srcdir/$pkgname-$_commit"
+    cargo fetch --locked --target x86_64-unknown-linux-gnu
+}
+
+build() {
+    cd "$srcdir/$pkgname-$_commit"
+    cargo build --frozen --release --target x86_64-unknown-linux-gnu
+    bash scripts/mkmo locale/
+}
+
+package() {
+    cd "$srcdir/$pkgname-$_commit"
+    local target=${CARGO_TARGET_DIR:-target}/x86_64-unknown-linux-gnu/release
+    install -Dm755 "$target/paru" "$pkgdir/usr/bin/paru"
+    install -Dm644 paru.conf "$pkgdir/etc/paru.conf"
+    install -Dm644 man/paru.8 "$pkgdir/usr/share/man/man8/paru.8"
+    install -Dm644 man/paru.conf.5 "$pkgdir/usr/share/man/man5/paru.conf.5"
+    install -Dm644 completions/bash "$pkgdir/usr/share/bash-completion/completions/paru"
+    install -Dm644 completions/fish "$pkgdir/usr/share/fish/vendor_completions.d/paru.fish"
+    install -Dm644 completions/zsh "$pkgdir/usr/share/zsh/site-functions/_paru"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/paru/LICENSE"
+    cp -r -- locale "$pkgdir/usr/share/"
+}

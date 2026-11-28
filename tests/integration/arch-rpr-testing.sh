@@ -35,9 +35,30 @@ done
 recipe_id=$(sha256sum "$source_root/tools/build/arch-root.Dockerfile")
 image=reliefos-arch-build:${recipe_id%% *}
 
+# Seed an older local version without requiring a historical RPR snapshot or
+# weakening signature policy. Neither the fixture nor the key joins the RPR.
+fixture=$scratch/previous
+mkdir -p "$fixture/root/etc" "$fixture/root/usr/bin" "$fixture/packages"
+cat > "$fixture/root/.PKGINFO" <<'PKG'
+pkgname = paru
+pkgbase = paru
+pkgver = 0.0.0-1
+pkgdesc = Disposable RPR upgrade fixture
+arch = x86_64
+size = 1
+backup = etc/paru.conf
+PKG
+printf '#!/bin/sh\necho "fixture paru v0.0.0"\n' > "$fixture/root/usr/bin/paru"
+chmod 755 "$fixture/root/usr/bin/paru"
+printf '# previous defaults\n' > "$fixture/root/etc/paru.conf"
+old=$fixture/packages/paru-0.0.0-1-x86_64.pkg.tar.gz
+tar -czf "$old" -C "$fixture/root" .PKGINFO etc usr
+gpg --no-options --homedir "$scratch" --batch --local-user "$RPR_SIGNING_FINGERPRINT" --detach-sign "$old"
+
 docker run --rm --pull=never --read-only --network none \
-    --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp \
+    --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 --env HOME=/tmp \
     --mount "type=bind,src=$snapshot,dst=/rpr,readonly,bind-recursive=disabled" \
+    --mount "type=bind,src=$fixture/packages,dst=/previous,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tests/integration/arch-rpr-pacman.sh,dst=/check.sh,readonly" \
     "$image" bash /check.sh "$RPR_SIGNING_FINGERPRINT"

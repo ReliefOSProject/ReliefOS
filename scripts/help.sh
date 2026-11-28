@@ -15,8 +15,8 @@ ReliefOS build system (Linux Kbuild / Kconfig)
                        name the packages whose address answers 404 or nothing
 
   make arch-doctor     check the generic Linux host for the isolated Arch build root
-  make arch-fetch      prepare the signed Arch toolchain and locked kernel downloads
-  make arch-build      build the kernel, install bundle and glibc runtime package offline
+  make arch-fetch      prepare the signed Arch toolchain and locked kernel/paru sources
+  make arch-build      build the kernel, install bundle, libreliefos and paru offline
   make arch-rpr-testing  sign a local testing pacman repository from the Arch build output
 
   make defconfig       reset OS and ReliefNT configurations to their defaults

@@ -24,9 +24,16 @@ primary=$("${gpg[@]}" --with-colons --fingerprint --list-secret-keys "$fingerpri
 [[ $primary == "$fingerprint" ]] || fail 'specified primary private key is unavailable'
 
 shopt -s nullglob
-inputs=("$output"/packages/arch/libreliefos-*-x86_64.pkg.tar.zst)
-[[ ${#inputs[@]} == 1 && -f ${inputs[0]} && ! -L ${inputs[0]} ]] || fail 'expected exactly one normal libreliefos archive; run arch-build in this output'
-[[ ${inputs[0]##*/} =~ ^[A-Za-z0-9._+-]+$ ]] || fail 'invalid package filename'
+inputs=()
+archives=()
+for name in libreliefos paru; do
+    candidates=("$output"/packages/arch/"$name"-*-x86_64.pkg.tar.zst)
+    [[ ${#candidates[@]} == 1 && -f ${candidates[0]} && ! -L ${candidates[0]} ]] ||
+        fail "expected exactly one regular $name archive; run arch-build in this output"
+    [[ ${candidates[0]##*/} =~ ^[A-Za-z0-9._+-]+$ ]] || fail 'invalid package filename'
+    inputs+=("${candidates[0]}")
+    archives+=("${candidates[0]##*/}")
+done
 
 work=$(mktemp -d "$output/.rpr-testing.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
@@ -57,7 +64,7 @@ arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct HEAD)" 
 
 keyrings=("$site"/reliefos-testing-keyring-*-any.pkg.tar.zst)
 [[ ${#keyrings[@]} == 1 ]] || fail 'keyring packaging did not produce one archive'
-archives=("${inputs[0]##*/}" "${keyrings[0]##*/}")
+archives+=("${keyrings[0]##*/}")
 arch repo-add --nocolor "$repo.db.tar.gz" "${archives[@]}"
 # Publish ordinary files so static HTTP hosts need not support symlink aliases.
 for kind in db files; do

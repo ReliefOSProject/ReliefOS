@@ -4,3 +4,6 @@ FROM docker.io/library/archlinux@sha256:d4594bb2300cba11f41c2f27923eb56f63d99889
 RUN pacman -Syu --noconfirm --needed gcc make clang lld llvm compiler-rt bison flex diffutils git \
     glibc pam libxcrypt libpng mbedtls3 pkgconf fakeroot binutils \
     && pacman -Scc --noconfirm
+# Keep the native toolchain layer reusable. Refresh and upgrade in the same
+# transaction when installing Rust, rather than partially upgrading Arch.
+RUN pacman -Syu --noconfirm --needed rust && pacman -Scc --noconfirm
