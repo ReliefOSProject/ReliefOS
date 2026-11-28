@@ -87,8 +87,22 @@ mkdir "$work/cache-good"
 "${pacman[@]}" -U --noscriptlet /previous/paru-0.0.0-1-x86_64.pkg.tar.gz
 [[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
-"${pacman[@]}" --cachedir "$work/cache-good" -Syyu --noscriptlet libreliefos "$repo-keyring"
-"${pacman[@]}" -Q libreliefos "$repo-keyring" paru
+"${pacman[@]}" --cachedir "$work/cache-good" -Syyu --noscriptlet libreliefos reliefos-filesystem "$repo-keyring"
+"${pacman[@]}" -Q libreliefos "$repo-keyring" paru reliefos-filesystem
+# Check ownership and branding against the installation root, not the container.
+"${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
+[[ $(grep -Fc ' is owned by reliefos-filesystem ' "$work/os-release.owners") == 2 ]]
+[[ $(readlink "$work/root/etc/os-release") == ../usr/lib/reliefos/os-release ]]
+grep -Fxq 'ID=reliefos' "$work/root/etc/os-release"
+grep -Fxq 'ID_LIKE=arch' "$work/root/etc/os-release"
+version=$("${pacman[@]}" -Q libreliefos)
+version=${version#libreliefos }
+grep -Fxq "VERSION_ID=${version%-*}" "$work/root/etc/os-release"
+# The identity package must not claim Arch's vendor file or merged-usr links.
+"${pacman[@]}" -Qlq reliefos-filesystem > "$work/filesystem.files"
+if grep -Ex '/(bin|sbin|lib|lib64|usr/sbin|usr/lib/os-release)' "$work/filesystem.files"; then
+    echo 'reliefos-filesystem claimed a file owned by Arch filesystem' >&2; exit 1
+fi
 [[ $("${pacman[@]}" -Q paru) == "$(pacman -Qp -- "${paru[0]}")" ]]
 grep -Fxq '# locally customized' "$work/root/etc/paru.conf"
 test -s "$work/root/etc/paru.conf.pacnew"

@@ -47,16 +47,16 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 并下载校验 ReliefNT 和 paru 锁定的源码与依赖。Arch 软件仓库滚动更新；固定的是基础镜像，
 不是每次初次获取时的软件仓库快照。同一配方复用本地镜像。
 ``arch-build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
-再用 ``makepkg`` 构建 glibc 版 ``libreliefos`` 和 paru。容器内使用调用者的 UID/GID，
+再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru`` 和 ``reliefos-filesystem``。
+容器内使用调用者的 UID/GID，
 源码、Git 元数据和容器根均为只读；下载缓存保存在 ``O/downloads/``。
 默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令指定同一个新目录。
 不要与原生 Kbuild 共享 ``O``。
 
 输出包括 ``O/generated/system/kernel.sys``、``kernel.debug``、
 ``O/kernel-install/install.bundle.json`` 和
-``O/packages/arch/`` 下的 ``libreliefos`` 和 ``paru`` 包。构建检查运行库的 merged-usr
-路径、ELF 依赖和使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。
-开发包未签名；
+``O/packages/arch/`` 下的 Arch 包。构建检查运行库的 merged-usr 路径、ELF 依赖和
+使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。开发包未签名；
 当前入口不装配 glibc 来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
 
 签名 testing RPR
@@ -79,6 +79,11 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 不能替代首次指纹核验。让 ``[reliefos-testing]`` 指向所选快照，仓库使用
 ``SigLevel = Required TrustedOnly``；testing 环境之外使用 HTTPS。此入口不配置
 系统 pacman，也不安装或切换系统组件。
+
+``reliefos-filesystem`` 依赖官方 Arch ``filesystem``。它不替换 Arch 的 merged-usr
+符号链接或 ``/usr/lib/os-release``，只提供 ``/etc/os-release`` 和相对链接指向的
+``/usr/lib/reliefos/os-release``。有效标识为 ``ID=reliefos``、``ID_LIKE=arch``，
+``VERSION_ID`` 与 ReliefOS 版本一致。
 
 paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AUR 获取 paru 的构建脚本
 或二进制。通过 testing RPR 安装 ``paru``，之后用 ``pacman -Syu`` 同其他系统包一起更新。

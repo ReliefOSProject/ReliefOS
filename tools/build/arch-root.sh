@@ -152,4 +152,5 @@ run_in_root bash "$source_root/tools/build/arch-paru.sh" \
 if [[ $operation == build ]]; then
     run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" \
         "$source_root" "$container_output" "$profile" "$jobs"
+    run_in_root bash "$source_root/tools/build/arch-filesystem.sh" "$source_root" "$container_output"
 fi

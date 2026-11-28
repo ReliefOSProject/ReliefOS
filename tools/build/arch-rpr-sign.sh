@@ -26,8 +26,10 @@ primary=$("${gpg[@]}" --with-colons --fingerprint --list-secret-keys "$fingerpri
 shopt -s nullglob
 inputs=()
 archives=()
-for name in libreliefos paru; do
-    candidates=("$output"/packages/arch/"$name"-*-x86_64.pkg.tar.zst)
+for package in libreliefos:x86_64 paru:x86_64 reliefos-filesystem:any; do
+    name=${package%:*}
+    arch=${package#*:}
+    candidates=("$output"/packages/arch/"$name"-*-"$arch".pkg.tar.zst)
     [[ ${#candidates[@]} == 1 && -f ${candidates[0]} && ! -L ${candidates[0]} ]] ||
         fail "expected exactly one regular $name archive; run arch-build in this output"
     [[ ${candidates[0]##*/} =~ ^[A-Za-z0-9._+-]+$ ]] || fail 'invalid package filename'

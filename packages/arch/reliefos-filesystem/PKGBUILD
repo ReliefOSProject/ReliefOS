@@ -1,0 +1,28 @@
+# Arch's filesystem package retains ownership of the merged-usr layout.
+pkgname=reliefos-filesystem
+pkgver=5.3.4
+pkgrel=1
+pkgdesc='ReliefOS system identification for the Arch-based root filesystem'
+arch=('any')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0')
+depends=('filesystem')
+options=('!debug')
+
+package() {
+    local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
+    grep -Fxq "release_version=$pkgver" "$root/configs/build-version" || {
+        printf 'reliefos-filesystem: update pkgver to match configs/build-version\n' >&2
+        return 1
+    }
+    install -d "$pkgdir/etc" "$pkgdir/usr/lib/reliefos"
+    cat > "$pkgdir/usr/lib/reliefos/os-release" <<RELEASE
+NAME="ReliefOS"
+ID=reliefos
+ID_LIKE=arch
+PRETTY_NAME="ReliefOS"
+VERSION_ID=$pkgver
+RELEASE
+    ln -s ../usr/lib/reliefos/os-release "$pkgdir/etc/os-release"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+}
