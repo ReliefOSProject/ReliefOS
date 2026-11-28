@@ -130,10 +130,17 @@ case $operation in
     *) fail "unknown operation: $operation" ;;
 esac
 
-docker run --rm --pull=never --platform=linux/amd64 --read-only \
-    --cap-drop=ALL --security-opt=no-new-privileges \
-    --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp --env GIT_OPTIONAL_LOCKS=0 \
-    --env SOURCE_DATE_EPOCH --env V --user "$uid:$gid" --network "$network" \
-    "${mounts[@]}" --workdir "$source_root" "$image" \
-    make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
-        RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" "$goal"
+run_in_root() {
+    docker run --rm --pull=never --platform=linux/amd64 --read-only \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp --env GIT_OPTIONAL_LOCKS=0 \
+        --env SOURCE_DATE_EPOCH --env V --user "$uid:$gid" --network "$network" \
+        "${mounts[@]}" --workdir "$source_root" "$image" "$@"
+}
+
+run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
+    RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" "$goal"
+if [[ $operation == build ]]; then
+    run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" \
+        "$source_root" "$container_output" "$profile" "$jobs"
+fi

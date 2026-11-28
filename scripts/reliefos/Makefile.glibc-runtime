@@ -1,0 +1,53 @@
+# Native Arch/glibc library. In particular, do not add kernel-export/include to
+# the search path: standard Linux headers must still come from linux-api-headers.
+GLIBC_RUNTIME_ROOT := $(O)/glibc
+GLIBC_RUNTIME_INCLUDE := $(GLIBC_RUNTIME_ROOT)/include
+GLIBC_RUNTIME_SO := $(GLIBC_RUNTIME_ROOT)/lib/libreliefos.so.2
+GLIBC_RUNTIME_HEADER_MANIFEST := $(GLIBC_RUNTIME_ROOT)/headers.list
+GLIBC_RUNTIME_HEADER_TOOL := $(RELIEFOS_SRC)/tools/build/glibc-runtime-headers.sh
+GLIBC_RUNTIME_PC := env PKG_CONFIG_PATH=/usr/lib/mbedtls3/pkgconfig pkg-config
+GLIBC_RUNTIME_PC_MODULES := libpng mbedtls mbedx509 mbedcrypto
+GLIBC_RUNTIME_DEPENDENCIES := glibc linux-api-headers pam libxcrypt libpng mbedtls3
+
+ifeq ($(RELIEFOS_INSPECT),)
+GLIBC_RUNTIME_PACKAGE_VERSIONS := $(shell pacman -Q $(GLIBC_RUNTIME_DEPENDENCIES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-runtime needs the Arch development packages; run make arch-fetch then arch-build)
+endif
+GLIBC_RUNTIME_DEP_CFLAGS := $(shell $(GLIBC_RUNTIME_PC) --cflags $(GLIBC_RUNTIME_PC_MODULES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-runtime cannot resolve libpng and Mbed TLS 3 headers with pkg-config)
+endif
+GLIBC_RUNTIME_DEP_LIBS := $(shell $(GLIBC_RUNTIME_PC) --libs $(GLIBC_RUNTIME_PC_MODULES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-runtime cannot resolve libpng and Mbed TLS 3 libraries with pkg-config)
+endif
+endif
+
+RELIEFOS_PARAMETERS_glibc-runtime := $(GLIBC_RUNTIME_PACKAGE_VERSIONS)
+$(eval $(call KBUILD_PARAMETERS,glibc-runtime))
+
+RUNTIME_HEADERS := $(GLIBC_RUNTIME_HEADER_MANIFEST) $(O_META)/glibc-runtime.parameters
+RUNTIME_FLAGS := --target=x86_64-linux-gnu $(RELIEFOS_OPTIMIZATION_FLAGS) -std=c11 \
+	-fPIC -fstack-protector-strong -Wall -Wextra -D_GNU_SOURCE -mno-avx -mno-avx2 \
+	-I$(GLIBC_RUNTIME_INCLUDE) -I$(O_INCLUDE) $(GLIBC_RUNTIME_DEP_CFLAGS) \
+	-ffile-prefix-map=$(RELIEFOS_SRC)=. -ffile-prefix-map=$(RELIEFOS_OUTPUT)=out
+RUNTIME_ASFLAGS := --target=x86_64-linux-gnu -fPIC
+
+$(GLIBC_RUNTIME_HEADER_MANIFEST): FORCE $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_EMIT) $(GLIBC_RUNTIME_HEADER_TOOL)
+	$(Q)bash $(GLIBC_RUNTIME_HEADER_TOOL) $(RELIEFOS_SRC) $(HEADER_EXPORT_INCLUDE) \
+		$(GLIBC_RUNTIME_ROOT) $(RELIEFOS_EMIT)
+
+quiet_cmd_reliefos_glibc_shared = LD      $@
+      cmd_reliefos_glibc_shared = mkdir -p $(dir $@); \
+	$(TARGET_CC) --target=x86_64-linux-gnu -fuse-ld=lld -shared \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack,-soname,$(notdir $@) \
+		-o $@.tmp $(RUNTIME_OBJECTS) -lpam -lpam_misc -lcrypt $(GLIBC_RUNTIME_DEP_LIBS); \
+	mv $@.tmp $@
+$(GLIBC_RUNTIME_SO): $(O)/userland/runtime/src/built-in.a $(O)/userland/auth/built-in.a \
+	$(O_META)/glibc-runtime.parameters $(RELIEFOS_CC_ID) $(RELIEFOS_LD_ID) FORCE
+	$(call if_changed,reliefos_glibc_shared)
+targets += $(GLIBC_RUNTIME_SO)
+
+.PHONY: glibc-runtime
+glibc-runtime: $(GLIBC_RUNTIME_SO)

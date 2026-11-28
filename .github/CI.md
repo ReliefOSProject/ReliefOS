@@ -38,8 +38,11 @@ full product checks. Builds on `rewrite/new-os`, including source-changing PRs
 with that base, additionally require both Arch build-root jobs. They use the
 same `make arch-doctor`, `arch-fetch` and `arch-build` entry on Ubuntu 24.04 and
 Debian 13 userspace. The latter shares the Ubuntu runner's Linux kernel and
-Docker daemon; it is not a Debian boot test. The matrix verifies the production
-kernel and install bundle in the Arch root, not a migrated root filesystem.
+Docker daemon; it is not a Debian boot test. Both jobs require the production
+kernel, install bundle and an actual `libreliefos` pacman package. `arch-build`
+verifies the archive layout and ELF linkage, and builds and runs a consumer of
+the packaged glibc library and headers before moving the package into the output.
+The matrix does not assemble or boot a migrated root filesystem.
 Select **CI result** as the required branch check: it
 fails for failed, cancelled, missing or unexpectedly skipped required jobs.
 

@@ -1,13 +1,8 @@
 # First-party runtime objects and runtime products, with upstream Kbuild
 # owning C/ASM compilation, header dependencies and command invalidation.
 
-RUNTIME_DIR := $(O)/system/lib
-RUNTIME_SO := $(RUNTIME_DIR)/libreliefos.so.2
-RUNTIME_COMPAT_SO := $(RUNTIME_DIR)/libleonos.so.2
-RUNTIME_ARCHIVE := $(O)/musl/lib/libreliefos.a
-RUNTIME_COMPAT_ARCHIVE := $(O)/musl/lib/libleonos.a
 GBK_TABLE := $(O_INCLUDE)/generated/reliefos_gbk_table.h
-PNG_CONFIG := $(RUNTIME_DEVELOPMENT_ROOT)/usr/include/pnglibconf.h
+GBK_SOURCE := $(RELIEFOS_SRC)/third_party/musl/src/locale/gb18030.h
 
 # Make's built-in actions and the C++ extension need these values in each
 # recursive directory build. These are the same tools selected by the outer
@@ -19,12 +14,34 @@ AR := $(TARGET_AR)
 export CC CXX LD AR TARGET_CC TARGET_CXX TARGET_LD TARGET_AR TARGET_RANLIB TRIPLE_USER
 export RELIEFOS_CC_ID RELIEFOS_CXX_ID RELIEFOS_LD_ID RELIEFOS_AR_ID
 
+ifeq ($(MAKECMDGOALS),glibc-runtime)
+export RELIEFOS_RUNTIME_GLIBC := 1
+endif
 # Capture object inventories from the same directory Kbuild files the child
 # builds read; the capture guard leaves compilation rules for their own context.
 RELIEFOS_CAPTURE_RUNTIME_KBUILD := 1
 include $(RELIEFOS_SRC)/userland/runtime/src/Kbuild
 include $(RELIEFOS_SRC)/userland/auth/Kbuild
 RELIEFOS_CAPTURE_RUNTIME_KBUILD :=
+
+# Only first-party code is embedded; official library ABIs remain separate.
+RUNTIME_OBJECTS := \
+	$(addprefix $(O)/userland/auth/,$(RELIEFOS_AUTH_OBJECTS)) \
+	$(addprefix $(O)/userland/runtime/src/,$(RELIEFOS_RUNTIME_SRC_OBJECTS))
+
+need-builtin := 1
+obj-y += userland/runtime/src/ userland/auth/
+RUNTIME_CFLAGS ?=
+
+ifeq ($(MAKECMDGOALS),glibc-runtime)
+include $(srctree)/scripts/reliefos/Makefile.glibc-runtime
+else
+RUNTIME_DIR := $(O)/system/lib
+RUNTIME_SO := $(RUNTIME_DIR)/libreliefos.so.2
+RUNTIME_COMPAT_SO := $(RUNTIME_DIR)/libleonos.so.2
+RUNTIME_ARCHIVE := $(O)/musl/lib/libreliefos.a
+RUNTIME_COMPAT_ARCHIVE := $(O)/musl/lib/libleonos.a
+PNG_CONFIG := $(RUNTIME_DEVELOPMENT_ROOT)/usr/include/pnglibconf.h
 
 RUNTIME_FLAGS := --target=$(TRIPLE_USER) $(RELIEFOS_OPTIMIZATION_FLAGS) -std=c11 \
 	-ffreestanding -fno-stack-protector -fPIC -ffunction-sections -fdata-sections \
@@ -34,31 +51,12 @@ RUNTIME_FLAGS := --target=$(TRIPLE_USER) $(RELIEFOS_OPTIMIZATION_FLAGS) -std=c11
 	-I$(O_INCLUDE) -I$(RELIEFOS_SRC)/include -isystem $(RUNTIME_DEVELOPMENT_ROOT)/usr/include \
 	-include $(O_INCLUDE)/generated/autoconf.h \
 	-ffile-prefix-map=$(RELIEFOS_SRC)=. -ffile-prefix-map=$(RELIEFOS_OUTPUT)=out
-RUNTIME_CFLAGS ?=
+RUNTIME_ASFLAGS := --target=$(TRIPLE_USER) -fPIC -I$(HEADER_EXPORT_INCLUDE)
 RUNTIME_AUTH_LIBS := $(PAM_LIB) $(PAM_MISC_LIB) $(AUTH_ROOT)/lib/libcrypt.so.2
 RUNTIME_HEADERS := $(PAM_HEADER) $(AUTH_ROOT)/usr/include/crypt.h $(RUNTIME_DEVELOPMENT_PRODUCTS)
 RUNTIME_BUILTINS := $(if $(RELIEFOS_PASSIVE),,$(shell $(TARGET_CC) --target=$(TRIPLE_USER) --rtlib=compiler-rt -print-libgcc-file-name 2>/dev/null))
 
-# Only first-party code is embedded; official library ABIs remain separate.
-RUNTIME_OBJECTS := \
-	$(addprefix $(O)/userland/auth/,$(RELIEFOS_AUTH_OBJECTS)) \
-	$(addprefix $(O)/userland/runtime/src/,$(RELIEFOS_RUNTIME_SRC_OBJECTS))
-
-export RUNTIME_FLAGS RUNTIME_CFLAGS RUNTIME_HEADERS AUTOCONF_H HEADER_EXPORT_INCLUDE
-export GBK_TABLE PNG_CONFIG MUSL_STAMP RUNTIME_BUILTINS
-
-# Directory recursion must be enabled at the root for product targets to use
-# each child built-in.a as the freshness edge for their direct object links.
-need-builtin := 1
-obj-y += userland/runtime/src/ userland/auth/ userland/musl-dev/
-
-userland/runtime/src userland/auth: \
-	$(AUTOCONF_H) $(GBK_TABLE) $(PNG_CONFIG) $(MUSL_STAMP) $(RUNTIME_HEADERS) \
-	$(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CC_ID) $(RELIEFOS_AR_ID)
-
-$(GBK_TABLE): $(RELIEFOS_GBK_TOOL) $(RELIEFOS_SRC)/third_party/musl/src/locale/gb18030.h
-	$(Q)mkdir -p $(dir $@)
-	$(Q)$(RELIEFOS_GBK_TOOL) $(RELIEFOS_SRC)/third_party/musl/src/locale/gb18030.h $@
+obj-y += userland/musl-dev/
 
 quiet_cmd_reliefos_runtime_shared = LD      $@
       cmd_reliefos_runtime_shared = test -f '$(RUNTIME_BUILTINS)' || { echo 'missing compiler-rt builtins; select a complete Clang toolchain' >&2; exit 1; }; $(TARGET_LD) -shared --no-undefined --hash-style=both -soname $(notdir $@) -o $@.tmp $(RUNTIME_OBJECTS) -L$(MUSL_SYSROOT)/lib -l:libmimalloc.so.3 $(RUNTIME_AUTH_LIBS) $(RUNTIME_DEP_SHARED) -lc $(RUNTIME_BUILTINS); mv $@.tmp $@
@@ -74,3 +72,16 @@ targets += $(RUNTIME_ARCHIVE) $(RUNTIME_COMPAT_ARCHIVE)
 
 .PHONY: runtime
 runtime: $(RUNTIME_SO) $(RUNTIME_COMPAT_SO) $(RUNTIME_ARCHIVE) $(RUNTIME_COMPAT_ARCHIVE)
+endif
+
+export RUNTIME_FLAGS RUNTIME_CFLAGS RUNTIME_ASFLAGS RUNTIME_HEADERS AUTOCONF_H HEADER_EXPORT_INCLUDE
+export GBK_TABLE PNG_CONFIG MUSL_STAMP RUNTIME_BUILTINS
+
+userland/runtime/src userland/auth: \
+	$(AUTOCONF_H) $(GBK_TABLE) $(PNG_CONFIG) $(MUSL_STAMP) $(RUNTIME_HEADERS) \
+	$(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CC_ID) $(RELIEFOS_AR_ID)
+
+# The legacy mapping is a pinned data input in both variants, not a libc dependency.
+$(GBK_TABLE): $(RELIEFOS_GBK_TOOL) $(GBK_SOURCE)
+	$(Q)mkdir -p $(dir $@)
+	$(Q)$(RELIEFOS_GBK_TOOL) $(GBK_SOURCE) $@

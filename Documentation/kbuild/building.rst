@@ -46,14 +46,17 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 ``arch-fetch`` 使用摘要固定的官方 Arch 基础镜像和 pacman 签名验证准备工具链，
 并下载校验 ReliefNT 锁定的构建输入。Arch 软件仓库滚动更新；固定的是基础镜像，
 不是每次初次获取时的软件仓库快照。同一配方复用本地镜像。
-``arch-build`` 不拉镜像、不联网，沿用根 Makefile 的 ``kernel`` 目标。容器内用
-调用者的 UID/GID 编译，源码、Git 元数据和容器根是只读的；下载缓存保存在
-``O/downloads/``。默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令
-指定同一个新目录。不要与原生 Kbuild 共享 ``O``。
+``arch-build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
+再用 ``makepkg`` 构建 glibc 版 ``libreliefos``。容器内使用调用者的 UID/GID，
+源码、Git 元数据和容器根均为只读；下载缓存保存在 ``O/downloads/``。
+默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令指定同一个新目录。
+不要与原生 Kbuild 共享 ``O``。
 
-验证范围为 ``O/generated/system/kernel.sys``、``kernel.debug`` 和
-``O/kernel-install/install.bundle.json``。这是迁移用构建入口，尚不构建 glibc
-来宾用户态或 ISO；以下原生入口仍负责现有产品和启动验证。
+输出包括 ``O/generated/system/kernel.sys``、``kernel.debug``、
+``O/kernel-install/install.bundle.json`` 和
+``O/packages/arch/libreliefos-<version>-x86_64.pkg.tar.zst``。包通过 merged-usr
+路径、ELF 依赖和已打包头文件与库的消费者检查后才写入输出目录。开发包未签名；
+当前入口不装配 glibc 来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
 
 构建顺序
 ========

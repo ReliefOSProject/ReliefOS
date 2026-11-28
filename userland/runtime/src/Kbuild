@@ -10,10 +10,15 @@ RELIEFOS_RUNTIME_SRC_C_OBJECTS += fs_directory.o
 RELIEFOS_RUNTIME_KERNEL_BUNDLE_OBJECTS := boot_slots.o kernel_bundle_io.o kernel_bundle_check.o kernel_bundle_slots.o kernel_bundle_publish.o kernel_bundle_sync.o kernel_bundle_retain.o
 RELIEFOS_RUNTIME_SRC_OBJECTS += $(RELIEFOS_RUNTIME_KERNEL_BUNDLE_OBJECTS)
 RELIEFOS_RUNTIME_SRC_C_OBJECTS += $(RELIEFOS_RUNTIME_KERNEL_BUNDLE_OBJECTS)
+ifeq ($(RELIEFOS_RUNTIME_GLIBC),1)
+# Arch supplies ncurses. Never interpose the incompatible private curses ABI.
+RELIEFOS_RUNTIME_SRC_OBJECTS := $(filter-out ansi_curses.o,$(RELIEFOS_RUNTIME_SRC_OBJECTS))
+RELIEFOS_RUNTIME_SRC_C_OBJECTS := $(filter-out ansi_curses.o,$(RELIEFOS_RUNTIME_SRC_C_OBJECTS))
+endif
 ifneq ($(RELIEFOS_CAPTURE_RUNTIME_KBUILD),1)
 obj-y := $(RELIEFOS_RUNTIME_SRC_OBJECTS)
 ccflags-y += $(RUNTIME_FLAGS) $(RUNTIME_CFLAGS) -include $(AUTOCONF_H)
-asflags-y += --target=$(TRIPLE_USER) -fPIC -I$(HEADER_EXPORT_INCLUDE)
+asflags-y += $(RUNTIME_ASFLAGS)
 $(addprefix $(obj)/,$(RELIEFOS_RUNTIME_SRC_C_OBJECTS)): $(AUTOCONF_H) $(GBK_TABLE) $(PNG_CONFIG) $(MUSL_STAMP) $(RUNTIME_HEADERS) $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CC_ID)
 $(addprefix $(obj)/,$(RELIEFOS_RUNTIME_SRC_ASM_OBJECTS)): $(AUTOCONF_H) $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CC_ID)
 $(obj)/boot_slots.o: $(srctree)/userland/runtime/shared/boot_slots.c FORCE

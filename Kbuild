@@ -7,6 +7,11 @@ include $(srctree)/scripts/reliefos/Makefile.toolchain
 include $(srctree)/scripts/reliefos/Makefile.config
 include $(srctree)/scripts/reliefos/Makefile.kernel
 include $(srctree)/scripts/reliefos/Makefile.headers
+include $(srctree)/scripts/reliefos/Makefile.tool-identity
+ifeq ($(MAKECMDGOALS),glibc-runtime)
+include $(srctree)/scripts/reliefos/Makefile.runtime
+include $(srctree)/tools/host/Kbuild
+else
 include $(srctree)/scripts/reliefos/Makefile.boot
 include $(srctree)/scripts/reliefos/Makefile.third-party
 include $(srctree)/scripts/reliefos/Makefile.pam
@@ -52,3 +57,4 @@ release: reliefnt-release-guard all pages
 config-sync: $(AUTOCONF_H) $(RELIEFOS_COMPONENT_MK)
 build-info: $(BUILD_INFO_HEADER)
 test-all: test test-long test-legacy test-smoke
+endif

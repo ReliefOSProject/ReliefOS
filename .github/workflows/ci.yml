@@ -83,7 +83,8 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          shellcheck scripts/ci/*.sh tools/build/arch-root.sh
+          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos}.sh \
+            tools/build/glibc-runtime-headers.sh tests/integration/arch-runtime-package.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
@@ -368,7 +369,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - name: Build the production kernel with the host entry point
+      - name: Build the production kernel and verify the glibc runtime package
         env:
           HOST_USERSPACE: ${{ matrix.host }}
         run: |
@@ -394,6 +395,10 @@ jobs:
           test -s out/ci-arch-root/generated/system/kernel.sys
           test -s out/ci-arch-root/generated/system/kernel.debug
           test -s out/ci-arch-root/kernel-install/install.bundle.json
+          # arch-build validates the archive and its consumer before publishing it here.
+          shopt -s nullglob
+          archives=(out/ci-arch-root/packages/arch/libreliefos-*.pkg.tar.zst)
+          [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
 
   ci:
     name: CI result

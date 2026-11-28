@@ -91,15 +91,21 @@ elif args[0] == 'build':
         result, calls = self.make("arch-build", "ARCH_JOBS=2")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
-        run = next(call for call in calls if call[0] == "run")
-        self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
-        self.assertEqual(run[run.index("--network") + 1], "none")
-        self.assertIn(f"type=bind,src={self.source},dst={self.source},readonly,bind-recursive=disabled", run)
-        self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
-        self.assertIn("--pull=never", run)
-        self.assertIn("kernel", run)
-        self.assertIn("RELIEFNT_CACHE=/reliefos-build/downloads/reliefnt", run)
-        self.assertIn("-j2", run)
+        runs = [call for call in calls if call[0] == "run"]
+        self.assertEqual(len(runs), 2)
+        for run in runs:
+            self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
+            self.assertEqual(run[run.index("--network") + 1], "none")
+            self.assertIn(f"type=bind,src={self.source},dst={self.source},readonly,bind-recursive=disabled", run)
+            self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
+            self.assertIn("--read-only", run)
+            self.assertIn("--pull=never", run)
+        kernel, package = runs
+        self.assertIn("kernel", kernel)
+        self.assertIn("RELIEFNT_CACHE=/reliefos-build/downloads/reliefnt", kernel)
+        self.assertIn("-j2", kernel)
+        self.assertEqual(package[-6:], ["bash", str(self.source / "tools/build/arch-libreliefos.sh"),
+                                        str(self.source), "/reliefos-build", "release", "2"])
 
     def test_output_symlink_is_rejected_without_writing_the_target(self):
         target = self.work / "other"
