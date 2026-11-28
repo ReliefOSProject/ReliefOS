@@ -1,0 +1,17 @@
+# The testing publisher supplies only the selected public key and trust data.
+pkgname=reliefos-testing-keyring
+pkgver=1
+pkgrel=1
+pkgdesc='Public OpenPGP trust data for the ReliefOS testing package repository'
+arch=('any')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0')
+depends=('pacman')
+options=('!debug')
+
+package() {
+    local keyring=${RELIEFOS_TESTING_KEYRING_DIR:?build via make arch-rpr-testing}
+    install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" \
+        "$keyring/reliefos-testing.gpg" "$keyring/reliefos-testing-trusted" \
+        "$keyring/reliefos-testing-revoked"
+}

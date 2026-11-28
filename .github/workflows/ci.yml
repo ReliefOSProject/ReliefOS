@@ -84,7 +84,8 @@ jobs:
       - name: Check CI scripts
         run: |
           shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos}.sh \
-            tools/build/glibc-runtime-headers.sh tests/integration/arch-runtime-package.sh
+            tools/build/glibc-runtime-headers.sh tools/build/arch-rpr-{sign,trust}.sh \
+            tests/integration/arch-runtime-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
@@ -382,16 +383,16 @@ jobs:
           RUN apt-get update && apt-get install -y --no-install-recommends docker-cli git make \
               && rm -rf /var/lib/apt/lists/*
           DOCKERFILE
-            launcher=(docker run --rm --pull=never --user "$(id -u):$(id -g)"
+            launcher=(docker run --rm -i --pull=never --user "$(id -u):$(id -g)"
               --group-add "$(stat -c %g /var/run/docker.sock)" --env HOME=/tmp
-              --mount type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock
+              --mount 'type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock'
               --mount "type=bind,src=$PWD,dst=$PWD" --workdir "$PWD" reliefos-ci-debian)
           fi
-          "${launcher[@]}" bash -euc '
-            for goal in arch-doctor arch-fetch arch-build; do
-              make O=out/ci-arch-root ARCH_JOBS=2 "$goal"
-            done
-          '
+          "${launcher[@]}" bash -eu <<'BUILD'
+          for goal in arch-doctor arch-fetch arch-build; do
+            make O=out/ci-arch-root ARCH_JOBS=2 "$goal"
+          done
+          BUILD
           test -s out/ci-arch-root/generated/system/kernel.sys
           test -s out/ci-arch-root/generated/system/kernel.debug
           test -s out/ci-arch-root/kernel-install/install.bundle.json
@@ -399,6 +400,9 @@ jobs:
           shopt -s nullglob
           archives=(out/ci-arch-root/packages/arch/libreliefos-*.pkg.tar.zst)
           [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
+      - name: Verify signed testing RPR over local HTTP
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root
 
   ci:
     name: CI result

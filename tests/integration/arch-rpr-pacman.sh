@@ -1,0 +1,87 @@
+#!/bin/bash
+# Run only in the disposable Arch container. No host pacman state is visible.
+set -euo pipefail
+export LC_ALL=C
+fingerprint=$1
+repo=reliefos-testing
+work=$(mktemp -d /tmp/reliefos-rpr-client.XXXXXXXX)
+served=$work/served
+mkdir -p "$served" "$work/root" "$work/db" "$work/cache"
+# Only the preinstalled Arch dependency metadata is needed in this test root.
+cp -a /var/lib/pacman/local "$work/db/"
+cp -- /rpr/* "$served/"
+(cd -- "$served" && sha256sum --quiet -c SHA256SUMS)
+python3 - "$served" "$work/port" <<'PY' &
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import sys
+
+handler = partial(SimpleHTTPRequestHandler, directory=sys.argv[1])
+with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+    Path(sys.argv[2]).write_text(str(server.server_port))
+    server.serve_forever()
+PY
+server=$!
+trap 'kill "$server" 2>/dev/null || :; wait "$server" 2>/dev/null || :' EXIT
+for ((attempt=0; attempt<100; attempt++)); do
+    [[ -s $work/port ]] && break
+    kill -0 "$server"
+    sleep 0.05
+done
+port=$(<"$work/port")
+[[ $port =~ ^[0-9]+$ ]]
+cat > "$work/pacman.conf" <<CONF
+[options]
+Architecture = x86_64
+SigLevel = Required TrustedOnly
+
+[$repo]
+Server = http://127.0.0.1:$port
+SigLevel = Required TrustedOnly
+CONF
+pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/db"
+    --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
+
+wrong=0${fingerprint:1}
+[[ $wrong != "$fingerprint" ]] || wrong=1${fingerprint:1}
+if bash /rpr-trust.sh /rpr/$repo.gpg "$wrong" "$work/wrong" > "$work/wrong.log" 2>&1; then
+    echo 'trust bootstrap accepted a different fingerprint' >&2; exit 1
+fi
+grep -Fq 'public key does not match the pinned fingerprint' "$work/wrong.log"
+[[ ! -e $work/wrong ]]
+bash /rpr-trust.sh /rpr/$repo.gpg "$fingerprint" "$work/gnupg"
+
+# A valid-looking database with a mismatched detached signature cannot sync.
+printf 'modified\n' >> "$served/$repo.db"
+if "${pacman[@]}" -Syy > "$work/bad-db.log" 2>&1; then
+    echo 'pacman accepted a modified signed database' >&2; exit 1
+fi
+grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-db.log" || {
+    cat "$work/bad-db.log" >&2; exit 1;
+}
+cp -- "/rpr/$repo.db" "$served/$repo.db"
+
+# Keep package bytes and checksums intact; give pacman the wrong signature.
+shopt -s nullglob
+archives=("$served"/libreliefos-*.pkg.tar.zst)
+[[ ${#archives[@]} == 1 ]]
+cp -- "/rpr/$repo.db.sig" "${archives[0]}.sig"
+if "${pacman[@]}" -Syy --noscriptlet libreliefos "$repo-keyring" > "$work/bad-package.log" 2>&1; then
+    echo 'pacman accepted a package with a different signature' >&2; exit 1
+fi
+grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-package.log" || {
+    cat "$work/bad-package.log" >&2; exit 1;
+}
+[[ ! -e $work/root/usr/lib/libreliefos.so.2 ]]
+cp -- "/rpr/${archives[0]##*/}.sig" "${archives[0]}.sig"
+# Use a fresh cache so a rejected signature cannot survive the retry.
+mkdir "$work/cache-good"
+"${pacman[@]}" --cachedir "$work/cache-good" -Syy --noscriptlet libreliefos "$repo-keyring"
+"${pacman[@]}" -Q libreliefos "$repo-keyring"
+test -s "$work/root/usr/lib/libreliefos.so.2"
+keyrings=$work/root/usr/share/pacman/keyrings
+cmp -- "/rpr/$repo.gpg" "$keyrings/$repo.gpg"
+grep -Fxq "$fingerprint:4:" "$keyrings/$repo-trusted"
+test -f "$keyrings/$repo-revoked"
+printf 'testing RPR: pacman installed both signed packages over HTTP and refused invalid trust/signatures\n'

@@ -19,7 +19,7 @@ endif
 RELIEFOS_SRC := $(patsubst %/,%,$(dir $(realpath $(firstword $(MAKEFILE_LIST)))))
 
 # --- user-facing variables --------------------------------------------------
-reliefos_arch_goals := arch-doctor arch-fetch arch-build
+reliefos_arch_goals := arch-doctor arch-fetch arch-build arch-rpr-testing
 reliefos_arch_goal := $(filter $(reliefos_arch_goals),$(MAKECMDGOALS))
 ifneq ($(reliefos_arch_goal),)
 ifneq ($(words $(MAKECMDGOALS)),1)

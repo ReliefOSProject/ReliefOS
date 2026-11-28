@@ -17,6 +17,7 @@ ReliefOS build system (Linux Kbuild / Kconfig)
   make arch-doctor     check the generic Linux host for the isolated Arch build root
   make arch-fetch      prepare the signed Arch toolchain and locked kernel downloads
   make arch-build      build the kernel, install bundle and glibc runtime package offline
+  make arch-rpr-testing  sign a local testing pacman repository from the Arch build output
 
   make defconfig       reset OS and ReliefNT configurations to their defaults
   make olddefconfig    resolve new symbols non-interactively, keep user choices

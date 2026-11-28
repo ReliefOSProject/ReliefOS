@@ -58,6 +58,27 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 路径、ELF 依赖和已打包头文件与库的消费者检查后才写入输出目录。开发包未签名；
 当前入口不装配 glibc 来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
 
+签名 testing RPR
+----------------
+
+运行 ``make arch-build`` 后，用同一个 ``O`` 生成 testing pacman 仓库。宿主需要
+``gpg`` 和 ``gpgv``。使用源码树和输出目录之外、由当前用户持有的 0700 GnuPG
+目录，以及预先选定的签名主密钥完整指纹::
+
+    RPR_GNUPGHOME=/path/to/signing-home RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make arch-rpr-testing
+
+签名在宿主完成，私钥不进入构建容器。命令将包、数据库、分离签名、公开密钥和
+校验和写到 ``O/rpr-testing/<snapshot>/``；签名验证通过后才发布完整的本地快照，
+不上传，也不改变现有 APK 仓库。为上线而复制快照时，应完整上传后再切换客户端
+使用的 URL，不能逐件覆盖正在服务的快照。
+
+客户端必须先通过独立可信渠道取得发布者的完整指纹。在 Arch 测试环境中，可用
+``bash tools/build/arch-rpr-trust.sh PUBLIC_KEY FINGERPRINT PACMAN_GPGDIR`` 初始化一个
+新的 pacman 信任目录。已签名的 ``reliefos-testing-keyring`` 包保存公开信任数据，
+不能替代首次指纹核验。让 ``[reliefos-testing]`` 指向所选快照，仓库使用
+``SigLevel = Required TrustedOnly``；testing 环境之外使用 HTTPS。此入口不配置
+系统 pacman，也不安装或切换系统组件。
+
 构建顺序
 ========
 

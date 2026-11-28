@@ -43,6 +43,11 @@ kernel, install bundle and an actual `libreliefos` pacman package. `arch-build`
 verifies the archive layout and ELF linkage, and builds and runs a consumer of
 the packaged glibc library and headers before moving the package into the output.
 The matrix does not assemble or boot a migrated root filesystem.
+The Ubuntu job also exercises the testing pacman repository with a disposable
+signing key. A fresh trust store pins the key before pacman installs the signed
+packages over loopback HTTP. The test rejects a different fingerprint, a modified
+database and an invalid package signature. No signing secrets or external
+deployment are used by this job.
 Select **CI result** as the required branch check: it
 fails for failed, cancelled, missing or unexpectedly skipped required jobs.
 
