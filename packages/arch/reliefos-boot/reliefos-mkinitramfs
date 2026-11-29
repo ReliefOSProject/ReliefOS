@@ -8,8 +8,65 @@ fail() {
     exit 1
 }
 
+is_depmod_index() {
+    case $1 in
+        modules.alias|modules.alias.bin|modules.builtin.alias.bin|modules.builtin.bin|\
+        modules.dep|modules.dep.bin|modules.devname|modules.softdep|\
+        modules.symbols|modules.symbols.bin|modules.weakdep) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+verify_package() {
+    local report status line detail index summary='' altered=-1 valid=1
+    local -A changed=()
+    if report=$(pacman -Qkk -- "$package" 2>&1); then
+        printf '%s\n' "$report"
+        return 0
+    else
+        status=$?
+    fi
+    if (( status == 1 )); then
+        while IFS= read -r line; do
+            case $line in
+                "warning: database file for '"*"' does not exist (use '-Sy' to download)") ;;
+                "$package: "*)
+                    if [[ -n $summary ]]; then valid=0; break; fi
+                    summary=${line#"$package: "}
+                    if [[ $summary =~ ^[0-9]+\ total\ files,\ ([0-9]+)\ altered\ files$ ]]; then
+                        altered=$((10#${BASH_REMATCH[1]}))
+                    else
+                        valid=0
+                        break
+                    fi
+                    ;;
+                "warning: $package: $modules/"*)
+                    detail=${line#"warning: $package: $modules/"}
+                    index=${detail%% *}
+                    if ! is_depmod_index "$index" || [[ $detail != "$index ("*")" ]]; then
+                        valid=0
+                        break
+                    fi
+                    changed[$index]=1
+                    ;;
+                *) valid=0; break ;;
+            esac
+        done <<< "$report"
+        if (( valid )) && [[ -n $summary ]] && (( altered > 0 && altered == ${#changed[@]} )); then
+            return 0
+        fi
+    fi
+    printf '%s\n' "$report" >&2
+    return 1
+}
+
+bundle_mode=0
+if (( $# == 3 )) && [[ $1 == --bundle ]]; then
+    bundle_mode=1
+    shift
+fi
 if (( $# != 2 )); then
-    printf 'usage: %s MODULE_DIRECTORY OUTPUT\n' "${0##*/}" >&2
+    printf 'usage: %s [--bundle] MODULE_DIRECTORY OUTPUT\n' "${0##*/}" >&2
     exit 2
 fi
 
@@ -27,23 +84,60 @@ for file in kernel.sys config module.abi; do
     owner=$(pacman -Qoq -- "$modules/$file") || fail "cannot determine package owner of $file"
     [[ $owner == "$package" ]] || fail "unexpected package owner of $file: $owner"
 done
-pacman -Qkk -- "$package" || fail "kernel package verification failed: $package"
+verify_package || fail "kernel package verification failed: $package"
 grep -Fxq CONFIG_BLK_DEV_INITRD=y "$modules/config" || fail 'kernel does not support initramfs'
 
 directory=$(dirname -- "$2")
 name=$(basename -- "$2")
 [[ $name != . && $name != .. && -d $directory ]] || fail 'output parent directory does not exist'
+if (( bundle_mode )) && [[ -e $directory/$name || -L $directory/$name ]]; then
+    fail 'output already exists'
+fi
 pending=$(mktemp -d "$directory/.reliefos-initramfs.XXXXXXXX") || fail 'cannot create temporary output directory'
 trap 'rm -rf -- "$pending"' EXIT
-archive=$pending/initramfs
+archive=$pending/initramfs.cpio
+module_source=$modules
 
-dracut --force --kver "$release" --kmoddir "$modules" --no-hostonly --no-hostonly-cmdline \
+if (( bundle_mode )); then
+    module_source=$pending/lib/modules/$release
+    mkdir -p -- "$module_source"
+    pacman -Qlq -- "$package" > "$pending/owned" || fail "cannot list kernel package files: $package"
+    while IFS= read -r file || [[ -n $file ]]; do
+        [[ $file == "$modules/"* ]] || continue
+        file=${file%/}
+        relative=${file#"$modules/"}
+        [[ -n $relative && $relative =~ ^[a-zA-Z0-9._+/-]+$ ]] || fail "invalid package file: $file"
+        if is_depmod_index "$relative"; then continue; fi
+        resolved=$(realpath -e -- "$file") || fail "missing package file: $file"
+        [[ $resolved == "$file" && ! -L $file ]] || fail "unsafe package file: $file"
+        [[ -d $file ]] && continue
+        [[ -f $file ]] || fail "invalid package file: $file"
+        [[ $relative == kernel.debug ]] && continue
+        mkdir -p -- "$module_source/$(dirname -- "$relative")"
+        cp --preserve=mode,timestamps -- "$file" "$module_source/$relative"
+        cmp -s -- "$file" "$module_source/$relative" || fail "changed package file: $file"
+    done < "$pending/owned"
+    for file in kernel.sys config module.abi; do
+        [[ -f $module_source/$file && ! -L $module_source/$file ]] || fail "missing package file in inventory: $file"
+    done
+    verify_package || fail "kernel package verification failed: $package"
+    rm -- "$pending/owned"
+    depmod -C /dev/null -b "$pending" -m /lib/modules "$release" || fail 'cannot generate module indexes'
+fi
+
+dracut --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
     --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'
 magic=$(head -c 6 -- "$archive")
 [[ $magic == 070701 || $magic == 070702 ]] || fail 'dracut produced an unsupported archive'
 cpio --quiet -it < "$archive" > "$pending/members" || fail 'dracut produced an unreadable archive'
 grep -Eq '^(\./)?init$' "$pending/members" || fail 'initramfs has no init entry'
+rm -- "$pending/members"
 chmod 644 -- "$archive"
-mv -fT -- "$archive" "$directory/$name" || fail 'cannot publish initramfs'
+if (( bundle_mode )); then
+    mv -nT -- "$pending" "$directory/$name" || fail 'cannot publish bundle preparation'
+    [[ ! -e $pending ]] || fail 'output already exists'
+else
+    mv -fT -- "$archive" "$directory/$name" || fail 'cannot publish initramfs'
+fi
 printf 'reliefos-mkinitramfs: generated %s for %s\n' "$directory/$name" "$release"

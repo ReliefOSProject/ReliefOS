@@ -271,7 +271,8 @@ if [[ ${2:-} == --with-rootfs ]]; then
         --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
         "$image" tar --zstd -tf /rootfs.tar.zst > "$scratch/members"
     for member in ./bin ./etc/os-release ./etc/machine-id ./sbin \
-        ./usr/bin/init ./usr/bin/dracut ./usr/bin/reliefos-mkinitramfs ./usr/bin/reliefos-boot-preflight \
+        ./usr/bin/init ./usr/bin/dracut ./usr/bin/reliefos-mkinitramfs ./usr/bin/reliefos-mkbundle \
+        ./usr/bin/reliefos-kernel-bundle ./usr/bin/reliefos-boot-preflight \
         ./usr/libexec/reliefos/kernel-bundle \
         ./usr/lib/dracut/dracut-functions.sh \
         ./usr/lib/systemd/systemd ./usr/lib/udev/hwdb.bin \

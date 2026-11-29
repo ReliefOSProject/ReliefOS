@@ -149,6 +149,28 @@ static int inspect(const char *root, const char *release)
     return size < 0 || fflush(stdout) ? -EIO : 0;
 }
 
+/** @brief Write the canonical initial boot identity to standard output.
+ * @param release Borrowed kernel release bound to the module ABI suffix.
+ * @param abi Borrowed lowercase SHA-256 module ABI string.
+ * @param kernel Borrowed lowercase SHA-256 kernel digest.
+ * @param initramfs Borrowed lowercase SHA-256 initramfs digest.
+ * @return Zero for a complete record, or negative errno for invalid input or output failure.
+ */
+static int encode_initial_slot(const char *release, const char *abi, const char *kernel, const char *initramfs)
+{
+    struct reliefos_kernel_slot slot = {.generation = 1};
+    if (strlen(release) >= sizeof(slot.release) || strlen(abi) != 64 ||
+        strlen(kernel) != 64 || strlen(initramfs) != 64) return -EINVAL;
+    strcpy(slot.release, release);
+    strcpy(slot.module_abi, abi);
+    strcpy(slot.kernel_sha256, kernel);
+    strcpy(slot.initramfs_sha256, initramfs);
+    unsigned char record[RELIEFOS_KERNEL_SLOT_SIZE];
+    int result = reliefos_kernel_slot_encode(&slot, record);
+    if (result) return result;
+    return fwrite(record, 1, sizeof(record), stdout) == sizeof(record) && !fflush(stdout) ? 0 : -EIO;
+}
+
 /** @brief Emit stable scalar boot state for the system updater and recovery UI.
  * @param boot Absolute mounted ESP. @return Zero or negative validation/I/O errno.
  */
@@ -227,10 +249,16 @@ static int confirm_running(const char *root, const char *boot)
  */
 int main(int argc, char **argv)
 {
+    if (argc == 6 && !strcmp(argv[1], "--encode-slot")) {
+        int result = encode_initial_slot(argv[2], argv[3], argv[4], argv[5]);
+        if (result) fprintf(stderr, "kernel-bundle: --encode-slot: %s (%d)\n", strerror(-result), result);
+        return result ? 1 : 0;
+    }
     if (argc < 3 || argc > 4 || argv[2][0] != '/') {
         fputs("Usage: kernel-bundle --retain|--restore|--inspect ROOT RELEASE\n"
               "       kernel-bundle --retain-installed|--restore-all|--recover-running ROOT\n"
-              "       kernel-bundle --publish-installed|--confirm-running|--boot-status ROOT BOOT\n", stderr);
+              "       kernel-bundle --publish-installed|--confirm-running|--boot-status ROOT BOOT\n"
+              "       kernel-bundle --encode-slot RELEASE ABI KERNEL_SHA256 INITRAMFS_SHA256\n", stderr);
         return 2;
     }
     struct utsname system;

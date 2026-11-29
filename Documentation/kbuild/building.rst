@@ -100,6 +100,15 @@ initramfs 生成，临时验证产物不进入归档。
 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在
 目标目录原子替换输出，失败时保留原有文件。内核更新的启动事务与 GRUB 集成仍待实现。
 
+运行 ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` 可从已安装的
+版本化内核包生成经过校验的启动载荷。命令核验 pacman 的文件归属和完整性，并以包所
+拥有的模块文件副本运行 dracut，再生成校验清单和初始启动记录。载荷目录必须尚不存在，
+生成失败保留原有目标。构建后的载荷可由 ``reliefos-kernel-bundle --inspect`` 检查，
+内核更新的启动事务仍需将其发布到已安装系统和启动分区。
+
+pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模块副本重新生成索引，
+因此本机额外安装的模块不会进入载荷。
+
 已有内核载荷校验器和双槽发布器支持清单使用 ``lib/modules/<release>/`` 或
 ``usr/lib/modules/<release>/``，同一清单不能混用两种路径。校验按清单中的实际路径
 访问文件，merged-usr 系统可保留 ``/lib`` 指向 ``usr/lib`` 的符号链接。

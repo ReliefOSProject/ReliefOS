@@ -1,0 +1,53 @@
+#!/bin/bash
+# Assemble a checked boot payload from one installed versioned kernel package.
+set -euo pipefail
+export LC_ALL=C
+
+fail() {
+    printf 'reliefos-mkbundle: %s\n' "$*" >&2
+    exit 1
+}
+
+if (( $# != 2 )); then
+    printf 'usage: %s MODULE_DIRECTORY OUTPUT_DIRECTORY\n' "${0##*/}" >&2
+    exit 2
+fi
+
+modules=$(realpath -e -- "$1") || fail 'kernel module directory does not exist'
+[[ -d $modules ]] || fail 'kernel module path is not a directory'
+release=${modules##*/}
+[[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid kernel release'
+directory=$(realpath -e -- "$(dirname -- "$2")") || fail 'output parent directory does not exist'
+name=$(basename -- "$2")
+[[ -d $directory && $name != . && $name != .. && $name != / ]] || fail 'invalid output directory'
+target=$directory/$name
+[[ ! -e $target && ! -L $target ]] || fail 'output already exists'
+
+pending=$(mktemp -d "$directory/.reliefos-bundle.XXXXXXXX") || fail 'cannot create temporary output directory'
+trap 'rm -rf -- "$pending"' EXIT
+reliefos-mkinitramfs --bundle "$modules" "$pending/prepared"
+
+root=$pending/root
+version=usr/lib/reliefos/kernel/$release
+module_directory=usr/lib/modules/$release
+mkdir -p -- "$root/$version" "$root/usr/lib/modules"
+mv -T -- "$pending/prepared/lib/modules/$release" "$root/$module_directory"
+mv -T -- "$root/$module_directory/kernel.sys" "$root/$version/kernel.sys"
+mv -T -- "$pending/prepared/initramfs.cpio" "$root/$version/initramfs.cpio"
+abi=$(<"$root/$module_directory/module.abi")
+kernel_hash=$(sha256sum -- "$root/$version/kernel.sys")
+kernel_hash=${kernel_hash%% *}
+initramfs_hash=$(sha256sum -- "$root/$version/initramfs.cpio")
+initramfs_hash=${initramfs_hash%% *}
+reliefos-kernel-bundle --encode-slot "$release" "$abi" "$kernel_hash" "$initramfs_hash" > "$root/$version/boot.env"
+printf '%s\n' "$release" > "$root/usr/lib/reliefos/kernel/current-release"
+
+(
+    cd -- "$root"
+    find "$module_directory" -type f -print0 | sort -z | xargs -0 -r sha256sum --
+    sha256sum -- "$version/kernel.sys" "$version/initramfs.cpio" "$version/boot.env"
+) > "$root/$version/SHA256SUMS"
+reliefos-kernel-bundle --inspect "$root" "$release" > "$pending/identity" || fail 'bundle validation failed'
+mv -nT -- "$root" "$target" || fail 'cannot publish bundle'
+[[ ! -e $root ]] || fail 'output already exists'
+printf 'reliefos-mkbundle: generated %s for %s\n' "$target" "$release"

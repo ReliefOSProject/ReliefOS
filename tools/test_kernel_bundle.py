@@ -161,6 +161,154 @@ class KernelBundle(unittest.TestCase):
             stream.write(hashlib.sha256(contents).hexdigest() + "  " + member + "\n")
         return path
 
+    def installed_bundle_fixture(self):
+        """Use the real validator and initramfs entry with a disposable package."""
+        work = self.fixture.work
+        modules = work / "installed/usr/lib/modules" / fixtures.RELEASE
+        shutil.copytree(self.payload / "lib/modules" / fixtures.RELEASE, modules)
+        shutil.copyfile(self.payload / self.prefix / "kernel.sys", modules / "kernel.sys")
+        with (modules / "config").open("a") as stream:
+            stream.write("CONFIG_BLK_DEV_INITRD=y\n")
+        owned = sorted(str(path) for path in modules.rglob("*") if path.is_file())
+        manifest = work / "owned.json"
+        manifest.write_text(json.dumps(owned))
+        (modules / "unowned.ko").write_text("user module")
+        commands = work / "installed-commands"
+        commands.mkdir()
+        (commands / "reliefos-kernel-bundle").symlink_to(self.cli)
+        initramfs = commands / "reliefos-mkinitramfs"
+        shutil.copyfile(ROOT / "packages/arch/reliefos-boot/reliefos-mkinitramfs", initramfs)
+        initramfs.chmod(0o755)
+        pacman = commands / "pacman"
+        pacman.write_text('''#!/usr/bin/env python3
+import json, os, sys
+owned = json.load(open(os.environ["TEST_OWNED"]))
+if "-Qlq" in sys.argv:
+    print("\\n".join(owned))
+elif "-Qoq" in sys.argv:
+    if sys.argv[-1] not in owned:
+        sys.exit(1)
+    print(os.environ["TEST_PACKAGE"])
+elif "-Qkk" in sys.argv:
+    report = os.environ.get("TEST_PACMAN_REPORT")
+    if report:
+        print(report)
+        sys.exit(1)
+    sys.exit(int(os.environ.get("TEST_PACMAN_FAILURE", "0")))
+else:
+    sys.exit(2)
+''')
+        dracut = commands / "dracut"
+        dracut.write_text('''#!/usr/bin/env python3
+import os, shutil, sys
+from pathlib import Path
+modules = Path(sys.argv[sys.argv.index("--kmoddir") + 1])
+if modules.parts[-3:-1] != ("lib", "modules"):
+    print("dracut requires a lib/modules/<release> directory", file=sys.stderr)
+    sys.exit(2)
+if (modules / "unowned.ko").exists():
+    sys.exit(3)
+if os.environ.get("TEST_DRACUT_FAILURE"):
+    sys.exit(1)
+shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
+''')
+        pacman.chmod(0o755)
+        dracut.chmod(0o755)
+        environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}",
+                       "TEST_OWNED": str(manifest), "TEST_ARCHIVE": str(self.archive),
+                       "TEST_PACKAGE": f"reliefos-kernel-{fixtures.RELEASE}-{fixtures.ABI}"}
+        return modules, environment
+
+    def test_installed_bundle_validates_and_excludes_unowned_modules(self):
+        modules, environment = self.installed_bundle_fixture()
+        output = self.fixture.work / "installed-bundle"
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env=environment, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        result = subprocess.run([str(self.cli), "--inspect", str(output), fixtures.RELEASE],
+                                env=environment, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("kernel_release=" + fixtures.RELEASE + "\n", result.stdout)
+        self.assertEqual((output / self.prefix / "initramfs.cpio").read_bytes(), self.archive.read_bytes())
+        self.assertEqual((output / "usr/lib/reliefos/kernel/current-release").read_text(), fixtures.RELEASE + "\n")
+        self.assertFalse((output / "usr/lib/modules" / fixtures.RELEASE / "unowned.ko").exists())
+
+    def test_installed_bundle_regenerates_indexes_after_depmod_hook(self):
+        modules, environment = self.installed_bundle_fixture()
+        index = modules / "modules.dep"
+        index.write_text("unowned.ko:\n")
+        package = environment["TEST_PACKAGE"]
+        warning = f"warning: {package}: {index} (Modification time mismatch)"
+        environment["TEST_PACMAN_REPORT"] = f"{warning}\n{package}: 20 total files, 1 altered files"
+        output = self.fixture.work / "regenerated-bundle"
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env=environment, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        generated = (output / "usr/lib/modules" / fixtures.RELEASE / "modules.dep").read_text()
+        self.assertNotIn("unowned.ko", generated)
+        self.assertIn("kernel/helper.ko:", generated)
+
+    def test_installed_bundle_failure_preserves_existing_output(self):
+        modules, environment = self.installed_bundle_fixture()
+        output = self.fixture.work / "installed-bundle"
+        output.mkdir()
+        (output / "sentinel").write_text("previous result")
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env=environment, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("output already exists", result.stderr)
+        self.assertEqual((output / "sentinel").read_text(), "previous result")
+        failed = self.fixture.work / "failed-bundle"
+        result = subprocess.run(["bash", str(script), str(modules), str(failed)],
+                                env={**environment, "TEST_DRACUT_FAILURE": "1"},
+                                text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("dracut generation failed", result.stderr)
+        self.assertFalse(failed.exists())
+        self.assertEqual((output / "sentinel").read_text(), "previous result")
+
+    def test_installed_bundle_rejects_missing_and_unsafe_package_files(self):
+        modules, environment = self.installed_bundle_fixture()
+        manifest = Path(environment["TEST_OWNED"])
+        original = json.loads(manifest.read_text())
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        output = self.fixture.work / "rejected-bundle"
+
+        helper = modules / "kernel/helper.ko"
+        backup = helper.with_suffix(".backup")
+        helper.rename(backup)
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env=environment, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("package file", result.stderr)
+        self.assertFalse(output.exists())
+        helper.symlink_to(backup)
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env=environment, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("package file", result.stderr)
+        self.assertFalse(output.exists())
+        helper.unlink()
+        backup.rename(helper)
+
+        manifest.write_text(json.dumps(original + [str(modules / "kernel/../config")]))
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env=environment, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("package file", result.stderr)
+        self.assertFalse(output.exists())
+
+        manifest.write_text(json.dumps(original))
+        result = subprocess.run(["bash", str(script), str(modules), str(output)],
+                                env={**environment, "TEST_PACMAN_FAILURE": "1"},
+                                text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("package verification failed", result.stderr)
+        self.assertFalse(output.exists())
+
     def test_complete_bundle_corruption_and_module_order(self):
         self.check()
         module = self.payload / f"lib/modules/{fixtures.RELEASE}/kernel/helper.ko"

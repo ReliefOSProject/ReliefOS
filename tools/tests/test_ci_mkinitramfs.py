@@ -39,6 +39,10 @@ with open(os.environ["TEST_CALLS"], "a") as stream:
 if "-Qoq" in args:
     print(os.environ.get("TEST_OWNER", os.environ["TEST_PACKAGE"]))
 elif "-Qkk" in args:
+    report = os.environ.get("TEST_PACMAN_REPORT")
+    if report:
+        print(report)
+        sys.exit(1)
     sys.exit(int(os.environ.get("TEST_PACMAN_RESULT", "0")))
 else:
     sys.exit(2)
@@ -127,6 +131,21 @@ else:
         self.assert_preserved(self.run_entry()[0])
         (self.modules / "module.abi").write_text("invalid\n")
         self.assert_preserved(self.run_entry()[0])
+
+    def test_depmod_index_changes_do_not_hide_kernel_package_damage(self):
+        summary = f"{self.package}: 7 total files, 1 altered files"
+        index_warning = f"warning: {self.package}: {self.modules}/modules.dep (Modification time mismatch)"
+        result, _ = self.run_entry(TEST_PACMAN_REPORT=f"{index_warning}\n{summary}")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        kernel_warning = f"warning: {self.package}: {self.modules}/kernel.sys (Size mismatch)"
+        for report in (f"{kernel_warning}\n{summary}",
+                       f"{index_warning}\n{summary}\n{kernel_warning}",
+                       f"{index_warning}\n{self.package}: 7 total files, 2 altered files"):
+            with self.subTest(report=report):
+                result, _ = self.run_entry(TEST_PACMAN_REPORT=report)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.output.read_bytes(), self.good_archive.read_bytes())
 
 
 if __name__ == "__main__":
