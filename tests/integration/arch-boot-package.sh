@@ -1,0 +1,50 @@
+#!/bin/bash
+# Exercise the boot package's installed glibc executable with the built runtime.
+set -euo pipefail
+
+package=$(realpath -e -- "$1")
+runtime=$(realpath -e -- "$2")
+runtime_version=${3:?expected installed runtime version}
+work=$(mktemp -d "${TMPDIR:-/tmp}/reliefos-boot-package.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+
+bsdtar -xOf "$package" .PKGINFO | grep -Fxq 'arch = x86_64' || {
+    echo 'reliefos-boot: package does not identify the x86_64 executable' >&2
+    exit 1
+}
+bsdtar -xOf "$package" .PKGINFO | grep -Fxq "depend = libreliefos>=$runtime_version" || {
+    echo 'reliefos-boot: package does not require its matching runtime version' >&2
+    exit 1
+}
+bsdtar -xf "$package" -C "$work"
+bundle=$work/usr/libexec/reliefos/kernel-bundle
+[[ -f $bundle && -x $bundle && ! -L $bundle ]] || {
+    echo 'reliefos-boot: packaged kernel-bundle executable is missing' >&2
+    exit 1
+}
+readelf -l "$bundle" > "$work/program-headers"
+grep -Eq 'Requesting program interpreter: /lib64/ld-linux-x86-64\.so\.2' "$work/program-headers"
+readelf -d "$bundle" > "$work/dynamic"
+grep -Eq '\(NEEDED\).*\[libreliefos\.so\.2\]' "$work/dynamic"
+grep -Eq '\(NEEDED\).*\[libc\.so\.6\]' "$work/dynamic"
+if grep -Eq 'RPATH|RUNPATH|\(NEEDED\).*(musl|mimalloc)' "$work/dynamic"; then
+    echo 'unexpected boot executable loader dependency or search path' >&2
+    exit 1
+fi
+
+set +e
+LD_LIBRARY_PATH="$runtime" "$bundle" --inspect "$work" 5.3.4 > "$work/out" 2> "$work/error"
+result=$?
+set -e
+[[ $result == 1 ]] && grep -Fq 'kernel-bundle: --inspect:' "$work/error"
+set +e
+LD_LIBRARY_PATH="$runtime" "$bundle" --restore-all / > "$work/out" 2> "$work/error"
+result=$?
+set -e
+[[ $result == 77 ]] && grep -Fq 'refusing mutations of a non-ReliefNT host root' "$work/error"
+
+if (( $# == 5 )); then
+    LD_LIBRARY_PATH="$runtime" "$bundle" --inspect "$4" "$5" > "$work/identity"
+    grep -Fxq "kernel_release=$5" "$work/identity"
+fi
+printf 'reliefos-boot: packaged glibc bundle executable verified\n'

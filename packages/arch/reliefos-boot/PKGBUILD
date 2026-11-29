@@ -2,11 +2,11 @@ pkgname=reliefos-boot
 pkgver=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgrel=1
 pkgdesc='ReliefOS boot preparation tools'
-arch=('any')
+arch=('x86_64')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
-depends=('bash' 'coreutils' 'cpio' 'dracut' 'grep' 'pacman' 'util-linux')
-options=('!debug')
+depends=('bash' 'coreutils' 'cpio' 'dracut' 'grep' "libreliefos>=${RELIEFOS_GLIBC_RUNTIME_VERSION:?build via make arch-build}" 'pacman' 'util-linux')
+options=('!debug' '!strip')
 
 package() {
     local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
@@ -14,5 +14,7 @@ package() {
         "$pkgdir/usr/bin/reliefos-mkinitramfs"
     install -Dm755 "$root/packages/arch/reliefos-boot/reliefos-boot-preflight" \
         "$pkgdir/usr/bin/reliefos-boot-preflight"
+    install -Dm755 "${RELIEFOS_GLIBC_BUILD_ROOT:?build via make arch-build}/bin/kernel-bundle" \
+        "$pkgdir/usr/libexec/reliefos/kernel-bundle"
     install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
 }

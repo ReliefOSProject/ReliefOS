@@ -51,3 +51,30 @@ targets += $(GLIBC_RUNTIME_SO)
 
 .PHONY: glibc-runtime
 glibc-runtime: $(GLIBC_RUNTIME_SO)
+
+ifeq ($(MAKECMDGOALS),glibc-boot)
+RELIEFOS_CAPTURE_APP_KBUILD := 1
+include $(RELIEFOS_SRC)/userland/apps/kernelbundle/Kbuild
+RELIEFOS_CAPTURE_APP_KBUILD :=
+GLIBC_BOOT_OBJECTS := $(addprefix $(O)/userland/apps/kernelbundle/,$(RELIEFOS_APP_OBJECTS))
+GLIBC_BOOT_BINARY := $(GLIBC_RUNTIME_ROOT)/bin/kernel-bundle
+USERLAND_FLAGS := $(RUNTIME_FLAGS) -fPIE
+export USERLAND_FLAGS
+
+obj-y += userland/apps/kernelbundle/
+userland/apps/kernelbundle: $(AUTOCONF_H) $(RUNTIME_HEADERS) $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CC_ID) $(RELIEFOS_AR_ID)
+
+quiet_cmd_reliefos_glibc_boot = LD      $@
+      cmd_reliefos_glibc_boot = mkdir -p $(dir $@); \
+	$(TARGET_CC) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
+		-o $@.tmp $(GLIBC_BOOT_OBJECTS) -L$(GLIBC_RUNTIME_ROOT)/lib -l:libreliefos.so.2; \
+	mv $@.tmp $@
+$(GLIBC_BOOT_BINARY): $(O)/userland/apps/kernelbundle/built-in.a $(GLIBC_RUNTIME_SO) \
+	$(RELIEFOS_CC_ID) $(RELIEFOS_LD_ID) FORCE
+	$(call if_changed,reliefos_glibc_boot)
+targets += $(GLIBC_BOOT_BINARY)
+
+.PHONY: glibc-boot
+glibc-boot: $(GLIBC_BOOT_BINARY)
+endif

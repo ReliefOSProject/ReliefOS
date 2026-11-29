@@ -2,14 +2,14 @@
 # The offline arch-build entry supplies RELIEFOS_SOURCE_ROOT and a writable BUILDDIR.
 pkgname=libreliefos
 pkgver=5.3.4
-pkgrel=1
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS userspace runtime and development headers for glibc'
 arch=('x86_64')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0' 'MIT')
 depends=('glibc' 'pam' 'libxcrypt' 'libpng' 'mbedtls3' 'ca-certificates')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers')
-options=('!debug' '!lto')
+options=('!debug' '!lto' '!strip')
 
 build() {
     local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}

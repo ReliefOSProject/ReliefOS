@@ -90,6 +90,11 @@ release 和完整模块 ABI。不同身份的内核包可并存。包文件保�
 相同版本不同内容或低于当前快照的版本。根文件系统装配会安装该包并验证一次真实的
 initramfs 生成，临时验证产物不进入归档。
 
+``libreliefos`` 包的发行号使用 ``1.<sequence>``，``libreliefos-current`` 记录当前包名。
+``reliefos-boot`` 中的 ``/usr/libexec/reliefos/kernel-bundle`` 使用 glibc，并声明本次
+构建运行库的最低版本依赖。发布 testing RPR 时检查包架构和运行库依赖，拒绝运行库
+版本回退或同一版本的不同内容。
+
 安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img``
 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs
 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在

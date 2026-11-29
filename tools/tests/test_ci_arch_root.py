@@ -122,8 +122,8 @@ elif args[0] == 'build':
                                           str(self.source), "/reliefos-build"])
         self.assertEqual(kernel_package[-4:], ["bash", str(self.source / "tools/build/arch-kernel.sh"),
                                               str(self.source), "/reliefos-build"])
-        self.assertEqual(boot_package[-4:], ["bash", str(self.source / "tools/build/arch-boot.sh"),
-                                            str(self.source), "/reliefos-build"])
+        self.assertEqual(boot_package[-6:], ["bash", str(self.source / "tools/build/arch-boot.sh"),
+                                            str(self.source), "/reliefos-build", "release", "2"])
 
     def test_output_symlink_is_rejected_without_writing_the_target(self):
         target = self.work / "other"

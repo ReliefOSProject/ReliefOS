@@ -7,7 +7,7 @@ if (( $# < 1 || $# > 2 )) || [[ -n ${2:-} && $2 != --with-rootfs ]]; then
     exit 2
 fi
 output=$(realpath -e -- "$1")
-scratch=$(mktemp -d /tmp/reliefos-rpr.XXXXXXXX)
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/reliefos-rpr.XXXXXXXX")
 trap 'gpgconf --homedir "$scratch" --kill gpg-agent; rm -rf -- "$scratch"' EXIT
 
 export RPR_GNUPGHOME=$scratch
@@ -43,6 +43,7 @@ image=reliefos-arch-build:${recipe_id%% *}
 # weakening signature policy. Neither the fixture nor the key joins the RPR.
 fixture=$scratch/previous
 mkdir -p "$fixture/root/etc" "$fixture/root/usr/bin" "$fixture/packages" \
+    "$fixture/runtime" "$fixture/boot/usr/bin" \
     "$fixture/kernel/usr/lib/modules/previous" "$fixture/kernel-meta"
 cat > "$fixture/root/.PKGINFO" <<'PKG'
 pkgname = paru
@@ -57,7 +58,7 @@ printf '#!/bin/sh\necho "fixture paru v0.0.0"\n' > "$fixture/root/usr/bin/paru"
 chmod 755 "$fixture/root/usr/bin/paru"
 printf '# previous defaults\n' > "$fixture/root/etc/paru.conf"
 old=$fixture/packages/paru-0.0.0-1-x86_64.pkg.tar.gz
-tar -czf "$old" -C "$fixture/root" .PKGINFO etc usr
+tar --owner=0 --group=0 --numeric-owner -czf "$old" -C "$fixture/root" .PKGINFO etc usr
 gpg --no-options --homedir "$scratch" --batch --local-user "$RPR_SIGNING_FINGERPRINT" --detach-sign "$old"
 cat > "$fixture/kernel/.PKGINFO" <<'PKG'
 pkgname = reliefos-kernel-previous
@@ -75,9 +76,29 @@ size = 0
 depend = reliefos-kernel-previous=1-1
 PKG
 printf 'previous kernel\n' > "$fixture/kernel/usr/lib/modules/previous/kernel.sys"
-tar -czf "$fixture/packages/reliefos-kernel-previous.pkg.tar.gz" -C "$fixture/kernel" .PKGINFO usr
-tar -czf "$fixture/packages/reliefos-kernel-old.pkg.tar.gz" -C "$fixture/kernel-meta" .PKGINFO
+tar --owner=0 --group=0 --numeric-owner -czf "$fixture/packages/reliefos-kernel-previous.pkg.tar.gz" -C "$fixture/kernel" .PKGINFO usr
+tar --owner=0 --group=0 --numeric-owner -czf "$fixture/packages/reliefos-kernel-old.pkg.tar.gz" -C "$fixture/kernel-meta" .PKGINFO
 for old in "$fixture/packages"/reliefos-kernel-*.pkg.tar.gz; do
+    gpg --no-options --homedir "$scratch" --batch --local-user "$RPR_SIGNING_FINGERPRINT" --detach-sign "$old"
+done
+cat > "$fixture/runtime/.PKGINFO" <<'PKG'
+pkgname = libreliefos
+pkgbase = libreliefos
+pkgver = 5.3.4-1
+arch = x86_64
+size = 0
+PKG
+cat > "$fixture/boot/.PKGINFO" <<'PKG'
+pkgname = reliefos-boot
+pkgbase = reliefos-boot
+pkgver = 0-1
+arch = any
+size = 10
+PKG
+printf 'old boot\n' > "$fixture/boot/usr/bin/reliefos-mkinitramfs"
+tar --owner=0 --group=0 --numeric-owner -czf "$fixture/packages/libreliefos-5.3.4-1-x86_64.pkg.tar.gz" -C "$fixture/runtime" .PKGINFO
+tar --owner=0 --group=0 --numeric-owner -czf "$fixture/packages/reliefos-boot-0-1-any.pkg.tar.gz" -C "$fixture/boot" .PKGINFO usr
+for old in "$fixture/packages"/libreliefos-*.pkg.tar.gz "$fixture/packages"/reliefos-boot-*.pkg.tar.gz; do
     gpg --no-options --homedir "$scratch" --batch --local-user "$RPR_SIGNING_FINGERPRINT" --detach-sign "$old"
 done
 
@@ -94,15 +115,37 @@ docker run --rm --pull=never --read-only --network none \
 # kernel package sequence, while the newer payload is the real build output.
 history=$scratch/history
 mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/previous" \
+    "$fixture/history-boot" "$fixture/history-incompatible-boot" \
+    "$fixture/history-unconstrained-boot" "$fixture/history-wrong-arch-boot" \
     "$fixture/history-old-update" "$fixture/history-new-update" "$fixture/history-changed-update"
-for package in libreliefos paru reliefos-filesystem; do
+for package in paru reliefos-filesystem; do
     packages=("$output"/packages/arch/"$package"-*.pkg.tar.zst)
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
 done
+runtime=$(<"$output/packages/arch/libreliefos-current")
+cp -- "$output/packages/arch/$runtime" "$history/packages/arch/"
+printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
 boot=$(<"$output/packages/arch/reliefos-boot-current")
 cp -- "$output/packages/arch/$boot" "$history/packages/arch/"
-printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
+old_boot=reliefos-boot-1.1-1-any.pkg.tar.zst
+old_runtime=libreliefos-5.3.4-1-x86_64.pkg.tar.zst
+incompatible_boot=reliefos-boot-1.999999999-1-x86_64.pkg.tar.zst
+unconstrained_boot=reliefos-boot-1.999999998-1-x86_64.pkg.tar.zst
+wrong_arch_boot=reliefos-boot-1.999999997-1-x86_64.pkg.tar.zst
+sed 's/pkgver = 0-1/pkgver = 1.1-1/' "$fixture/boot/.PKGINFO" > "$fixture/history-boot/.PKGINFO"
+cat > "$fixture/history-incompatible-boot/.PKGINFO" <<'PKG'
+pkgname = reliefos-boot
+pkgbase = reliefos-boot
+pkgver = 1.999999999-1
+arch = x86_64
+size = 0
+depend = libreliefos>=9999-1
+PKG
+sed -e 's/pkgver = 1.999999999-1/pkgver = 1.999999998-1/' \
+    -e '/^depend = libreliefos/d' "$fixture/history-incompatible-boot/.PKGINFO" > "$fixture/history-unconstrained-boot/.PKGINFO"
+sed -e 's/pkgver = 1.999999999-1/pkgver = 1.999999997-1/' \
+    -e 's/arch = x86_64/arch = any/' "$fixture/history-incompatible-boot/.PKGINFO" > "$fixture/history-wrong-arch-boot/.PKGINFO"
 mapfile -t current_kernel < "$output/packages/arch/reliefos-kernel-current"
 [[ ${#current_kernel[@]} == 2 ]]
 new_payload=${current_kernel[0]}
@@ -148,8 +191,15 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
     tar --zstd -cf "/fixture/$2" -C /fixture/history-old-update .PKGINFO
     tar --zstd -cf "/fixture/$3" -C /fixture/history-new-update .PKGINFO
     tar --zstd -cf /fixture/changed.pkg.tar.zst -C /fixture/history-changed-update .PKGINFO changed
-' -- "$old_payload" "$old_update" "$new_update"
+    tar --zstd -cf "/fixture/$4" -C /fixture/history-boot .PKGINFO
+    tar --zstd -cf "/fixture/$5" -C /fixture/runtime .PKGINFO
+    tar --zstd -cf "/fixture/$6" -C /fixture/history-incompatible-boot .PKGINFO
+    tar --zstd -cf "/fixture/$7" -C /fixture/history-unconstrained-boot .PKGINFO
+    tar --zstd -cf "/fixture/$8" -C /fixture/history-wrong-arch-boot .PKGINFO
+' -- "$old_payload" "$old_update" "$new_update" "$old_boot" "$old_runtime" "$incompatible_boot" "$unconstrained_boot" "$wrong_arch_boot"
 cp -- "$fixture/$old_payload" "$fixture/$old_update" "$fixture/$new_update" "$history/packages/arch/"
+cp -- "$fixture/$old_boot" "$fixture/$old_runtime" "$fixture/$incompatible_boot" \
+    "$fixture/$unconstrained_boot" "$fixture/$wrong_arch_boot" "$history/packages/arch/"
 history_pointer=$history/rpr-testing/current-$RPR_SIGNING_FINGERPRINT
 publish_history() {
     bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$history" "$image" "$(id -u):$(id -g)"
@@ -165,8 +215,12 @@ expect_history_failure() {
 }
 
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
+printf '%s\n' "$old_boot" > "$history/packages/arch/reliefos-boot-current"
+printf '%s\n' "$old_runtime" > "$history/packages/arch/libreliefos-current"
 publish_history
 printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
+printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
+printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
 publish_history
 published_id=$(<"$history_pointer")
 history_snapshot=$history/rpr-testing/$published_id
@@ -190,6 +244,22 @@ printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefo
 printf 'different boot package contents\n' >> "$history/packages/arch/$boot"
 expect_history_failure 'boot package version has different contents'
 cp -- "$output/packages/arch/$boot" "$history/packages/arch/$boot"
+printf '%s\n' "$old_boot" > "$history/packages/arch/reliefos-boot-current"
+expect_history_failure 'boot package version is older'
+printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
+printf 'different runtime package contents\n' >> "$history/packages/arch/$runtime"
+expect_history_failure 'runtime package version has different contents'
+cp -- "$output/packages/arch/$runtime" "$history/packages/arch/$runtime"
+printf '%s\n' "$old_runtime" > "$history/packages/arch/libreliefos-current"
+expect_history_failure 'runtime package version is older'
+printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
+printf '%s\n' "$incompatible_boot" > "$history/packages/arch/reliefos-boot-current"
+expect_history_failure 'boot package requires a newer runtime'
+printf '%s\n' "$unconstrained_boot" > "$history/packages/arch/reliefos-boot-current"
+expect_history_failure 'boot package lacks a valid minimum runtime dependency'
+printf '%s\n' "$wrong_arch_boot" > "$history/packages/arch/reliefos-boot-current"
+expect_history_failure 'boot package architecture disagrees with its filename'
+printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf 'testing RPR: kernel history retained, repeated and rejected conflicting or older releases\n'
 
 if [[ ${2:-} == --with-rootfs ]]; then
@@ -202,6 +272,7 @@ if [[ ${2:-} == --with-rootfs ]]; then
         "$image" tar --zstd -tf /rootfs.tar.zst > "$scratch/members"
     for member in ./bin ./etc/os-release ./etc/machine-id ./sbin \
         ./usr/bin/init ./usr/bin/dracut ./usr/bin/reliefos-mkinitramfs ./usr/bin/reliefos-boot-preflight \
+        ./usr/libexec/reliefos/kernel-bundle \
         ./usr/lib/dracut/dracut-functions.sh \
         ./usr/lib/systemd/systemd ./usr/lib/udev/hwdb.bin \
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do

@@ -50,6 +50,7 @@ SigLevel = Required TrustedOnly
 CONF
 pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/db"
     --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
+assumed_dependencies=(--assume-installed cpio --assume-installed dracut)
 
 wrong=0${fingerprint:1}
 [[ $wrong != "$fingerprint" ]] || wrong=1${fingerprint:1}
@@ -74,7 +75,7 @@ cp -- "/rpr/$repo.db" "$served/$repo.db"
 archives=("$served"/libreliefos-*.pkg.tar.zst)
 [[ ${#archives[@]} == 1 ]]
 cp -- "/rpr/$repo.db.sig" "${archives[0]}.sig"
-if "${pacman[@]}" -Syy --noscriptlet libreliefos "$repo-keyring" > "$work/bad-package.log" 2>&1; then
+if "${pacman[@]}" -Syy "${assumed_dependencies[@]}" --noscriptlet libreliefos "$repo-keyring" > "$work/bad-package.log" 2>&1; then
     echo 'pacman accepted a package with a different signature' >&2; exit 1
 fi
 grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-package.log" || {
@@ -84,13 +85,14 @@ grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-package.log
 cp -- "/rpr/${archives[0]##*/}.sig" "${archives[0]}.sig"
 # Use a fresh cache so a rejected signature cannot survive the retry.
 mkdir "$work/cache-good"
-"${pacman[@]}" -U --noscriptlet /previous/paru-0.0.0-1-x86_64.pkg.tar.gz \
-    /previous/reliefos-kernel-previous.pkg.tar.gz /previous/reliefos-kernel-old.pkg.tar.gz
+"${pacman[@]}" -U "${assumed_dependencies[@]}" --noscriptlet /previous/paru-0.0.0-1-x86_64.pkg.tar.gz \
+    /previous/reliefos-kernel-previous.pkg.tar.gz /previous/reliefos-kernel-old.pkg.tar.gz \
+    /previous/libreliefos-5.3.4-1-x86_64.pkg.tar.gz /previous/reliefos-boot-0-1-any.pkg.tar.gz
 [[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
-"${pacman[@]}" --cachedir "$work/cache-good" -Syyu --noscriptlet libreliefos reliefos-filesystem \
-    reliefos-kernel "$repo-keyring"
-"${pacman[@]}" -Q libreliefos "$repo-keyring" paru reliefos-filesystem
+"${pacman[@]}" --cachedir "$work/cache-good" -Syyu "${assumed_dependencies[@]}" --noscriptlet libreliefos reliefos-filesystem \
+    reliefos-kernel reliefos-boot "$repo-keyring"
+"${pacman[@]}" -Q libreliefos "$repo-keyring" paru reliefos-filesystem reliefos-boot
 # Check ownership and branding against the installation root, not the container.
 "${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
 [[ $(grep -Fc ' is owned by reliefos-filesystem ' "$work/os-release.owners") == 2 ]]
@@ -116,6 +118,14 @@ install -d -o 65534 -g 65534 -m 700 "$work/user"
 setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 test -s "$work/root/usr/lib/libreliefos.so.2"
+"${pacman[@]}" -Qkk reliefos-boot
+test -x "$work/root/usr/libexec/reliefos/kernel-bundle"
+set +e
+LD_LIBRARY_PATH="$work/root/usr/lib" "$work/root/usr/libexec/reliefos/kernel-bundle" \
+    --inspect "$work/root" missing > "$work/bundle.out" 2> "$work/bundle.err"
+bundle_status=$?
+set -e
+[[ $bundle_status == 1 ]] && grep -Fq 'kernel-bundle: --inspect:' "$work/bundle.err"
 updates=("$served"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
 [[ ${#updates[@]} == 1 ]]
 [[ $("${pacman[@]}" -Q reliefos-kernel) == "$(pacman -Qp -- "${updates[0]}")" ]]

@@ -88,7 +88,7 @@ jobs:
             packages/arch/reliefos-boot/reliefos-{mkinitramfs,boot-preflight} \
             tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
             tools/build/arch-rpr-{sign,trust,kernel-check}.sh \
-            tests/integration/arch-{runtime,kernel}-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
+            tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
@@ -402,12 +402,15 @@ jobs:
           test -s out/ci-arch-root/kernel-install/install.bundle.json
           # arch-build validates the archive and its consumer before publishing it here.
           shopt -s nullglob
-          for package in libreliefos paru reliefos-filesystem; do
+          for package in paru reliefos-filesystem; do
             archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
             [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
           done
+          runtime_package=$(<out/ci-arch-root/packages/arch/libreliefos-current)
+          [[ $runtime_package =~ ^libreliefos-[0-9][A-Za-z0-9._+]*-1\.[1-9][0-9]*-x86_64\.pkg\.tar\.zst$ ]]
+          test -s "out/ci-arch-root/packages/arch/$runtime_package"
           boot_package=$(<out/ci-arch-root/packages/arch/reliefos-boot-current)
-          [[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-1-any\.pkg\.tar\.zst$ ]]
+          [[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]]
           test -s "out/ci-arch-root/packages/arch/$boot_package"
           mapfile -t kernel_packages < out/ci-arch-root/packages/arch/reliefos-kernel-current
           [[ ${#kernel_packages[@]} == 2 ]]

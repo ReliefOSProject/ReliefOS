@@ -304,6 +304,9 @@ msgstr "``arch-build`` は検証済みのカーネルファイルを ``/usr/lib/
 msgid "``arch-build`` 还构建 ``reliefos-boot``，并以 ``reliefos-boot-current`` 记录当前包名。 该包的版本使用上述构建序号，testing RPR 签名发布后由 pacman 安装和更新。发布时拒绝 相同版本不同内容或低于当前快照的版本。根文件系统装配会安装该包并验证一次真实的 initramfs 生成，临时验证产物不进入归档。"
 msgstr "``arch-build`` は ``reliefos-boot`` もビルドし、現在のパッケージ名を ``reliefos-boot-current`` に記録します。パッケージのバージョンには上記のビルド番号を使用します。testing RPR で署名して公開した後は pacman でインストールと更新を行います。公開時には現在のスナップショットより古いバージョンと、同一バージョンで内容が異なるパッケージを拒否します。ルートファイルシステムの組み立てでは、このパッケージをインストールして実際の initramfs 生成を検証します。一時的な検証結果はアーカイブに含めません。"
 
+msgid "``libreliefos`` 包的发行号使用 ``1.<sequence>``，``libreliefos-current`` 记录当前包名。 ``reliefos-boot`` 中的 ``/usr/libexec/reliefos/kernel-bundle`` 使用 glibc，并声明本次 构建运行库的最低版本依赖。发布 testing RPR 时检查包架构和运行库依赖，拒绝运行库 版本回退或同一版本的不同内容。"
+msgstr "``libreliefos`` パッケージのリリース番号には ``1.<sequence>`` を使用し、現在のファイル名を ``libreliefos-current`` に記録します。``reliefos-boot`` の ``/usr/libexec/reliefos/kernel-bundle`` は glibc を使用し、同時にビルドしたランタイムへの最小バージョン依存を宣言します。testing RPR の公開時にパッケージのアーキテクチャとランタイム依存を検査し、ランタイムのバージョン後退と同一バージョンで異なる内容を拒否します。"
+
 msgid "安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在 目标目录原子替换输出，失败时保留原有文件。内核更新的启动事务与 GRUB 集成仍待实现。"
 msgstr "インストール後に ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` を実行すると、指定したカーネル用の非圧縮の汎用 initramfs を生成できます。このコマンドはカーネルパッケージのファイル所有権、完全性、initramfs 設定を確認し、その release の設定とモジュールディレクトリを使って dracut を実行し、アーカイブと ``init`` を検査します。成功時は出力先ディレクトリで出力をアトミックに置き換え、失敗時は既存ファイルを保持します。カーネル更新時のブートトランザクションと GRUB 連携は今後実装します。"
 

@@ -26,7 +26,7 @@ primary=$("${gpg[@]}" --with-colons --fingerprint --list-secret-keys "$fingerpri
 shopt -s nullglob
 inputs=()
 archives=()
-for package in libreliefos:x86_64 paru:x86_64 reliefos-filesystem:any; do
+for package in paru:x86_64 reliefos-filesystem:any; do
     name=${package%:*}
     arch=${package#*:}
     candidates=("$output"/packages/arch/"$name"-*-"$arch".pkg.tar.zst)
@@ -37,13 +37,25 @@ for package in libreliefos:x86_64 paru:x86_64 reliefos-filesystem:any; do
     archives+=("${candidates[0]##*/}")
 done
 
+runtime_pointer=$output/packages/arch/libreliefos-current
+[[ -f $runtime_pointer && ! -L $runtime_pointer ]] || fail 'missing regular runtime package pointer; run arch-build'
+mapfile -t runtime_packages < "$runtime_pointer"
+runtime_pattern='^libreliefos-([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)-x86_64\.pkg\.tar\.zst$'
+[[ ${#runtime_packages[@]} == 1 && ${runtime_packages[0]} =~ $runtime_pattern ]] || fail 'invalid runtime package pointer'
+runtime=${runtime_packages[0]}
+runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+[[ -f $output/packages/arch/$runtime && ! -L $output/packages/arch/$runtime ]] || fail 'missing regular runtime package'
+inputs+=("$output/packages/arch/$runtime")
+archives+=("$runtime")
+
 boot_pointer=$output/packages/arch/reliefos-boot-current
 [[ -f $boot_pointer && ! -L $boot_pointer ]] || fail 'missing regular boot package pointer; run arch-build'
 mapfile -t boot_packages < "$boot_pointer"
-boot_pattern='^reliefos-boot-1\.([1-9][0-9]*)-1-any\.pkg\.tar\.zst$'
+boot_pattern='^reliefos-boot-1\.([1-9][0-9]*)-1-(any|x86_64)\.pkg\.tar\.zst$'
 [[ ${#boot_packages[@]} == 1 && ${boot_packages[0]} =~ $boot_pattern ]] || fail 'invalid boot package pointer'
 boot=${boot_packages[0]}
 boot_sequence=${BASH_REMATCH[1]}
+boot_arch=${BASH_REMATCH[2]}
 [[ -f $output/packages/arch/$boot && ! -L $output/packages/arch/$boot ]] || fail 'missing regular boot package'
 inputs+=("$output/packages/arch/$boot")
 archives+=("$boot")
@@ -80,6 +92,7 @@ parent=$output/rpr-testing
 mkdir -p -- "$parent"
 pointer=$parent/current-$fingerprint
 previous_update=
+previous_runtime=
 kernel_archives=()
 if [[ -e $pointer || -L $pointer ]]; then
     [[ -f $pointer && ! -L $pointer ]] || fail 'kernel history pointer is not a regular file'
@@ -93,7 +106,14 @@ if [[ -e $pointer || -L $pointer ]]; then
     (cd -- "$previous" && sha256sum --quiet -c SHA256SUMS) || fail 'previous snapshot checksum failed'
     gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$repo.db.sig" "$previous/$repo.db" ||
         fail 'previous snapshot is not signed by this key'
-    previous_boots=("$previous"/reliefos-boot-*-any.pkg.tar.zst)
+    previous_runtimes=("$previous"/libreliefos-*-x86_64.pkg.tar.zst)
+    [[ ${#previous_runtimes[@]} == 1 && ${previous_runtimes[0]##*/} =~ $runtime_pattern &&
+       -f ${previous_runtimes[0]} && ! -L ${previous_runtimes[0]} ]] || fail 'previous snapshot has no unique runtime package'
+    previous_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+    gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_runtimes[0]}.sig" "${previous_runtimes[0]}"
+    cp -- "${previous_runtimes[0]}" "$work/previous-runtime.pkg.tar.zst"
+    previous_runtime=/rpr-work/previous-runtime.pkg.tar.zst
+    previous_boots=("$previous"/reliefos-boot-*-any.pkg.tar.zst "$previous"/reliefos-boot-*-x86_64.pkg.tar.zst)
     (( ${#previous_boots[@]} <= 1 )) || fail 'previous snapshot has multiple boot packages'
     if (( ${#previous_boots[@]} == 1 )); then
         previous_boot=${previous_boots[0]}
@@ -147,8 +167,34 @@ arch() {
         --workdir /rpr-work/site "$image" "$@"
 }
 arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "${kernel_archives[@]}"
+[[ $(arch pacman -Qp -- "/rpr-work/site/$runtime") == "libreliefos $runtime_version" ]] ||
+    fail 'runtime package metadata disagrees with its filename'
+if [[ -n $previous_runtime ]]; then
+    [[ $(arch pacman -Qp -- "$previous_runtime") == "libreliefos $previous_runtime_version" ]] ||
+        fail 'previous runtime package metadata disagrees with its filename'
+    comparison=$(arch vercmp "$runtime_version" "$previous_runtime_version")
+    [[ $comparison != -1 ]] || fail 'runtime package version is older than the previous snapshot'
+    if [[ $comparison == 0 ]]; then
+        cmp -s -- "$work/previous-runtime.pkg.tar.zst" "$output/packages/arch/$runtime" ||
+            fail 'runtime package version has different contents from the previous snapshot'
+    fi
+fi
 [[ $(arch pacman -Qp -- "/rpr-work/site/$boot") == "reliefos-boot 1.$boot_sequence-1" ]] ||
     fail 'boot package metadata disagrees with its filename'
+boot_metadata=$(arch bsdtar -xOf "/rpr-work/site/$boot" .PKGINFO) || fail 'cannot read boot package metadata'
+mapfile -t boot_arches < <(printf '%s\n' "$boot_metadata" | sed -n 's/^arch = //p')
+[[ ${#boot_arches[@]} == 1 && ${boot_arches[0]} == "$boot_arch" ]] ||
+    fail 'boot package architecture disagrees with its filename'
+if [[ $boot_arch == x86_64 ]]; then
+    mapfile -t boot_runtime_dependencies < <(printf '%s\n' "$boot_metadata" |
+        awk '/^depend = libreliefos([<>=]|$)/ {sub(/^depend = /, ""); print}')
+    boot_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
+    [[ ${#boot_runtime_dependencies[@]} == 1 && ${boot_runtime_dependencies[0]} =~ $boot_dependency_pattern ]] ||
+        fail 'boot package lacks a valid minimum runtime dependency'
+    boot_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+    comparison=$(arch vercmp "$runtime_version" "$boot_runtime_version")
+    [[ $comparison != -1 ]] || fail 'boot package requires a newer runtime'
+fi
 arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct HEAD)" \
     RELIEFOS_TESTING_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \

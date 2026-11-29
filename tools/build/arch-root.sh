@@ -177,5 +177,6 @@ if [[ $operation == build ]]; then
         "$source_root" "$container_output" "$profile" "$jobs"
     run_in_root bash "$source_root/tools/build/arch-filesystem.sh" "$source_root" "$container_output"
     run_in_root bash "$source_root/tools/build/arch-kernel.sh" "$source_root" "$container_output"
-    run_in_root bash "$source_root/tools/build/arch-boot.sh" "$source_root" "$container_output"
+    run_in_root bash "$source_root/tools/build/arch-boot.sh" \
+        "$source_root" "$container_output" "$profile" "$jobs"
 fi
