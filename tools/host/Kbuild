@@ -18,6 +18,7 @@ hostprogs += host/bin/reliefos-kernel-tools
 host/bin/reliefos-kernel-tools-objs := tools/host/modules/main.o tools/host/modules/bundle.o tools/host/modules/stage_io.o tools/host/modules/stage_json.o tools/host/modules/stage_inventory.o tools/host/modules/modules_stage.o tools/host/manifest/json.o tools/host/common/buffer.o
 host/bin/reliefos-kernel-tools-objs += tools/host/modules/initramfs_stage.o tools/host/modules/newc.o
 host/bin/reliefos-kernel-tools-objs += tools/host/modules/payload_stage.o
+host/bin/reliefos-kernel-tools-objs += tools/host/modules/stage_arch_kernel.o
 host/bin/reliefos-kernel-tools-objs += tools/host/modules/stage_check.o
 host/bin/reliefos-kernel-tools-objs += tools/host/modules/slots.o userland/runtime/shared/boot_slots.o
 host/bin/reliefos-kernel-tools-objs += tools/host/modules/release_info.o

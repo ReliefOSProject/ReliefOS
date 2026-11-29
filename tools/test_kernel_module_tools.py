@@ -169,6 +169,37 @@ class NativeBundle(unittest.TestCase):
         self.publish()
         self.check()
 
+    def test_arch_kernel_stage_selects_manifest_and_preserves_previous_on_failure(self):
+        # A prior release and stale generated indexes must never enter the package.
+        stale = self.modules / "modules.dep"
+        stale.write_text("stale index\n")
+        old = self.install / "lib/modules/old-release/kernel/old.ko"
+        old.parent.mkdir(parents=True)
+        old.write_text("old module")
+        output = self.work / "arch kernel stage"
+        command = [str(self.binary), "arch-kernel-stage", str(self.install), str(output)]
+        result = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+        root = output / "usr/lib/modules" / RELEASE
+        self.assertEqual((root / "kernel.sys").read_bytes(), b"native kernel")
+        self.assertEqual((root / "kernel.debug").read_bytes(), b"symbols")
+        self.assertEqual((root / "kernel/ext4.ko").read_bytes(), b"module bytes")
+        self.assertFalse((root / "modules.dep").exists())
+        self.assertFalse((output / "usr/lib/modules/old-release").exists())
+        self.assertFalse((output / "lib").exists())
+        manifest = json.loads((output / "arch-kernel-stage.json").read_text())
+        self.assertEqual(manifest["release"], RELEASE)
+        self.assertEqual(manifest["module_abi"], ABI)
+        self.assertEqual(manifest["kernel_sha256"], hashlib.sha256(b"native kernel").hexdigest())
+
+        previous = (output / "arch-kernel-stage.json").read_bytes()
+        (self.modules / "kernel/ext4.ko").write_bytes(b"corrupted")
+        result = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((output / "arch-kernel-stage.json").read_bytes(), previous)
+        self.assertEqual((root / "kernel/ext4.ko").read_bytes(), b"module bytes")
+
     def test_native_stage_uses_real_modinfo_depmod_and_preserves_previous(self):
         fixture = module_fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
         fixture.setUp()

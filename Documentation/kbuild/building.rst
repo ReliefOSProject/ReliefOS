@@ -59,6 +59,12 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。开发包未签名；
 ``arch-build`` 不装配来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
 
+内核包的开发工具可通过 ``O/host/bin/reliefos-kernel-tools arch-kernel-stage
+INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。工具验证
+``INSTALL/install.bundle.json`` 及其全部成员，按当前 release 将内核、调试信息和模块
+放入 ``OUTPUT/usr/lib/modules/<release>/``，并生成 ``arch-kernel-stage.json`` 校验清单。
+输出只包含安装清单列出的文件。校验或复制失败时保留上一次发布的暂存树。
+
 签名 testing RPR
 ----------------
 

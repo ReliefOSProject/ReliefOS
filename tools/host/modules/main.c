@@ -7,6 +7,7 @@
 int main(int argc, char **argv)
 {
     if (argc > 1 && !strcmp(argv[1], "modules-stage")) return kernel_modules_stage(argc - 2, argv + 2);
+    if (argc > 1 && !strcmp(argv[1], "arch-kernel-stage")) return kernel_arch_stage(argc - 2, argv + 2);
     if (argc > 1 && !strcmp(argv[1], "initramfs-stage")) return kernel_initramfs_stage(argc - 2, argv + 2);
     if (argc > 1 && !strcmp(argv[1], "kernel-payload")) return kernel_payload_stage(argc - 2, argv + 2);
     if (argc > 1 && !strcmp(argv[1], "boot-payload")) return kernel_boot_stage(argc - 2, argv + 2);
@@ -27,6 +28,6 @@ int main(int argc, char **argv)
         return result ? 1 : 0;
     }
     fputs("usage: reliefos-kernel-tools COMMAND ARGS...\n"
-          "commands: check-install, modules-stage, initramfs-stage, kernel-payload, boot-payload, check-stage, slot-encode, slot-select, release-info\n", stderr);
+          "commands: check-install, modules-stage, arch-kernel-stage, initramfs-stage, kernel-payload, boot-payload, check-stage, slot-encode, slot-select, release-info\n", stderr);
     return 2;
 }

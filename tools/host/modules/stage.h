@@ -54,6 +54,8 @@ int kernel_stage_files_json(FILE *stream, const struct kernel_stage_inventory *i
 int kernel_stage_newc(int tree_fd, int output_fd, unsigned epoch);
 /** Native image producer entry points; argv excludes the command name. */
 int kernel_modules_stage(int argc, char **argv);
+/** Publish a verified merged-usr kernel package tree from an installed bundle. */
+int kernel_arch_stage(int argc, char **argv);
 int kernel_initramfs_stage(int argc, char **argv);
 int kernel_payload_stage(int argc, char **argv);
 int kernel_boot_stage(int argc, char **argv);
