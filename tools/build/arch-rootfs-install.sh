@@ -85,9 +85,15 @@ shopt -s nullglob
 releases=("$root"/usr/lib/modules/*)
 [[ ${#releases[@]} == 1 && -d ${releases[0]} ]] || fail 'expected one installed kernel release'
 release=${releases[0]##*/}
-chroot "$root" /usr/bin/reliefos-mkbundle "/usr/lib/modules/$release" /tmp/reliefos-bundle-verify
-chroot "$root" /usr/bin/reliefos-kernel-bundle --inspect /tmp/reliefos-bundle-verify "$release"
-rm -rf -- "$root/tmp/reliefos-bundle-verify"
+chroot "$root" /usr/bin/reliefos-mkbundle --persist "/usr/lib/modules/$release" /
+bundles=("$root/.reliefos/kernel-bundles/$release/"*)
+[[ ${#bundles[@]} == 1 && -d ${bundles[0]} && ! -L ${bundles[0]} ]] || fail 'expected one persistent kernel bundle'
+digest=${bundles[0]##*/}
+[[ $digest =~ ^[0-9a-f]{64}$ ]] || fail 'invalid persistent kernel bundle digest'
+chroot "$root" /usr/bin/reliefos-kernel-bundle --inspect "/.reliefos/kernel-bundles/$release/$digest" "$release"
+rm -rf -- "${bundles[0]}"
+rm -f -- "$root/.reliefos/kernel-bundles/$release/.publish.lock"
+rmdir -- "$root/.reliefos/kernel-bundles/$release"
 
 # Neither container runtime state nor bootstrap trust/repository settings
 # belong in the reusable guest. The installer will select the online RPR URL.

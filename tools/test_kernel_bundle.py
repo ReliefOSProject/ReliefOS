@@ -234,6 +234,77 @@ shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
         self.assertEqual((output / "usr/lib/reliefos/kernel/current-release").read_text(), fixtures.RELEASE + "\n")
         self.assertFalse((output / "usr/lib/modules" / fixtures.RELEASE / "unowned.ko").exists())
 
+    def test_persistent_bundle_is_reusable_and_survives_generation_failure(self):
+        modules, environment = self.installed_bundle_fixture()
+        root = self.fixture.work / "root"
+        root.mkdir()
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        command = ["bash", str(script), "--persist", str(modules), str(root)]
+        digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        stored = root / ".reliefos/kernel-bundles" / fixtures.RELEASE / digest
+
+        for _ in range(2):
+            result = subprocess.run(command, env=environment, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            check = subprocess.run([str(self.cli), "--inspect", str(stored), fixtures.RELEASE],
+                                   env=environment, text=True, capture_output=True)
+            self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+        original = (stored / self.prefix / "SHA256SUMS").read_bytes()
+        result = subprocess.run(command, env={**environment, "TEST_DRACUT_FAILURE": "1"},
+                                text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((stored / self.prefix / "SHA256SUMS").read_bytes(), original)
+
+    def test_persistent_bundle_rejects_same_initramfs_with_different_products(self):
+        modules, environment = self.installed_bundle_fixture()
+        root = self.fixture.work / "root"
+        root.mkdir()
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        command = ["bash", str(script), "--persist", str(modules), str(root)]
+        digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        stored = root / ".reliefos/kernel-bundles" / fixtures.RELEASE / digest
+        result = subprocess.run(command, env=environment, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        before = (stored / "usr/lib/modules" / fixtures.RELEASE / "System.map").read_bytes()
+
+        (modules / "System.map").write_text("different module metadata\n")
+        result = subprocess.run(command, env=environment, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((stored / "usr/lib/modules" / fixtures.RELEASE / "System.map").read_bytes(), before)
+        check = subprocess.run([str(self.cli), "--inspect", str(stored), fixtures.RELEASE],
+                               env=environment, text=True, capture_output=True)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_concurrent_persistent_bundle_generation_reuses_one_complete_result(self):
+        modules, environment = self.installed_bundle_fixture()
+        root = self.fixture.work / "root"
+        root.mkdir()
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        command = ["bash", str(script), "--persist", str(modules), str(root)]
+        processes = [subprocess.Popen(command, env=environment, text=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE) for _ in range(2)]
+        results = [process.communicate(timeout=60) for process in processes]
+        for process, (stdout, stderr) in zip(processes, results):
+            self.assertEqual(process.returncode, 0, stdout + stderr)
+        digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        stored = root / ".reliefos/kernel-bundles" / fixtures.RELEASE / digest
+        check = subprocess.run([str(self.cli), "--inspect", str(stored), fixtures.RELEASE],
+                               env=environment, text=True, capture_output=True)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_persistent_bundle_refuses_a_symlinked_store(self):
+        modules, environment = self.installed_bundle_fixture()
+        root = self.fixture.work / "root"
+        root.mkdir()
+        other = self.fixture.work / "other"
+        other.mkdir()
+        (root / ".reliefos").symlink_to(other, target_is_directory=True)
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        result = subprocess.run(["bash", str(script), "--persist", str(modules), str(root)],
+                                env=environment, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(list(other.iterdir()), [])
+
     def test_installed_bundle_regenerates_indexes_after_depmod_hook(self):
         modules, environment = self.installed_bundle_fixture()
         index = modules / "modules.dep"

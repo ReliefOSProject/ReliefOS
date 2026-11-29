@@ -8,8 +8,14 @@ fail() {
     exit 1
 }
 
+persist=0
+if (( $# == 3 )) && [[ $1 == --persist ]]; then
+    persist=1
+    shift
+fi
 if (( $# != 2 )); then
-    printf 'usage: %s MODULE_DIRECTORY OUTPUT_DIRECTORY\n' "${0##*/}" >&2
+    printf 'usage: %s MODULE_DIRECTORY OUTPUT_DIRECTORY\n       %s --persist MODULE_DIRECTORY ROOT\n' \
+        "${0##*/}" "${0##*/}" >&2
     exit 2
 fi
 
@@ -17,11 +23,26 @@ modules=$(realpath -e -- "$1") || fail 'kernel module directory does not exist'
 [[ -d $modules ]] || fail 'kernel module path is not a directory'
 release=${modules##*/}
 [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid kernel release'
-directory=$(realpath -e -- "$(dirname -- "$2")") || fail 'output parent directory does not exist'
-name=$(basename -- "$2")
-[[ -d $directory && $name != . && $name != .. && $name != / ]] || fail 'invalid output directory'
-target=$directory/$name
-[[ ! -e $target && ! -L $target ]] || fail 'output already exists'
+if (( persist )); then
+    system_root=$(realpath -e -- "$2") || fail 'system root does not exist'
+    [[ -d $system_root ]] || fail 'system root is not a directory'
+    root_device=$(stat -c %d -- "$system_root") || fail 'cannot inspect system root'
+    directory=$system_root
+    for part in .reliefos kernel-bundles "$release"; do
+        directory=${directory%/}/$part
+        [[ ! -L $directory ]] || fail 'persistent bundle directory is a symlink'
+        mkdir -p -- "$directory" || fail 'cannot create persistent bundle directory'
+        [[ -d $directory && ! -L $directory ]] || fail 'invalid persistent bundle directory'
+        device=$(stat -c %d -- "$directory") || fail 'cannot inspect persistent bundle directory'
+        [[ $device == "$root_device" ]] || fail 'persistent bundle directory is on another filesystem'
+    done
+else
+    directory=$(realpath -e -- "$(dirname -- "$2")") || fail 'output parent directory does not exist'
+    name=$(basename -- "$2")
+    [[ -d $directory && $name != . && $name != .. && $name != / ]] || fail 'invalid output directory'
+    target=$directory/$name
+    [[ ! -e $target && ! -L $target ]] || fail 'output already exists'
+fi
 
 pending=$(mktemp -d "$directory/.reliefos-bundle.XXXXXXXX") || fail 'cannot create temporary output directory'
 trap 'rm -rf -- "$pending"' EXIT
@@ -48,6 +69,33 @@ printf '%s\n' "$release" > "$root/usr/lib/reliefos/kernel/current-release"
     sha256sum -- "$version/kernel.sys" "$version/initramfs.cpio" "$version/boot.env"
 ) > "$root/$version/SHA256SUMS"
 reliefos-kernel-bundle --inspect "$root" "$release" > "$pending/identity" || fail 'bundle validation failed'
-mv -nT -- "$root" "$target" || fail 'cannot publish bundle'
-[[ ! -e $root ]] || fail 'output already exists'
+if (( persist )); then
+    target=$directory/$initramfs_hash
+    cp -- "$root/$version/SHA256SUMS" "$pending/SHA256SUMS"
+    cp -- "$root/usr/lib/reliefos/kernel/current-release" "$pending/current-release"
+    lock=$directory/.publish.lock
+    [[ ! -L $lock && ( ! -e $lock || -f $lock ) ]] || fail 'invalid persistent bundle lock'
+    exec {lock_fd}>> "$lock" || fail 'cannot open persistent bundle lock'
+    [[ -f $lock && ! -L $lock ]] || fail 'invalid persistent bundle lock'
+    flock --exclusive "$lock_fd" || fail 'cannot lock persistent bundle directory'
+    sync -f -- "$root" || fail 'cannot synchronize generated bundle'
+    if [[ ! -e $target && ! -L $target ]]; then
+        mv -nT -- "$root" "$target" || fail 'cannot publish persistent bundle'
+        [[ ! -e $root ]] || fail 'persistent bundle appeared during publication'
+    fi
+    [[ -d $target && ! -L $target ]] || fail 'invalid persistent bundle target'
+    device=$(stat -c %d -- "$target") || fail 'cannot inspect persistent bundle target'
+    [[ $device == "$root_device" ]] || fail 'persistent bundle target is on another filesystem'
+    reliefos-kernel-bundle --inspect "$target" "$release" > "$pending/stored-identity" || \
+        fail 'existing persistent bundle failed validation'
+    cmp -s -- "$pending/identity" "$pending/stored-identity" && \
+        cmp -s -- "$pending/SHA256SUMS" "$target/$version/SHA256SUMS" && \
+        [[ -f $target/usr/lib/reliefos/kernel/current-release && ! -L $target/usr/lib/reliefos/kernel/current-release ]] && \
+        cmp -s -- "$pending/current-release" "$target/usr/lib/reliefos/kernel/current-release" || \
+        fail 'persistent bundle conflicts with generated bundle'
+    sync -f -- "$directory" || fail 'cannot synchronize persistent bundle publication'
+else
+    mv -nT -- "$root" "$target" || fail 'cannot publish bundle'
+    [[ ! -e $root ]] || fail 'output already exists'
+fi
 printf 'reliefos-mkbundle: generated %s for %s\n' "$target" "$release"
