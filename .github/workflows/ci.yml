@@ -83,10 +83,10 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,filesystem}.sh \
+          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,filesystem,kernel}.sh \
             tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
             tools/build/arch-rpr-{sign,trust}.sh \
-            tests/integration/arch-runtime-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
+            tests/integration/arch-{runtime,kernel}-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
@@ -403,6 +403,18 @@ jobs:
             archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
             [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
           done
+          IFS= read -r kernel_package < out/ci-arch-root/packages/arch/reliefos-kernel-current
+          [[ $kernel_package =~ ^reliefos-kernel-[a-z0-9._+-]+-1-1-x86_64\.pkg\.tar\.zst$ ]]
+          test -s "out/ci-arch-root/packages/arch/$kernel_package"
+          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
+          image=reliefos-arch-build:${recipe_id%% *}
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/arch-kernel/stage,dst=/stage,readonly" \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_package,dst=/package.pkg.tar.zst,readonly" \
+            --mount "type=bind,src=$PWD/tests/integration/arch-kernel-package.sh,dst=/check.sh,readonly" \
+            "$image" bash /check.sh /stage /package.pkg.tar.zst
       - name: Verify the signed testing RPR and assemble the Arch systemd rootfs
         if: matrix.host == 'ubuntu-24.04'
         run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs

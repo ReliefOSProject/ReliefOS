@@ -158,10 +158,14 @@ run_in_root() {
 run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
     RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" \
     "${kernel_version_args[@]}" "$goal"
+if [[ $operation == build ]]; then
+    run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" tools
+fi
 run_in_root bash "$source_root/tools/build/arch-paru.sh" \
     "$operation" "$source_root" "$container_output" "$jobs"
 if [[ $operation == build ]]; then
     run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" \
         "$source_root" "$container_output" "$profile" "$jobs"
     run_in_root bash "$source_root/tools/build/arch-filesystem.sh" "$source_root" "$container_output"
+    run_in_root bash "$source_root/tools/build/arch-kernel.sh" "$source_root" "$container_output"
 fi

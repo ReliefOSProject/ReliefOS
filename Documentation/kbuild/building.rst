@@ -47,7 +47,8 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 并下载校验 ReliefNT 和 paru 锁定的源码与依赖。Arch 软件仓库滚动更新；固定的是基础镜像，
 不是每次初次获取时的软件仓库快照。同一配方复用本地镜像。
 ``arch-build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
-再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru`` 和 ``reliefos-filesystem``。
+再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru``、``reliefos-filesystem`` 和
+版本化内核包。
 容器内使用调用者的 UID/GID，
 源码、Git 元数据和容器根均为只读；下载缓存保存在 ``O/downloads/``。
 默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令指定同一个新目录。
@@ -68,6 +69,11 @@ INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。
 ``INSTALL/install.bundle.json`` 及其全部成员，按当前 release 将内核、调试信息和模块
 放入 ``OUTPUT/usr/lib/modules/<release>/``，并生成 ``arch-kernel-stage.json`` 校验清单。
 输出只包含安装清单列出的文件。校验或复制失败时保留上一次发布的暂存树。
+
+``arch-build`` 将经过验证的内核文件打包到 ``/usr/lib/modules/<release>/``，包名包含
+release 和完整模块 ABI。不同身份的内核包可并存。包文件保存在 ``O/packages/arch/``，
+``reliefos-kernel-current`` 记录本次构建的包文件名；同一包身份已有不同内容时构建失败。
+目前该包用于本地开发验证，testing RPR 收录和固定名称的升级入口仍待实现。
 
 签名 testing RPR
 ----------------

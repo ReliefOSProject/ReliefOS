@@ -1,0 +1,17 @@
+# The build entry supplies a verified installation tree and its identity.
+_release=${RELIEFOS_KERNEL_RELEASE:?build via make arch-build}
+_abi=${RELIEFOS_KERNEL_ABI:?build via make arch-build}
+pkgname=reliefos-kernel-${_release,,}-${_abi}
+pkgver=1
+pkgrel=1
+pkgdesc="ReliefNT kernel and modules for release $_release"
+arch=('x86_64')
+url='https://github.com/ReliefOSProject/ReliefNT'
+license=('Apache-2.0' 'custom')
+options=('!debug' '!strip' '!lto')
+
+package() {
+    local stage=${RELIEFOS_KERNEL_STAGE:?build via make arch-build}
+    install -d "$pkgdir/usr"
+    cp -a "$stage/usr/." "$pkgdir/usr/"
+}
