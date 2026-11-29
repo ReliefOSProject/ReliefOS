@@ -174,6 +174,39 @@ class KernelBundle(unittest.TestCase):
         self.rehash(member)
         self.check(False)
 
+    def test_merged_usr_bundle_publishes_and_restores_without_following_lib_symlink(self):
+        modules = self.payload / "usr/lib/modules"
+        shutil.move(str(self.payload / "lib/modules"), str(modules))
+        (self.payload / "lib").rmdir()
+        (self.payload / "lib").symlink_to("usr/lib")
+        sums = self.payload / self.prefix / "SHA256SUMS"
+        sums.write_text(sums.read_text().replace("  lib/modules/", "  usr/lib/modules/"))
+
+        self.check()
+        esp = self.fixture.work / "merged-usr-esp"
+        esp.mkdir()
+        subprocess.run([str(self.binary), "publish", str(self.payload), str(esp), fixtures.RELEASE], check=True)
+        self.assertEqual(subprocess.check_output([str(self.binary), "select", str(esp)], text=True).strip(),
+                         "A 1 " + fixtures.RELEASE)
+        subprocess.run([str(self.binary), "retain", str(self.payload), fixtures.RELEASE], check=True)
+        shutil.rmtree(modules / fixtures.RELEASE)
+        subprocess.run([str(self.binary), "restore", str(self.payload), fixtures.RELEASE], check=True)
+        self.assertTrue((self.payload / "lib").is_symlink())
+        self.check()
+
+        member = f"usr/lib/modules/{fixtures.RELEASE}/kernel/helper.ko"
+        (self.payload / member).write_bytes(b"corrupt")
+        self.check(False)
+
+    def test_bundle_rejects_mixed_legacy_and_merged_usr_module_paths(self):
+        modules = self.payload / "usr/lib/modules"
+        shutil.copytree(self.payload / "lib/modules", modules)
+        sums = self.payload / self.prefix / "SHA256SUMS"
+        name = f"usr/lib/modules/{fixtures.RELEASE}/config"
+        with sums.open("a") as stream:
+            stream.write(hashlib.sha256((self.payload / name).read_bytes()).hexdigest() + "  " + name + "\n")
+        self.check(False)
+
     def test_symlink_and_nonregular_members_refused_without_blocking(self):
         kernel = self.payload / self.prefix / "kernel.sys"
         original = kernel.read_bytes()

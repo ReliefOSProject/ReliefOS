@@ -92,6 +92,8 @@ int reliefos_kernel_bundle_confirm(const char *root, const char *boot, char name
  * @param root Absolute final root containing the versioned kernel and module tree.
  * @param release Expected ABI-bound release.
  * @return Zero on complete checksum/ABI/module membership, negative errno otherwise.
+ * The checksum inventory selects either lib/modules or usr/lib/modules for the
+ * release. A single inventory cannot mix those paths.
  */
 int reliefos_kernel_bundle_validate(const char *root, const char *release);
 /** @brief Read a complete package identity only after validating all its members.
@@ -126,7 +128,8 @@ int reliefos_kernel_bundle_retain(const char *root, const char *release);
  */
 int reliefos_kernel_bundle_restore(const char *root, const char *release);
 /** @brief Validate the final root's complete kernel package, then publish a matched boot version.
- * @param root Absolute final installed root, including /lib/modules and its versioned kernel payload.
+ * @param root Absolute final installed root containing the versioned kernel payload
+ * and either lib/modules or usr/lib/modules as selected by its checksum inventory.
  * @param boot Absolute mounted ESP directory; must be distinct from root and cannot be slash.
  * @param release Expected package release; binds the kernel, initramfs and complete module tree.
  * @return Zero for an idempotent existing selection or a verified publication; negative errno otherwise.
