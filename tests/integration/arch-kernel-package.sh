@@ -25,6 +25,9 @@ update=$(pacman -Qp -- "$update_package")
 bsdtar -xOf "$update_package" .PKGINFO > "$work/update.info"
 [[ $(grep -c '^depend = ' "$work/update.info") == 1 ]]
 grep -Fxq "depend = $name=1-1" "$work/update.info"
+bsdtar -xOf "$update_package" usr/lib/reliefos/kernel/current-release > "$work/current-release"
+printf '%s\n' "$release" > "$work/expected-release"
+cmp -- "$work/expected-release" "$work/current-release"
 
 # A prior kernel remains installed when pacman updates the fixed-name package.
 mkdir -p "$work/previous/usr/lib/modules/previous" "$work/previous-meta"
@@ -57,5 +60,7 @@ pacman "${pacman_options[@]}" -Qkk -- "$name"
 [[ $(pacman "${pacman_options[@]}" -Q reliefos-kernel) == "$update" ]]
 pacman "${pacman_options[@]}" -Q reliefos-kernel-previous
 test -s "$work/root/usr/lib/modules/previous/kernel.sys"
+cmp -- "$work/expected-release" "$work/root/usr/lib/reliefos/kernel/current-release"
+[[ $(pacman "${pacman_options[@]}" -Qoq -- "$work/root/usr/lib/reliefos/kernel/current-release") == reliefos-kernel ]]
 diff -qr -- "${releases[0]}" "$work/root/usr/lib/modules/$release"
 printf 'reliefos-kernel: pacman updated the fixed package and retained the previous kernel\n'

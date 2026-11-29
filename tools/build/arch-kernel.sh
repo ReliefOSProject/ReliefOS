@@ -66,6 +66,12 @@ metadata=$(bsdtar -xOf "$update" .PKGINFO)
     echo 'reliefos-kernel: update package does not depend on the verified kernel' >&2
     exit 1
 }
+bsdtar -xOf "$update" usr/lib/reliefos/kernel/current-release > "$pending/current-release"
+printf '%s\n' "$release" > "$pending/expected-release"
+cmp -- "$pending/expected-release" "$pending/current-release" || {
+    echo 'reliefos-kernel: update package release does not match the verified kernel' >&2
+    exit 1
+}
 
 for file in "$archive" "$update"; do
     target=$packages/${file##*/}

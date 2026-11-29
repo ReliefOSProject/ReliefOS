@@ -274,6 +274,7 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/bin/init ./usr/bin/dracut ./usr/bin/reliefos-mkinitramfs ./usr/bin/reliefos-mkbundle \
         ./usr/bin/reliefos-kernel-bundle ./usr/bin/reliefos-boot-preflight \
         ./usr/libexec/reliefos/kernel-bundle \
+        ./usr/lib/reliefos/kernel/current-release \
         ./usr/lib/dracut/dracut-functions.sh \
         ./usr/lib/systemd/systemd ./usr/lib/systemd/system/reliefos-boot-confirm.service \
         ./etc/systemd/system/multi-user.target.wants/reliefos-boot-confirm.service \

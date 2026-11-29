@@ -89,6 +89,8 @@ shopt -s nullglob
 releases=("$root"/usr/lib/modules/*)
 [[ ${#releases[@]} == 1 && -d ${releases[0]} ]] || fail 'expected one installed kernel release'
 release=${releases[0]##*/}
+[[ $(<"$root/usr/lib/reliefos/kernel/current-release") == "$release" ]] || fail 'installed kernel release does not match the update package'
+[[ $("${pacman[@]}" -Qoq -- "$root/usr/lib/reliefos/kernel/current-release") == reliefos-kernel ]] || fail 'installed kernel release has an unexpected owner'
 chroot "$root" /usr/bin/reliefos-mkbundle --persist "/usr/lib/modules/$release" /
 bundles=("$root/.reliefos/kernel-bundles/$release/"*)
 [[ ${#bundles[@]} == 1 && -d ${bundles[0]} && ! -L ${bundles[0]} ]] || fail 'expected one persistent kernel bundle'

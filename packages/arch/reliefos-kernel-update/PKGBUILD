@@ -10,5 +10,11 @@ depends=("${RELIEFOS_KERNEL_DEPENDENCY:?build via make arch-build}")
 options=('!debug')
 
 package() {
-    install -d "$pkgdir"
+    local release=${RELIEFOS_KERNEL_RELEASE:?build via make arch-build}
+    [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ && ${#release} -lt 32 ]] || {
+        printf 'reliefos-kernel: invalid release\n' >&2
+        return 1
+    }
+    install -d "$pkgdir/usr/lib/reliefos/kernel"
+    printf '%s\n' "$release" > "$pkgdir/usr/lib/reliefos/kernel/current-release"
 }

@@ -85,6 +85,10 @@ release 和完整模块 ABI。不同身份的内核包可并存。包文件保�
 ``RELIEFOS_KERNEL_PACKAGE_SEQUENCE`` 指定正整数序号。序号须随发布递增，同一包身份
 已有不同内容时构建失败。启动事务仍待实现。
 
+``reliefos-kernel`` 安装 ``/usr/lib/reliefos/kernel/current-release``，其中记录
+该更新包所依赖内核的 release，供启动载荷生成使用。升级更新包会替换此记录，
+已安装的版本化内核包继续保留。
+
 ``arch-build`` 还构建 ``reliefos-boot``，并以 ``reliefos-boot-current`` 记录当前包名。
 该包的版本使用上述构建序号，testing RPR 签名发布后由 pacman 安装和更新。发布时拒绝
 相同版本不同内容或低于当前快照的版本。根文件系统装配会安装该包并验证一次真实的
