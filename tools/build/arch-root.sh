@@ -99,8 +99,8 @@ if [[ $operation == doctor ]]; then
     printf 'arch-root: host ready (UID:GID %s:%s, output %s)\n' "$uid" "$gid" "$output"
     exit 0
 fi
-if [[ $operation == rpr-testing && ! -f $marker ]]; then
-    fail 'testing RPR requires an existing Arch build output; run arch-build first'
+if [[ $operation == rpr-testing || $operation == rootfs ]] && [[ ! -f $marker ]]; then
+    fail 'this operation requires an existing Arch build output; run arch-build first'
 fi
 
 recipe_id=$(sha256sum "$recipe")
@@ -120,10 +120,10 @@ check_output
 if [[ ! -f $marker ]]; then
     printf '%s\n' "$owner" > "$marker"
 fi
-if [[ $operation == rpr-testing ]]; then
-    bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$output" "$image" "$uid:$gid"
-    exit
-fi
+case $operation in
+    rpr-testing) bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$output" "$image" "$uid:$gid"; exit ;;
+    rootfs) bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"; exit ;;
+esac
 
 mounts=()
 for path in "${read_only[@]}"; do

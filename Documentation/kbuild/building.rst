@@ -57,7 +57,7 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 ``O/kernel-install/install.bundle.json`` 和
 ``O/packages/arch/`` 下的 Arch 包。构建检查运行库的 merged-usr 路径、ELF 依赖和
 使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。开发包未签名；
-当前入口不装配 glibc 来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
+``arch-build`` 不装配来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
 
 签名 testing RPR
 ----------------
@@ -90,6 +90,22 @@ paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AU
 升级时保留修改过的 ``/etc/paru.conf``。运行 paru 和构建 AUR 包应使用普通用户，
 准备好 ``base-devel``，仅为实际的 pacman 安装事务授权。RPR 的签名不为 AUR 内容背书；
 运行第三方构建脚本之前仍需审查其源码和构建指令。
+
+装配 Arch/systemd 根文件系统
+-----------------------------
+
+用同一个 ``O`` 下已签名的 testing 快照和独立核验的签名主密钥指纹运行::
+
+    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make O=/path/to/output arch-rootfs
+
+``arch-rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
+systemd、D-Bus broker 和 testing RPR 的 ReliefOS 包。官方安装钩子在容器内运行，
+任一事务或钩子失败都会阻止发布。成功后生成
+``O/arch-rootfs/reliefos-systemd-rootfs.tar.zst``；归档不含安装时的挂载、缓存、
+已初始化的机器 ID 或临时 pacman 信任目录。
+
+这是 Linux 宿主已装配的暂存根文件系统，不是可启动镜像。安装器仍需配置 Arch 镜像源、
+在线 RPR 地址和客户端信任，才能用 pacman 滚动更新；该命令不配置宿主系统或发布产品。
 
 构建顺序
 ========

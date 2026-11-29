@@ -2,6 +2,10 @@
 # End-to-end testing RPR gate. Owns a disposable signing key, never a release key.
 set -euo pipefail
 source_root=$(realpath -e -- "$(dirname -- "$0")/../..")
+if (( $# < 1 || $# > 2 )) || [[ -n ${2:-} && $2 != --with-rootfs ]]; then
+    printf 'usage: %s ARCH_OUTPUT [--with-rootfs]\n' "$0" >&2
+    exit 2
+fi
 output=$(realpath -e -- "$1")
 scratch=$(mktemp -d /tmp/reliefos-rpr.XXXXXXXX)
 trap 'gpgconf --homedir "$scratch" --kill gpg-agent; rm -rf -- "$scratch"' EXIT
@@ -62,3 +66,22 @@ docker run --rm --pull=never --read-only --network none \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tests/integration/arch-rpr-pacman.sh,dst=/check.sh,readonly" \
     "$image" bash /check.sh "$RPR_SIGNING_FINGERPRINT"
+
+if [[ ${2:-} == --with-rootfs ]]; then
+    RPR_SNAPSHOT=$snapshot make -C "$source_root" O="$output" arch-rootfs
+    archive=$output/arch-rootfs/reliefos-systemd-rootfs.tar.zst
+    test -s "$archive"
+    docker run --rm --pull=never --log-driver=none --read-only --network none \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
+        "$image" tar --zstd -tf /rootfs.tar.zst > "$scratch/members"
+    for member in ./bin ./etc/os-release ./etc/machine-id ./sbin \
+        ./usr/bin/init ./usr/lib/systemd/systemd ./usr/lib/udev/hwdb.bin \
+        ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
+        grep -Fxq "$member" "$scratch/members"
+    done
+    if grep -Eq '^\./((dev|proc|run|sys)/.+|etc/pacman\.d/gnupg(/|$)|var/lib/(dbus/machine-id|pacman/sync)(/|$)|var/cache/pacman/pkg/.+)' "$scratch/members"; then
+        printf 'rootfs archive contains temporary mounts, bootstrap state or cached packages\n' >&2
+        exit 1
+    fi
+fi

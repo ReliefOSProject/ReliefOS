@@ -44,14 +44,19 @@ packages. `arch-build` verifies the archive layout and ELF linkage, and
 builds and runs a consumer of the packaged glibc library and headers. It builds paru from pinned upstream
 sources with the original lockfile, checks the package's libalpm dependency,
 and runs the packaged executable as a regular user.
-The matrix does not assemble or boot a migrated root filesystem.
 The Ubuntu job also exercises the testing pacman repository with a disposable
 signing key. A fresh trust store pins the key before pacman installs the signed
 packages over loopback HTTP. It checks the installed ReliefOS identity and
 its ownership without replacing Arch filesystem paths. `pacman -Syu` upgrades a
 disposable older paru fixture while preserving its local configuration. The test
-rejects a different fingerprint, a modified database and an invalid package signature. No signing
-secrets or external deployment are used by this job.
+rejects a different fingerprint, a modified database and an invalid package
+signature. No release keys or external deployment are used. Using the same
+signed snapshot, the Ubuntu job runs `make arch-rootfs` in an isolated Arch
+container. It requires the official package install hooks to succeed, checks
+systemd and glibc in a Linux chroot, and checks the output archive for systemd
+assets, generated state and the absence of staging mounts and trust files.
+This is a Linux-host assembly gate, not a ReliefNT boot test; the existing
+BIOS/UEFI jobs still use the legacy products.
 Select **CI result** as the required branch check: it
 fails for failed, cancelled, missing or unexpectedly skipped required jobs.
 

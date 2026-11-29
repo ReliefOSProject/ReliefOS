@@ -84,7 +84,8 @@ jobs:
       - name: Check CI scripts
         run: |
           shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,filesystem}.sh \
-            tools/build/glibc-runtime-headers.sh tools/build/arch-rpr-{sign,trust}.sh \
+            tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
+            tools/build/arch-rpr-{sign,trust}.sh \
             tests/integration/arch-runtime-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
@@ -402,9 +403,9 @@ jobs:
             archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
             [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
           done
-      - name: Verify signed testing RPR over local HTTP
+      - name: Verify the signed testing RPR and assemble the Arch systemd rootfs
         if: matrix.host == 'ubuntu-24.04'
-        run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root
+        run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
 
   ci:
     name: CI result

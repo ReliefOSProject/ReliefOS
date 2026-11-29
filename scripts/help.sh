@@ -18,6 +18,7 @@ ReliefOS build system (Linux Kbuild / Kconfig)
   make arch-fetch      prepare the signed Arch toolchain and locked kernel/paru sources
   make arch-build      build the kernel, install bundle and Arch packages offline
   make arch-rpr-testing  sign a local testing pacman repository from the Arch build output
+  make arch-rootfs     assemble a staging systemd rootfs from Arch and a signed testing snapshot
 
   make defconfig       reset OS and ReliefNT configurations to their defaults
   make olddefconfig    resolve new symbols non-interactively, keep user choices

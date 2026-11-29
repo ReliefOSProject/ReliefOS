@@ -1,0 +1,91 @@
+#!/bin/bash
+# Container-side Arch guest assembly. Reserve stdout for the resulting archive.
+set -euo pipefail
+export LC_ALL=C
+exec 3>&1 1>&2
+fingerprint=$1
+repo=reliefos-testing
+work=$(mktemp -d /tmp/reliefos-rootfs.XXXXXXXX)
+root=$work/root
+fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
+mkdir -p -- "$root"/{dev,proc,sys,run,var/lib/pacman} "$work/cache"
+
+bash /rpr-trust.sh "/rpr/$repo.gpg" "$fingerprint" "$work/gnupg"
+# The RPR database must be signed by the pinned key, not just any Arch key.
+mkdir -m 700 -- "$work/verify"
+gpgv --homedir "$work/verify" --keyring "/rpr/$repo.gpg" -- "/rpr/$repo.db.sig" "/rpr/$repo.db"
+pacman-key --gpgdir "$work/gnupg" --populate archlinux
+cat > "$work/pacman.conf" <<'CONF'
+[options]
+Architecture = x86_64
+SigLevel = Required DatabaseOptional TrustedOnly
+LocalFileSigLevel = Required TrustedOnly
+ParallelDownloads = 5
+
+[reliefos-testing]
+SigLevel = Required TrustedOnly
+Server = file:///rpr
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+CONF
+
+# Give install scripts and hooks Linux API filesystems without exposing the
+# host's /dev, init sockets or writable /sys. Container teardown owns cleanup
+# if the transaction aborts before the explicit unmounts below.
+mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
+mount -t sysfs -o ro,nosuid,nodev,noexec sysfs "$root/sys"
+mount -t tmpfs -o nosuid,nodev,noexec,mode=755,size=32m tmpfs "$root/run"
+mount -t tmpfs -o nosuid,noexec,mode=755,size=8m tmpfs "$root/dev"
+mknod -m 666 "$root/dev/null" c 1 3
+mknod -m 666 "$root/dev/zero" c 1 5
+mknod -m 666 "$root/dev/full" c 1 7
+mknod -m 666 "$root/dev/random" c 1 8
+mknod -m 666 "$root/dev/urandom" c 1 9
+mknod -m 666 "$root/dev/tty" c 5 0
+
+pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
+    --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
+local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring)
+qualified=()
+for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
+"${pacman[@]}" -Syu core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units \
+    "${qualified[@]}" 2>&1 | tee "$work/transaction.log"
+# libalpm can report a failing post-transaction hook but still return success.
+if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
+
+"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units "${local_packages[@]}"
+for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
+    [[ $(readlink -- "$root/${entry%:*}") == "${entry#*:}" ]] || fail "unexpected merged-usr link: ${entry%:*}"
+done
+[[ $(readlink -- "$root/etc/os-release") == ../usr/lib/reliefos/os-release ]]
+grep -Fxq ID=reliefos "$root/etc/os-release"
+[[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
+for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
+    usr/bin/dbus-broker-launch usr/bin/paru; do
+    [[ -x $root/$file ]] || fail "missing executable: $file"
+done
+for file in usr/lib/libreliefos.so.2 usr/lib/systemd/system/dbus.service usr/lib/udev/hwdb.bin \
+    var/lib/systemd/catalog/database etc/pam.d/system-login; do
+    [[ -s $root/$file ]] || fail "missing installed or generated file: $file"
+done
+chroot "$root" /usr/bin/getconf GNU_LIBC_VERSION
+chroot "$root" /sbin/init --version
+systemctl --root="$root" set-default multi-user.target
+
+# Neither container runtime state nor bootstrap trust/repository settings
+# belong in the reusable guest. The installer will select the online RPR URL.
+: > "$root/etc/machine-id"
+rm -f -- "$root/var/lib/dbus/machine-id"
+rm -rf -- "$root/var/lib/pacman/sync"
+grep -qv '^#' "$root/etc/pacman.conf"
+if grep -Eq '^[[:space:]]*(NoExtract|Server[[:space:]]*=[[:space:]]*file:)' "$root/etc/pacman.conf"; then
+    fail 'build-only pacman configuration leaked into the guest'
+fi
+[[ ! -e $root/etc/pacman.d/gnupg ]]
+umount "$root/dev" "$root/run" "$root/sys" "$root/proc"
+tar --sort=name --numeric-owner --acls --xattrs --xattrs-include='*' --one-file-system \
+    --zstd -C "$root" -cf - . >&3
