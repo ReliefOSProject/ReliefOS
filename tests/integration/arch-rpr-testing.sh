@@ -275,7 +275,9 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/bin/reliefos-kernel-bundle ./usr/bin/reliefos-boot-preflight \
         ./usr/libexec/reliefos/kernel-bundle \
         ./usr/lib/dracut/dracut-functions.sh \
-        ./usr/lib/systemd/systemd ./usr/lib/udev/hwdb.bin \
+        ./usr/lib/systemd/systemd ./usr/lib/systemd/system/reliefos-boot-confirm.service \
+        ./etc/systemd/system/multi-user.target.wants/reliefos-boot-confirm.service \
+        ./usr/lib/udev/hwdb.bin \
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
         grep -Fxq "$member" "$scratch/members"
     done

@@ -74,13 +74,17 @@ for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
     usr/bin/reliefos-boot-preflight usr/libexec/reliefos/kernel-bundle; do
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
-for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service usr/lib/udev/hwdb.bin \
+for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service \
+    usr/lib/systemd/system/reliefos-boot-confirm.service usr/lib/udev/hwdb.bin \
     var/lib/systemd/catalog/database etc/pam.d/system-login; do
     [[ -s $root/$file ]] || fail "missing installed or generated file: $file"
 done
 chroot "$root" /usr/bin/getconf GNU_LIBC_VERSION
 chroot "$root" /sbin/init --version
 systemctl --root="$root" set-default multi-user.target
+systemctl --root="$root" enable reliefos-boot-confirm.service
+[[ $(systemctl --root="$root" is-enabled reliefos-boot-confirm.service) == enabled ]] ||
+    fail 'boot confirmation service is not enabled'
 shopt -s nullglob
 releases=("$root"/usr/lib/modules/*)
 [[ ${#releases[@]} == 1 && -d ${releases[0]} ]] || fail 'expected one installed kernel release'

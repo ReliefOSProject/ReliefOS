@@ -20,6 +20,10 @@ bsdtar -xOf "$package" .PKGINFO | grep -Fxq 'depend = diffutils' || {
     echo 'reliefos-boot: package does not require diffutils for bundle verification' >&2
     exit 1
 }
+bsdtar -xOf "$package" .PKGINFO | grep -Fxq 'depend = systemd' || {
+    echo 'reliefos-boot: package does not require systemd for boot confirmation' >&2
+    exit 1
+}
 bsdtar -xf "$package" -C "$work"
 bundle=$work/usr/libexec/reliefos/kernel-bundle
 [[ -f $bundle && -x $bundle && ! -L $bundle ]] || {
@@ -28,6 +32,7 @@ bundle=$work/usr/libexec/reliefos/kernel-bundle
 }
 [[ -L $work/usr/bin/reliefos-kernel-bundle && $(readlink "$work/usr/bin/reliefos-kernel-bundle") == ../libexec/reliefos/kernel-bundle ]]
 [[ -x $work/usr/bin/reliefos-mkbundle && ! -L $work/usr/bin/reliefos-mkbundle ]]
+[[ -s $work/usr/lib/systemd/system/reliefos-boot-confirm.service ]]
 readelf -l "$bundle" > "$work/program-headers"
 grep -Eq 'Requesting program interpreter: /lib64/ld-linux-x86-64\.so\.2' "$work/program-headers"
 readelf -d "$bundle" > "$work/dynamic"

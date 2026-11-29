@@ -92,6 +92,11 @@ A/B 槽位、发布代数和 initramfs 摘要，以及完整的已安装载荷�
 
     /usr/libexec/reliefos/kernel-bundle --boot-status / /boot
 
+Arch/systemd 系统由 ``reliefos-boot`` 包提供并在根文件系统装配时启用
+``reliefos-boot-confirm.service``。该服务在 ``multi-user.target`` 完成后运行，
+等待 ``/boot`` 挂载，并要求它是独立挂载点。确认命令失败时服务进入失败状态，
+候选版本保持未确认。管理员可以在修复启动分区问题后重新启动该服务。
+
 健康记录绑定到不可变选择记录的发布代数；迁移标记存在后，缺失、损坏或旧代数
 的健康记录不会被当作启动成功。已有安装必须先通过匹配安装器更新引导资源，
 再使用新在线更新器；日常更新不直接替换正在使用的 BIOS/EFI 加载器。

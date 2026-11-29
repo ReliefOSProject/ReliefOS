@@ -55,6 +55,8 @@ for entry in reliefos-mkinitramfs reliefos-mkbundle reliefos-boot-preflight; do
     bsdtar -xOf "$archive" "usr/bin/$entry" > "$pending/entry"
     cmp -- "$source_root/packages/arch/reliefos-boot/$entry" "$pending/entry"
 done
+bsdtar -xOf "$archive" usr/lib/systemd/system/reliefos-boot-confirm.service > "$pending/service"
+cmp -- "$source_root/packages/arch/reliefos-boot/reliefos-boot-confirm.service" "$pending/service"
 bsdtar -xOf "$archive" usr/libexec/reliefos/kernel-bundle > "$pending/kernel-bundle"
 cmp -- "$RELIEFOS_GLIBC_BUILD_ROOT/bin/kernel-bundle" "$pending/kernel-bundle"
 TMPDIR="$builddir" bash "$source_root/tests/integration/arch-boot-package.sh" \
