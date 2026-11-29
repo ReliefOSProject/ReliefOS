@@ -71,7 +71,7 @@ grep -Fxq ID=reliefos "$root/etc/os-release"
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
     usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
     usr/bin/reliefos-kernel-bundle \
-    usr/bin/reliefos-boot-preflight usr/libexec/reliefos/kernel-bundle; do
+    usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle; do
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
 for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service \

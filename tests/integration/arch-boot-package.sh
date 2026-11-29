@@ -32,6 +32,7 @@ bundle=$work/usr/libexec/reliefos/kernel-bundle
 }
 [[ -L $work/usr/bin/reliefos-kernel-bundle && $(readlink "$work/usr/bin/reliefos-kernel-bundle") == ../libexec/reliefos/kernel-bundle ]]
 [[ -x $work/usr/bin/reliefos-mkbundle && ! -L $work/usr/bin/reliefos-mkbundle ]]
+[[ -x $work/usr/bin/reliefos-boot-update && ! -L $work/usr/bin/reliefos-boot-update ]]
 [[ -s $work/usr/lib/systemd/system/reliefos-boot-confirm.service ]]
 readelf -l "$bundle" > "$work/program-headers"
 grep -Eq 'Requesting program interpreter: /lib64/ld-linux-x86-64\.so\.2' "$work/program-headers"

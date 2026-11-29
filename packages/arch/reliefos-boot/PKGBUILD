@@ -16,6 +16,8 @@ package() {
         "$pkgdir/usr/bin/reliefos-mkbundle"
     install -Dm755 "$root/packages/arch/reliefos-boot/reliefos-boot-preflight" \
         "$pkgdir/usr/bin/reliefos-boot-preflight"
+    install -Dm755 "$root/packages/arch/reliefos-boot/reliefos-boot-update" \
+        "$pkgdir/usr/bin/reliefos-boot-update"
     install -Dm644 "$root/packages/arch/reliefos-boot/reliefos-boot-confirm.service" \
         "$pkgdir/usr/lib/systemd/system/reliefos-boot-confirm.service"
     install -Dm755 "${RELIEFOS_GLIBC_BUILD_ROOT:?build via make arch-build}/bin/kernel-bundle" \

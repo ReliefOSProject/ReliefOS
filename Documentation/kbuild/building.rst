@@ -83,7 +83,7 @@ release 和完整模块 ABI。不同身份的内核包可并存。包文件保�
 文件名。更新包精确依赖本次构建的内核包，升级时已安装的旧内核包保留。默认更新包版本
 为 ``1.<sequence>-1``，序号取 ReliefOS 提交的第一父提交链长度；浅克隆须通过
 ``RELIEFOS_KERNEL_PACKAGE_SEQUENCE`` 指定正整数序号。序号须随发布递增，同一包身份
-已有不同内容时构建失败。启动事务仍待实现。
+已有不同内容时构建失败。
 
 ``reliefos-kernel`` 安装 ``/usr/lib/reliefos/kernel/current-release``，其中记录
 该更新包所依赖内核的 release，供启动载荷生成使用。升级更新包会替换此记录，
@@ -102,13 +102,12 @@ initramfs 生成，临时验证产物不进入归档。
 安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img``
 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs
 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在
-目标目录原子替换输出，失败时保留原有文件。内核更新的启动事务与 GRUB 集成仍待实现。
+目标目录原子替换输出，失败时保留原有文件。
 
 运行 ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` 可从已安装的
 版本化内核包生成经过校验的启动载荷。命令核验 pacman 的文件归属和完整性，并以包所
 拥有的模块文件副本运行 dracut，再生成校验清单和初始启动记录。载荷目录必须尚不存在，
-生成失败保留原有目标。构建后的载荷可由 ``reliefos-kernel-bundle --inspect`` 检查，
-内核更新的启动事务仍需将其发布到启动分区。
+生成失败保留原有目标。构建后的载荷可由 ``reliefos-kernel-bundle --inspect`` 检查。
 
 运行 ``reliefos-mkbundle --persist /usr/lib/modules/<release> /`` 可将完整载荷保存到
 根文件系统的 ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>``。载荷目录
@@ -117,6 +116,12 @@ initramfs 生成，临时验证产物不进入归档。
 
 在命令开头添加 ``--print-path`` 时，标准输出仅包含生成的载荷绝对路径，生成日志写入
 标准错误，便于后续启动事务使用该路径。
+
+``reliefos-boot-update / /boot`` 读取已安装的内核 release，检查独立挂载的启动分区，
+生成持久载荷并按待发布文件检查可用空间，然后启用启动确认服务并发布双槽候选。
+事务通过锁串行执行，已有一致的启动文件可用于重试。执行阶段和失败退出码保存在
+``/var/lib/reliefos/boot-update/status``，可用 ``reliefos-boot-update --status /`` 查询。
+修复失败原因后可再次运行更新命令。pacman 更新钩子尚未接入该命令。
 
 pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模块副本重新生成索引，
 因此本机额外安装的模块不会进入载荷。

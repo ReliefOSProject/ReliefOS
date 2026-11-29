@@ -219,6 +219,49 @@ shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
                        "TEST_PACKAGE": f"reliefos-kernel-{fixtures.RELEASE}-{fixtures.ABI}"}
         return modules, environment
 
+    def test_boot_update_generates_and_publishes_a_retryable_trial(self):
+        modules, environment = self.installed_bundle_fixture()
+        root = self.fixture.work / "installed"
+        marker = root / "usr/lib/reliefos/kernel/current-release"
+        marker.parent.mkdir(parents=True)
+        marker.write_text(fixtures.RELEASE + "\n")
+        boot = self.fixture.work / "boot"
+        (boot / "grub").mkdir(parents=True)
+        (boot / "grub/kernel-slots.cfg").write_text("installed selector\n")
+        commands = self.fixture.work / "installed-commands"
+        (commands / "reliefos-mkbundle").symlink_to(ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle")
+        preflight = commands / "reliefos-boot-preflight"
+        preflight.write_text('''#!/bin/bash
+if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
+''')
+        preflight.chmod(0o755)
+        systemctl = commands / "systemctl"
+        systemctl.write_text("#!/bin/sh\nexit 0\n")
+        systemctl.chmod(0o755)
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-boot-update"
+        command = ["bash", str(script), str(root), str(boot)]
+
+        first = subprocess.run(command, env=environment, text=True, capture_output=True)
+        self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
+        status = subprocess.check_output([str(self.binary), "boot-status", str(boot)], text=True).strip()
+        self.assertEqual(status, "PROTOCOL=1 LATEST=A/1/1/0 CONFIRMED=A/1")
+        accepted = (boot / "reliefos/state/kernel-A.env").read_bytes()
+
+        retry = subprocess.run(command, env={**environment, "TEST_ONLY_EXISTING": "1"},
+                               text=True, capture_output=True)
+        self.assertEqual(retry.returncode, 0, retry.stdout + retry.stderr)
+        self.assertEqual((boot / "reliefos/state/kernel-A.env").read_bytes(), accepted)
+
+        revised = self.fixture.work / "revised.cpio"
+        revised.write_bytes(self.archive.read_bytes() + bytes(512))
+        update = subprocess.run(command, env={**environment, "TEST_ARCHIVE": str(revised)},
+                                text=True, capture_output=True)
+        self.assertEqual(update.returncode, 0, update.stdout + update.stderr)
+        status = subprocess.check_output([str(self.binary), "boot-status", str(boot)], text=True).strip()
+        self.assertEqual(status, "PROTOCOL=1 LATEST=B/2/0/1 CONFIRMED=A/1")
+        self.assertEqual((boot / "reliefos/state/kernel-A.env").read_bytes(), accepted)
+        self.assertIn("state=complete\n", (root / "var/lib/reliefos/boot-update/status").read_text())
+
     def test_installed_bundle_validates_and_excludes_unowned_modules(self):
         modules, environment = self.installed_bundle_fixture()
         output = self.fixture.work / "installed-bundle"
