@@ -53,6 +53,10 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令指定同一个新目录。
 不要与原生 Kbuild 共享 ``O``。
 
+``SOURCE_DATE_EPOCH`` 默认取 ReliefOS 提交时间，也可在 ``arch-build`` 时显式
+指定。它传入隔离构建根并计入 ReliefNT 的模块身份，时间变化会产生新的内核
+release；相同构建输入和时间可重现相同身份。
+
 输出包括 ``O/generated/system/kernel.sys``、``kernel.debug``、
 ``O/kernel-install/install.bundle.json`` 和
 ``O/packages/arch/`` 下的 Arch 包。构建检查运行库的 merged-usr 路径、ELF 依赖和

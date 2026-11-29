@@ -137,6 +137,16 @@ case $operation in
     *) fail "unknown operation: $operation" ;;
 esac
 
+kernel_version_args=()
+if [[ $operation == build ]]; then
+    epoch=${SOURCE_DATE_EPOCH:-$(git -C "$source_root" show -s --format=%ct HEAD)}
+    [[ $epoch =~ ^[0-9]+$ ]] || fail 'SOURCE_DATE_EPOCH must be a nonnegative integer'
+    epoch=${epoch#"${epoch%%[!0]*}"}
+    epoch=${epoch:-0}
+    export SOURCE_DATE_EPOCH=$epoch
+    kernel_version_args=("SOURCE_DATE_EPOCH=$epoch")
+fi
+
 run_in_root() {
     docker run --rm --pull=never --platform=linux/amd64 --read-only \
         --cap-drop=ALL --security-opt=no-new-privileges \
@@ -146,7 +156,8 @@ run_in_root() {
 }
 
 run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
-    RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" "$goal"
+    RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" \
+    "${kernel_version_args[@]}" "$goal"
 run_in_root bash "$source_root/tools/build/arch-paru.sh" \
     "$operation" "$source_root" "$container_output" "$jobs"
 if [[ $operation == build ]]; then

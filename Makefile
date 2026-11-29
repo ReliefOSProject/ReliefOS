@@ -237,7 +237,7 @@ doctor:
 
 .PHONY: $(reliefos_arch_goals)
 $(reliefos_arch_goals):
-	@bash '$(RELIEFOS_SRC)/tools/build/arch-root.sh' '$(@:arch-%=%)' '$(RELIEFOS_SRC)' '$(O)' '$(PROFILE)'
+	@SOURCE_DATE_EPOCH='$(SOURCE_DATE_EPOCH)' bash '$(RELIEFOS_SRC)/tools/build/arch-root.sh' '$(@:arch-%=%)' '$(RELIEFOS_SRC)' '$(O)' '$(PROFILE)'
 
 clean:
 	@O='$(reliefos_O_absolute)' SRC='$(RELIEFOS_SRC)' KEEP_CONFIG=1 sh $(RELIEFOS_SRC)/scripts/clean.sh

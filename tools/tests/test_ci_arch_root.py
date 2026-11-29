@@ -124,6 +124,29 @@ elif args[0] == 'build':
         self.assertNotIn("build", [call[0] for call in calls])
         self.assertEqual(list(target.iterdir()), [])
 
+    def test_kernel_release_tracks_reproducible_build_epoch(self):
+        result, _ = self.make("arch-fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="1795933709")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
+        self.assertIn("SOURCE_DATE_EPOCH=1795933709", kernel)
+
+        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="1795933710")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
+        self.assertIn("SOURCE_DATE_EPOCH=1795933710", kernel)
+
+        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="0001795933710")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
+        self.assertIn("SOURCE_DATE_EPOCH=1795933710", kernel)
+
+        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="invalid")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SOURCE_DATE_EPOCH", result.stderr)
+        self.assertNotIn("run", [call[0] for call in calls])
+
     def test_unsafe_engine_or_native_output_is_rejected(self):
         for environment, expected in (({"TEST_DOCKER_ENDPOINT": "tcp://example.invalid:2376"}, "local"),
                                       ({"TEST_DOCKER_SECURITY": "name=rootless"}, "UID")):
