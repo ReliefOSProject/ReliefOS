@@ -1,0 +1,49 @@
+#!/bin/bash
+# Generate the initramfs for an installed, versioned ReliefNT package.
+set -euo pipefail
+export LC_ALL=C
+
+fail() {
+    printf 'reliefos-mkinitramfs: %s\n' "$*" >&2
+    exit 1
+}
+
+if (( $# != 2 )); then
+    printf 'usage: %s MODULE_DIRECTORY OUTPUT\n' "${0##*/}" >&2
+    exit 2
+fi
+
+modules=$(realpath -e -- "$1") || fail 'kernel module directory does not exist'
+[[ -d $modules ]] || fail 'kernel module path is not a directory'
+release=${modules##*/}
+[[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid kernel release'
+for file in kernel.sys config module.abi; do
+    [[ -f $modules/$file && ! -L $modules/$file ]] || fail "missing regular kernel package file: $file"
+done
+abi=$(<"$modules/module.abi")
+[[ $abi =~ ^[0-9a-f]{64}$ ]] || fail 'invalid kernel module ABI'
+package=reliefos-kernel-${release,,}-${abi}
+for file in kernel.sys config module.abi; do
+    owner=$(pacman -Qoq -- "$modules/$file") || fail "cannot determine package owner of $file"
+    [[ $owner == "$package" ]] || fail "unexpected package owner of $file: $owner"
+done
+pacman -Qkk -- "$package" || fail "kernel package verification failed: $package"
+grep -Fxq CONFIG_BLK_DEV_INITRD=y "$modules/config" || fail 'kernel does not support initramfs'
+
+directory=$(dirname -- "$2")
+name=$(basename -- "$2")
+[[ $name != . && $name != .. && -d $directory ]] || fail 'output parent directory does not exist'
+pending=$(mktemp -d "$directory/.reliefos-initramfs.XXXXXXXX") || fail 'cannot create temporary output directory'
+trap 'rm -rf -- "$pending"' EXIT
+archive=$pending/initramfs
+
+dracut --force --kver "$release" --kmoddir "$modules" --no-hostonly --no-hostonly-cmdline \
+    --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
+[[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'
+magic=$(head -c 6 -- "$archive")
+[[ $magic == 070701 || $magic == 070702 ]] || fail 'dracut produced an unsupported archive'
+cpio --quiet -it < "$archive" > "$pending/members" || fail 'dracut produced an unreadable archive'
+grep -Eq '^(\./)?init$' "$pending/members" || fail 'initramfs has no init entry'
+chmod 644 -- "$archive"
+mv -fT -- "$archive" "$directory/$name" || fail 'cannot publish initramfs'
+printf 'reliefos-mkinitramfs: generated %s for %s\n' "$directory/$name" "$release"

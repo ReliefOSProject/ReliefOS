@@ -37,6 +37,17 @@ for package in libreliefos:x86_64 paru:x86_64 reliefos-filesystem:any; do
     archives+=("${candidates[0]##*/}")
 done
 
+boot_pointer=$output/packages/arch/reliefos-boot-current
+[[ -f $boot_pointer && ! -L $boot_pointer ]] || fail 'missing regular boot package pointer; run arch-build'
+mapfile -t boot_packages < "$boot_pointer"
+boot_pattern='^reliefos-boot-1\.([1-9][0-9]*)-1-any\.pkg\.tar\.zst$'
+[[ ${#boot_packages[@]} == 1 && ${boot_packages[0]} =~ $boot_pattern ]] || fail 'invalid boot package pointer'
+boot=${boot_packages[0]}
+boot_sequence=${BASH_REMATCH[1]}
+[[ -f $output/packages/arch/$boot && ! -L $output/packages/arch/$boot ]] || fail 'missing regular boot package'
+inputs+=("$output/packages/arch/$boot")
+archives+=("$boot")
+
 current=$output/packages/arch/reliefos-kernel-current
 [[ -f $current && ! -L $current ]] || fail 'missing regular kernel package pointer; run arch-build'
 mapfile -t kernel_packages < "$current"
@@ -82,6 +93,23 @@ if [[ -e $pointer || -L $pointer ]]; then
     (cd -- "$previous" && sha256sum --quiet -c SHA256SUMS) || fail 'previous snapshot checksum failed'
     gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$repo.db.sig" "$previous/$repo.db" ||
         fail 'previous snapshot is not signed by this key'
+    previous_boots=("$previous"/reliefos-boot-*-any.pkg.tar.zst)
+    (( ${#previous_boots[@]} <= 1 )) || fail 'previous snapshot has multiple boot packages'
+    if (( ${#previous_boots[@]} == 1 )); then
+        previous_boot=${previous_boots[0]}
+        [[ ${previous_boot##*/} =~ $boot_pattern && -f $previous_boot && ! -L $previous_boot ]] ||
+            fail 'invalid previous boot package'
+        previous_boot_sequence=${BASH_REMATCH[1]}
+        gpgv --homedir "$work/verify" --keyring "$public" -- "$previous_boot.sig" "$previous_boot"
+        if (( ${#boot_sequence} < ${#previous_boot_sequence} )) ||
+            { (( ${#boot_sequence} == ${#previous_boot_sequence} )) && [[ $boot_sequence < $previous_boot_sequence ]]; }; then
+            fail 'boot package version is older than the previous snapshot'
+        fi
+        if [[ $boot_sequence == "$previous_boot_sequence" ]]; then
+            cmp -s -- "$previous_boot" "$output/packages/arch/$boot" ||
+                fail 'boot package version has different contents from the previous snapshot'
+        fi
+    fi
     previous_updates=("$previous"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
     [[ ${#previous_updates[@]} == 1 && ${previous_updates[0]##*/} =~ $update_pattern ]] ||
         fail 'previous snapshot has no unique kernel update package'
@@ -119,6 +147,8 @@ arch() {
         --workdir /rpr-work/site "$image" "$@"
 }
 arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "${kernel_archives[@]}"
+[[ $(arch pacman -Qp -- "/rpr-work/site/$boot") == "reliefos-boot 1.$boot_sequence-1" ]] ||
+    fail 'boot package metadata disagrees with its filename'
 arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct HEAD)" \
     RELIEFOS_TESTING_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \

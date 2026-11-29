@@ -78,6 +78,16 @@ release 和完整模块 ABI。不同身份的内核包可并存。包文件保�
 ``RELIEFOS_KERNEL_PACKAGE_SEQUENCE`` 指定正整数序号。序号须随发布递增，同一包身份
 已有不同内容时构建失败。启动事务仍待实现。
 
+``arch-build`` 还构建 ``reliefos-boot``，并以 ``reliefos-boot-current`` 记录当前包名。
+该包的版本使用上述构建序号，testing RPR 签名发布后由 pacman 安装和更新。发布时拒绝
+相同版本不同内容或低于当前快照的版本。根文件系统装配会安装该包并验证一次真实的
+initramfs 生成，临时验证产物不进入归档。
+
+安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img``
+为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs
+配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在
+目标目录原子替换输出，失败时保留原有文件。内核更新的启动事务与 GRUB 集成仍待实现。
+
 签名 testing RPR
 ----------------
 

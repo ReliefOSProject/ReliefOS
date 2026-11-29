@@ -100,6 +100,9 @@ for package in libreliefos paru reliefos-filesystem; do
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
 done
+boot=$(<"$output/packages/arch/reliefos-boot-current")
+cp -- "$output/packages/arch/$boot" "$history/packages/arch/"
+printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 mapfile -t current_kernel < "$output/packages/arch/reliefos-kernel-current"
 [[ ${#current_kernel[@]} == 2 ]]
 new_payload=${current_kernel[0]}
@@ -183,6 +186,10 @@ expect_history_failure 'kernel package identity has different contents'
 cp -- "$output/packages/arch/$new_payload" "$history/packages/arch/$new_payload"
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 expect_history_failure 'kernel update version is older'
+printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
+printf 'different boot package contents\n' >> "$history/packages/arch/$boot"
+expect_history_failure 'boot package version has different contents'
+cp -- "$output/packages/arch/$boot" "$history/packages/arch/$boot"
 printf 'testing RPR: kernel history retained, repeated and rejected conflicting or older releases\n'
 
 if [[ ${2:-} == --with-rootfs ]]; then
@@ -194,12 +201,13 @@ if [[ ${2:-} == --with-rootfs ]]; then
         --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
         "$image" tar --zstd -tf /rootfs.tar.zst > "$scratch/members"
     for member in ./bin ./etc/os-release ./etc/machine-id ./sbin \
-        ./usr/bin/init ./usr/bin/dracut ./usr/lib/dracut/dracut-functions.sh \
+        ./usr/bin/init ./usr/bin/dracut ./usr/bin/reliefos-mkinitramfs ./usr/lib/dracut/dracut-functions.sh \
         ./usr/lib/systemd/systemd ./usr/lib/udev/hwdb.bin \
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
         grep -Fxq "$member" "$scratch/members"
     done
     grep -Eq '^\./var/lib/pacman/local/dracut-[^/]+/desc$' "$scratch/members"
+    grep -Eq '^\./var/lib/pacman/local/reliefos-boot-[^/]+/desc$' "$scratch/members"
     releases=("$output"/arch-kernel/stage/usr/lib/modules/*)
     [[ ${#releases[@]} == 1 && -d ${releases[0]} ]]
     release=${releases[0]##*/}

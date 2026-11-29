@@ -46,10 +46,14 @@ mknod -m 666 "$root/dev/full" c 1 7
 mknod -m 666 "$root/dev/random" c 1 8
 mknod -m 666 "$root/dev/urandom" c 1 9
 mknod -m 666 "$root/dev/tty" c 5 0
+ln -s /proc/self/fd "$root/dev/fd"
+ln -s /proc/self/fd/0 "$root/dev/stdin"
+ln -s /proc/self/fd/1 "$root/dev/stdout"
+ln -s /proc/self/fd/2 "$root/dev/stderr"
 
 pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
     --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
-local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel)
+local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
 qualified=()
 for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
 "${pacman[@]}" -Syu core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units \
@@ -65,7 +69,7 @@ done
 grep -Fxq ID=reliefos "$root/etc/os-release"
 [[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
-    usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru; do
+    usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs; do
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
 for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service usr/lib/udev/hwdb.bin \
@@ -75,6 +79,12 @@ done
 chroot "$root" /usr/bin/getconf GNU_LIBC_VERSION
 chroot "$root" /sbin/init --version
 systemctl --root="$root" set-default multi-user.target
+shopt -s nullglob
+releases=("$root"/usr/lib/modules/*)
+[[ ${#releases[@]} == 1 && -d ${releases[0]} ]] || fail 'expected one installed kernel release'
+release=${releases[0]##*/}
+chroot "$root" /usr/bin/reliefos-mkinitramfs "/usr/lib/modules/$release" /tmp/reliefos-initramfs-verify.cpio
+rm -- "$root/tmp/reliefos-initramfs-verify.cpio"
 
 # Neither container runtime state nor bootstrap trust/repository settings
 # belong in the reusable guest. The installer will select the online RPR URL.

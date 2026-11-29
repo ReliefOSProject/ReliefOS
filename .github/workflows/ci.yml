@@ -83,7 +83,9 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,filesystem,kernel}.sh \
+          if ! command -v cpio >/dev/null; then sudo apt-get update && sudo apt-get install -y cpio; fi
+          shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,filesystem,kernel,boot}.sh \
+            packages/arch/reliefos-boot/reliefos-mkinitramfs \
             tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
             tools/build/arch-rpr-{sign,trust,kernel-check}.sh \
             tests/integration/arch-{runtime,kernel}-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
@@ -404,6 +406,9 @@ jobs:
             archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
             [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
           done
+          boot_package=$(<out/ci-arch-root/packages/arch/reliefos-boot-current)
+          [[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-1-any\.pkg\.tar\.zst$ ]]
+          test -s "out/ci-arch-root/packages/arch/$boot_package"
           mapfile -t kernel_packages < out/ci-arch-root/packages/arch/reliefos-kernel-current
           [[ ${#kernel_packages[@]} == 2 ]]
           kernel_package=${kernel_packages[0]}
