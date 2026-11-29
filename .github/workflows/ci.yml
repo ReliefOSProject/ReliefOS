@@ -85,7 +85,7 @@ jobs:
         run: |
           shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,filesystem,kernel}.sh \
             tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
-            tools/build/arch-rpr-{sign,trust}.sh \
+            tools/build/arch-rpr-{sign,trust,kernel-check}.sh \
             tests/integration/arch-{runtime,kernel}-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 

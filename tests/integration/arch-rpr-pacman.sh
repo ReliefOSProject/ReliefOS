@@ -84,10 +84,12 @@ grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-package.log
 cp -- "/rpr/${archives[0]##*/}.sig" "${archives[0]}.sig"
 # Use a fresh cache so a rejected signature cannot survive the retry.
 mkdir "$work/cache-good"
-"${pacman[@]}" -U --noscriptlet /previous/paru-0.0.0-1-x86_64.pkg.tar.gz
+"${pacman[@]}" -U --noscriptlet /previous/paru-0.0.0-1-x86_64.pkg.tar.gz \
+    /previous/reliefos-kernel-previous.pkg.tar.gz /previous/reliefos-kernel-old.pkg.tar.gz
 [[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
-"${pacman[@]}" --cachedir "$work/cache-good" -Syyu --noscriptlet libreliefos reliefos-filesystem "$repo-keyring"
+"${pacman[@]}" --cachedir "$work/cache-good" -Syyu --noscriptlet libreliefos reliefos-filesystem \
+    reliefos-kernel "$repo-keyring"
 "${pacman[@]}" -Q libreliefos "$repo-keyring" paru reliefos-filesystem
 # Check ownership and branding against the installation root, not the container.
 "${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
@@ -114,6 +116,13 @@ install -d -o 65534 -g 65534 -m 700 "$work/user"
 setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 test -s "$work/root/usr/lib/libreliefos.so.2"
+updates=("$served"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
+[[ ${#updates[@]} == 1 ]]
+[[ $("${pacman[@]}" -Q reliefos-kernel) == "$(pacman -Qp -- "${updates[0]}")" ]]
+dependency=$(bsdtar -xOf "${updates[0]}" .PKGINFO | sed -n 's/^depend = //p')
+[[ $dependency == reliefos-kernel-*=1-1 ]]
+"${pacman[@]}" -Q "${dependency%=*}" reliefos-kernel-previous
+test -s "$work/root/usr/lib/modules/previous/kernel.sys"
 keyrings=$work/root/usr/share/pacman/keyrings
 cmp -- "/rpr/$repo.gpg" "$keyrings/$repo.gpg"
 grep -Fxq "$fingerprint:4:" "$keyrings/$repo-trusted"

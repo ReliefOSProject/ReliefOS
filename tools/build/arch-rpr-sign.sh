@@ -37,6 +37,20 @@ for package in libreliefos:x86_64 paru:x86_64 reliefos-filesystem:any; do
     archives+=("${candidates[0]##*/}")
 done
 
+current=$output/packages/arch/reliefos-kernel-current
+[[ -f $current && ! -L $current ]] || fail 'missing regular kernel package pointer; run arch-build'
+mapfile -t kernel_packages < "$current"
+[[ ${#kernel_packages[@]} == 2 ]] || fail 'kernel package pointer must contain two filenames'
+payload=${kernel_packages[0]}
+update=${kernel_packages[1]}
+payload_pattern='^reliefos-kernel-[a-z0-9._+-]+-[0-9a-f]{64}-1-1-x86_64\.pkg\.tar\.zst$'
+update_pattern='^reliefos-kernel-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$'
+[[ $payload =~ $payload_pattern && $update =~ $update_pattern ]] || fail 'invalid kernel package filename'
+for file in "$payload" "$update"; do
+    [[ -f $output/packages/arch/$file && ! -L $output/packages/arch/$file ]] ||
+        fail "missing regular kernel package: $file"
+done
+
 work=$(mktemp -d "$output/.rpr-testing.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 site=$work/site
@@ -50,6 +64,50 @@ printf '%s:4:\n' "$fingerprint" > "$work/$repo-trusted"
 cp -- "$public" "$work/$repo.gpg"
 cp -- "${inputs[@]}" "$site/"
 
+parent=$output/rpr-testing
+[[ ! -L $parent ]] || fail 'refusing a symlinked snapshot directory'
+mkdir -p -- "$parent"
+pointer=$parent/current-$fingerprint
+previous_update=
+kernel_archives=()
+if [[ -e $pointer || -L $pointer ]]; then
+    [[ -f $pointer && ! -L $pointer ]] || fail 'kernel history pointer is not a regular file'
+    mapfile -t previous_id < "$pointer"
+    [[ ${#previous_id[@]} == 1 && ${previous_id[0]} =~ ^[0-9a-f]{64}$ ]] || fail 'invalid kernel history pointer'
+    previous=$parent/${previous_id[0]}
+    [[ -d $previous && ! -L $previous && -f $previous/SHA256SUMS && ! -L $previous/SHA256SUMS ]] ||
+        fail 'previous snapshot is missing'
+    manifest_id=$(sha256sum -- "$previous/SHA256SUMS")
+    [[ ${manifest_id%% *} == "${previous_id[0]}" ]] || fail 'previous snapshot manifest does not match its identity'
+    (cd -- "$previous" && sha256sum --quiet -c SHA256SUMS) || fail 'previous snapshot checksum failed'
+    gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$repo.db.sig" "$previous/$repo.db" ||
+        fail 'previous snapshot is not signed by this key'
+    previous_updates=("$previous"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
+    [[ ${#previous_updates[@]} == 1 && ${previous_updates[0]##*/} =~ $update_pattern ]] ||
+        fail 'previous snapshot has no unique kernel update package'
+    gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_updates[0]}.sig" "${previous_updates[0]}"
+    cp -- "${previous_updates[0]}" "$work/previous-update.pkg.tar.zst"
+    previous_update=/rpr-work/previous-update.pkg.tar.zst
+    previous_payloads=("$previous"/reliefos-kernel-*-1-1-x86_64.pkg.tar.zst)
+    (( ${#previous_payloads[@]} > 0 )) || fail 'previous snapshot has no versioned kernel packages'
+    for file in "${previous_payloads[@]}"; do
+        [[ ${file##*/} =~ $payload_pattern && -f $file && ! -L $file ]] || fail 'invalid previous kernel package'
+        gpgv --homedir "$work/verify" --keyring "$public" -- "$file.sig" "$file"
+        cp -- "$file" "$site/"
+        kernel_archives+=("${file##*/}")
+    done
+fi
+
+if [[ -e $site/$payload ]]; then
+    cmp -s -- "$site/$payload" "$output/packages/arch/$payload" ||
+        fail 'kernel package identity has different contents from the previous snapshot'
+else
+    cp -- "$output/packages/arch/$payload" "$site/"
+    kernel_archives+=("$payload")
+fi
+cp -- "$output/packages/arch/$update" "$site/"
+archives+=("${kernel_archives[@]}" "$update")
+
 # Mount only the recipe and scratch data, not the outer O, Git, or signing home.
 arch() {
     docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
@@ -57,8 +115,10 @@ arch() {
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp \
         --mount "type=bind,src=$work,dst=/rpr-work,bind-recursive=disabled" \
         --mount "type=bind,src=$source_root/packages/arch/reliefos-testing-keyring,dst=/keyring,readonly,bind-recursive=disabled" \
+        --mount "type=bind,src=$source_root/tools/build/arch-rpr-kernel-check.sh,dst=/kernel-check.sh,readonly" \
         --workdir /rpr-work/site "$image" "$@"
 }
+arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "${kernel_archives[@]}"
 arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct HEAD)" \
     RELIEFOS_TESTING_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \
@@ -80,9 +140,6 @@ done
 (cd -- "$site" && sha256sum -- ./*) > "$work/SHA256SUMS"
 id=$(sha256sum -- "$work/SHA256SUMS")
 mv -- "$work/SHA256SUMS" "$site/"
-parent=$output/rpr-testing
-[[ ! -L $parent ]] || fail 'refusing a symlinked snapshot directory'
-mkdir -p -- "$parent"
 snapshot=$parent/${id%% *}
 if [[ -e $snapshot || -L $snapshot ]]; then
     [[ -d $snapshot && ! -L $snapshot ]] || fail 'snapshot path is not a regular directory'
@@ -90,4 +147,6 @@ if [[ -e $snapshot || -L $snapshot ]]; then
 else
     mv -T -- "$site" "$snapshot"
 fi
+printf '%s\n' "${id%% *}" > "$work/current"
+mv -fT -- "$work/current" "$pointer"
 printf 'arch-rpr-testing: snapshot %s\n' "$snapshot"
