@@ -566,6 +566,38 @@ shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
         self.assertIn("boot_protocol=1\n", result.stdout)
         self.assertIn("latest_confirmed=1\n", result.stdout)
 
+    def test_boot_confirmation_uses_the_persistent_bundle_for_the_running_pair(self):
+        esp = self.fixture.work / "persistent-confirm-esp"
+        esp.mkdir()
+        subprocess.run([str(self.binary), "publish", str(self.payload), str(esp), fixtures.RELEASE],
+                       check=True, capture_output=True)
+        candidate, digest = self.alternate_early_payload("persistent-confirm-candidate")
+        subprocess.run([str(self.binary), "publish", str(candidate), str(esp), fixtures.RELEASE],
+                       check=True, capture_output=True)
+        health = esp / "reliefos/state/kernel-B.health"
+        health.write_bytes(health.read_bytes().replace(b"reliefos_boot_remaining=1", b"reliefos_boot_remaining=0"))
+        pending = health.read_bytes()
+
+        root = self.fixture.work / "installed-root"
+        bundle = root / ".reliefos/kernel-bundles" / fixtures.RELEASE / digest
+        bundle.parent.mkdir(parents=True)
+        shutil.move(candidate, bundle)
+        (root / "proc").mkdir()
+        (root / "proc/cmdline").write_text(
+            f"reliefos.boot_slot=B reliefos.boot_generation=2 reliefos.boot_initramfs={digest}\n")
+        environment = {**os.environ, "RELIEFOS_TEST_UNAME_RELEASE": fixtures.RELEASE}
+        command = [str(self.cli), "--confirm-running", str(root), str(esp)]
+
+        config = bundle / "lib/modules" / fixtures.RELEASE / "config"
+        original = config.read_bytes()
+        config.write_bytes(original + b"# changed\n")
+        self.assertNotEqual(subprocess.run(command, capture_output=True, env=environment).returncode, 0)
+        self.assertEqual(health.read_bytes(), pending)
+        config.write_bytes(original)
+        result = subprocess.run(command, text=True, capture_output=True, env=environment)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(b"reliefos_boot_confirmed=1\n", health.read_bytes())
+
     def test_legacy_confirmed_slot_migrates_before_pending_publication(self):
         esp = self.fixture.work / "legacy-health-esp"
         esp.mkdir()

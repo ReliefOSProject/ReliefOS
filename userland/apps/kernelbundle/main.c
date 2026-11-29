@@ -190,7 +190,9 @@ static int boot_status(const char *boot)
 }
 
 /** @brief Confirm only the exact GRUB-selected pair after the boot service is ready.
- * @param root Final ReliefNT root. @param boot Its mounted ESP namespace.
+ * @param root Final ReliefNT root, containing either a direct legacy bundle or
+ * a persistent bundle selected by the running release and initramfs digest.
+ * @param boot Its mounted ESP namespace.
  * @return Zero for successful confirmation or a manual/legacy boot with no trial
  * identity; negative errno for partial, duplicate or mismatched boot arguments.
  */
@@ -239,6 +241,19 @@ static int confirm_running(const char *root, const char *boot)
     }
     if (!fields) return 0; /* Explicit recovery/manual legacy boots cannot confirm a trial. */
     if (fields != 7) return -EINVAL;
+    size_t release_length = strlen(system.release);
+    if (!release_length || release_length >= 32 ||
+        strspn(system.release, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+-") != release_length ||
+        !strcmp(system.release, ".") || !strcmp(system.release, "..")) return -EINVAL;
+    char member[160], stored[1024];
+    snprintf(member, sizeof(member), ".reliefos/kernel-bundles/%s/%s", system.release, initramfs);
+    result = path_join(stored, root, member);
+    if (result) return result;
+    struct stat status;
+    if (!lstat(stored, &status)) {
+        if (!S_ISDIR(status.st_mode)) return -EINVAL;
+        root = stored;
+    } else if (errno != ENOENT) return -errno;
     return reliefos_kernel_bundle_confirm(root, boot, slot, generation, system.release, initramfs);
 }
 
