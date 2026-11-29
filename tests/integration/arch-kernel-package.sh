@@ -13,6 +13,10 @@ releases=("$stage"/usr/lib/modules/*)
 [[ ${#releases[@]} == 1 && -d ${releases[0]} ]]
 release=${releases[0]##*/}
 abi=$(<"${releases[0]}/module.abi")
+for index in modules.dep modules.dep.bin modules.alias modules.alias.bin modules.symbols modules.symbols.bin; do
+    test -f "${releases[0]}/$index"
+done
+test -f "${releases[0]}/modules-load.d/reliefnt-platform.conf"
 name=reliefos-kernel-${release,,}-${abi}
 [[ $(pacman -Qp -- "$package") == "$name 1-1" ]]
 update=$(pacman -Qp -- "$update_package")

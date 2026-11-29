@@ -54,8 +54,11 @@ int kernel_stage_files_json(FILE *stream, const struct kernel_stage_inventory *i
 int kernel_stage_newc(int tree_fd, int output_fd, unsigned epoch);
 /** Native image producer entry points; argv excludes the command name. */
 int kernel_modules_stage(int argc, char **argv);
-/** Publish a verified merged-usr kernel package tree from an installed bundle. */
+/** Publish a verified merged-usr kernel package tree, optionally generating kmod indexes. */
 int kernel_arch_stage(int argc, char **argv);
+/** Validate staged module metadata and generate kmod indexes and platform policy. */
+int kernel_arch_module_indexes(const struct kernel_bundle *bundle, struct kernel_stage *stage,
+                               const char *modinfo, const char *depmod);
 int kernel_initramfs_stage(int argc, char **argv);
 int kernel_payload_stage(int argc, char **argv);
 int kernel_boot_stage(int argc, char **argv);

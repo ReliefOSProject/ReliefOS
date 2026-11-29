@@ -2,7 +2,7 @@
 # pacman.conf and Arch keyring; never turn them off to work around a mirror.
 FROM docker.io/library/archlinux@sha256:d4594bb2300cba11f41c2f27923eb56f63d9988909c402f9c95517d1e362c899
 RUN pacman -Syu --noconfirm --needed gcc make clang lld llvm compiler-rt bison flex diffutils git \
-    glibc pam libxcrypt libpng mbedtls3 pkgconf fakeroot binutils \
+    glibc pam libxcrypt libpng mbedtls3 pkgconf fakeroot binutils kmod \
     && pacman -Scc --noconfirm
 # Keep the native toolchain layer reusable. Refresh and upgrade in the same
 # transaction when installing Rust, rather than partially upgrading Arch.

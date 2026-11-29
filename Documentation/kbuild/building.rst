@@ -68,7 +68,14 @@ release；相同构建输入和时间可重现相同身份。
 INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。工具验证
 ``INSTALL/install.bundle.json`` 及其全部成员，按当前 release 将内核、调试信息和模块
 放入 ``OUTPUT/usr/lib/modules/<release>/``，并生成 ``arch-kernel-stage.json`` 校验清单。
-输出只包含安装清单列出的文件。校验或复制失败时保留上一次发布的暂存树。
+未指定索引工具时，输出只包含安装清单列出的文件。校验或复制失败时保留上一次发布的暂存树。
+
+在命令末尾依次指定原生 kmod 的 ``MODINFO DEPMOD`` 路径，可验证模块名称、ABI、
+加载策略和依赖关系，并生成 ``modules.dep``、``modules.alias``、``modules.symbols``
+及其二进制索引。平台加载清单位于该 release 目录的
+``modules-load.d/reliefnt-platform.conf``，清单和索引均计入校验清单。索引生成失败时
+保留上一次发布的暂存树。``arch-build`` 在隔离构建根中使用此模式，平台清单的启动加载
+接入尚待实现。
 
 ``arch-build`` 将经过验证的内核文件打包到 ``/usr/lib/modules/<release>/``，包名包含
 release 和完整模块 ABI。不同身份的内核包可并存。包文件保存在 ``O/packages/arch/``，

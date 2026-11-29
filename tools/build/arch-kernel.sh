@@ -10,7 +10,7 @@ packages=$output/packages/arch
 tool=$output/host/bin/reliefos-kernel-tools
 
 mkdir -p -- "$builddir" "$packages"
-"$tool" arch-kernel-stage "$output/kernel-install" "$stage"
+"$tool" arch-kernel-stage "$output/kernel-install" "$stage" "$(command -v modinfo)" "$(command -v depmod)"
 shopt -s nullglob
 releases=("$stage"/usr/lib/modules/*)
 if (( ${#releases[@]} != 1 )) || [[ ! -d ${releases[0]} || -L ${releases[0]} ]]; then

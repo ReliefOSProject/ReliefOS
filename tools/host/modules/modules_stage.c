@@ -51,11 +51,12 @@ static bool is_builtin(const struct module_graph *graph, const char *name)
     return false;
 }
 
-static int builtins(struct module_graph *graph, const struct kernel_bundle *bundle)
+static int builtins(struct module_graph *graph, const struct kernel_bundle *bundle,
+                    int root_fd, const char *root_prefix)
 {
-    char member[100];
-    snprintf(member, sizeof(member), "%smodules.builtin", bundle->prefix);
-    int fd = kernel_bundle_open_member(bundle->root_fd, member);
+    char member[104];
+    snprintf(member, sizeof(member), "%s%smodules.builtin", root_prefix, bundle->prefix);
+    int fd = kernel_bundle_open_member(root_fd, member);
     struct byte_buffer bytes = {0};
     if (fd < 0) return -1;
     int result = kernel_tools_read_all(fd, &bytes); close(fd);
@@ -73,15 +74,17 @@ static int builtins(struct module_graph *graph, const struct kernel_bundle *bund
     return result;
 }
 
-static char *field(const char *busybox, const char *install, const char *path, const char *key)
+static char *field(const char *modinfo, bool multicall, const char *install,
+                   const char *root_prefix, const char *path, const char *key)
 {
-    size_t length = strlen(install) + strlen(path) + 2;
+    size_t length = strlen(install) + strlen(root_prefix) + strlen(path) + 2;
     char *full = malloc(length);
     if (!full) return NULL;
-    snprintf(full, length, "%s/%s", install, path);
-    char *arguments[] = {(char *)busybox, "modinfo", "-F", (char *)key, full, NULL};
+    snprintf(full, length, "%s/%s%s", install, root_prefix, path);
+    char *busybox_arguments[] = {(char *)modinfo, "modinfo", "-F", (char *)key, full, NULL};
+    char *native_arguments[] = {(char *)modinfo, "-F", (char *)key, full, NULL};
     struct byte_buffer bytes = {0};
-    int result = kernel_stage_run(arguments, &bytes);
+    int result = kernel_stage_run(multicall ? busybox_arguments : native_arguments, &bytes);
     free(full);
     if (result || memchr(bytes.data, 0, bytes.len)) { buffer_destroy(&bytes); return NULL; }
     char *first = (char *)bytes.data;
@@ -100,9 +103,10 @@ static int compare_modules(const void *a, const void *b)
 }
 
 static int read_graph(struct module_graph *graph, const struct kernel_bundle *bundle,
-                       const char *install, const char *busybox)
+                      const char *install, int root_fd, const char *root_prefix,
+                      const char *modinfo, bool multicall)
 {
-    if (builtins(graph, bundle)) return -1;
+    if (builtins(graph, bundle, root_fd, root_prefix)) return -1;
     graph->modules = calloc(bundle->module_count ? bundle->module_count : 1, sizeof(*graph->modules));
     graph->order = calloc(bundle->module_count ? bundle->module_count : 1, sizeof(*graph->order));
     if (!graph->modules || !graph->order) return -1;
@@ -110,19 +114,19 @@ static int read_graph(struct module_graph *graph, const struct kernel_bundle *bu
     for (size_t i = 0; i < names->child_count; ++i) {
         struct module_record *record = &graph->modules[graph->count++];
         record->path = json_text(&names->children[i]);
-        record->name = field(busybox, install, record->path, "name");
+        record->name = field(modinfo, multicall, install, root_prefix, record->path, "name");
         char *expected = filename_name(record->path);
         if (!module_name(record->name) || !expected || strcmp(expected, record->name) || is_builtin(graph, record->name)) {
             free(expected); fputs("kernel-tools: ambiguous module name\n", stderr); return -1;
         }
         free(expected);
         char magic[160]; snprintf(magic, sizeof(magic), "%s ReliefNT-1 %s", bundle->release, bundle->abi);
-        char *actual = field(busybox, install, record->path, "vermagic");
+        char *actual = field(modinfo, multicall, install, root_prefix, record->path, "vermagic");
         if (!actual || strcmp(actual, magic)) { free(actual); fputs("kernel-tools: module ABI mismatch\n", stderr); return -1; }
         free(actual);
-        record->phase = field(busybox, install, record->path, "reliefnt_phase");
-        record->autoload = field(busybox, install, record->path, "reliefnt_autoload");
-        char *dependencies = field(busybox, install, record->path, "depends");
+        record->phase = field(modinfo, multicall, install, root_prefix, record->path, "reliefnt_phase");
+        record->autoload = field(modinfo, multicall, install, root_prefix, record->path, "reliefnt_autoload");
+        char *dependencies = field(modinfo, multicall, install, root_prefix, record->path, "depends");
         if (!dependencies || !record->phase || !record->autoload ||
             (*record->phase && strcmp(record->phase, "block") && strcmp(record->phase, "filesystem")) ||
             (*record->autoload && strcmp(record->autoload, "platform"))) {
@@ -254,7 +258,7 @@ int kernel_modules_stage(int argc, char **argv)
     struct module_graph graph = {0};
     int result = kernel_bundle_open(&bundle, argv[0], (size_t)(argc - 3), (const char *const *)(argv + 3));
     if (result) { fprintf(stderr, "kernel-tools: %s\n", bundle.error); goto out; }
-    result = read_graph(&graph, &bundle, argv[0], argv[1]);
+    result = read_graph(&graph, &bundle, argv[0], bundle.root_fd, "", argv[1], true);
     if (result) goto out;
     for (size_t i = 0; i < graph.count; ++i) if (visit(&graph, i)) { result = -1; goto out; }
     for (size_t i = 0; i < graph.count; ++i) graph.modules[i].state = 0;
@@ -286,4 +290,55 @@ out:
     if (result) fprintf(stderr, "kernel-tools: module stage failed: %s\n", strerror(errno));
     graph_free(&graph); kernel_stage_end(&stage); kernel_bundle_close(&bundle);
     return result ? 1 : 0;
+}
+
+/**
+ * @brief Validate staged modules and generate kmod indexes in a private merged-usr tree.
+ * @param bundle Verified installation bundle and module identity.
+ * @param stage Private tree holding the checked module copies.
+ * @param modinfo Path to the native kmod modinfo executable.
+ * @param depmod Path to the native kmod depmod executable.
+ * @return Zero on success or -1 on metadata, dependency, tool, or output failure.
+ */
+int kernel_arch_module_indexes(const struct kernel_bundle *bundle, struct kernel_stage *stage,
+                               const char *modinfo, const char *depmod)
+{
+    struct module_graph graph = {0};
+    int result = read_graph(&graph, bundle, stage->path, stage->root_fd, "usr/", modinfo, false);
+    if (result) goto out;
+    for (size_t i = 0; i < graph.count; ++i) {
+        if (visit(&graph, i)) { result = -1; goto out; }
+    }
+
+    char *arguments[] = {(char *)depmod, "-C", "/dev/null", "-b", stage->path,
+                         "-m", "/usr/lib/modules", (char *)bundle->release, NULL};
+    if (kernel_stage_run(arguments, NULL)) { result = -1; goto out; }
+    static const char *const indexes[] = {
+        "modules.dep", "modules.dep.bin", "modules.alias", "modules.alias.bin",
+        "modules.symbols", "modules.symbols.bin"
+    };
+    for (size_t i = 0; i < sizeof(indexes) / sizeof(indexes[0]); ++i) {
+        char member[128];
+        snprintf(member, sizeof(member), "usr/%s%s", bundle->prefix, indexes[i]);
+        int fd = kernel_bundle_open_member(stage->root_fd, member);
+        if (fd < 0) { result = -1; goto out; }
+        close(fd);
+    }
+
+    char *platform = NULL;
+    size_t size = 0;
+    FILE *stream = open_memstream(&platform, &size);
+    if (!stream) { result = -1; goto out; }
+    for (size_t i = 0; i < graph.count; ++i) {
+        if (!strcmp(graph.modules[i].autoload, "platform")) fprintf(stream, "%s\n", graph.modules[i].name);
+    }
+    result = ferror(stream) ? -1 : 0;
+    if (fclose(stream)) result = -1;
+    char member[132];
+    snprintf(member, sizeof(member), "usr/%smodules-load.d/reliefnt-platform.conf", bundle->prefix);
+    if (!result) result = kernel_stage_write(stage->root_fd, member, platform, size, 0644);
+    free(platform);
+out:
+    graph_free(&graph);
+    return result;
 }

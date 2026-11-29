@@ -33,10 +33,10 @@ static int arch_manifest(struct kernel_stage *stage, const struct kernel_bundle 
     return result;
 }
 
-/** Copy only verified products and atomically publish the merged-usr package tree. */
+/** Copy verified products, optionally add kmod indexes, and publish the merged-usr tree. */
 int kernel_arch_stage(int argc, char **argv)
 {
-    if (argc != 2) return 2;
+    if (argc != 2 && argc != 4) return 2;
     struct kernel_bundle bundle = {.root_fd = -1};
     struct kernel_stage stage = {.root_fd = -1, .parent_fd = -1};
     int result = -1;
@@ -71,6 +71,7 @@ int kernel_arch_stage(int argc, char **argv)
         if (kernel_stage_copy(bundle.root_fd, images[i], stage.root_fd, target,
                               kernel_bundle_find(&bundle, images[i])->sha256, 0644)) goto out;
     }
+    if (argc == 4 && kernel_arch_module_indexes(&bundle, &stage, argv[2], argv[3])) goto out;
     if (arch_manifest(&stage, &bundle) || kernel_stage_publish(&stage, "arch-kernel-stage.json")) goto out;
     result = 0;
 out:

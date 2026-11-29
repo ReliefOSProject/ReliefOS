@@ -20,7 +20,7 @@ ABI = "0123456789ab" + "0" * 52
 
 class ModulesStage(unittest.TestCase):
     def setUp(self):
-        if not BUSYBOX.is_file():
+        if getattr(self, "requires_busybox", True) and not BUSYBOX.is_file():
             self.skipTest("build upstream-initramfs-busybox or set RELIEFOS_TEST_BUSYBOX")
         self.temporary = tempfile.TemporaryDirectory(prefix="reliefos-module-stage-")
         self.addCleanup(self.temporary.cleanup)
@@ -42,14 +42,19 @@ class ModulesStage(unittest.TestCase):
         self.make_module("optional", "", "")
         self.update_manifest()
 
-    def make_module(self, name, dependencies, phase, magic=None):
+    def make_module(self, name, dependencies, phase, magic=None, autoload=None, alias=None, extra_source=""):
         source = self.work / (name + ".c")
         records = {"reliefnt_phase": phase} if phase else {}
+        if autoload:
+            records["reliefnt_autoload"] = autoload
+        if alias:
+            records["alias"] = alias
         records.update({"name": name, "depends": dependencies, "vermagic": magic or f"{RELEASE} ReliefNT-1 {ABI}"})
-        source.write_text("int stub(void) { return 55; }\n" + "\n".join('static const char v%d[] __attribute__((used,section(".modinfo")))=%s;'
+        source.write_text("int stub(void) { return 55; }\n" + extra_source + "\n" + "\n".join('static const char v%d[] __attribute__((used,section(".modinfo")))=%s;'
                                     % (i, json.dumps(key + "=" + value))
                                     for i, (key, value) in enumerate(records.items())) + "\n")
-        subprocess.run(["cc", "-c", str(source), "-o", str(self.module_dir / "kernel" / (name + ".ko"))], check=True)
+        subprocess.run(["cc", "-I", str(ROOT / "kernel/reliefnt/scripts/module-include"),
+                        "-c", str(source), "-o", str(self.module_dir / "kernel" / (name + ".ko"))], check=True)
         # A section's first record has no preceding NUL requirement. Force a
         # nonzero padding byte outside that section, which BusyBox's old raw
         # file scan incorrectly interpreted as part of the metadata record.

@@ -8,7 +8,7 @@ case "${1:-}" in
       grub-efi-amd64-bin grub-pc-bin grub-common xorriso mtools dosfstools
       e2fsprogs squashfs-tools libext2fs-dev fdisk zip openssl fakeroot gdisk qemu-utils
       git make perl libncurses-dev bc pkg-config autoconf automake libtool
-      file curl patch xz-utils iproute2
+      file curl patch xz-utils iproute2 kmod
       libtool-bin gawk ncurses-bin texinfo exfatprogs python3-sphinx python3-pil
       qemu-system-x86 ovmf
       xvfb xauth libx11-dev libpng-dev libcairo2-dev libfreetype6-dev

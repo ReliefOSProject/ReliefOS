@@ -230,6 +230,64 @@ class NativeBundle(unittest.TestCase):
         self.assertEqual(list(fixture.output.rglob("*.ko")), [])
         self.assertEqual(json.loads((fixture.output / "modules-stage.json").read_text())["early_modules"], [])
 
+    def test_arch_stage_generates_kmod_indexes_and_rejects_invalid_modules(self):
+        modinfo = shutil.which("modinfo")
+        depmod = shutil.which("depmod")
+        if not modinfo or not depmod:
+            self.skipTest("kmod modinfo and depmod are required")
+        fixture = module_fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
+        fixture.requires_busybox = False
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        fixture.make_module("helper", "", "", extra_source=
+                            '#include "linux/export-internal.h"\n'
+                            'int helper_value(void) { return 7; }\n'
+                            '__RN_KSYMTAB(helper_value, "", "");')
+        fixture.make_module("rootfs", "helper", "filesystem", autoload="platform", alias="reliefnt:test",
+                            extra_source='extern int helper_value(void);\n'
+                            'int rootfs_probe(void) { return helper_value(); }')
+        fixture.update_manifest()
+        output = fixture.work / "Arch stage with spaces"
+        command = [str(self.binary), "arch-kernel-stage", str(fixture.install), str(output), modinfo, depmod]
+        result = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        modules = output / "usr/lib/modules" / RELEASE
+        self.assertIn("kernel/rootfs.ko: kernel/helper.ko", (modules / "modules.dep").read_text())
+        self.assertIn("alias reliefnt:test rootfs", (modules / "modules.alias").read_text())
+        for name in ("modules.dep.bin", "modules.alias.bin", "modules.symbols", "modules.symbols.bin"):
+            self.assertTrue((modules / name).is_file(), name)
+        self.assertEqual((modules / "modules-load.d/reliefnt-platform.conf").read_text(), "rootfs\n")
+        manifest = json.loads((output / "arch-kernel-stage.json").read_text())
+        for path in (modules / "modules.dep", modules / "modules.alias.bin",
+                     modules / "modules-load.d/reliefnt-platform.conf"):
+            member = str(path.relative_to(output))
+            self.assertEqual(manifest["files"][member]["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+
+        previous = (output / "arch-kernel-stage.json").read_bytes()
+        result = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((output / "arch-kernel-stage.json").read_bytes(), previous)
+        failing_command = command[:-1] + ["/bin/false"]
+        result = subprocess.run(failing_command, text=True, capture_output=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((output / "arch-kernel-stage.json").read_bytes(), previous)
+
+        fixture.make_module("rootfs", "helper", "filesystem", magic="wrong ABI")
+        fixture.update_manifest()
+        result = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual((output / "arch-kernel-stage.json").read_bytes(), previous)
+        self.assertIn("kernel/rootfs.ko: kernel/helper.ko", (modules / "modules.dep").read_text())
+
+        for path in fixture.module_dir.glob("kernel/*.ko"):
+            path.unlink()
+        fixture.update_manifest(False)
+        result = subprocess.run(command, text=True, capture_output=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((modules / "modules.dep").read_text(), "")
+        self.assertEqual((modules / "modules-load.d/reliefnt-platform.conf").read_text(), "")
+        self.assertTrue((modules / "modules.dep.bin").is_file())
+
     def test_native_newc_is_deterministic_and_has_only_early_dependency_closure(self):
         fixture = module_fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
         fixture.setUp()
