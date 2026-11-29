@@ -49,7 +49,7 @@ mknod -m 666 "$root/dev/tty" c 5 0
 
 pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
     --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
-local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring)
+local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel)
 qualified=()
 for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
 "${pacman[@]}" -Syu core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units \

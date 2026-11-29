@@ -198,6 +198,24 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
         grep -Fxq "$member" "$scratch/members"
     done
+    releases=("$output"/arch-kernel/stage/usr/lib/modules/*)
+    [[ ${#releases[@]} == 1 && -d ${releases[0]} ]]
+    release=${releases[0]##*/}
+    update_entry=${current_kernel[1]%-x86_64.pkg.tar.zst}
+    for member in "./usr/lib/modules/$release/kernel.sys" "./usr/lib/modules/$release/module.abi" \
+        "./var/lib/pacman/local/$new_name-1-1/desc" "./var/lib/pacman/local/$update_entry/desc"; do
+        grep -Fxq "$member" "$scratch/members" || {
+            printf 'rootfs archive is missing %s\n' "$member" >&2
+            exit 1
+        }
+    done
+    for artifact in kernel.sys module.abi; do
+        docker run --rm --pull=never --log-driver=none --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
+            "$image" tar --zstd -xOf /rootfs.tar.zst "./usr/lib/modules/$release/$artifact" > "$scratch/$artifact"
+        cmp -- "${releases[0]}/$artifact" "$scratch/$artifact"
+    done
     if grep -Eq '^\./((dev|proc|run|sys)/.+|etc/pacman\.d/gnupg(/|$)|var/lib/(dbus/machine-id|pacman/sync)(/|$)|var/cache/pacman/pkg/.+)' "$scratch/members"; then
         printf 'rootfs archive contains temporary mounts, bootstrap state or cached packages\n' >&2
         exit 1
