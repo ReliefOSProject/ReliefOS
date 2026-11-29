@@ -319,6 +319,9 @@ msgstr "``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` を
 msgid "运行 ``reliefos-mkbundle --persist /usr/lib/modules/<release> /`` 可将完整载荷保存到 根文件系统的 ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>``。载荷目录 必须位于根文件系统，存储路径不得包含符号链接。并发发布通过锁协调，重复生成会校验并 复用一致载荷，内容冲突或生成失败时保留已有载荷。pacman 更新事务的自动调用仍待实现。"
 msgstr "``reliefos-mkbundle --persist /usr/lib/modules/<release> /`` を実行すると、完全なペイロードをルートファイルシステムの ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>`` に保存できます。ペイロードディレクトリはルートファイルシステム上に置き、保存パスにシンボリックリンクを含めることはできません。同時公開はロックで調整します。再生成時には同一のペイロードを検証して再利用し、内容の衝突や生成失敗時には既存のペイロードを保持します。pacman 更新トランザクションからの自動実行は今後実装します。"
 
+msgid "在命令开头添加 ``--print-path`` 时，标准输出仅包含生成的载荷绝对路径，生成日志写入 标准错误，便于后续启动事务使用该路径。"
+msgstr "コマンドの先頭に ``--print-path`` を追加すると、生成されたペイロードの絶対パスだけを標準出力に出力します。生成ログは標準エラーに出力され、後続の起動トランザクションでパスを使用できます。"
+
 msgid "pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模块副本重新生成索引， 因此本机额外安装的模块不会进入载荷。"
 msgstr "pacman のインストールフックはモジュール索引を再生成することがあります。ペイロードはパッケージ所有のモジュールのコピーから索引を再生成するため、ローカルに追加されたモジュールは含まれません。"
 

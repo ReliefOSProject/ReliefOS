@@ -255,6 +255,28 @@ shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual((stored / self.prefix / "SHA256SUMS").read_bytes(), original)
 
+    def test_persistent_bundle_can_report_only_its_generated_path(self):
+        modules, environment = self.installed_bundle_fixture()
+        root = self.fixture.work / "root with spaces"
+        root.mkdir()
+        script = ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"
+        result = subprocess.run(["bash", str(script), "--print-path", "--persist",
+                                 str(modules), str(root)], env=environment,
+                                text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+        stored = root / ".reliefos/kernel-bundles" / fixtures.RELEASE / digest
+        self.assertEqual(result.stdout, str(stored) + "\n")
+        check = subprocess.run([str(self.cli), "--inspect", str(stored), fixtures.RELEASE],
+                               env=environment, text=True, capture_output=True)
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+        direct = root / "direct bundle"
+        result = subprocess.run(["bash", str(script), "--print-path", str(modules), str(direct)],
+                                env=environment, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout, str(direct) + "\n")
+
     def test_persistent_bundle_rejects_same_initramfs_with_different_products(self):
         modules, environment = self.installed_bundle_fixture()
         root = self.fixture.work / "root"

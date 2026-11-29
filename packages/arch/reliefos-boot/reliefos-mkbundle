@@ -8,13 +8,18 @@ fail() {
     exit 1
 }
 
+print_path=0
+if [[ ${1-} == --print-path ]]; then
+    print_path=1
+    shift
+fi
 persist=0
 if (( $# == 3 )) && [[ $1 == --persist ]]; then
     persist=1
     shift
 fi
 if (( $# != 2 )); then
-    printf 'usage: %s MODULE_DIRECTORY OUTPUT_DIRECTORY\n       %s --persist MODULE_DIRECTORY ROOT\n' \
+    printf 'usage: %s [--print-path] MODULE_DIRECTORY OUTPUT_DIRECTORY\n       %s [--print-path] --persist MODULE_DIRECTORY ROOT\n' \
         "${0##*/}" "${0##*/}" >&2
     exit 2
 fi
@@ -46,7 +51,11 @@ fi
 
 pending=$(mktemp -d "$directory/.reliefos-bundle.XXXXXXXX") || fail 'cannot create temporary output directory'
 trap 'rm -rf -- "$pending"' EXIT
-reliefos-mkinitramfs --bundle "$modules" "$pending/prepared"
+if (( print_path )); then
+    reliefos-mkinitramfs --bundle "$modules" "$pending/prepared" >&2
+else
+    reliefos-mkinitramfs --bundle "$modules" "$pending/prepared"
+fi
 
 root=$pending/root
 version=usr/lib/reliefos/kernel/$release
@@ -98,4 +107,9 @@ else
     mv -nT -- "$root" "$target" || fail 'cannot publish bundle'
     [[ ! -e $root ]] || fail 'output already exists'
 fi
-printf 'reliefos-mkbundle: generated %s for %s\n' "$target" "$release"
+if (( print_path )); then
+    printf 'reliefos-mkbundle: generated %s for %s\n' "$target" "$release" >&2
+    printf '%s\n' "$target"
+else
+    printf 'reliefos-mkbundle: generated %s for %s\n' "$target" "$release"
+fi

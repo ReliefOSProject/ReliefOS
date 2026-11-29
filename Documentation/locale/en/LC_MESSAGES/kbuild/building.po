@@ -360,6 +360,9 @@ msgstr "Run ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle``
 msgid "运行 ``reliefos-mkbundle --persist /usr/lib/modules/<release> /`` 可将完整载荷保存到 根文件系统的 ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>``。载荷目录 必须位于根文件系统，存储路径不得包含符号链接。并发发布通过锁协调，重复生成会校验并 复用一致载荷，内容冲突或生成失败时保留已有载荷。pacman 更新事务的自动调用仍待实现。"
 msgstr "Run ``reliefos-mkbundle --persist /usr/lib/modules/<release> /`` to save a complete payload on the root filesystem at ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>``. The payload directory must be on the root filesystem, and the storage path must not contain symlinks. Concurrent publication is coordinated by a lock. Repeated generation validates and reuses an identical payload, while conflicts or generation failures preserve existing payloads. Automatic invocation by the pacman update transaction remains to be implemented."
 
+msgid "在命令开头添加 ``--print-path`` 时，标准输出仅包含生成的载荷绝对路径，生成日志写入 标准错误，便于后续启动事务使用该路径。"
+msgstr "Add ``--print-path`` at the beginning of the command to print only the absolute payload path to standard output. Generation logs go to standard error, allowing a boot transaction to use the path."
+
 msgid "pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模块副本重新生成索引， 因此本机额外安装的模块不会进入载荷。"
 msgstr "The pacman installation hook may regenerate module indexes. The payload regenerates its indexes from copies of the package-owned modules, so additional locally installed modules are excluded."
 
