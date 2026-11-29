@@ -124,7 +124,7 @@ paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AU
     RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make O=/path/to/output arch-rootfs
 
 ``arch-rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
-systemd、D-Bus broker 和 testing RPR 的 ReliefOS 包，包括 ``reliefos-kernel``
+systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reliefos-kernel``
 及其精确依赖的版本化内核包。官方安装钩子在容器内运行，任一事务或钩子失败都会阻止发布。成功后生成
 ``O/arch-rootfs/reliefos-systemd-rootfs.tar.zst``；归档不含安装时的挂载、缓存、
 已初始化的机器 ID 或临时 pacman 信任目录。

@@ -53,11 +53,11 @@ local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring re
 qualified=()
 for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
 "${pacman[@]}" -Syu core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units \
-    "${qualified[@]}" 2>&1 | tee "$work/transaction.log"
+    extra/dracut "${qualified[@]}" 2>&1 | tee "$work/transaction.log"
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
-"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units "${local_packages[@]}"
+"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units dracut "${local_packages[@]}"
 for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
     [[ $(readlink -- "$root/${entry%:*}") == "${entry#*:}" ]] || fail "unexpected merged-usr link: ${entry%:*}"
 done
@@ -65,10 +65,10 @@ done
 grep -Fxq ID=reliefos "$root/etc/os-release"
 [[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
-    usr/bin/dbus-broker-launch usr/bin/paru; do
+    usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru; do
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
-for file in usr/lib/libreliefos.so.2 usr/lib/systemd/system/dbus.service usr/lib/udev/hwdb.bin \
+for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service usr/lib/udev/hwdb.bin \
     var/lib/systemd/catalog/database etc/pam.d/system-login; do
     [[ -s $root/$file ]] || fail "missing installed or generated file: $file"
 done
