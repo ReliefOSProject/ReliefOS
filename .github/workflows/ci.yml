@@ -88,7 +88,8 @@ jobs:
             packages/arch/reliefos-boot/reliefos-{mkinitramfs,mkbundle,boot-preflight,boot-update} \
             tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
             tools/build/arch-rpr-{sign,trust,kernel-check}.sh \
-            tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-rpr-{testing,pacman}.sh
+            tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-boot-hook.sh \
+            tests/integration/arch-rpr-{testing,pacman}.sh
           python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
@@ -430,6 +431,12 @@ jobs:
             --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_update,dst=/update.pkg.tar.zst,readonly" \
             --mount "type=bind,src=$PWD/tests/integration/arch-kernel-package.sh,dst=/check.sh,readonly" \
             "$image" bash /check.sh /stage /package.pkg.tar.zst /update.pkg.tar.zst
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --cap-add=SYS_CHROOT --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE \
+            --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$boot_package,dst=/package.pkg.tar.zst,readonly" \
+            --mount "type=bind,src=$PWD/tests/integration/arch-boot-hook.sh,dst=/check.sh,readonly" \
+            "$image" bash /check.sh /package.pkg.tar.zst
       - name: Verify the signed testing RPR and assemble the Arch systemd rootfs
         if: matrix.host == 'ubuntu-24.04'
         run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs

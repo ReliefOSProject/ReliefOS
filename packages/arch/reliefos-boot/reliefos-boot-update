@@ -42,8 +42,6 @@ if (( status_only )); then
 fi
 
 [[ $2 == /* ]] || fail 'boot must be an absolute directory'
-boot=$(realpath -e -- "$2") || fail 'boot directory does not exist'
-[[ -d $boot ]] || fail 'boot is not a directory'
 if [[ $root == / && $(uname -s) != ReliefNT ]]; then
     fail 'refusing to update the non-ReliefNT host root'
 fi
@@ -101,6 +99,8 @@ modules=$base/usr/lib/modules/$release
 
 stage=mount
 write_status running 0
+boot=$(realpath -e -- "$2") || fail 'boot directory does not exist'
+[[ -d $boot ]] || fail 'boot is not a directory'
 reliefos-boot-preflight "$boot" 0
 
 stage=generate

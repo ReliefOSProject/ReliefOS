@@ -4,6 +4,7 @@ import json
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -132,6 +133,16 @@ if os.environ.get("TEST_FAILURE") == "publish":
         self.assertEqual(self.status()["stage"], "release")
         self.assertEqual((self.boot / "last-good").read_text(), "keep")
         self.assertFalse(self.log.exists())
+
+    def test_missing_boot_directory_replaces_previous_success_with_failure(self):
+        self.assertEqual(self.run_update().returncode, 0)
+        self.assertEqual(self.status()["state"], "complete")
+        shutil.rmtree(self.boot)
+
+        result = self.run_update()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.status()["state"], "failed")
+        self.assertEqual(self.status()["stage"], "mount")
 
     def test_concurrent_updates_run_as_complete_serial_transactions(self):
         command = ["bash", str(SCRIPT), str(self.root), str(self.boot)]

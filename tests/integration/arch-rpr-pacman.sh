@@ -6,7 +6,9 @@ fingerprint=$1
 repo=reliefos-testing
 work=$(mktemp -d /tmp/reliefos-rpr-client.XXXXXXXX)
 served=$work/served
-mkdir -p "$served" "$work/root" "$work/db" "$work/cache"
+mkdir -p "$served" "$work/root" "$work/db" "$work/cache" "$work/hooks"
+# This package client fixture has no boot filesystem.
+ln -s /dev/null "$work/hooks/90-reliefos-boot-update.hook"
 # Only the preinstalled Arch dependency metadata is needed in this test root.
 cp -a /var/lib/pacman/local "$work/db/"
 cp -- /rpr/* "$served/"
@@ -49,7 +51,8 @@ Server = http://127.0.0.1:$port
 SigLevel = Required TrustedOnly
 CONF
 pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/db"
-    --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
+    --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" \
+    --hookdir "$work/hooks" --noconfirm)
 assumed_dependencies=(--assume-installed cpio --assume-installed dracut)
 
 wrong=0${fingerprint:1}
@@ -120,6 +123,7 @@ setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
 test -s "$work/root/usr/lib/libreliefos.so.2"
 "${pacman[@]}" -Qkk reliefos-boot
 test -x "$work/root/usr/libexec/reliefos/kernel-bundle"
+test -s "$work/root/usr/share/libalpm/hooks/90-reliefos-boot-update.hook"
 set +e
 LD_LIBRARY_PATH="$work/root/usr/lib" "$work/root/usr/libexec/reliefos/kernel-bundle" \
     --inspect "$work/root" missing > "$work/bundle.out" 2> "$work/bundle.err"

@@ -9,6 +9,9 @@ work=$(mktemp -d /tmp/reliefos-rootfs.XXXXXXXX)
 root=$work/root
 fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
 mkdir -p -- "$root"/{dev,proc,sys,run,var/lib/pacman} "$work/cache"
+# The reusable root has no boot filesystem during package installation.
+mkdir -- "$work/hooks"
+ln -s /dev/null "$work/hooks/90-reliefos-boot-update.hook"
 
 bash /rpr-trust.sh "/rpr/$repo.gpg" "$fingerprint" "$work/gnupg"
 # The RPR database must be signed by the pinned key, not just any Arch key.
@@ -52,7 +55,7 @@ ln -s /proc/self/fd/1 "$root/dev/stdout"
 ln -s /proc/self/fd/2 "$root/dev/stderr"
 
 pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
-    --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --noconfirm)
+    --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --hookdir "$work/hooks" --noconfirm)
 local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
 qualified=()
 for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
@@ -75,6 +78,7 @@ for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
 for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service \
+    usr/share/libalpm/hooks/90-reliefos-boot-update.hook \
     usr/lib/systemd/system/reliefos-boot-confirm.service usr/lib/udev/hwdb.bin \
     var/lib/systemd/catalog/database etc/pam.d/system-login; do
     [[ -s $root/$file ]] || fail "missing installed or generated file: $file"
