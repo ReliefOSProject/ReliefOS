@@ -72,8 +72,11 @@ INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。
 
 ``arch-build`` 将经过验证的内核文件打包到 ``/usr/lib/modules/<release>/``，包名包含
 release 和完整模块 ABI。不同身份的内核包可并存。包文件保存在 ``O/packages/arch/``，
-``reliefos-kernel-current`` 记录本次构建的包文件名；同一包身份已有不同内容时构建失败。
-目前该包用于本地开发验证，testing RPR 收录和固定名称的升级入口仍待实现。
+``reliefos-kernel-current`` 依次记录版本化内核包和固定名称 ``reliefos-kernel`` 更新包的
+文件名。更新包精确依赖本次构建的内核包，升级时已安装的旧内核包保留。默认更新包版本
+为 ``1.<sequence>-1``，序号取 ReliefOS 提交的第一父提交链长度；浅克隆须通过
+``RELIEFOS_KERNEL_PACKAGE_SEQUENCE`` 指定正整数序号。序号须随发布递增，同一包身份
+已有不同内容时构建失败。testing RPR 收录和启动事务仍待实现。
 
 签名 testing RPR
 ----------------

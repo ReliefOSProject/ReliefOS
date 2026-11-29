@@ -31,6 +31,7 @@ class ArchRootTests(unittest.TestCase):
         (kernel / "Makefile").touch()
         for checkout in (self.source, kernel):
             subprocess.run(["git", "init", "--quiet", "--template=", str(checkout)], check=True)
+        self.commit("initial")
         self.output = self.work / "arch-out"
         self.calls = self.work / "docker.jsonl"
         docker = self.work / "docker"
@@ -66,6 +67,11 @@ elif args[0] == 'build':
                                 cwd=self.source, env={**self.env, **environment}, text=True, capture_output=True)
         calls = [json.loads(line) for line in self.calls.read_text().splitlines()] if self.calls.exists() else []
         return result, calls
+
+    def commit(self, message):
+        subprocess.run(["git", "-C", str(self.source), "-c", "user.name=Test",
+                        "-c", "user.email=test@example.invalid", "commit", "--quiet",
+                        "--allow-empty", "-m", message], check=True)
 
     def test_doctor_and_dry_run_do_not_create_or_download(self):
         result, calls = self.make("arch-doctor")
@@ -148,6 +154,25 @@ elif args[0] == 'build':
         result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="invalid")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SOURCE_DATE_EPOCH", result.stderr)
+        self.assertNotIn("run", [call[0] for call in calls])
+
+    def test_kernel_update_sequence_advances_with_first_parent_history(self):
+        result, _ = self.make("arch-fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result, calls = self.make("arch-build")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        package = next(call for call in calls if call[-4:-2] == ["bash", str(self.source / "tools/build/arch-kernel.sh")])
+        self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE=1", package)
+
+        self.commit("next")
+        result, calls = self.make("arch-build")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        package = next(call for call in calls if call[-4:-2] == ["bash", str(self.source / "tools/build/arch-kernel.sh")])
+        self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE=2", package)
+
+        result, calls = self.make("arch-build", RELIEFOS_KERNEL_PACKAGE_SEQUENCE="0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
 
     def test_unsafe_engine_or_native_output_is_rejected(self):

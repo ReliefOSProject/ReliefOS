@@ -138,6 +138,7 @@ case $operation in
 esac
 
 kernel_version_args=()
+kernel_sequence=
 if [[ $operation == build ]]; then
     epoch=${SOURCE_DATE_EPOCH:-$(git -C "$source_root" show -s --format=%ct HEAD)}
     [[ $epoch =~ ^[0-9]+$ ]] || fail 'SOURCE_DATE_EPOCH must be a nonnegative integer'
@@ -145,13 +146,21 @@ if [[ $operation == build ]]; then
     epoch=${epoch:-0}
     export SOURCE_DATE_EPOCH=$epoch
     kernel_version_args=("SOURCE_DATE_EPOCH=$epoch")
+    kernel_sequence=${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:-}
+    if [[ -z $kernel_sequence ]]; then
+        [[ $(git -C "$source_root" rev-parse --is-shallow-repository) == false ]] ||
+            fail 'a shallow checkout needs RELIEFOS_KERNEL_PACKAGE_SEQUENCE for the kernel package'
+        kernel_sequence=$(git -C "$source_root" rev-list --first-parent --count HEAD)
+    fi
+    [[ $kernel_sequence =~ ^[1-9][0-9]*$ ]] || fail 'RELIEFOS_KERNEL_PACKAGE_SEQUENCE must be a positive integer without leading zeros'
 fi
 
 run_in_root() {
     docker run --rm --pull=never --platform=linux/amd64 --read-only \
         --cap-drop=ALL --security-opt=no-new-privileges \
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp --env GIT_OPTIONAL_LOCKS=0 \
-        --env SOURCE_DATE_EPOCH --env V --user "$uid:$gid" --network "$network" \
+        --env SOURCE_DATE_EPOCH --env V --env "RELIEFOS_KERNEL_PACKAGE_SEQUENCE=$kernel_sequence" \
+        --user "$uid:$gid" --network "$network" \
         "${mounts[@]}" --workdir "$source_root" "$image" "$@"
 }
 

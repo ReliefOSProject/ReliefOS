@@ -369,6 +369,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - name: Build the kernel and verify the Arch packages
@@ -403,9 +404,14 @@ jobs:
             archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
             [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
           done
-          IFS= read -r kernel_package < out/ci-arch-root/packages/arch/reliefos-kernel-current
+          mapfile -t kernel_packages < out/ci-arch-root/packages/arch/reliefos-kernel-current
+          [[ ${#kernel_packages[@]} == 2 ]]
+          kernel_package=${kernel_packages[0]}
+          kernel_update=${kernel_packages[1]}
           [[ $kernel_package =~ ^reliefos-kernel-[a-z0-9._+-]+-1-1-x86_64\.pkg\.tar\.zst$ ]]
+          [[ $kernel_update =~ ^reliefos-kernel-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]]
           test -s "out/ci-arch-root/packages/arch/$kernel_package"
+          test -s "out/ci-arch-root/packages/arch/$kernel_update"
           recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
           image=reliefos-arch-build:${recipe_id%% *}
           docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
@@ -413,8 +419,9 @@ jobs:
             --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
             --mount "type=bind,src=$PWD/out/ci-arch-root/arch-kernel/stage,dst=/stage,readonly" \
             --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_package,dst=/package.pkg.tar.zst,readonly" \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_update,dst=/update.pkg.tar.zst,readonly" \
             --mount "type=bind,src=$PWD/tests/integration/arch-kernel-package.sh,dst=/check.sh,readonly" \
-            "$image" bash /check.sh /stage /package.pkg.tar.zst
+            "$image" bash /check.sh /stage /package.pkg.tar.zst /update.pkg.tar.zst
       - name: Verify the signed testing RPR and assemble the Arch systemd rootfs
         if: matrix.host == 'ubuntu-24.04'
         run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
