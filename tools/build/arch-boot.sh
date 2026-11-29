@@ -26,8 +26,10 @@ expected=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?missing package sequence}-1
     echo 'reliefos-boot: package metadata disagrees with the sequence' >&2
     exit 1
 }
-bsdtar -xOf "$archive" usr/bin/reliefos-mkinitramfs > "$pending/entry"
-cmp -- "$source_root/packages/arch/reliefos-boot/reliefos-mkinitramfs" "$pending/entry"
+for entry in reliefos-mkinitramfs reliefos-boot-preflight; do
+    bsdtar -xOf "$archive" "usr/bin/$entry" > "$pending/entry"
+    cmp -- "$source_root/packages/arch/reliefos-boot/$entry" "$pending/entry"
+done
 target=$packages/${archive##*/}
 if [[ -e $target || -L $target ]]; then
     if [[ ! -f $target || -L $target ]] || ! cmp -s -- "$archive" "$target"; then

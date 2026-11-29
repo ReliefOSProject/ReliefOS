@@ -303,3 +303,6 @@ msgstr "``arch-build`` は ``reliefos-boot`` もビルドし、現在のパッ�
 
 msgid "安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在 目标目录原子替换输出，失败时保留原有文件。内核更新的启动事务与 GRUB 集成仍待实现。"
 msgstr "インストール後に ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` を実行すると、指定したカーネル用の非圧縮の汎用 initramfs を生成できます。このコマンドはカーネルパッケージのファイル所有権、完全性、initramfs 設定を確認し、その release の設定とモジュールディレクトリを使って dracut を実行し、アーカイブと ``init`` を検査します。成功時は出力先ディレクトリで出力をアトミックに置き換え、失敗時は既存ファイルを保持します。カーネル更新時のブートトランザクションと GRUB 連携は今後実装します。"
+
+msgid "启动事务可调用 ``reliefos-boot-preflight /boot <required-bytes>`` 检查启动目录本身是否 为挂载点、挂载是否可写及可用空间是否满足给定的字节数。调用方负责计算事务所需空间。 检查使用临时文件验证实际写入，失败时保留已有启动文件。"
+msgstr "起動トランザクションは ``reliefos-boot-preflight /boot <required-bytes>`` を実行し、起動ディレクトリ自体がマウントポイントであること、書き込み可能であること、および指定したバイト数の空き容量があることを確認できます。必要な容量は呼び出し側が計算します。一時ファイルに実際に書き込み、失敗しても既存の起動ファイルを保持します。"
