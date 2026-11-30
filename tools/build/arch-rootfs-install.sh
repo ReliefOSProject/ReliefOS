@@ -87,6 +87,18 @@ chroot "$root" /usr/bin/getconf GNU_LIBC_VERSION
 chroot "$root" /sbin/init --version
 systemctl --root="$root" set-default multi-user.target
 systemctl --root="$root" enable reliefos-boot-confirm.service
+systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service
+for service in systemd-networkd.service systemd-resolved.service; do
+    [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
+        fail "network service is not enabled: $service"
+done
+# The new guest uses resolved's local stub. Arch filesystem retains ownership.
+ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
+[[ $(readlink -- "$root/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
+[[ $("${pacman[@]}" -Qoq -- "$root/etc/resolv.conf") == filesystem ]] ||
+    fail 'resolver configuration has an unexpected owner'
+[[ $("${pacman[@]}" -Qoq -- "$root/usr/lib/systemd/network/89-reliefos-wired.network") == reliefos-filesystem ]] ||
+    fail 'wired network configuration has an unexpected owner'
 [[ $(systemctl --root="$root" is-enabled reliefos-boot-confirm.service) == enabled ]] ||
     fail 'boot confirmation service is not enabled'
 shopt -s nullglob

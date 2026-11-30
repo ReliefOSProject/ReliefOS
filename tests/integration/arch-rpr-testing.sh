@@ -2,11 +2,104 @@
 # End-to-end testing RPR gate. Owns a disposable signing key, never a release key.
 set -euo pipefail
 source_root=$(realpath -e -- "$(dirname -- "$0")/../..")
-if (( $# < 1 || $# > 2 )) || [[ -n ${2:-} && $2 != --with-rootfs ]]; then
-    printf 'usage: %s ARCH_OUTPUT [--with-rootfs]\n' "$0" >&2
+if (( $# < 1 || $# > 2 )) || [[ -n ${2:-} && $2 != --with-rootfs && $2 != --filesystem-only ]]; then
+    printf 'usage: %s ARCH_OUTPUT [--with-rootfs|--filesystem-only]\n' "$0" >&2
     exit 2
 fi
 output=$(realpath -e -- "$1")
+# This small gate needs only an existing Arch image, with no fetch or kernel build.
+if [[ ${2:-} == --filesystem-only ]]; then
+    recipe_id=$(sha256sum "$source_root/tools/build/arch-root.Dockerfile")
+    image=${ARCH_TEST_IMAGE:-reliefos-arch-build:${recipe_id%% *}}
+    epoch=${SOURCE_DATE_EPOCH:-$(git -c core.commitGraph=false -C "$source_root" show -s --format=%ct HEAD)}
+    docker run --rm -i --pull=never --read-only --network none \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --user "$(id -u):$(id -g)" --env HOME=/tmp \
+        --env SOURCE_DATE_EPOCH="$epoch" \
+        --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+        --mount "type=bind,src=$source_root,dst=/source,readonly,bind-recursive=disabled" \
+        --mount "type=bind,src=$output,dst=/output,bind-recursive=disabled" \
+        "$image" bash -s <<'CHECK'
+set -euo pipefail
+work=$(mktemp -d /output/filesystem-check.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+packages=$work/packages/arch
+mkdir -p "$packages"
+printf 'previous package\n' > "$packages/reliefos-filesystem-0-1-any.pkg.tar.zst"
+printf 'previous signature\n' > "$packages/reliefos-filesystem-0-1-any.pkg.tar.zst.sig"
+printf 'unrelated package\n' > "$packages/paru-0-1-x86_64.pkg.tar.zst"
+bash /source/tools/build/arch-filesystem.sh /source "$work"
+shopt -s nullglob
+archives=("$packages"/reliefos-filesystem-*-any.pkg.tar.zst)
+[[ ${#archives[@]} == 1 ]] || {
+    printf 'filesystem gate: expected one published archive, found %s\n' "${#archives[@]}" >&2
+    exit 1
+}
+[[ ! -e $packages/reliefos-filesystem-0-1-any.pkg.tar.zst.sig ]]
+grep -Fxq 'unrelated package' "$packages/paru-0-1-x86_64.pkg.tar.zst"
+# Keep the gate's publication evidence in its log after removing the fixture.
+printf 'filesystem gate: one archive, old signature removed, unrelated package retained\n'
+bsdtar -xOf "${archives[0]}" .PKGINFO > "$work/metadata"
+grep -Fxq 'depend = filesystem' "$work/metadata"
+grep -Fxq 'depend = systemd' "$work/metadata"
+bsdtar -xOf "${archives[0]}" usr/lib/systemd/network/89-reliefos-wired.network > "$work/wired.network"
+for setting in '[Match]' 'Kind=!*' 'Type=ether' '[Network]' 'DHCP=yes' 'IPv6AcceptRA=yes'; do
+    grep -Fxq "$setting" "$work/wired.network"
+done
+bsdtar -tf "${archives[0]}" > "$work/members"
+if grep -Fxq etc/resolv.conf "$work/members"; then
+    echo 'filesystem overlay claimed the Arch resolver file' >&2
+    exit 1
+fi
+# A failing packager can leave partial bytes in PKGDEST. Preserve the published
+# archive and signature while discarding only that failed staging directory.
+printf 'published signature\n' > "${archives[0]}.sig"
+sha256sum "${archives[0]}" "${archives[0]}.sig" > "$work/published.sha256"
+mkdir "$work/bin"
+cat > "$work/bin/makepkg" <<'FAIL'
+#!/bin/bash
+for argument in "$@"; do
+    if [[ $argument == PKGDEST=* ]]; then
+        printf 'incomplete package\n' > "${argument#PKGDEST=}/reliefos-filesystem-broken-any.pkg.tar.zst"
+    fi
+done
+exit 73
+FAIL
+chmod +x "$work/bin/makepkg"
+status=0
+PATH="$work/bin:$PATH" bash /source/tools/build/arch-filesystem.sh /source "$work" || status=$?
+[[ $status == 73 ]]
+printf 'filesystem gate: makepkg failure exit=%s\n' "$status"
+sha256sum --check "$work/published.sha256"
+pending=("$packages"/.reliefos-filesystem.*)
+[[ ${#pending[@]} == 0 ]]
+rm -- "$work/bin/makepkg"
+cat > "$work/bin/mv" <<'FAIL'
+#!/bin/bash
+if [[ ${@: -1} == "$FAIL_PUBLISH_TARGET" ]]; then
+    exit 74
+fi
+exec /usr/bin/mv "$@"
+FAIL
+chmod +x "$work/bin/mv"
+status=0
+PATH="$work/bin:$PATH" FAIL_PUBLISH_TARGET="${archives[0]}" \
+    bash /source/tools/build/arch-filesystem.sh /source "$work" || status=$?
+[[ $status == 74 ]]
+printf 'filesystem gate: rename failure exit=%s\n' "$status"
+sha256sum --check "$work/published.sha256"
+pending=("$packages"/.reliefos-filesystem.*)
+[[ ${#pending[@]} == 0 ]]
+bash /source/tools/build/arch-filesystem.sh /source "$work"
+[[ ! -e ${archives[0]}.sig ]]
+archives=("$packages"/reliefos-filesystem-*-any.pkg.tar.zst)
+[[ ${#archives[@]} == 1 ]]
+printf 'filesystem gate: defaults, dependencies, publication and failure rollback passed\n'
+CHECK
+    exit
+fi
+# The full RPR gate also checks repeated publication in the same output.
+bash "$source_root/tests/integration/arch-rpr-testing.sh" "$output" --filesystem-only
 scratch=$(mktemp -d "${TMPDIR:-/tmp}/reliefos-rpr.XXXXXXXX")
 trap 'gpgconf --homedir "$scratch" --kill gpg-agent; rm -rf -- "$scratch"' EXIT
 
@@ -278,10 +371,36 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/lib/dracut/dracut-functions.sh \
         ./usr/lib/systemd/systemd ./usr/lib/systemd/system/reliefos-boot-confirm.service \
         ./etc/systemd/system/multi-user.target.wants/reliefos-boot-confirm.service \
+        ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
+        ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
+        ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
         ./usr/lib/udev/hwdb.bin \
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
         grep -Fxq "$member" "$scratch/members"
     done
+    docker run --rm -i --pull=never --log-driver=none --read-only --network none \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
+        --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
+        "$image" bash -s <<'NETWORK'
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+tar --zstd -xf /rootfs.tar.zst -C "$work" \
+    ./etc/resolv.conf \
+    ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
+    ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
+    ./usr/lib/systemd/network/89-reliefos-wired.network
+[[ $(readlink -- "$work/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
+for entry in multi-user.target.wants/systemd-networkd.service sysinit.target.wants/systemd-resolved.service; do
+    target=$(readlink -- "$work/etc/systemd/system/$entry")
+    [[ $target == /usr/lib/systemd/system/${entry##*/} ]]
+done
+for setting in '[Match]' 'Kind=!*' 'Type=ether' '[Network]' 'DHCP=yes' 'IPv6AcceptRA=yes'; do
+    grep -Fxq "$setting" "$work/usr/lib/systemd/network/89-reliefos-wired.network"
+done
+printf 'rootfs network defaults: official units enabled and resolver stub selected\n'
+NETWORK
     grep -Eq '^\./var/lib/pacman/local/dracut-[^/]+/desc$' "$scratch/members"
     grep -Eq '^\./var/lib/pacman/local/reliefos-boot-[^/]+/desc$' "$scratch/members"
     releases=("$output"/arch-kernel/stage/usr/lib/modules/*)

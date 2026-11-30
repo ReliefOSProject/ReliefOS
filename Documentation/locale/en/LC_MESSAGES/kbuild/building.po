@@ -192,19 +192,6 @@ msgstr ""
 "configure the system pacman or install or switch system components."
 
 msgid ""
-"``reliefos-filesystem`` 依赖官方 Arch ``filesystem``。它不替换 Arch 的 merged-usr "
-"符号链接或 ``/usr/lib/os-release``，只提供 ``/etc/os-release`` 和相对链接指向的 "
-"``/usr/lib/reliefos/os-release``。有效标识为 ``ID=reliefos``、``ID_LIKE=arch``， "
-"``VERSION_ID`` 与 ReliefOS 版本一致。"
-msgstr ""
-"``reliefos-filesystem`` depends on the official Arch ``filesystem`` "
-"package. It leaves Arch’s merged-usr symlinks and ``/usr/lib/os-release``"
-" intact. It installs ``/etc/os-release`` as a relative symlink to "
-"``/usr/lib/reliefos/os-release``. The effective identity is "
-"``ID=reliefos`` and ``ID_LIKE=arch``, with ``VERSION_ID`` matching the "
-"ReliefOS release."
-
-msgid ""
 "paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AUR 获取 paru 的构建脚本 或二进制。通过 testing RPR "
 "安装 ``paru``，之后用 ``pacman -Syu`` 同其他系统包一起更新。 升级时保留修改过的 ``/etc/paru.conf``。运行 "
 "paru 和构建 AUR 包应使用普通用户， 准备好 ``base-devel``，仅为实际的 pacman 安装事务授权。RPR 的签名不为 AUR "
@@ -374,3 +361,19 @@ msgstr "The existing kernel payload validator and dual-slot publisher support in
 
 msgid "启动事务可调用 ``reliefos-boot-preflight /boot <required-bytes>`` 检查启动目录本身是否 为挂载点、挂载是否可写及可用空间是否满足给定的字节数。调用方负责计算事务所需空间。 检查使用临时文件验证实际写入，失败时保留已有启动文件。"
 msgstr "A boot transaction can run ``reliefos-boot-preflight /boot <required-bytes>`` to check that the boot directory itself is a mount point, the mount is writable, and the requested number of bytes is available. The caller calculates the space required for the transaction. The check writes a temporary file and preserves existing boot files on failure."
+
+
+msgid "``reliefos-filesystem`` 依赖官方 Arch ``filesystem`` 和 ``systemd``，提供系统标识及 普通物理有线接口的默认配置。``/etc/os-release`` 通过相对符号链接指向 ``/usr/lib/reliefos/os-release``。有效标识为 ``ID=reliefos``、``ID_LIKE=arch``， ``VERSION_ID`` 与 ReliefOS 版本一致。Arch ``filesystem`` 保持 merged-usr 布局、 ``/usr/lib/os-release`` 和 ``/etc/resolv.conf`` 的包归属。"
+msgstr "``reliefos-filesystem`` depends on the official Arch ``filesystem`` and ``systemd`` packages and supplies system identification and defaults for ordinary physical wired interfaces. ``/etc/os-release`` is a relative symbolic link to ``/usr/lib/reliefos/os-release``. The identifiers are ``ID=reliefos`` and ``ID_LIKE=arch``, with ``VERSION_ID`` matching the ReliefOS version. Arch ``filesystem`` retains ownership of the merged-usr layout, ``/usr/lib/os-release`` and ``/etc/resolv.conf``."
+
+msgid "组装时离线启用官方 ``systemd-networkd.service`` 和 ``systemd-resolved.service``。 ``/etc/resolv.conf`` 链接到 ``/run/systemd/resolve/stub-resolv.conf``，运行时由 resolved 提供本地 DNS stub。官方 networkd 启用规则同时带入关联 socket、generator 和 wait-online。"
+msgstr "Assembly enables the official ``systemd-networkd.service`` and ``systemd-resolved.service`` offline. ``/etc/resolv.conf`` points to ``/run/systemd/resolve/stub-resolv.conf``, where resolved provides the local DNS stub at runtime. The official networkd enablement rules also enable its associated sockets, generator and wait-online service."
+
+msgid "包内 ``/usr/lib/systemd/network/89-reliefos-wired.network`` 使用 ``Kind=!*`` 和 ``Type=ether`` 匹配普通物理有线接口，设置 ``DHCP=yes`` 和 ``IPv6AcceptRA=yes``， 由 networkd 获取 DHCP 配置并接受 IPv6 路由通告。管理员可在 ``/etc/systemd/network/89-reliefos-wired.network`` 提供同名覆盖配置。"
+msgstr "The packaged ``/usr/lib/systemd/network/89-reliefos-wired.network`` matches ordinary physical wired interfaces with ``Kind=!*`` and ``Type=ether``. It sets ``DHCP=yes`` and ``IPv6AcceptRA=yes`` so networkd obtains DHCP configuration and accepts IPv6 router advertisements. Administrators can override it with ``/etc/systemd/network/89-reliefos-wired.network``."
+
+msgid "仅验证 filesystem 包时，可使用已有 Arch 构建镜像运行轻量入口。"
+msgstr "To validate only the filesystem package, use an existing Arch build image with the lightweight entry point."
+
+msgid "该入口离线构建实际包，检查网络配置、依赖、同输出目录的旧包清理及失败回滚。 完整 ``--with-rootfs`` 验证还检查服务启用链接与 resolver 链接。轻量入口仅使用已有镜像。 filesystem 新归档通过原子重命名发布后，清理该包的旧归档及签名。打包或重命名失败时保留旧产物。"
+msgstr "This entry point builds the actual package offline and checks network configuration, dependencies, cleanup of old packages in the same output directory and failure rollback. Full ``--with-rootfs`` validation also checks service enablement links and the resolver link. The lightweight entry point uses an existing image. After the new filesystem archive is published by atomic rename, old archives and signatures for that package are removed. Packaging or rename failures preserve the previous artifacts."

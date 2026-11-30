@@ -173,18 +173,6 @@ msgstr ""
 "の設定や、システムコンポーネントの導入・切り替えは行いません。"
 
 msgid ""
-"``reliefos-filesystem`` 依赖官方 Arch ``filesystem``。它不替换 Arch 的 merged-usr "
-"符号链接或 ``/usr/lib/os-release``，只提供 ``/etc/os-release`` 和相对链接指向的 "
-"``/usr/lib/reliefos/os-release``。有效标识为 ``ID=reliefos``、``ID_LIKE=arch``， "
-"``VERSION_ID`` 与 ReliefOS 版本一致。"
-msgstr ""
-"``reliefos-filesystem`` は Arch 公式の ``filesystem`` に依存します。Arch の merged-"
-"usr シンボリックリンクや ``/usr/lib/os-release`` は置き換えません。``/etc/os-release`` は "
-"``/usr/lib/reliefos/os-release`` を指す相対シンボリックリンクとしてインストールします。有効な識別情報は "
-"``ID=reliefos`` と ``ID_LIKE=arch`` で、``VERSION_ID`` は ReliefOS "
-"のリリースバージョンと一致します。"
-
-msgid ""
 "paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AUR 获取 paru 的构建脚本 或二进制。通过 testing RPR "
 "安装 ``paru``，之后用 ``pacman -Syu`` 同其他系统包一起更新。 升级时保留修改过的 ``/etc/paru.conf``。运行 "
 "paru 和构建 AUR 包应使用普通用户， 准备好 ``base-devel``，仅为实际的 pacman 安装事务授权。RPR 的签名不为 AUR "
@@ -333,3 +321,19 @@ msgstr "既存のカーネルペイロード検証器とデュアルスロット
 
 msgid "启动事务可调用 ``reliefos-boot-preflight /boot <required-bytes>`` 检查启动目录本身是否 为挂载点、挂载是否可写及可用空间是否满足给定的字节数。调用方负责计算事务所需空间。 检查使用临时文件验证实际写入，失败时保留已有启动文件。"
 msgstr "起動トランザクションは ``reliefos-boot-preflight /boot <required-bytes>`` を実行し、起動ディレクトリ自体がマウントポイントであること、書き込み可能であること、および指定したバイト数の空き容量があることを確認できます。必要な容量は呼び出し側が計算します。一時ファイルに実際に書き込み、失敗しても既存の起動ファイルを保持します。"
+
+
+msgid "``reliefos-filesystem`` 依赖官方 Arch ``filesystem`` 和 ``systemd``，提供系统标识及 普通物理有线接口的默认配置。``/etc/os-release`` 通过相对符号链接指向 ``/usr/lib/reliefos/os-release``。有效标识为 ``ID=reliefos``、``ID_LIKE=arch``， ``VERSION_ID`` 与 ReliefOS 版本一致。Arch ``filesystem`` 保持 merged-usr 布局、 ``/usr/lib/os-release`` 和 ``/etc/resolv.conf`` 的包归属。"
+msgstr "``reliefos-filesystem`` は Arch 公式の ``filesystem`` と ``systemd`` に依存し、システム識別情報と通常の物理有線インターフェースの既定設定を提供します。``/etc/os-release`` は ``/usr/lib/reliefos/os-release`` を指す相対シンボリックリンクです。識別情報は ``ID=reliefos`` と ``ID_LIKE=arch`` で、``VERSION_ID`` は ReliefOS のバージョンと一致します。merged-usr 構成、``/usr/lib/os-release``、``/etc/resolv.conf`` の所有権は Arch の ``filesystem`` が保持します。"
+
+msgid "组装时离线启用官方 ``systemd-networkd.service`` 和 ``systemd-resolved.service``。 ``/etc/resolv.conf`` 链接到 ``/run/systemd/resolve/stub-resolv.conf``，运行时由 resolved 提供本地 DNS stub。官方 networkd 启用规则同时带入关联 socket、generator 和 wait-online。"
+msgstr "組み立て時に公式の ``systemd-networkd.service`` と ``systemd-resolved.service`` をオフラインで有効化します。``/etc/resolv.conf`` は ``/run/systemd/resolve/stub-resolv.conf`` を指し、実行時には resolved がローカル DNS stub を提供します。公式の networkd 有効化規則により、関連する socket、generator、wait-online サービスも有効になります。"
+
+msgid "包内 ``/usr/lib/systemd/network/89-reliefos-wired.network`` 使用 ``Kind=!*`` 和 ``Type=ether`` 匹配普通物理有线接口，设置 ``DHCP=yes`` 和 ``IPv6AcceptRA=yes``， 由 networkd 获取 DHCP 配置并接受 IPv6 路由通告。管理员可在 ``/etc/systemd/network/89-reliefos-wired.network`` 提供同名覆盖配置。"
+msgstr "パッケージ内の ``/usr/lib/systemd/network/89-reliefos-wired.network`` は ``Kind=!*`` と ``Type=ether`` で通常の物理有線インターフェースに一致します。``DHCP=yes`` と ``IPv6AcceptRA=yes`` を設定し、networkd が DHCP 設定を取得して IPv6 ルーター広告を受け入れます。管理者は ``/etc/systemd/network/89-reliefos-wired.network`` で同名の設定を上書きできます。"
+
+msgid "仅验证 filesystem 包时，可使用已有 Arch 构建镜像运行轻量入口。"
+msgstr "filesystem パッケージだけを検証する場合は、既存の Arch ビルドイメージで軽量エントリーポイントを実行します。"
+
+msgid "该入口离线构建实际包，检查网络配置、依赖、同输出目录的旧包清理及失败回滚。 完整 ``--with-rootfs`` 验证还检查服务启用链接与 resolver 链接。轻量入口仅使用已有镜像。 filesystem 新归档通过原子重命名发布后，清理该包的旧归档及签名。打包或重命名失败时保留旧产物。"
+msgstr "このエントリーポイントは実際のパッケージをオフラインでビルドし、ネットワーク設定、依存関係、同じ出力ディレクトリ内の旧パッケージの削除と失敗時のロールバックを検証します。完全な ``--with-rootfs`` 検証では、サービスの有効化リンクと resolver リンクも確認します。軽量エントリーポイントは既存のイメージを使用します。新しい filesystem アーカイブをアトミックな名前変更で公開した後、このパッケージの旧アーカイブと署名を削除します。パッケージ作成や名前変更の失敗時は以前の成果物を保持します。"

@@ -162,10 +162,11 @@ testing RPR 收录当前版本化内核包与固定名称的更新包。每个�
 ``SigLevel = Required TrustedOnly``；testing 环境之外使用 HTTPS。此入口不配置
 系统 pacman，也不安装或切换系统组件。
 
-``reliefos-filesystem`` 依赖官方 Arch ``filesystem``。它不替换 Arch 的 merged-usr
-符号链接或 ``/usr/lib/os-release``，只提供 ``/etc/os-release`` 和相对链接指向的
+``reliefos-filesystem`` 依赖官方 Arch ``filesystem`` 和 ``systemd``，提供系统标识及
+普通物理有线接口的默认配置。``/etc/os-release`` 通过相对符号链接指向
 ``/usr/lib/reliefos/os-release``。有效标识为 ``ID=reliefos``、``ID_LIKE=arch``，
-``VERSION_ID`` 与 ReliefOS 版本一致。
+``VERSION_ID`` 与 ReliefOS 版本一致。Arch ``filesystem`` 保持 merged-usr 布局、
+``/usr/lib/os-release`` 和 ``/etc/resolv.conf`` 的包归属。
 
 paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AUR 获取 paru 的构建脚本
 或二进制。通过 testing RPR 安装 ``paru``，之后用 ``pacman -Syu`` 同其他系统包一起更新。
@@ -185,6 +186,26 @@ systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reli
 及其精确依赖的版本化内核包。官方安装钩子在容器内运行，任一事务或钩子失败都会阻止发布。成功后生成
 ``O/arch-rootfs/reliefos-systemd-rootfs.tar.zst``；归档不含安装时的挂载、缓存、
 已初始化的机器 ID 或临时 pacman 信任目录。
+
+组装时离线启用官方 ``systemd-networkd.service`` 和 ``systemd-resolved.service``。
+``/etc/resolv.conf`` 链接到 ``/run/systemd/resolve/stub-resolv.conf``，运行时由 resolved
+提供本地 DNS stub。官方 networkd 启用规则同时带入关联 socket、generator 和 wait-online。
+
+包内 ``/usr/lib/systemd/network/89-reliefos-wired.network`` 使用 ``Kind=!*`` 和
+``Type=ether`` 匹配普通物理有线接口，设置 ``DHCP=yes`` 和 ``IPv6AcceptRA=yes``，
+由 networkd 获取 DHCP 配置并接受 IPv6 路由通告。管理员可在
+``/etc/systemd/network/89-reliefos-wired.network`` 提供同名覆盖配置。
+
+仅验证 filesystem 包时，可使用已有 Arch 构建镜像运行轻量入口。
+
+.. code-block:: sh
+
+    mkdir -p out/network-defaults-check
+    ARCH_TEST_IMAGE=reliefos-arch-build:EXISTING_TAG bash tests/integration/arch-rpr-testing.sh out/network-defaults-check --filesystem-only
+
+该入口离线构建实际包，检查网络配置、依赖、同输出目录的旧包清理及失败回滚。
+完整 ``--with-rootfs`` 验证还检查服务启用链接与 resolver 链接。轻量入口仅使用已有镜像。
+filesystem 新归档通过原子重命名发布后，清理该包的旧归档及签名。打包或重命名失败时保留旧产物。
 
 这是 Linux 宿主已装配的暂存根文件系统，不是可启动镜像。安装器仍需配置 Arch 镜像源、
 在线 RPR 地址和客户端信任，才能用 pacman 滚动更新；该命令不配置宿主系统或发布产品。

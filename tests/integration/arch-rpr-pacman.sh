@@ -107,7 +107,16 @@ version=${version#libreliefos }
 grep -Fxq "VERSION_ID=${version%-*}" "$work/root/etc/os-release"
 # The identity package must not claim Arch's vendor file or merged-usr links.
 "${pacman[@]}" -Qlq reliefos-filesystem > "$work/filesystem.files"
-if grep -Ex '/(bin|sbin|lib|lib64|usr/sbin|usr/lib/os-release)' "$work/filesystem.files"; then
+network=usr/lib/systemd/network/89-reliefos-wired.network
+[[ $("${pacman[@]}" -Qoq -- "$work/root/$network") == reliefos-filesystem ]]
+for setting in '[Match]' 'Kind=!*' 'Type=ether' '[Network]' 'DHCP=yes' 'IPv6AcceptRA=yes'; do
+    grep -Fxq "$setting" "$work/root/$network"
+done
+filesystem_archives=("$served"/reliefos-filesystem-*-any.pkg.tar.zst)
+[[ ${#filesystem_archives[@]} == 1 ]]
+bsdtar -xOf "${filesystem_archives[0]}" .PKGINFO > "$work/filesystem.metadata"
+grep -Fxq 'depend = systemd' "$work/filesystem.metadata"
+if grep -Ex '/(bin|sbin|lib|lib64|usr/sbin|usr/lib/os-release|etc/resolv.conf)' "$work/filesystem.files"; then
     echo 'reliefos-filesystem claimed a file owned by Arch filesystem' >&2; exit 1
 fi
 [[ $("${pacman[@]}" -Q paru) == "$(pacman -Qp -- "${paru[0]}")" ]]

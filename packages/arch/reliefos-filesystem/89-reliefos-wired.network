@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+[Match]
+Kind=!*
+Type=ether
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes
