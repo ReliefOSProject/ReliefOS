@@ -1,3 +1,5 @@
 #!/bin/sh
+agent=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+if [ -x "$agent" ]; then "$agent" & fi
 /usr/bin/dex --autostart --environment ICEWM &
 /etc/reliefos/icewm/terminal.sh &

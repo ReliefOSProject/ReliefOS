@@ -1,0 +1,32 @@
+#!/bin/bash
+# Keep privileged arguments narrow and use pacman's normal configuration and hooks.
+set -euo pipefail
+export LC_ALL=C PATH=/usr/bin:/usr/sbin
+(( EUID == 0 && $# >= 1 )) || exit 2
+identifier='[a-zA-Z0-9@_+.][a-zA-Z0-9@._+-]*'
+case $1 in
+    install)
+        (( $# == 2 )) && [[ $2 =~ ^$identifier/$identifier$ ]] || exit 2
+        args=(-S --needed -- "$2")
+        ;;
+    remove)
+        (( $# == 2 )) && [[ $2 =~ ^$identifier$ ]] || exit 2
+        args=(-R -- "$2")
+        ;;
+    upgrade)
+        (( $# == 1 )) || exit 2
+        args=(-Syu)
+        ;;
+    *) exit 2 ;;
+esac
+
+work=$(mktemp -d /run/reliefos-packages.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+/usr/bin/pacman --noconfirm --color never "${args[@]}" 2>&1 | tee "$work/transaction"
+# Some post-transaction hook failures leave pacman with a zero exit status.
+if grep -q '^error:' "$work/transaction"; then
+    exit 20
+fi
+if grep -Eq '^warning: .+\.pac(new|save)' "$work/transaction"; then
+    exit 21
+fi

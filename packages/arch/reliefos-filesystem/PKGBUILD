@@ -1,12 +1,13 @@
 # Arch's filesystem package retains ownership of the merged-usr layout.
 pkgname=reliefos-filesystem
 pkgver=5.3.4
-pkgrel=2
+pkgrel=3
 pkgdesc='ReliefOS system identification and wired network defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
 depends=('filesystem' 'systemd')
+backup=('etc/sudoers.d/reliefos-pacman')
 options=('!debug')
 source=('89-reliefos-wired.network')
 sha256sums=('fc615a46fe0bacff6ec81ce0b80b275434945709125424c526420434feb8a61a')
@@ -28,5 +29,6 @@ RELEASE
     ln -s ../usr/lib/reliefos/os-release "$pkgdir/etc/os-release"
     install -Dm644 "$srcdir/89-reliefos-wired.network" \
         "$pkgdir/usr/lib/systemd/network/89-reliefos-wired.network"
+    install -Dm440 "$startdir/reliefos-pacman.sudoers" "$pkgdir/etc/sudoers.d/reliefos-pacman"
     install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
 }

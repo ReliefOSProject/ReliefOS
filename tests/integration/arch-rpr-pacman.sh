@@ -8,8 +8,10 @@ keyring=reliefos-testing
 work=$(mktemp -d /tmp/reliefos-rpr-client.XXXXXXXX)
 served=$work/served
 mkdir -p "$served" "$work/root" "$work/db" "$work/cache" "$work/hooks"
-# This package client fixture has no boot filesystem.
+# This fixture checks archives and ownership with a package database in an
+# otherwise empty installation root.
 ln -s /dev/null "$work/hooks/90-reliefos-boot-update.hook"
+ln -s /dev/null "$work/hooks/reliefos-keyring-update.hook"
 # Only the preinstalled Arch dependency metadata is needed in this test root.
 cp -a /var/lib/pacman/local "$work/db/"
 cp -- /rpr/* "$served/"
@@ -54,7 +56,8 @@ CONF
 pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/db"
     --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" \
     --hookdir "$work/hooks" --noconfirm)
-assumed_dependencies=(--assume-installed cpio --assume-installed dracut --assume-installed noto-fonts-cjk)
+assumed_dependencies=(--assume-installed cpio --assume-installed dracut --assume-installed noto-fonts-cjk
+    --assume-installed polkit --assume-installed polkit-gnome)
 
 wrong=0${fingerprint:1}
 [[ $wrong != "$fingerprint" ]] || wrong=1${fingerprint:1}
@@ -95,7 +98,8 @@ mkdir "$work/cache-good"
 [[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
 "${pacman[@]}" --cachedir "$work/cache-good" -Syyu "${assumed_dependencies[@]}" --noscriptlet libreliefos reliefos-filesystem \
-    reliefos-kernel reliefos-boot reliefos-calc reliefos-fileman reliefos-osver reliefos-installer "$keyring-keyring"
+    reliefos-kernel reliefos-boot reliefos-calc reliefos-fileman reliefos-osver reliefos-installer \
+    reliefos-packages "$keyring-keyring"
 "${pacman[@]}" -Q libreliefos "$keyring-keyring" paru reliefos-filesystem reliefos-boot
 # Check ownership and branding against the installation root, not the container.
 "${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
@@ -137,6 +141,11 @@ for app in calc fileman osver installer; do
     test -s "$work/root/usr/share/locale/zh_CN/LC_MESSAGES/$app.mo"
     test -s "$work/root/usr/share/locale/ja_JP/LC_MESSAGES/$app.mo"
 done
+[[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/reliefpackages") == reliefos-packages ]]
+test -x "$work/root/usr/libexec/reliefos/package-transaction"
+test -s "$work/root/usr/share/polkit-1/actions/org.reliefos.packages.policy"
+test -s "$work/root/usr/share/locale/zh_CN/LC_MESSAGES/reliefpackages.mo"
+test -s "$work/root/usr/share/locale/ja_JP/LC_MESSAGES/reliefpackages.mo"
 "${pacman[@]}" -Qkk reliefos-boot
 test -x "$work/root/usr/libexec/reliefos/kernel-bundle"
 test -s "$work/root/usr/share/libalpm/hooks/90-reliefos-boot-update.hook"

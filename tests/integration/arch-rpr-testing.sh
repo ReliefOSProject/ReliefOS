@@ -216,7 +216,7 @@ for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
 done
-for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
     archive=$(<"$output/packages/arch/$package-current")
     cp -- "$output/packages/arch/$archive" "$history/packages/arch/"
     printf '%s\n' "$archive" > "$history/packages/arch/$package-current"
@@ -303,7 +303,7 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
     tar --zstd -cf "/fixture/$6" -C /fixture/history-incompatible-boot .PKGINFO
     tar --zstd -cf "/fixture/$7" -C /fixture/history-unconstrained-boot .PKGINFO
     tar --zstd -cf "/fixture/$8" -C /fixture/history-wrong-arch-boot .PKGINFO
-    for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+    for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
         tar --zstd -cf "/fixture/$package-5.3.4-1-x86_64.pkg.tar.zst" -C "/fixture/history-$package" .PKGINFO
     done
 ' -- "$old_payload" "$old_update" "$new_update" "$old_boot" "$old_runtime" "$incompatible_boot" "$unconstrained_boot" "$wrong_arch_boot"
@@ -327,7 +327,7 @@ expect_history_failure() {
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$old_boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$old_runtime" > "$history/packages/arch/libreliefos-current"
-for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
     old_app=$package-5.3.4-1-x86_64.pkg.tar.zst
     cp -- "$fixture/$old_app" "$history/packages/arch/"
     printf '%s\n' "$old_app" > "$history/packages/arch/$package-current"
@@ -336,7 +336,7 @@ publish_history
 printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
-for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
     cp -- "$output/packages/arch/$package-current" "$history/packages/arch/$package-current"
 done
 publish_history

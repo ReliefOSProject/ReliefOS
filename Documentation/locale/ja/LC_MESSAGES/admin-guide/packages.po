@@ -159,3 +159,15 @@ msgstr ""
 "に復元できます。修復時も署名、TLS、権限、最終的な証明書内容の確認が必要です。ホスト名、有効期間、証明書チェーンの検証を無効にしないでください。生成ディレクトリ"
 " ``/etc/ssl/certs``、管理者独自のソース、apk の保護規則は手動調整が必要です。詳細は "
 ":doc:`../applications/reliefmail` を参照してください。"
+
+msgid "Arch 软件包与滚动更新"
+msgstr "Arch パッケージとローリング更新"
+
+msgid "Arch 体系的 ReliefOS 使用 pacman 管理 Arch 官方仓库和签名 RPR 中的软件包。 在 IceWM 或 Xfce 的应用菜单中打开 ReliefPackages，可查看已安装的软件包、搜索仓库、 安装和卸载程序，以及同步仓库并执行完整系统升级。更改系统软件包时， polkit 会请求管理员认证。事务日志记录软件包、``.pacnew`` 或 ``.pacsave`` 配置文件， 以及生成内核启动项的结果。"
+msgstr "Arch ベースの ReliefOS は、Arch 公式リポジトリと署名付き RPR のパッケージを pacman で管理します。IceWM または Xfce のアプリケーションメニューから ReliefPackages を開くと、インストール済みパッケージの確認、リポジトリの検索、ソフトウェアのインストールと削除、リポジトリの同期とシステム全体のアップグレードができます。システムパッケージの変更時は、polkit が管理者認証を求めます。トランザクションログには、変更したパッケージ、``.pacnew`` と ``.pacsave`` の設定ファイル、カーネル起動項目の生成結果が記録されます。"
+
+msgid "终端可使用同一个 pacman 数据库和事务流程::"
+msgstr "端末でも同じ pacman データベースとトランザクション手順を使います::"
+
+msgid "使用 paru 安装 AUR 软件包前，管理员可用 ``sudo pacman -S --needed base-devel`` 准备构建工具。普通用户执行 ``paru -S <软件包名>``，在自己的账户下构建软件包。 属于 ``wheel`` 组的管理员账户在执行 pacman 安装时可以通过 sudo 认证。"
+msgstr "paru で AUR パッケージをインストールする前に、管理者は ``sudo pacman -S --needed base-devel`` でビルドツールを用意できます。一般ユーザーは ``paru -S <パッケージ名>`` を実行し、自分のアカウントでビルドします。``wheel`` グループの管理者は、pacman でのインストール時に sudo で認証できます。"

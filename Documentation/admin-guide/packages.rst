@@ -2,6 +2,25 @@
 软件包与证书
 ============
 
+Arch 软件包与滚动更新
+=====================
+
+Arch 体系的 ReliefOS 使用 pacman 管理 Arch 官方仓库和签名 RPR 中的软件包。
+在 IceWM 或 Xfce 的应用菜单中打开 ReliefPackages，可查看已安装的软件包、搜索仓库、
+安装和卸载程序，以及同步仓库并执行完整系统升级。更改系统软件包时，
+polkit 会请求管理员认证。事务日志记录软件包、``.pacnew`` 或 ``.pacsave`` 配置文件，
+以及生成内核启动项的结果。
+
+终端可使用同一个 pacman 数据库和事务流程::
+
+    pacman -Q
+    sudo pacman -S libtommath
+    sudo pacman -Syu
+
+使用 paru 安装 AUR 软件包前，管理员可用 ``sudo pacman -S --needed base-devel``
+准备构建工具。普通用户执行 ``paru -S <软件包名>``，在自己的账户下构建软件包。
+属于 ``wheel`` 组的管理员账户在执行 pacman 安装时可以通过 sudo 认证。
+
 命令行
 ======
 

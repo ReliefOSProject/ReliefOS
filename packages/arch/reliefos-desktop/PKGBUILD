@@ -1,6 +1,6 @@
 pkgname=reliefos-desktop
 pkgver=5.3.4
-pkgrel=1
+pkgrel=2
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'

@@ -1,6 +1,6 @@
 # Build the graphical applications from the current ReliefOS checkout.
 pkgbase=reliefos-apps
-pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver' 'reliefos-installer')
+pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver' 'reliefos-installer' 'reliefos-packages')
 pkgver=5.3.4
 pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS graphical applications'
@@ -24,13 +24,14 @@ build() {
 }
 
 install_app() {
-    local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} locale icon
+    local app=$1 art=${2:-$1} root=${RELIEFOS_SOURCE_ROOT:?} locale icon icon_path
     install -Dm755 "$BUILDDIR/kbuild/glibc/bin/$app" "$pkgdir/usr/bin/$app"
     install -Dm644 "$root/userland/apps/$app/$app.desktop" "$pkgdir/usr/share/applications/$app.desktop"
-    install -Dm644 "$root/resources/build-art/app-icons/$app.bmp" \
+    install -Dm644 "$root/resources/build-art/app-icons/$art.bmp" \
         "$pkgdir/usr/lib/reliefos/apps/$app/$app.bmp"
-    for icon in "$root"/resources/build-art/app-icons/hicolor/*/apps/reliefos-"$app".png; do
-        install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${icon#*/hicolor/}"
+    for icon in "$root"/resources/build-art/app-icons/hicolor/*/apps/reliefos-"$art".png; do
+        icon_path=${icon#*/hicolor/}
+        install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${icon_path%/*}/reliefos-$app.png"
     done
     for locale in zh_CN ja_JP; do
         install -d "$pkgdir/usr/share/locale/$locale/LC_MESSAGES"
@@ -65,4 +66,14 @@ package_reliefos-installer() {
         "$pkgdir/usr/libexec/reliefos/arch-online-install"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-guest-packages.sh" \
         "$pkgdir/usr/libexec/reliefos/arch-guest-packages"
+}
+
+package_reliefos-packages() {
+    pkgdesc='ReliefOS graphical package manager'
+    depends+=('pacman' 'libalpm.so' 'polkit' 'polkit-gnome')
+    install_app reliefpackages reliefapk
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefpackages/package-transaction" \
+        "$pkgdir/usr/libexec/reliefos/package-transaction"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefpackages/org.reliefos.packages.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.packages.policy"
 }

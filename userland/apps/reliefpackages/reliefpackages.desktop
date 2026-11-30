@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefPackages
+GenericName=Package Manager
+GenericName[zh_CN]=软件包管理器
+GenericName[ja_JP]=パッケージマネージャー
+Exec=/usr/bin/reliefpackages
+Icon=reliefos-reliefpackages
+Terminal=false
+Categories=System;PackageManager;

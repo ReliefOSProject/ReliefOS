@@ -50,7 +50,7 @@ inputs+=("$output/packages/arch/$runtime")
 archives+=("$runtime")
 
 declare -A app_archives app_versions previous_app_versions
-for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
     pointer=$output/packages/arch/$name-current
     [[ -f $pointer && ! -L $pointer ]] || fail "missing regular $name package pointer; run arch-build"
     mapfile -t selected < "$pointer"
