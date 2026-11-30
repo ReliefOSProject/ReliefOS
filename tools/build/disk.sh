@@ -65,8 +65,13 @@ set prefix=(\$root)/grub
 configfile (\$root)/grub/grub.cfg
 CONFIG
 find "$work/esp" -exec touch -h -d "@$epoch" {} +
-esp_mib=$(( ($(du -sb "$work/esp" | cut -f1) + 33554431) / 33554432 * 32 + 32 ))
-[ "$esp_mib" -ge 128 ] || esp_mib=128
+esp_bytes=$(du -sb "$work/esp" | cut -f1)
+esp_entries=$(find "$work/esp" -print | wc -l)
+# Reserve the pre-transaction minimum for a further kernel update, plus FAT
+# tables, cluster rounding and GRUB's generated core image. Keep a 512 MiB
+# minimum so the initial installation can retain an older boot generation.
+esp_mib=$(( (esp_bytes + esp_bytes / 50 + esp_entries * 2048 + 167772160 + 33554431) / 33554432 * 32 ))
+[ "$esp_mib" -ge 512 ] || esp_mib=512
 root_sectors=$((root_bytes / 512))
 esp_sectors=$((esp_mib * 2048))
 root_start=$((4096 + esp_sectors))
@@ -98,6 +103,9 @@ printf '(hd0) %s\n' "$work/disk.raw" > "$work/device.map"
 # does. The executable raw copy also carries embedding and RS metadata.
 touch -d "@$epoch" "$work/core.img"
 mcopy -o -m -i "$work/esp.fat" "$work/core.img" ::/grub/i386-pc/core.img
+esp_free=$(mdir -i "$work/esp.fat" :: | awk '/bytes free/ {gsub(/[^0-9]/, ""); print}')
+case $esp_free in ''|*[!0-9]*) echo 'cannot determine ESP free space' >&2; exit 1;; esac
+[ "$esp_free" -ge 134217728 ] || { echo 'ESP does not have the kernel upgrade reserve' >&2; exit 1; }
 dd if="$work/esp.fat" of="$work/disk.raw" bs=512 seek=4096 conv=notrunc status=none
 sfdisk --verify "$work/disk.raw"
 qemu-img convert -f raw -O vmdk "$work/disk.raw" "$work/disk.vmdk"

@@ -83,7 +83,10 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          if ! command -v cpio >/dev/null; then sudo apt-get update && sudo apt-get install -y cpio; fi
+          if ! command -v cpio >/dev/null || ! python3 -c 'from PIL import Image'; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends cpio python3-pil
+          fi
           shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,desktop,filesystem,kernel,boot}.sh \
             tools/build/arch-image{,-build}.sh tools/build/arch-installer-build.sh \
             packages/arch/reliefos-desktop/{xdm-session,icewm-startup} \

@@ -24,6 +24,7 @@ GRUB_MKSTANDALONE=$grub/bin/grub-mkstandalone sh "$src/tools/build/iso.sh" \
 python3 - "$work" <<'PY'
 from pathlib import Path
 import json
+import re
 import struct
 import subprocess
 import sys
@@ -39,6 +40,9 @@ assert parts[1]['start'] == 4096
 assert parts[1]['uuid'].lower() == '41a3ee19-ba85-47a0-9705-a5c128374021'
 assert parts[2]['uuid'].lower() == '5c13543b-732c-4f81-8652-621124484420'
 assert parts[2]['start'] == parts[1]['start'] + parts[1]['size']
+listing = subprocess.check_output(['mdir', '-i', f'{raw}@@{parts[1]["start"] * 512}', '::'], text=True)
+free = re.search(r'([\d ]+) bytes free', listing)
+assert free and int(free.group(1).replace(' ', '')) >= 134217728
 with raw.open('rb') as stream:
     mbr = stream.read(512)
     assert any(mbr[:440]) and mbr[510:512] == b'\x55\xaa'
@@ -118,9 +122,12 @@ sh "$src/tools/build/disk.sh" "$work/esp" "$work/root.ext4" \
     "$work/grown.raw" "$work/grown.vmdk" 1700000000 \
     "$grub/lib/grub/i386-pc" "$grub/bin/grub-mkimage" "$grub/bin/grub-bios-setup" > "$work/grown.log" 2>&1
 python3 - "$work/grown.raw" <<'PY'
-import json, subprocess, sys
+import json, re, subprocess, sys
 parts=json.loads(subprocess.check_output(['sfdisk','--json',sys.argv[1]]))['partitiontable']['partitions']
 assert parts[1]['size'] > 128*2048
 assert parts[2]['start'] == parts[1]['start'] + parts[1]['size']
+listing=subprocess.check_output(['mdir','-i',f'{sys.argv[1]}@@{parts[1]["start"]*512}','::'],text=True)
+free=re.search(r'([\d ]+) bytes free',listing)
+assert free and int(free.group(1).replace(' ','')) >= 134217728
 PY
 printf 'PASS grown ESP, malformed root, input/output alias and pair-publication rollback\n'

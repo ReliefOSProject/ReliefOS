@@ -194,6 +194,9 @@ msgstr "The ``libreliefos`` package release uses ``1.<sequence>``, and ``libreli
 msgid "安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在 目标目录原子替换输出，失败时保留原有文件。"
 msgstr "After installation, run ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` to generate an uncompressed, generic initramfs for the selected kernel. The command verifies kernel package ownership, integrity and initramfs configuration, invokes dracut using that release's configuration and module directory, and checks the archive and ``init``. It atomically replaces the output in the destination directory on success and preserves an existing file on failure."
 
+msgid "未显式设置 ``TMPDIR`` 且 ``/run`` 为至少剩余 128 MiB 的 tmpfs 时， dracut 在该内存文件系统中暂存目录树。最终归档仍写入目标文件系统， 归档内容和原子发布规则不变；其他情况沿用 dracut 的暂存目录设置。"
+msgstr "If no explicit ``TMPDIR`` is set and ``/run`` is a tmpfs with at least 128 MiB free, dracut stages its tree in memory. The final archive still goes to the destination filesystem, with no change to its contents or atomic publication. Otherwise dracut uses its configured scratch location."
+
 msgid "运行 ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` 可从已安装的 版本化内核包生成经过校验的启动载荷。命令核验 pacman 的文件归属和完整性，并以包所 拥有的模块文件副本运行 dracut，再生成校验清单和初始启动记录。载荷目录必须尚不存在， 生成失败保留原有目标。构建后的载荷可由 ``reliefos-kernel-bundle --inspect`` 检查。"
 msgstr "Run ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` to generate a validated boot payload from an installed versioned kernel package. The command checks pacman file ownership and integrity, runs dracut on a copy of the package-owned module files, and generates a checksum inventory and initial boot record. The payload directory must not already exist. A failed generation preserves an existing target. The resulting payload can be checked with ``reliefos-kernel-bundle --inspect``."
 
@@ -473,15 +476,13 @@ msgstr ""
 "boots through GRUB and dracut into the ext4 root::"
 
 msgid ""
-"入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志 和结果。私有测试 VM 在 VT6 启用调试"
-" shell，检查脚本由附加的只读 FAT 磁盘提供。 退出时删除 overlay、FAT 和临时截屏，只覆盖最新系统截图。"
+"入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志 和结果。测试 VM 通过 ``systemd.run`` 执行附加只读 FAT 磁盘中的检查脚本。 退出时删除 overlay、FAT 和临时截屏；仅指定 ``--screenshot`` 时保留截图。"
 msgstr ""
 "The entry point checks official systemd PID 1, the ESP mount, core "
 "services, boot confirmation and the package database, retaining serial "
-"logs and results. The private test VM enables a debug shell on VT6 and "
-"reads its check script from an attached read-only FAT disk. On exit it "
-"removes the overlay, FAT disk and temporary captures, replacing only the "
-"latest system screenshot."
+"logs and results. The test VM runs the check script on an attached "
+"read-only FAT disk using ``systemd.run``. On exit it "
+"removes the overlay, FAT disk and temporary captures. A screenshot is kept only with ``--screenshot``."
 
 msgid "旧 musl/APK 产品构建顺序"
 msgstr "Legacy musl/APK product build order"
@@ -566,11 +567,23 @@ msgstr ""
 "only output trees with ownership markers and do not delete shared "
 "download caches or users' old images."
 
+msgid "两代内核升级检查复用已装配的磁盘和构建缓存，运行以下入口::"
+msgstr "The two-generation kernel upgrade check reuses the assembled disk and build cache. Run the following entry point::"
+
+msgid "该入口用一次性密钥签名两代 testing RPR，将第二代 VirtIO 块驱动配置为模块， 通过真实 HTTP 仓库执行来宾 ``pacman -Syu`` 和引导钩子。BIOS 与 UEFI 分别检查 新版启动确认、模块卸载与加载及块设备读取、手动选择上一版、未确认启动后的自动回退。 成功与失败启动分支从同一次已同步的升级事务创建独立 overlay。"
+msgstr "This entry point signs two generations of the testing RPR with a disposable key, configures the second-generation VirtIO block driver as a module, and runs guest ``pacman -Syu`` and boot hooks through a real HTTP repository. BIOS and UEFI each check new-kernel boot confirmation, module unloading and loading with block-device reads, manual selection of the previous kernel, and automatic fallback after an unconfirmed boot. Successful and failed boot branches use separate overlays derived from the same synced upgrade transaction."
+
+msgid "串口日志和逐阶段结果保存在 ``O/ci/arch-kernel-upgrade/``。退出时删除 测试 overlay、临时构建输出和签名密钥，默认不保留截图。 第一代配置需要 ``CONFIG_VIRTIO_BLK=y``，宿主需要完整启动检查使用的 QEMU、OVMF、 mtools、dosfstools、Pillow 与 Tesseract。"
+msgstr "Serial logs and per-phase results are stored in ``O/ci/arch-kernel-upgrade/``. On exit, the check removes test overlays, temporary build output, and signing keys. No screenshot is kept by default. The first-generation configuration requires ``CONFIG_VIRTIO_BLK=y``. The host needs QEMU, OVMF, mtools, dosfstools, Pillow, and Tesseract, as used by the full boot check."
+
 msgid "制作在线安装 ISO"
 msgstr "Building the online installer ISO"
 
-msgid "用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质:"
-msgstr "Build the installation medium in the same build directory using a signed testing snapshot and a reachable RPR URL:"
+msgid "用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质::"
+msgstr "Build the installation medium in the same build directory using a signed testing snapshot and a reachable RPR URL::"
+
+msgid "``RPR_SERVER_URL`` 指定目标系统使用的在线仓库地址，省略时使用配置中的 ``CONFIG_RPR_BASE_URL``。开发测试应明确指定测试服务器。目标系统的 ``/etc/pacman.d/reliefos-rpr.conf`` 将该地址配置为 ``[rpr]``，包和数据库均须通过 可信签名验证。首次启动时 ``reliefos-pacman-init.service`` 使用已安装的 Arch 和 ReliefOS 公钥初始化独立的 pacman 信任目录，后续密钥包升级会更新 ReliefOS 信任数据。"
+msgstr "``RPR_SERVER_URL`` sets the online repository URL for the target system, defaulting to ``CONFIG_RPR_BASE_URL``. For development tests, specify the testing server explicitly. The target's ``/etc/pacman.d/reliefos-rpr.conf`` configures this URL under ``[rpr]``. Both packages and the database must have trusted signatures. On first boot, ``reliefos-pacman-init.service`` initializes a dedicated pacman trust directory from the installed Arch and ReliefOS public keys. Later keyring package upgrades refresh the ReliefOS trust data."
 
 msgid "输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。 安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。 格式化前同步软件包索引并核对 RPR 签名，下载重试使用目标磁盘上的 pacman 缓存。 可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。"
 msgstr "The output is ``O/images/reliefos-installer.iso``. GRUB supports BIOS and UEFI and offers graphical and text installer entries. The installation medium runs official systemd with a preinstalled RPR public key. The installer downloads target packages from Arch and RPR. It refreshes package indexes and verifies the RPR signature before formatting. Interrupted downloads can reuse the pacman cache on the target disk. Select a desktop, Arch mirror, time zone, language and swap. Use ``pacman -Syu`` for updates after installation."

@@ -111,6 +111,10 @@ initramfs 生成，临时验证产物不进入归档。
 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在
 目标目录原子替换输出，失败时保留原有文件。
 
+未显式设置 ``TMPDIR`` 且 ``/run`` 为至少剩余 128 MiB 的 tmpfs 时，
+dracut 在该内存文件系统中暂存目录树。最终归档仍写入目标文件系统，
+归档内容和原子发布规则不变；其他情况沿用 dracut 的暂存目录设置。
+
 运行 ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` 可从已安装的
 版本化内核包生成经过校验的启动载荷。命令核验 pacman 的文件归属和完整性，并以包所
 拥有的模块文件副本运行 dracut，再生成校验清单和初始启动记录。载荷目录必须尚不存在，
@@ -278,8 +282,22 @@ Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
     python3 tools/test_arch_systemd_qemu.py --disk out/arch-root/verify/images/reliefos.raw --output out/arch-root/verify/ci/arch-systemd
 
 入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志
-和结果。私有测试 VM 在 VT6 启用调试 shell，检查脚本由附加的只读 FAT 磁盘提供。
-退出时删除 overlay、FAT 和临时截屏，只覆盖最新系统截图。
+和结果。测试 VM 通过 ``systemd.run`` 执行附加只读 FAT 磁盘中的检查脚本。
+退出时删除 overlay、FAT 和临时截屏；仅指定 ``--screenshot`` 时保留截图。
+
+两代内核升级检查复用已装配的磁盘和构建缓存，运行以下入口::
+
+    bash tests/integration/arch-kernel-upgrade-build.sh out/arch-root/verify
+
+该入口用一次性密钥签名两代 testing RPR，将第二代 VirtIO 块驱动配置为模块，
+通过真实 HTTP 仓库执行来宾 ``pacman -Syu`` 和引导钩子。BIOS 与 UEFI 分别检查
+新版启动确认、模块卸载与加载及块设备读取、手动选择上一版、未确认启动后的自动回退。
+成功与失败启动分支从同一次已同步的升级事务创建独立 overlay。
+
+串口日志和逐阶段结果保存在 ``O/ci/arch-kernel-upgrade/``。退出时删除
+测试 overlay、临时构建输出和签名密钥，默认不保留截图。
+第一代配置需要 ``CONFIG_VIRTIO_BLK=y``，宿主需要完整启动检查使用的 QEMU、OVMF、
+mtools、dosfstools、Pillow 与 Tesseract。
 
 制作在线安装 ISO
 ----------------

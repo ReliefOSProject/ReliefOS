@@ -177,6 +177,9 @@ msgstr "``libreliefos`` パッケージのリリース番号には ``1.<sequence
 msgid "安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在 目标目录原子替换输出，失败时保留原有文件。"
 msgstr "インストール後に ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img`` を実行すると、指定したカーネル用の非圧縮の汎用 initramfs を生成できます。このコマンドはカーネルパッケージのファイル所有権、完全性、initramfs 設定を確認し、その release の設定とモジュールディレクトリを使って dracut を実行し、アーカイブと ``init`` を検査します。成功時は出力先ディレクトリで出力をアトミックに置き換え、失敗時は既存ファイルを保持します。"
 
+msgid "未显式设置 ``TMPDIR`` 且 ``/run`` 为至少剩余 128 MiB 的 tmpfs 时， dracut 在该内存文件系统中暂存目录树。最终归档仍写入目标文件系统， 归档内容和原子发布规则不变；其他情况沿用 dracut 的暂存目录设置。"
+msgstr "``TMPDIR`` が明示的に設定されておらず、``/run`` が空き 128 MiB 以上の tmpfs である場合、dracut はメモリ上でツリーを準備します。最終アーカイブは引き続き出力先のファイルシステムに書かれ、内容とアトミックな公開方法は変わりません。それ以外の場合、dracut の作業ディレクトリ設定を使用します。"
+
 msgid "运行 ``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` 可从已安装的 版本化内核包生成经过校验的启动载荷。命令核验 pacman 的文件归属和完整性，并以包所 拥有的模块文件副本运行 dracut，再生成校验清单和初始启动记录。载荷目录必须尚不存在， 生成失败保留原有目标。构建后的载荷可由 ``reliefos-kernel-bundle --inspect`` 检查。"
 msgstr "``reliefos-mkbundle /usr/lib/modules/<release> /path/to/new-bundle`` を実行すると、インストール済みのバージョン付きカーネルパッケージから検証済みの起動ペイロードを生成できます。このコマンドは pacman のファイル所有権と完全性を確認し、パッケージ所有のモジュールファイルのコピーで dracut を実行して、チェックサム一覧と初期起動記録を生成します。ペイロードディレクトリは既存であってはなりません。生成に失敗しても既存の出力先は保持されます。生成したペイロードは ``reliefos-kernel-bundle --inspect`` で確認できます。"
 
@@ -410,13 +413,8 @@ msgid "完整启动检查使用每次独立的 qcow2 overlay，依次从 GRUB �
 msgstr "完全な起動検証は毎回独立した qcow2 overlay を使い、GRUB と dracut を経由して ext4 ルートへ切り替えます::"
 
 msgid ""
-"入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志 和结果。私有测试 VM 在 VT6 启用调试"
-" shell，检查脚本由附加的只读 FAT 磁盘提供。 退出时删除 overlay、FAT 和临时截屏，只覆盖最新系统截图。"
-msgstr ""
-"公式 systemd PID 1、ESP "
-"マウント、中核サービス、起動確認、パッケージデータベースを検査し、シリアルログと結果を保持します。専用テスト VM は VT6 "
-"でデバッグシェルを有効化し、接続した読み取り専用 FAT ディスクから検査スクリプトを読みます。終了時に "
-"overlay、FAT、一時画面キャプチャを削除し、最新のシステム画面画像を上書きします。"
+"入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志 和结果。测试 VM 通过 ``systemd.run`` 执行附加只读 FAT 磁盘中的检查脚本。 退出时删除 overlay、FAT 和临时截屏；仅指定 ``--screenshot`` 时保留截图。"
+msgstr "エントリポイントは公式 systemd の PID 1、ESP マウント、主要サービス、起動確認とパッケージデータベースを検査し、シリアルログと結果を保存します。テスト VM は ``systemd.run`` を使い、追加の読み取り専用 FAT ディスク上の検査スクリプトを実行します。終了時には overlay、FAT と一時キャプチャを削除し、``--screenshot`` が指定された場合にのみスクリーンショットを保存します。"
 
 msgid "旧 musl/APK 产品构建顺序"
 msgstr "旧 musl/APK 製品のビルド順序"
@@ -489,11 +487,23 @@ msgstr ""
 "clean は設定を保持し、distclean "
 "は設定も削除します。所有権マーカーのある出力ツリーだけを消去し、共有ダウンロードキャッシュやユーザーの古いイメージは削除しません。"
 
+msgid "两代内核升级检查复用已装配的磁盘和构建缓存，运行以下入口::"
+msgstr "2 世代のカーネル更新チェックは構築済みディスクとビルドキャッシュを再利用します。次の入口を実行します::"
+
+msgid "该入口用一次性密钥签名两代 testing RPR，将第二代 VirtIO 块驱动配置为模块， 通过真实 HTTP 仓库执行来宾 ``pacman -Syu`` 和引导钩子。BIOS 与 UEFI 分别检查 新版启动确认、模块卸载与加载及块设备读取、手动选择上一版、未确认启动后的自动回退。 成功与失败启动分支从同一次已同步的升级事务创建独立 overlay。"
+msgstr "この入口は一時鍵で 2 世代の testing RPR に署名し、第 2 世代の VirtIO ブロックドライバーをモジュールとして構成し、実際の HTTP リポジトリ経由でゲストの ``pacman -Syu`` と起動フックを実行します。BIOS と UEFI のそれぞれで新カーネルの起動確認、モジュールのアンロードとロードおよびブロックデバイスの読み取り、旧版の手動選択、未確認起動後の自動フォールバックを検証します。成功と失敗の起動分岐は、同じ同期済み更新トランザクションから個別の overlay を作成します。"
+
+msgid "串口日志和逐阶段结果保存在 ``O/ci/arch-kernel-upgrade/``。退出时删除 测试 overlay、临时构建输出和签名密钥，默认不保留截图。 第一代配置需要 ``CONFIG_VIRTIO_BLK=y``，宿主需要完整启动检查使用的 QEMU、OVMF、 mtools、dosfstools、Pillow 与 Tesseract。"
+msgstr "シリアルログと各段階の結果は ``O/ci/arch-kernel-upgrade/`` に保存します。終了時にテスト用 overlay、一時ビルド出力と署名鍵を削除します。既定ではスクリーンショットを保存しません。第 1 世代の設定には ``CONFIG_VIRTIO_BLK=y`` が必要です。ホストには完全起動検査と同様に QEMU、OVMF、mtools、dosfstools、Pillow と Tesseract が必要です。"
+
 msgid "制作在线安装 ISO"
 msgstr "オンラインインストール ISO の作成"
 
-msgid "用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质:"
-msgstr "署名付きの testing スナップショットと到達可能な RPR URL を使い、同じビルドディレクトリでインストールメディアを作成します。"
+msgid "用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质::"
+msgstr "署名付きの testing スナップショットと到達可能な RPR URL を使い、同じビルドディレクトリでインストールメディアを作成します::"
+
+msgid "``RPR_SERVER_URL`` 指定目标系统使用的在线仓库地址，省略时使用配置中的 ``CONFIG_RPR_BASE_URL``。开发测试应明确指定测试服务器。目标系统的 ``/etc/pacman.d/reliefos-rpr.conf`` 将该地址配置为 ``[rpr]``，包和数据库均须通过 可信签名验证。首次启动时 ``reliefos-pacman-init.service`` 使用已安装的 Arch 和 ReliefOS 公钥初始化独立的 pacman 信任目录，后续密钥包升级会更新 ReliefOS 信任数据。"
+msgstr "``RPR_SERVER_URL`` はインストール先システムが使うオンラインリポジトリの URL です。省略時は ``CONFIG_RPR_BASE_URL`` を使います。開発テストではテストサーバーを明示してください。インストール先の ``/etc/pacman.d/reliefos-rpr.conf`` はこの URL を ``[rpr]`` に設定し、パッケージとデータベースの両方に信頼済みの署名を要求します。初回起動時に ``reliefos-pacman-init.service`` がインストール済みの Arch と ReliefOS 公開鍵から専用の pacman 信頼ディレクトリを初期化し、それ以降の鍵パッケージ更新で ReliefOS の信頼データを更新します。"
 
 msgid "输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。 安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。 格式化前同步软件包索引并核对 RPR 签名，下载重试使用目标磁盘上的 pacman 缓存。 可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。"
 msgstr "出力は ``O/images/reliefos-installer.iso`` です。GRUB は BIOS と UEFI に対応し、グラフィカルインストーラーとテキストインストーラーを提供します。メディアは公式の systemd と同梱の RPR 公開鍵を使用します。インストーラーは Arch と RPR からパッケージをダウンロードします。フォーマット前にパッケージ索引を更新して RPR 署名を検証し、再試行時はインストール先ディスクの pacman キャッシュを再利用します。デスクトップ、Arch ミラー、タイムゾーン、言語、swap を選択できます。インストール後は ``pacman -Syu`` で更新します。"

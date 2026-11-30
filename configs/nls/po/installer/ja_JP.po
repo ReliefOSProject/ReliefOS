@@ -1854,13 +1854,21 @@ msgstr "オンラインリポジトリまたはインストール設定を検証
 msgid "Checking signed package repositories"
 msgstr "署名付きパッケージリポジトリを確認しています"
 
-#: userland/apps/installer/install_ops.c:1677
-msgid "Package download or installation failed"
-msgstr "パッケージのダウンロードまたはインストールに失敗しました"
+#: userland/apps/installer/install_ops.c:1733
+msgid "Package download failed"
+msgstr "パッケージのダウンロードに失敗しました"
 
-#: userland/apps/installer/install_ops.c:1678
-msgid "Downloading and installing packages"
-msgstr "パッケージをダウンロードしてインストールしています"
+#: userland/apps/installer/install_ops.c:1732
+msgid "Package installation failed"
+msgstr "パッケージのインストールに失敗しました"
+
+#: userland/apps/installer/install_ops.c:1730
+msgid "Downloading packages"
+msgstr "パッケージをダウンロードしています"
+
+#: userland/apps/installer/install_ops.c:1645
+msgid "Installing packages"
+msgstr "パッケージをインストールしています"
 
 #: userland/apps/installer/install_ops.c:1680
 msgid "Could not configure installed system"

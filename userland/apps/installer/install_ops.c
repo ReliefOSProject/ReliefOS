@@ -709,6 +709,29 @@ static int installer_populate_ext4(const char *device, const char *payload)
     return 0;
 }
 
+/** @brief Wait for the live device filesystem to publish the reread GPT nodes. */
+static int installer_wait_partition_nodes(const char *esp, const char *root)
+{
+    if (!installer_online_media()) return 0;
+    for (unsigned attempt = 0; attempt < 50; ++attempt) {
+        const char *paths[] = {esp, root};
+        int present = 1;
+        for (unsigned i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i) {
+            struct stat node;
+            if (lstat(paths[i], &node) == 0) {
+                if (!S_ISBLK(node.st_mode)) return -ENOTBLK;
+            } else {
+                if (errno != ENOENT) return -errno;
+                present = 0;
+            }
+        }
+        if (present) return 0;
+        nanosleep(&(struct timespec){.tv_nsec = 100000000}, NULL);
+    }
+    fprintf(stderr, "[installer.elf] GPT device nodes did not appear: %s %s\n", esp, root);
+    return -ENODEV;
+}
+
 /** @brief Apply the confirmed partition plan and initialize the selected filesystems. */
 static int installer_fresh_partitions(const char *disk_path,
                                       char *esp_path, uint32_t esp_cap,
@@ -738,6 +761,8 @@ static int installer_fresh_partitions(const char *disk_path,
         if (ret < 0) return ret;
         ret = reliefos_block_partition_path(disk_path, root, root_path, root_cap);
         if (ret < 0) return ret;
+        ret = installer_wait_partition_nodes(esp_path, root_path);
+        if (ret) return ret;
         ret = reliefos_block_format(esp_path, RELIEFOS_BLOCK_FILESYSTEM_FAT32, "RELIEFOS");
         if (ret < 0) return ret;
         *root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXT4;
@@ -791,6 +816,8 @@ static int installer_fresh_partitions(const char *disk_path,
     if (ret) return ret;
     copy_text(esp_path, esp_cap, parts[esp].path);
     copy_text(root_path, root_cap, parts[root].path);
+    ret = installer_wait_partition_nodes(esp_path, root_path);
+    if (ret) return ret;
     if (setup.format_esp) {
         ret = reliefos_block_format(esp_path, RELIEFOS_BLOCK_FILESYSTEM_FAT32, "RELIEFOS");
         if (ret < 0) return ret;
@@ -1569,7 +1596,26 @@ static void finish_install(int ret,
     refresh_ui();
 }
 
-/** @brief Run a fixed online phase while continuing to present installer progress. */
+/**
+ * @brief Check the private marker that pacman has downloaded and verified all packages.
+ * @param work Borrowed installer state directory, unique to this invocation.
+ * @return Nonzero if the package download phase has completed.
+ */
+static int installer_online_downloaded(const char *work)
+{
+    char marker[RELIEFOS_FS_PATH_LEN];
+    int n = snprintf(marker, sizeof(marker), "%s/packages-downloaded", work);
+    return n >= 0 && (size_t)n < sizeof(marker) && access(marker, F_OK) == 0;
+}
+
+/**
+ * @brief Run an online helper and publish the current phase to both frontends.
+ * @param operation Fixed helper subcommand; install reports the download milestone.
+ * @param work Borrowed installer state directory.
+ * @param progress Initial progress value.
+ * @param message Initial localized display label.
+ * @return Zero for a completed stage, or negative errno on failure.
+ */
 static int installer_online_run(const char *operation, const char *work,
                                 uint32_t progress, const char *message)
 {
@@ -1584,6 +1630,7 @@ static int installer_online_run(const char *operation, const char *work,
     pid_t child;
     int status;
     unsigned long start = reliefos_uptime_ms();
+    int downloading = text_eq(operation, "install");
     show_progress(progress, message, "");
     int result = posix_spawn(&child, helper, NULL, NULL, argv, environ);
     if (result) return -result;
@@ -1592,6 +1639,12 @@ static int installer_online_run(const char *operation, const char *work,
         if (pid == child) break;
         if (pid < 0 && errno == EINTR) continue;
         if (pid < 0) return -errno;
+        if (downloading && installer_online_downloaded(work)) {
+            downloading = 0;
+            progress = 55;
+            message = T("Installing packages");
+            start = reliefos_uptime_ms();
+        }
         char detail[96];
         snprintf(detail, sizeof(detail), T("Elapsed time: %lu s"), (reliefos_uptime_ms() - start) / 1000);
         show_progress(progress, message, detail);
@@ -1674,9 +1727,12 @@ static int installer_online_transaction(const char *work, const char **failure)
     result = reliefos_boot_validate_target(&boot);
     if (result) return result;
 
-    *failure = T("Package download or installation failed");
-    result = installer_online_run("install", work, 32, T("Downloading and installing packages"));
-    if (result) return result;
+    result = installer_online_run("install", work, 32, T("Downloading packages"));
+    if (result) {
+        *failure = installer_online_downloaded(work) ? T("Package installation failed")
+                                                     : T("Package download failed");
+        return result;
+    }
     *failure = T("Could not configure installed system");
     result = installer_online_run("configure", work, 83, T("Configuring installed system"));
     char bundle[256], release[32];

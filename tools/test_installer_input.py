@@ -104,8 +104,8 @@ class InstallerInputTests(unittest.TestCase):
             subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=20)
 
 
-    def test_copy_progress_does_not_log_every_short_io_slice(self):
-        """Bound presentation overhead while preserving the next timed update."""
+    def test_installer_progress_tracks_copy_and_online_packages(self):
+        """Bound copy output and move to installation after a completed download."""
         with tempfile.TemporaryDirectory(prefix="installer-progress-") as tmp:
             executable = str(Path(tmp) / "progress")
             subprocess.run([
@@ -114,7 +114,7 @@ class InstallerInputTests(unittest.TestCase):
                 *INSTALLER_HOST_INCLUDES,
                 "tools/tests/installer_progress_test.c", "-o", executable,
             ], cwd=ROOT, check=True)
-            subprocess.run([executable], cwd=ROOT, check=True, timeout=10)
+            subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=10)
 
     def test_update_to_fresh_mount_transition(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-installer-mount-") as tmp:

@@ -3,7 +3,22 @@
 set -euo pipefail
 export LC_ALL=C
 exec > /dev/console 2>&1
-trap 'printf "[arch-systemd] failed line=%s status=%s\n" "$LINENO" "$?"' ERR
+report_failure() {
+    local line=$1 status=$2 logfile
+    trap - ERR
+    printf '[arch-systemd] collecting diagnostics line=%s status=%s\n' "$line" "$status"
+    systemctl --no-pager --full status xdm.service || true
+    journalctl -b -u xdm.service --no-pager -n 40 || true
+    for logfile in /var/log/reliefos-xdm/xdm.log /var/log/Xorg.0.log; do
+        if [[ -r $logfile ]]; then
+            printf '[arch-systemd] diagnostic %s\n' "$logfile"
+            tail -120 "$logfile"
+        fi
+    done
+    printf '[arch-systemd] failed line=%s status=%s\n' "$line" "$status"
+    exit "$status"
+}
+trap 'report_failure "$LINENO" "$?"' ERR
 
 [[ $(readlink /proc/1/exe) == /usr/lib/systemd/systemd ]]
 [[ $(findmnt -n -o FSTYPE --mountpoint /) == ext4 ]]
@@ -14,6 +29,10 @@ printf '[arch-systemd] real root=%s boot=%s release=%s\n' \
 
 systemctl is-active multi-user.target systemd-journald.service systemd-udevd.service \
     systemd-logind.service systemd-networkd.service systemd-resolved.service dbus.service
+if [[ -e /etc/systemd/system/display-manager.service ]]; then
+    systemctl is-active xdm.service
+    [[ -S /tmp/.X11-unix/X0 ]]
+fi
 [[ $(systemctl show reliefos-boot-confirm.service -p Result --value) == success ]]
 [[ $(systemctl show reliefos-boot-confirm.service -p ExecMainStatus --value) == 0 ]]
 [[ $(systemctl show reliefos-boot-confirm.service -p ExecMainStartTimestampMonotonic --value) != 0 ]]

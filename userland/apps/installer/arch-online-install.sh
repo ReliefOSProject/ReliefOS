@@ -49,6 +49,7 @@ case $mode in
 [options]
 Architecture = x86_64
 SigLevel = Required DatabaseOptional TrustedOnly
+DisableDownloadTimeout
 ParallelDownloads = 5
 
 Include = $rpr_config
@@ -96,8 +97,26 @@ CONF
         trap cleanup_mounts EXIT
         mount_target proc nosuid,nodev,noexec proc
         mount_target sysfs ro,nosuid,nodev,noexec sys
-        mount_target tmpfs nosuid,nodev,noexec,mode=755,size=32m run
-        mount_target devtmpfs nosuid,noexec dev
+        # dracut can use /run for temporary staging while configuring the target.
+        run_size=32m
+        if [[ $mode == configure ]]; then run_size=192m; fi
+        mount_target tmpfs "nosuid,nodev,noexec,mode=755,size=$run_size" run
+        # Package hooks use the same private device set as the Arch rootfs builder.
+        mount_target tmpfs nosuid,noexec,mode=755,size=8m dev
+        while read -r name major minor; do
+            mknod -m 666 "$root/dev/$name" c "$major" "$minor"
+        done <<'DEVICES'
+null 1 3
+zero 1 5
+full 1 7
+random 1 8
+urandom 1 9
+tty 5 0
+DEVICES
+        ln -s /proc/self/fd "$root/dev/fd"
+        ln -s /proc/self/fd/0 "$root/dev/stdin"
+        ln -s /proc/self/fd/1 "$root/dev/stdout"
+        ln -s /proc/self/fd/2 "$root/dev/stderr"
         if [[ $mode == install ]]; then
             cache=$root/var/cache/pacman/pkg
             install -d -m 755 -- "$cache" "$work/hooks"
@@ -108,7 +127,11 @@ CONF
             cp -- "$work"/db/sync/*.db "$work"/db/sync/*.db.sig "$db/sync/"
             pacman+=(--root "$root" --dbpath "$db" --cachedir "$cache" --hookdir "$work/hooks")
             retry "${pacman[@]}" -Sw "${guest_packages[@]}" || fail 'package download failed'
-            "${pacman[@]}" -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+            # Atomically publish the milestone to the GUI/TTY. Keep pacman's
+            # ordinary transaction output visible even when stdout is a pipe.
+            : > "$work/packages-downloaded"
+            printf '[arch-online] package downloads verified; starting installation\n'
+            stdbuf -oL "${pacman[@]}" -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
             # Some hooks report errors without changing pacman's exit status.
             if grep -q '^error:' "$work/transaction.log"; then fail 'package transaction reported errors'; fi
             "${pacman[@]}" -Q "${local_packages[@]}"

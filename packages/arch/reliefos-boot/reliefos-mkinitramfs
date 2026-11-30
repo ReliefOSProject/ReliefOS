@@ -125,7 +125,16 @@ if (( bundle_mode )); then
     depmod -C /dev/null -b "$pending" -m /lib/modules "$release" || fail 'cannot generate module indexes'
 fi
 
-dracut --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
+scratch=()
+# Generic dracut stages thousands of small files. Keep those writes off the
+# root disk when the runtime tmpfs can fit staging with room to spare.
+if [[ -z ${TMPDIR:-} ]] &&
+    read -r kind blocks block_size < <(stat -f -c '%T %a %S' /run 2>/dev/null) &&
+    [[ $kind == tmpfs && $blocks =~ ^[0-9]+$ && $block_size =~ ^[0-9]+$ ]] &&
+    (( blocks * block_size >= 128 * 1024 * 1024 )); then
+    scratch=(--tmpdir /run)
+fi
+dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
     --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'
 magic=$(head -c 6 -- "$archive")

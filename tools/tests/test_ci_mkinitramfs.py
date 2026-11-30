@@ -30,6 +30,10 @@ class InitramfsTests(unittest.TestCase):
         self.log = self.work / "calls.jsonl"
         self.bin = self.work / "bin"
         self.bin.mkdir()
+        self.command("stat", '''\
+import os
+print(os.environ["TEST_RUN_STATFS"])
+''')
         self.command("pacman", '''\
 import json, os, sys
 from pathlib import Path
@@ -67,7 +71,8 @@ else:
         self.no_init_archive = self.archive("other")
         self.env = {**os.environ, "PATH": f"{self.bin}:{os.environ['PATH']}",
                     "TEST_CALLS": str(self.log), "TEST_PACKAGE": self.package,
-                    "TEST_ARCHIVE": str(self.good_archive)}
+                    "TEST_ARCHIVE": str(self.good_archive),
+                    "TEST_RUN_STATFS": "tmpfs 65536 4096", "TMPDIR": ""}
 
     def command(self, name, body):
         path = self.bin / name
@@ -110,7 +115,19 @@ else:
             self.assertIn(option, dracut)
         self.assertEqual(dracut[dracut.index("--kver") + 1], self.release)
         self.assertEqual(dracut[dracut.index("--kmoddir") + 1], str(self.modules))
+        self.assertEqual(dracut[dracut.index("--tmpdir") + 1], "/run")
         self.assertEqual(sorted(path.name for path in self.output.parent.iterdir()), [self.output.name])
+
+    def test_dracut_keeps_its_default_scratch_if_run_is_small_or_not_tmpfs(self):
+        for overrides in ({"TEST_RUN_STATFS": "tmpfs 8192 4096"},
+                          {"TEST_RUN_STATFS": "ext2/ext3 65536 4096"},
+                          {"TMPDIR": str(self.work)}):
+            with self.subTest(overrides=overrides):
+                self.log.unlink(missing_ok=True)
+                result, calls = self.run_entry(**overrides)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                dracut, = [call for call in calls if call[0] == "dracut"]
+                self.assertNotIn("--tmpdir", dracut)
 
     def test_invalid_or_missing_output_never_replaces_previous_archive(self):
         for mode in ("fail", "missing", "empty", "invalid"):

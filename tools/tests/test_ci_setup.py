@@ -74,7 +74,8 @@ class SetupTests(unittest.TestCase):
                          "libswresample-dev", "libswscale-dev", "qemu-system-x86", "ovmf",
                          "grub-common", "xvfb", "python3-sphinx"} <= self.packages("build"))
         self.assertEqual(self.packages("smoke"),
-                         {"qemu-system-x86", "qemu-utils", "ovmf", "python3-pil", "tesseract-ocr"})
+                         {"qemu-system-x86", "qemu-utils", "ovmf", "python3-pil", "tesseract-ocr",
+                          "dosfstools", "mtools"})
 
     def test_invalid_profile_never_runs_package_manager(self):
         for arguments in ((), ("unknown",), ("",)):
