@@ -34,6 +34,7 @@ bundle=$work/usr/libexec/reliefos/kernel-bundle
 [[ -x $work/usr/bin/reliefos-mkbundle && ! -L $work/usr/bin/reliefos-mkbundle ]]
 [[ -x $work/usr/bin/reliefos-boot-preflight && ! -L $work/usr/bin/reliefos-boot-preflight ]]
 [[ -x $work/usr/bin/reliefos-boot-update && ! -L $work/usr/bin/reliefos-boot-update ]]
+[[ -x $work/usr/bin/reliefos-kernel-prune && ! -L $work/usr/bin/reliefos-kernel-prune ]]
 [[ -s $work/usr/share/libalpm/hooks/60-reliefos-boot-preflight.hook ]]
 cmp -- "$work/usr/share/libalpm/hooks/60-reliefos-boot-preflight.hook" \
     "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/60-reliefos-boot-preflight.hook"

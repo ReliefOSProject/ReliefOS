@@ -1,0 +1,205 @@
+#!/bin/bash
+# Remove obsolete versioned kernel packages in a separate pacman transaction.
+set -Eeuo pipefail
+export LC_ALL=C
+
+fail() {
+    printf 'reliefos-kernel-prune: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    printf 'usage: %s [--dry-run] [--noconfirm] ROOT BOOT\n' "${0##*/}" >&2
+    exit 2
+}
+
+guard=0
+preview=0
+confirm=()
+while [[ ${1-} == --* ]]; do
+    case $1 in
+        --guard) guard=1 ;;
+        --dry-run) preview=1 ;;
+        --noconfirm) confirm=(--noconfirm) ;;
+        *) usage ;;
+    esac
+    shift
+done
+(( $# == 2 )) || usage
+[[ $1 == /* && $2 == /* ]] || fail 'root and boot must be absolute directories'
+root=$(realpath -e -- "$1") || fail 'root does not exist'
+[[ -d $root ]] || fail 'root is not a directory'
+if (( ! guard )) && [[ $root == / && $(uname -s) != ReliefNT ]]; then
+    fail 'refusing to prune the non-ReliefNT host root'
+fi
+base=${root%/}
+boot=$(realpath -e -- "$2") || fail 'boot does not exist'
+[[ -d $boot && $boot == "$base/"* && $boot != "$root" ]] || fail 'boot must be inside root'
+[[ $boot != *$'\n'* && $boot != *$'\r'* ]] || fail 'invalid boot path'
+pacman=(pacman)
+pacman_config=(pacman-conf)
+if [[ $root != / ]]; then
+    # Keep file queries and hook paths in the same namespace across pacman versions.
+    pacman=(chroot "$root" /usr/bin/pacman)
+    pacman_config=(chroot "$root" /usr/bin/pacman-conf)
+fi
+
+declare -A protected=()
+
+# @brief Check package ownership and the full ABI of a release that must survive.
+# @param $1 Canonical release from the running kernel, installed pointer or slot.
+# @param $2 Optional complete slot ABI, which must agree with the installed package.
+protect_release() {
+    local release=$1 expected=${2-} modules abi owner file
+    [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ && ${#release} -lt 32 ]] || fail 'invalid protected release'
+    modules=$base/usr/lib/modules/$release
+    [[ $(realpath -e -- "$modules") == "$modules" ]] || fail "invalid protected module directory: $release"
+    for file in kernel.sys config module.abi; do
+        [[ -f $modules/$file && ! -L $modules/$file ]] || fail "incomplete protected package: $release/$file"
+    done
+    IFS= read -r abi < "$modules/module.abi" || fail "invalid protected ABI record: $release"
+    [[ $abi =~ ^[a-f0-9]{64}$ && $(wc -c < "$modules/module.abi") == 65 && ${release: -12} == "${abi:0:12}" ]] ||
+        fail "invalid protected module ABI: $release"
+    [[ -z $expected || $abi == "$expected" ]] || fail "protected slot ABI differs from its package: $release"
+    for file in kernel.sys config module.abi; do
+        owner=$("${pacman[@]}" -Qoq -- "/usr/lib/modules/$release/$file") || fail "cannot query protected owner: $release/$file"
+        [[ $owner == "reliefos-kernel-${release,,}-$abi" ]] || fail "unexpected protected package owner: $release/$file"
+    done
+    protected[$release]=$abi
+}
+
+# @brief Read bounded native boot identities and validate their installed owners.
+# The caller holds the updater lock. The removal guard also runs under pacman's lock.
+load_protected() {
+    local status key value owner slot
+    local -A fields=()
+    findmnt --noheadings --mountpoint "$boot" > /dev/null || fail 'boot is not a mountpoint'
+    status=$(reliefos-kernel-bundle --prune-status "$root" "$boot") || fail 'cannot validate protected boot identities'
+    while IFS='=' read -r key value; do
+        [[ $key =~ ^[a-zA-Z0-9_]+$ && ! -v fields[$key] ]] || fail 'invalid prune identity record'
+        fields[$key]=$value
+    done <<< "$status"
+    [[ ${fields[format_version]-} == 1 ]] || fail 'unsupported prune identity record'
+    owner=$("${pacman[@]}" -Qoq -- /usr/lib/reliefos/kernel/current-release) || fail 'cannot query installed pointer owner'
+    [[ $owner == reliefos-kernel ]] || fail 'installed pointer is not owned by the kernel metapackage'
+    for key in running_release installed_release confirmed_release; do
+        protect_release "${fields[$key]-}"
+    done
+    for slot in A B; do
+        key=slot_${slot}_release
+        if [[ -v fields[$key] ]]; then
+            protect_release "${fields[$key]}" "${fields[slot_${slot}_module_abi]-}"
+        fi
+    done
+}
+
+# @brief Identify only a canonical versioned package confined to its module tree.
+# @param $1 Installed package name. @return Zero with package_release set or failure.
+# Inventory remains usable after an interrupted removal has unlinked some members.
+package_release=
+identify_package() {
+    local package=$1 inventory file release='' abi prefix
+    local kernel=0 config=0 metadata=0
+    [[ $package =~ ^reliefos-kernel-.+-([a-f0-9]{64})$ ]] || fail "invalid versioned package name: $package"
+    abi=${BASH_REMATCH[1]}
+    inventory=$("${pacman[@]}" -Qlq -- "$package") || fail "cannot query kernel package inventory: $package"
+    while IFS= read -r file; do
+        if [[ $file =~ ^/usr/lib/modules/([a-zA-Z0-9][a-zA-Z0-9._+-]*)/module\.abi$ ]]; then
+            [[ -z $release ]] || fail "multiple releases owned by package: $package"
+            release=${BASH_REMATCH[1]}
+        fi
+    done <<< "$inventory"
+    [[ -n $release && ${#release} -lt 32 && ${release: -12} == "${abi:0:12}" &&
+       $package == "reliefos-kernel-${release,,}-$abi" ]] || fail "kernel package identity mismatch: $package"
+    prefix=/usr/lib/modules/$release
+    while IFS= read -r file; do
+        case $file in
+            /usr/|/usr/lib/|/usr/lib/modules/) continue ;;
+            "$prefix/"*) ;;
+            *) fail "kernel package owns files outside its release: $package" ;;
+        esac
+        [[ $file != */../* && $file != */./* && $file != *//* ]] || fail 'invalid package member path'
+        case $file in
+            "$prefix/kernel.sys") kernel=1 ;;
+            "$prefix/config") config=1 ;;
+            "$prefix/module.abi") metadata=1 ;;
+        esac
+    done <<< "$inventory"
+    (( kernel && config && metadata )) || fail "incomplete kernel package inventory: $package"
+    package_release=$release
+}
+
+if (( guard )); then
+    load_protected
+    targets=()
+    mapfile -t targets
+    (( ${#targets[@]} > 0 )) || fail 'removal guard received no targets'
+    for package in "${targets[@]}"; do
+        identify_package "$package"
+        [[ ! -v protected[$package_release] ]] || fail "transaction targets a protected release: $package_release"
+    done
+    exit 0
+fi
+
+state=$base/var/lib/reliefos/boot-update
+mkdir -p -- "$state" || fail 'cannot create updater lock directory'
+[[ ! -L $state/lock && ( ! -e $state/lock || -f $state/lock ) ]] || fail 'invalid updater lock'
+exec {lock_fd}>> "$state/lock" || fail 'cannot open updater lock'
+flock --exclusive "$lock_fd" || fail 'cannot acquire updater lock'
+# pacman fails immediately on an existing db.lck, allowing a pending updater to
+# proceed after this lock is released. Never wait for pacman while holding it.
+load_protected
+packages=$("${pacman[@]}" -Qq) || fail 'cannot query installed packages'
+candidates=()
+while IFS= read -r package; do
+    [[ $package == reliefos-kernel-* ]] || continue
+    identify_package "$package"
+    if [[ ! -v protected[$package_release] ]]; then
+        candidates+=("$package")
+    fi
+done <<< "$packages"
+if (( ${#candidates[@]} == 0 )); then
+    printf 'reliefos-kernel-prune: no obsolete kernel packages\n'
+    exit 0
+fi
+if (( preview )); then
+    "${pacman[@]}" -R --unneeded --print --print-format '%n' -- "${candidates[@]}"
+    exit
+fi
+
+[[ -d $base/run && ! -L $base/run ]] || fail 'root has no regular /run directory'
+temporary=$(mktemp -d "$base/run/reliefos-kernel-prune.XXXXXXXX") || fail 'cannot create private removal guard'
+trap 'rm -rf -- "$temporary"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+cp -- "$0" "$temporary/guard"
+mkdir -- "$temporary/hooks"
+guard_path=${temporary#"$base"}/guard
+hook_boot=${boot#"$base"}
+hook_boot=${hook_boot//\\/\\\\}
+hook_boot=${hook_boot//\"/\\\"}
+cat > "$temporary/hooks/zz-reliefos-kernel-prune.hook" <<HOOK
+[Trigger]
+Operation = Remove
+Type = Package
+Target = reliefos-kernel-*
+
+[Action]
+Description = Checking retained ReliefOS kernel packages
+When = PreTransaction
+Exec = /usr/bin/bash $guard_path --guard / "$hook_boot"
+NeedsTargets
+AbortOnFail
+HOOK
+# Command-line HookDir replaces the configured list. Keep all configured hooks
+# as well as libalpm's system hooks when adding this transaction's private guard.
+configured_hooks=$("${pacman_config[@]}" HookDir) || fail 'cannot query configured pacman hooks'
+hook_options=()
+while IFS= read -r directory; do
+    [[ $directory == /* ]] || fail 'invalid configured pacman hook directory'
+    # libalpm ignores missing configured directories, while --hookdir requires
+    # them to exist before it opens the transaction.
+    [[ -d $base$directory ]] || continue
+    hook_options+=(--hookdir "$directory")
+done <<< "$configured_hooks"
+"${pacman[@]}" "${hook_options[@]}" --hookdir "${temporary#"$base"}/hooks" "${confirm[@]}" -R --unneeded -- "${candidates[@]}"

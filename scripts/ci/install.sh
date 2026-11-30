@@ -37,7 +37,7 @@ case "${1:-}" in
     fi
     ;;
   smoke)
-    packages=(qemu-system-x86 qemu-utils ovmf python3-pil tesseract-ocr)
+    packages=(qemu-system-x86 qemu-utils ovmf python3-pil tesseract-ocr dosfstools mtools)
     ;;
   *) echo 'Usage: install.sh build|kernel|auth|pages|smoke' >&2; exit 2 ;;
 esac

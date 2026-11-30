@@ -78,6 +78,14 @@ int reliefos_kernel_boot_state_decode(const void *input, size_t length,
  * protocol is zero for a legacy installation and one after durable migration.
  */
 int reliefos_kernel_bundle_boot_status(const char *boot, struct reliefos_kernel_boot_status *status);
+/** @brief Read one complete immutable boot slot, including its referenced files.
+ * @param boot Absolute mounted ESP directory, serialized by the caller with publication.
+ * @param name Literal A or B.
+ * @param slot Caller-owned identity, assigned only after complete validation.
+ * @return Zero or negative validation/I/O errno. Mutable trial health does not
+ * affect this inventory, so an older valid slot remains a retention reference.
+ */
+int reliefos_kernel_bundle_boot_slot(const char *boot, char name, struct reliefos_kernel_slot *slot);
 /** @brief Confirm the exact running trial after normal system startup.
  * @param root Absolute final root; its complete new bundle must match the trial.
  * @param boot Mounted ESP directory. @param name Explicit A/B boot command-line slot.

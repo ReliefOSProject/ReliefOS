@@ -22,7 +22,8 @@ class ArchRootTests(unittest.TestCase):
         # The workflow orchestration job does not clone the real submodules.
         # Use the actual Make entry and script with a small initialized checkout.
         for name in ("Makefile", "Kconfig", "Kconfig.components", "scripts/reliefos/Makefile.host",
-                     "tools/build/arch-root.Dockerfile", "tools/build/arch-root.sh"):
+                     "tools/build/arch-root.Dockerfile", "tools/build/arch-root.sh",
+                     "tools/build/arch-image.sh"):
             path = self.source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, path)
@@ -91,18 +92,23 @@ elif args[0] == 'build':
         result, calls = self.make("arch-fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("build", [call[0] for call in calls])
-        kernel_fetch, paru_fetch, desktop_fetch = [call for call in calls if call[0] == "run"]
+        runs = [call for call in calls if call[0] == "run"]
+        self.assertEqual(len(runs), 5)
+        kernel_fetch, tools_fetch, grub_fetch, paru_fetch, desktop_fetch = runs
+        self.assertIn("tools", tools_fetch)
+        self.assertIn("--only", grub_fetch)
+        self.assertEqual(grub_fetch[-1], "grub")
         self.assertIn("reliefnt-fetch", kernel_fetch)
         self.assertEqual(paru_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-paru.sh"), "fetch"])
         self.assertEqual(desktop_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-desktop.sh"), "fetch"])
-        for run in (kernel_fetch, paru_fetch, desktop_fetch):
+        for run in (kernel_fetch, tools_fetch, grub_fetch, paru_fetch, desktop_fetch):
             self.assertEqual(run[run.index("--network") + 1], "bridge")
             self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
         result, calls = self.make("arch-build", "ARCH_JOBS=2")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 8)
+        self.assertEqual(len(runs), 9)
         for run in runs:
             self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
             self.assertEqual(run[run.index("--network") + 1], "none")
@@ -110,7 +116,10 @@ elif args[0] == 'build':
             self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
             self.assertIn("--read-only", run)
             self.assertIn("--pull=never", run)
-        kernel, tools, paru, desktop, runtime, filesystem, kernel_package, boot_package = runs
+        kernel, tools, grub, paru, desktop, runtime, filesystem, kernel_package, boot_package = runs
+        self.assertIn("grub-host", grub)
+        self.assertIn("grub-efi", grub)
+        self.assertIn("RELIEFOS_CACHE=/reliefos-build/downloads/grub", grub)
         self.assertIn("kernel", kernel)
         self.assertIn("tools", tools)
         self.assertIn("RELIEFNT_CACHE=/reliefos-build/downloads/reliefnt", kernel)
@@ -196,6 +205,34 @@ elif args[0] == 'build':
         self.assertIn("output", result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         self.assertEqual(marker.read_text(), "native output\n")
+
+    def test_image_entry_requires_an_archive_and_runs_offline_with_private_metadata(self):
+        result, calls = self.make("arch-image")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("arch-build", result.stderr)
+        self.assertNotIn("run", [call[0] for call in calls])
+        result, _ = self.make("arch-fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result, calls = self.make("arch-image")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("arch-rootfs", result.stderr)
+        self.assertNotIn("run", [call[0] for call in calls])
+
+        archive = self.output / "arch-rootfs/reliefos-systemd-rootfs.tar.zst"
+        archive.parent.mkdir()
+        archive.write_bytes(b"checked rootfs archive")
+        result, calls = self.make("arch-image")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run, = [call for call in calls if call[0] == "run"]
+        self.assertEqual(run[run.index("--network") + 1], "none")
+        self.assertIn("--read-only", run)
+        self.assertIn("--cap-drop=ALL", run)
+        self.assertNotIn("--privileged", run)
+        self.assertNotIn("--cap-add=SYS_ADMIN", run)
+        self.assertIn(f"type=bind,src={self.source},dst=/source,readonly,bind-recursive=disabled", run)
+        self.assertIn(f"type=bind,src={archive},dst=/rootfs.tar.zst,readonly", run)
+        self.assertEqual(run[-6:-3], ["bash", "/source/tools/build/arch-image-build.sh", "/source"])
+        self.assertEqual(run[-2:], [str(os.getuid()), str(os.getgid())])
 
 
 if __name__ == "__main__":

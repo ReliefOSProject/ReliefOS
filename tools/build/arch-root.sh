@@ -99,7 +99,7 @@ if [[ $operation == doctor ]]; then
     printf 'arch-root: host ready (UID:GID %s:%s, output %s)\n' "$uid" "$gid" "$output"
     exit 0
 fi
-if [[ $operation == rpr-testing || $operation == rootfs ]] && [[ ! -f $marker ]]; then
+if [[ $operation == rpr-testing || $operation == rootfs || $operation == image ]] && [[ ! -f $marker ]]; then
     fail 'this operation requires an existing Arch build output; run arch-build first'
 fi
 
@@ -123,6 +123,7 @@ fi
 case $operation in
     rpr-testing) bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$output" "$image" "$uid:$gid"; exit ;;
     rootfs) bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"; exit ;;
+    image) bash "$source_root/tools/build/arch-image.sh" "$source_root" "$output" "$image" "$uid" "$gid"; exit ;;
 esac
 
 mounts=()
@@ -167,8 +168,15 @@ run_in_root() {
 run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
     RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" \
     "${kernel_version_args[@]}" "$goal"
-if [[ $operation == build ]]; then
-    run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" tools
+run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" tools
+if [[ $operation == fetch ]]; then
+    run_in_root sh "$source_root/tools/build/fetch.sh" --deps "$container_output/host/bin/reliefos-deps" \
+        --lock "$source_root/configs/dependencies.lock.json" --cache "$container_output/downloads/grub" --only grub
+else
+    # The slot verifier and regular-file BIOS embedding use the maintained
+    # GRUB adaptations, on both firmware platforms and in every build root.
+    run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
+        RELIEFOS_CACHE="$container_output/downloads/grub" grub-host grub-efi
 fi
 run_in_root bash "$source_root/tools/build/arch-paru.sh" \
     "$operation" "$source_root" "$container_output" "$jobs"

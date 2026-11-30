@@ -119,7 +119,8 @@ initramfs 生成，临时验证产物不进入归档。
 运行 ``reliefos-mkbundle --persist /usr/lib/modules/<release> /`` 可将完整载荷保存到
 根文件系统的 ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>``。载荷目录
 必须位于根文件系统，存储路径不得包含符号链接。并发发布通过锁协调，重复生成会校验并
-复用一致载荷，内容冲突或生成失败时保留已有载荷。pacman 更新事务的自动调用仍待实现。
+复用一致载荷，内容冲突或生成失败时保留已有载荷。pacman 更新钩子通过
+``reliefos-boot-update`` 调用该入口。
 
 在命令开头添加 ``--print-path`` 时，标准输出仅包含生成的载荷绝对路径，生成日志写入
 标准错误，便于后续启动事务使用该路径。
@@ -130,6 +131,17 @@ initramfs 生成，临时验证产物不进入归档。
 ``/var/lib/reliefos/boot-update/status``，可用 ``reliefos-boot-update --status /`` 查询。
 修复失败原因后可再次运行更新命令。pacman 或 paru 安装、升级 ``reliefos-kernel``
 后会自动运行该事务。钩子失败时 pacman 可能仍返回成功，须检查上述状态。
+
+旧内核通过独立事务清理。先执行 ``reliefos-kernel-prune --dry-run / /boot``
+查看候选包，再执行 ``reliefos-kernel-prune / /boot`` 确认删除。
+``--noconfirm`` 可用于已经确认候选的自动化流程。命令保护运行内核、已安装更新包
+所指的内核、最后确认启动的版本，以及全部有效启动槽引用的版本和完整模块 ABI。
+缺少可信确认记录或保护版本的包归属不完整时，清理失败。
+
+清理与启动发布使用同一把锁，并在 pacman 持有数据库锁的 PreTransaction 阶段再次
+核对保护集合。额外的临时钩子保留系统及管理员配置的正常钩子，结束后删除。
+删除以版本化包的完整文件清单为范围，保留其他模块、持久启动载荷及 ESP 启动文件。
+遇到数据库锁或中途失败后可重试，升级钩子只负责生成和发布启动文件。
 
 pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模块副本重新生成索引，
 因此本机额外安装的模块不会进入载荷。
@@ -208,6 +220,8 @@ ReliefOS 的 XDM 覆盖配置、会话选择和 IceWM 自启动规则见 :doc:`.
 初始 ``/etc/locale.conf`` 为 ``LANG=en_US.UTF-8``，详见 :doc:`../userspace-api/locale`。
 
 归档排除安装时的挂载、缓存、已初始化的机器 ID 和临时 pacman 信任目录。
+已校验的持久内核载荷进入归档，供离线磁盘装配和安装后的启动更新使用。
+载荷发布锁文件在归档前删除。
 
 组装时离线启用官方 ``systemd-networkd.service`` 和 ``systemd-resolved.service``。
 ``/etc/resolv.conf`` 链接到 ``/run/systemd/resolve/stub-resolv.conf``，运行时由 resolved
@@ -234,6 +248,33 @@ Arch/systemd 的 QEMU/KVM BIOS 路径已验证普通用户 XDM/IceWM 登录、
 注销、再次登录和重启后返回 XDM，详见 :doc:`../admin-guide/desktop`。
 Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
 安装器仍需配置 Arch 镜像源、在线 RPR 地址和客户端信任，才能用 pacman 滚动更新。
+
+装配 Arch BIOS/UEFI 磁盘
+------------------------
+
+完成同一 ``O`` 的 ``arch-build``、签名 testing RPR 和 ``arch-rootfs`` 后运行::
+
+    make O=out/arch-root/verify arch-image
+
+该入口在离线 Arch 容器内将 rootfs 解包到私有目录，保留数字 UID/GID、权限、ACL、
+扩展属性和包文件时间。装配前核对唯一持久内核载荷的 release 与 SHA256 清单，
+复用产品的 GRUB BIOS/UEFI 和磁盘布局入口，输出 ``O/images/reliefos.raw`` 与
+``O/images/reliefos.vmdk``。根分区为 ext4，ESP 挂载到 ``/boot``，两者通过 PARTUUID
+写入 fstab。根分区预留后续内核更新及下载空间。
+
+``arch-fetch`` 下载并校验锁定的 GRUB 源码；``arch-build`` 在隔离构建根中通过
+根 Makefile 编译 BIOS/UEFI GRUB，应用项目维护的原始磁盘嵌入及显式摘要校验补丁。
+
+``ARCH_DESKTOP=xfce`` 或 ``ARCH_DESKTOP=console`` 选择同名 rootfs 归档，默认使用 IceWM。
+此步骤需要预先准备好的构建镜像与归档，源码树和归档只读挂载，临时解包树在结束后删除。
+
+完整启动检查使用每次独立的 qcow2 overlay，依次从 GRUB 经 dracut 切换到 ext4 根目录::
+
+    python3 tools/test_arch_systemd_qemu.py --disk out/arch-root/verify/images/reliefos.raw --output out/arch-root/verify/ci/arch-systemd
+
+入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志
+和结果。私有测试 VM 在 VT6 启用调试 shell，检查脚本由附加的只读 FAT 磁盘提供。
+退出时删除 overlay、FAT 和临时截屏，只覆盖最新系统截图。
 
 旧 musl/APK 产品构建顺序
 ========================

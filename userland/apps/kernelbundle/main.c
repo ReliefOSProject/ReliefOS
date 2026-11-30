@@ -189,6 +189,40 @@ static int boot_status(const char *boot)
     return size < 0 || fflush(stdout) ? -EIO : 0;
 }
 
+/** @brief Describe every release protected from a later pacman removal transaction.
+ * @param root Borrowed installed root containing the signed current-release record.
+ * @param boot Borrowed mounted ESP, serialized with boot publication by the caller.
+ * @return Zero for a running ReliefNT kernel, installed pointer, confirmed fallback
+ * and complete slot inventory, or negative errno before emitting an incomplete record.
+ */
+static int prune_status(const char *root, const char *boot)
+{
+    struct utsname system;
+    if (uname(&system) || strcmp(system.sysname, "ReliefNT")) return -EPERM;
+    size_t length = strlen(system.release);
+    if (!length || length >= 32 ||
+        strspn(system.release, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+-") != length ||
+        !strcmp(system.release, ".") || !strcmp(system.release, "..")) return -EINVAL;
+    char release[32];
+    int result = installed_release(root, release);
+    struct reliefos_kernel_boot_status status;
+    if (!result) result = reliefos_kernel_bundle_boot_status(boot, &status);
+    if (result) return result;
+    struct reliefos_kernel_slot slots[2];
+    int valid[2];
+    for (unsigned i = 0; i < 2; ++i)
+        valid[i] = !reliefos_kernel_bundle_boot_slot(boot, (char)('A' + i), &slots[i]);
+    if (printf("format_version=1\nrunning_release=%s\ninstalled_release=%s\nconfirmed_release=%s\n",
+               system.release, release, status.confirmed.release) < 0) return -EIO;
+    for (unsigned i = 0; i < 2; ++i) {
+        if (!valid[i]) continue;
+        if (printf("slot_%c_release=%s\nslot_%c_generation=%u\nslot_%c_module_abi=%s\nslot_%c_initramfs=%s\n",
+                   'A' + i, slots[i].release, 'A' + i, slots[i].generation,
+                   'A' + i, slots[i].module_abi, 'A' + i, slots[i].initramfs_sha256) < 0) return -EIO;
+    }
+    return fflush(stdout) ? -EIO : 0;
+}
+
 /** @brief Confirm only the exact GRUB-selected pair after the boot service is ready.
  * @param root Final ReliefNT root, containing either a direct legacy bundle or
  * a persistent bundle selected by the running release and initramfs digest.
@@ -273,6 +307,7 @@ int main(int argc, char **argv)
         fputs("Usage: kernel-bundle --retain|--restore|--inspect ROOT RELEASE\n"
               "       kernel-bundle --retain-installed|--restore-all|--recover-running ROOT\n"
               "       kernel-bundle --publish-installed|--confirm-running|--boot-status ROOT BOOT\n"
+              "       kernel-bundle --prune-status ROOT BOOT\n"
               "       kernel-bundle --encode-slot RELEASE ABI KERNEL_SHA256 INITRAMFS_SHA256\n", stderr);
         return 2;
     }
@@ -288,6 +323,7 @@ int main(int argc, char **argv)
     else if (argc == 4 && !strcmp(argv[1], "--publish-installed")) result = publish_installed(argv[2], argv[3]);
     else if (argc == 4 && !strcmp(argv[1], "--confirm-running")) result = confirm_running(argv[2], argv[3]);
     else if (argc == 4 && !strcmp(argv[1], "--boot-status")) result = boot_status(argv[3]);
+    else if (argc == 4 && !strcmp(argv[1], "--prune-status")) result = prune_status(argv[2], argv[3]);
     else if (argc == 3 && !strcmp(argv[1], "--retain-installed")) result = retain_installed(argv[2]);
     else if (argc == 3 && !strcmp(argv[1], "--restore-all")) result = restore_all(argv[2]);
     else if (argc == 3 && !strcmp(argv[1], "--recover-running")) result = recover_running(argv[2]);

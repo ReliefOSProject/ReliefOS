@@ -84,7 +84,7 @@ grep -Fxq ID=reliefos "$root/etc/os-release"
 [[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
     usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
-    usr/bin/reliefos-kernel-bundle \
+    usr/bin/reliefos-kernel-bundle usr/bin/reliefos-kernel-prune \
     usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle; do
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
@@ -150,9 +150,7 @@ bundles=("$root/.reliefos/kernel-bundles/$release/"*)
 digest=${bundles[0]##*/}
 [[ $digest =~ ^[0-9a-f]{64}$ ]] || fail 'invalid persistent kernel bundle digest'
 chroot "$root" /usr/bin/reliefos-kernel-bundle --inspect "/.reliefos/kernel-bundles/$release/$digest" "$release"
-rm -rf -- "${bundles[0]}"
 rm -f -- "$root/.reliefos/kernel-bundles/$release/.publish.lock"
-rmdir -- "$root/.reliefos/kernel-bundles/$release"
 
 # Neither container runtime state nor bootstrap trust/repository settings
 # belong in the reusable guest. The installer will select the online RPR URL.
