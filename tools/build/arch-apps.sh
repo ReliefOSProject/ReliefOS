@@ -20,7 +20,7 @@ makepkg --dir "$source_root/packages/arch/reliefos-apps" --nocolor --nosign --no
 
 version=$(sed -n 's/^release_version=//p' "$source_root/configs/build-version")
 expected=$version-1.$sequence
-for app in calc fileman osver; do
+for app in calc fileman osver installer; do
     name=reliefos-$app
     archive=$pending/$name-$expected-x86_64.pkg.tar.zst
     [[ -f $archive && $(pacman -Qp -- "$archive") == "$name $expected" ]] || {
@@ -38,7 +38,7 @@ for app in calc fileman osver; do
     fi
     printf '%s\n' "${target##*/}" > "$pending/$name-current"
 done
-for app in calc fileman osver; do
+for app in calc fileman osver installer; do
     mv -fT -- "$pending/reliefos-$app-current" "$packages/reliefos-$app-current"
 done
-printf 'reliefos-apps: published calculator, file manager and system information packages\n'
+printf 'reliefos-apps: published calculator, file manager, system information and installer packages\n'

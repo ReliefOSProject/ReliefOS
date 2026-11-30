@@ -132,6 +132,8 @@ int installer_partition_format(uint32_t filesystem, const char *label);
  * @return Zero on success, or the original negative errno on failure.
  */
 int perform_install(void);
+/** @brief Return true if the live medium selects the signed online installer. */
+int installer_online_media(void);
 
 #ifdef __cplusplus
 }

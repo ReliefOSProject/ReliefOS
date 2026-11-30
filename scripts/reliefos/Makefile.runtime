@@ -14,7 +14,7 @@ AR := $(TARGET_AR)
 export CC CXX LD AR TARGET_CC TARGET_CXX TARGET_LD TARGET_AR TARGET_RANLIB TRIPLE_USER
 export RELIEFOS_CC_ID RELIEFOS_CXX_ID RELIEFOS_LD_ID RELIEFOS_AR_ID
 
-ifneq ($(filter glibc-runtime glibc-boot glibc-apps,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 export RELIEFOS_RUNTIME_GLIBC := 1
 endif
 # Capture object inventories from the same directory Kbuild files the child
@@ -33,7 +33,7 @@ need-builtin := 1
 obj-y += userland/runtime/src/ userland/auth/
 RUNTIME_CFLAGS ?=
 
-ifneq ($(filter glibc-runtime glibc-boot glibc-apps,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 include $(srctree)/scripts/reliefos/Makefile.glibc-runtime
 else
 RUNTIME_DIR := $(O)/system/lib

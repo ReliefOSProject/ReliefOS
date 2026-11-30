@@ -37,13 +37,21 @@ def main():
     if result:return result
     failures=0
     for case in ('enabled','disabled','ext3','file-sync','file-close','link-fail','fstab-rename',
-                 'dir-sync','backup-unlink','dir-close','sync-close'):
+                 'dir-sync','backup-unlink','dir-close','sync-close',
+                 'systemd-enabled','systemd-disabled','systemd-fstab-rename','systemd-dir-sync'):
         root=args.output/case
-        for d in ('etc/conf.d','etc/runlevels/default','etc/init.d'):(root/d).mkdir(parents=True,exist_ok=True)
+        if case.startswith('systemd-'):
+            (root/'etc').mkdir(parents=True)
+            (root/'usr/lib/systemd').mkdir(parents=True)
+            (root/'usr/lib/systemd/systemd').write_text('systemd')
+            (root/'usr/lib/systemd/systemd').chmod(0o755)
+        else:
+            for d in ('etc/conf.d','etc/runlevels/default','etc/init.d'):(root/d).mkdir(parents=True,exist_ok=True)
         (root/'etc/fstab').write_text('# old fstab\n')
-        (root/'etc/conf.d/swap').write_text('original conf\n')
-        (root/'etc/init.d/swap').write_text('stock\n')
-        (root/'etc/init.d/reliefos-swap-check').write_text('check\n')
+        if not case.startswith('systemd-'):
+            (root/'etc/conf.d/swap').write_text('original conf\n')
+            (root/'etc/init.d/swap').write_text('stock\n')
+            (root/'etc/init.d/reliefos-swap-check').write_text('check\n')
         failures+=bool(run([binary,case,str(root)],'configuration file close failed' if case=='sync-close' else None))
     return bool(failures)
 

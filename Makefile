@@ -19,14 +19,14 @@ endif
 RELIEFOS_SRC := $(patsubst %/,%,$(dir $(realpath $(firstword $(MAKEFILE_LIST)))))
 
 # --- user-facing variables --------------------------------------------------
-reliefos_arch_goals := arch-doctor arch-fetch arch-build arch-rpr-testing arch-rootfs arch-image
+reliefos_arch_goals := arch-doctor arch-fetch arch-build arch-rpr-testing arch-rootfs arch-image arch-installer
 reliefos_arch_goal := $(filter $(reliefos_arch_goals),$(MAKECMDGOALS))
 ifneq ($(reliefos_arch_goal),)
 ifneq ($(words $(MAKECMDGOALS)),1)
 $(error run each Arch build-root target in its own make invocation)
 endif
 endif
-ifneq ($(filter glibc-runtime glibc-boot glibc-apps,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 ifneq ($(words $(MAKECMDGOALS)),1)
 $(error build each glibc target on its own, using a separate O from the legacy runtime)
 endif

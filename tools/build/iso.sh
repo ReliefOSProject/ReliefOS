@@ -2,8 +2,10 @@
 # Dual El Torito live/installer ISO; upstream tools own all disk formats.
 set -eu
 . "$(CDPATH= cd -- "$(dirname "$0")/../../scripts" && pwd)/logging.sh"
+layout=fat
+if [ "${1:-}" = --cpio ]; then layout=cpio; shift; fi
 [ "$#" = 10 ] || [ "$#" = 11 ] || {
-    echo 'usage: iso SRC EFI_MODULES ESP ROOT CONFIG OUTPUT EPOCH VOLUME BIOS_MODULES GRUB_MKIMAGE [INSTALLER_PAYLOAD]' >&2
+    echo 'usage: iso [--cpio] SRC EFI_MODULES ESP ROOT CONFIG OUTPUT EPOCH VOLUME BIOS_MODULES GRUB_MKIMAGE [INSTALLER_PAYLOAD]' >&2
     exit 2
 }
 src=$1 modules=$2 esp=$3 root=$4 config=$5 output=$6 epoch=$7 volume=$8
@@ -20,7 +22,7 @@ cp -a "$esp" "$work/tree"
 mkdir -p "$work/tree/install" "$work/tree/boot/grub" "$work/efi/EFI/BOOT"
 case $volume in RELIEFOSLIVE|RELIEFOSINST) ;; *) echo 'unsupported ISO identity' >&2; exit 2 ;; esac
 if [ -n "$payload" ]; then
-    [ "$volume" = RELIEFOSINST ] && [ -s "$payload" ] || {
+    [ "$layout" = fat ] && [ "$volume" = RELIEFOSINST ] && [ -s "$payload" ] || {
         echo 'installer payload is only valid for an installer ISO and must be non-empty' >&2
         exit 2
     }
@@ -34,7 +36,11 @@ sed "s/@RELIEFOS_ISO_MARKER@/$marker/g" "$src/boot/grub/installer_embedded.cfg" 
     -c "$work/embedded.cfg" -o "$work/tree/boot/grub/bios.img" \
     $(cat "$src/boot/grub/bios-modules.list")
 cp "$work/efi/EFI/BOOT/BOOTX64.EFI" "$work/tree/EFI/BOOT/BOOTX64.EFI"
-cp "$root" "$work/tree/install/root.fat"
+if [ "$layout" = cpio ]; then
+    ln "$root" "$work/tree/install/initramfs.cpio" || cp "$root" "$work/tree/install/initramfs.cpio"
+else
+    cp "$root" "$work/tree/install/root.fat"
+fi
 if [ -n "$payload" ]; then cp "$payload" "$work/tree/install/payload.squashfs"; fi
 cp "$config" "$work/tree/grub/grub.cfg"
 printf 'ReliefOS %s volume\n' "$volume" > "$work/tree/$marker"

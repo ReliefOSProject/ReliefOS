@@ -178,7 +178,7 @@ testing RPR 收录当前版本化内核包、固定名称的更新包，以及 `
 客户端必须先通过独立可信渠道取得发布者的完整指纹。在 Arch 测试环境中，可用
 ``bash tools/build/arch-rpr-trust.sh PUBLIC_KEY FINGERPRINT PACMAN_GPGDIR`` 初始化一个
 新的 pacman 信任目录。已签名的 ``reliefos-testing-keyring`` 包保存公开信任数据，
-不能替代首次指纹核验。让 ``[reliefos-testing]`` 指向所选快照，仓库使用
+不能替代首次指纹核验。让 ``[rpr]`` 指向所选快照，仓库使用
 ``SigLevel = Required TrustedOnly``；testing 环境之外使用 HTTPS。此入口不配置
 系统 pacman，也不安装或切换系统组件。
 
@@ -199,7 +199,7 @@ paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AU
 
 用同一个 ``O`` 下已签名的 testing 快照和独立核验的签名主密钥指纹运行::
 
-    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make O=/path/to/output arch-rootfs
+    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output arch-rootfs
 
 开发用 ``arch-rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
 systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reliefos-kernel``
@@ -222,6 +222,12 @@ ReliefOS 的 XDM 覆盖配置、会话选择和 IceWM 自启动规则见 :doc:`.
 归档排除安装时的挂载、缓存、已初始化的机器 ID 和临时 pacman 信任目录。
 已校验的持久内核载荷进入归档，供离线磁盘装配和安装后的启动更新使用。
 载荷发布锁文件在归档前删除。
+
+``RPR_SERVER_URL`` 指定目标系统使用的在线仓库地址，省略时使用配置中的
+``CONFIG_RPR_BASE_URL``。开发测试应明确指定测试服务器。目标系统的
+``/etc/pacman.d/reliefos-rpr.conf`` 将该地址配置为 ``[rpr]``，包和数据库均须通过
+可信签名验证。首次启动时 ``reliefos-pacman-init.service`` 使用已安装的 Arch 和
+ReliefOS 公钥初始化独立的 pacman 信任目录，后续密钥包升级会更新 ReliefOS 信任数据。
 
 组装时离线启用官方 ``systemd-networkd.service`` 和 ``systemd-resolved.service``。
 ``/etc/resolv.conf`` 链接到 ``/run/systemd/resolve/stub-resolv.conf``，运行时由 resolved
@@ -247,7 +253,6 @@ filesystem 新归档通过原子重命名发布后，清理该包的旧归档及
 Arch/systemd 的 QEMU/KVM BIOS 路径已验证普通用户 XDM/IceWM 登录、
 注销、再次登录和重启后返回 XDM，详见 :doc:`../admin-guide/desktop`。
 Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
-安装器仍需配置 Arch 镜像源、在线 RPR 地址和客户端信任，才能用 pacman 滚动更新。
 
 装配 Arch BIOS/UEFI 磁盘
 ------------------------
@@ -275,6 +280,18 @@ Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
 入口检查官方 systemd PID 1、ESP 挂载、核心服务、启动确认及包数据库，并保留串口日志
 和结果。私有测试 VM 在 VT6 启用调试 shell，检查脚本由附加的只读 FAT 磁盘提供。
 退出时删除 overlay、FAT 和临时截屏，只覆盖最新系统截图。
+
+制作在线安装 ISO
+----------------
+
+用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质::
+
+    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output arch-installer
+
+输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。
+安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。
+格式化前同步软件包索引并核对 RPR 签名，下载重试使用目标磁盘上的 pacman 缓存。
+可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。
 
 旧 musl/APK 产品构建顺序
 ========================

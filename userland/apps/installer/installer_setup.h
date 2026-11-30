@@ -22,6 +22,8 @@ struct installer_setup {
     uint8_t format_esp;
     bool swap_enabled;
     uint64_t swap_size_mib;
+    bool geo_mirror;
+    char timezone[64];
 };
 
 #ifdef __cplusplus

@@ -216,7 +216,7 @@ for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
 done
-for package in reliefos-calc reliefos-fileman reliefos-osver; do
+for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
     archive=$(<"$output/packages/arch/$package-current")
     cp -- "$output/packages/arch/$archive" "$history/packages/arch/"
     printf '%s\n' "$archive" > "$history/packages/arch/$package-current"
@@ -303,7 +303,7 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
     tar --zstd -cf "/fixture/$6" -C /fixture/history-incompatible-boot .PKGINFO
     tar --zstd -cf "/fixture/$7" -C /fixture/history-unconstrained-boot .PKGINFO
     tar --zstd -cf "/fixture/$8" -C /fixture/history-wrong-arch-boot .PKGINFO
-    for package in reliefos-calc reliefos-fileman reliefos-osver; do
+    for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
         tar --zstd -cf "/fixture/$package-5.3.4-1-x86_64.pkg.tar.zst" -C "/fixture/history-$package" .PKGINFO
     done
 ' -- "$old_payload" "$old_update" "$new_update" "$old_boot" "$old_runtime" "$incompatible_boot" "$unconstrained_boot" "$wrong_arch_boot"
@@ -327,7 +327,7 @@ expect_history_failure() {
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$old_boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$old_runtime" > "$history/packages/arch/libreliefos-current"
-for package in reliefos-calc reliefos-fileman reliefos-osver; do
+for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
     old_app=$package-5.3.4-1-x86_64.pkg.tar.zst
     cp -- "$fixture/$old_app" "$history/packages/arch/"
     printf '%s\n' "$old_app" > "$history/packages/arch/$package-current"
@@ -336,7 +336,7 @@ publish_history
 printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
-for package in reliefos-calc reliefos-fileman reliefos-osver; do
+for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
     cp -- "$output/packages/arch/$package-current" "$history/packages/arch/$package-current"
 done
 publish_history
@@ -344,7 +344,7 @@ published_id=$(<"$history_pointer")
 history_snapshot=$history/rpr-testing/$published_id
 cmp -- "$fixture/$old_payload" "$history_snapshot/$old_payload"
 test -s "$history_snapshot/$old_payload.sig"
-tar -tzf "$history_snapshot/reliefos-testing.db" > "$scratch/history-db"
+tar -tzf "$history_snapshot/rpr.db" > "$scratch/history-db"
 grep -Fxq "$old_name-1-1/desc" "$scratch/history-db"
 grep -Fxq "$new_name-1-1/desc" "$scratch/history-db"
 publish_history
@@ -381,7 +381,10 @@ printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf 'testing RPR: kernel history retained, repeated and rejected conflicting or older releases\n'
 
 if [[ ${2:-} == --with-rootfs ]]; then
-    ARCH_DESKTOP=icewm RPR_SNAPSHOT=$snapshot make -C "$source_root" O="$output" arch-rootfs
+    repository_url=${RPR_SERVER_URL:-https://rpr.example.invalid/testing}
+    repository_url=${repository_url%/}
+    ARCH_DESKTOP=icewm RPR_SNAPSHOT=$snapshot RPR_SERVER_URL=$repository_url \
+        make -C "$source_root" O="$output" arch-rootfs
     archive=$output/arch-rootfs/reliefos-systemd-rootfs.tar.zst
     test -s "$archive"
     docker run --rm --pull=never --log-driver=none --read-only --network none \
@@ -391,11 +394,15 @@ if [[ ${2:-} == --with-rootfs ]]; then
     for member in ./bin ./etc/os-release ./etc/machine-id ./sbin \
         ./usr/bin/init ./usr/bin/dracut ./usr/bin/reliefos-mkinitramfs ./usr/bin/reliefos-mkbundle \
         ./usr/bin/reliefos-kernel-bundle ./usr/bin/reliefos-boot-preflight \
-        ./usr/libexec/reliefos/kernel-bundle \
+        ./usr/libexec/reliefos/kernel-bundle ./usr/libexec/reliefos/pacman-keyring \
         ./usr/lib/reliefos/kernel/current-release \
         ./usr/lib/dracut/dracut-functions.sh \
         ./usr/lib/systemd/systemd ./usr/lib/systemd/system/reliefos-boot-confirm.service \
+        ./usr/lib/systemd/system/reliefos-pacman-init.service \
+        ./usr/share/libalpm/hooks/reliefos-keyring-update.hook \
         ./etc/systemd/system/multi-user.target.wants/reliefos-boot-confirm.service \
+        ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
+        ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf \
         ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
         ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
         ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
@@ -416,12 +423,14 @@ if [[ ${2:-} == --with-rootfs ]]; then
         --cap-drop=ALL --security-opt=no-new-privileges \
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
         --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
-        "$image" bash -s <<'DEFAULTS'
+        "$image" bash -s -- "$repository_url" <<'DEFAULTS'
 set -euo pipefail
+repository_url=$1
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 tar --zstd -xf /rootfs.tar.zst -C "$work" \
-    ./etc/resolv.conf \
+    ./etc/resolv.conf ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf \
+    ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
     ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
     ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
     ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
@@ -429,6 +438,11 @@ tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./usr/etc/icewm ./etc/icewm/startup \
     ./usr/lib/systemd/network/89-reliefos-wired.network
 [[ $(readlink -- "$work/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
+[[ $(readlink -- "$work/etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service") == /usr/lib/systemd/system/reliefos-pacman-init.service ]]
+grep -Fxq '[rpr]' "$work/etc/pacman.d/reliefos-rpr.conf"
+grep -Fxq 'SigLevel = Required TrustedOnly' "$work/etc/pacman.d/reliefos-rpr.conf"
+grep -Fxq "Server = $repository_url" "$work/etc/pacman.d/reliefos-rpr.conf"
+awk '/^Include = \/etc\/pacman.d\/reliefos-rpr.conf$/ { included = 1 } /^\[core\]$/ { core = included; exit } END { if (!core) exit 1 }' "$work/etc/pacman.conf"
 for entry in multi-user.target.wants/systemd-networkd.service sysinit.target.wants/systemd-resolved.service; do
     target=$(readlink -- "$work/etc/systemd/system/$entry")
     [[ $target == /usr/lib/systemd/system/${entry##*/} ]]
@@ -465,8 +479,11 @@ DEFAULTS
             "$image" tar --zstd -xOf /rootfs.tar.zst "./usr/lib/modules/$release/$artifact" > "$scratch/$artifact"
         cmp -- "${releases[0]}/$artifact" "$scratch/$artifact"
     done
-    if grep -Eq '^\./((dev|proc|run|sys)/.+|etc/pacman\.d/gnupg(/|$)|var/lib/(dbus/machine-id|pacman/sync)(/|$)|var/cache/pacman/pkg/.+)' "$scratch/members"; then
+    if grep -Eq '^\./((dev|proc|run|sys)/.+|etc/pacman\.d/gnupg(/|$)|var/lib/(dbus/machine-id|pacman/sync|reliefos/pacman-keyring\.ready)(/|$)|var/cache/pacman/pkg/.+)' "$scratch/members"; then
         printf 'rootfs archive contains temporary mounts, bootstrap state or cached packages\n' >&2
         exit 1
     fi
+    RPR_SNAPSHOT=$snapshot RPR_SERVER_URL=$repository_url \
+        make -C "$source_root" O="$output" arch-installer
+    test -s "$output/images/reliefos-installer.iso"
 fi

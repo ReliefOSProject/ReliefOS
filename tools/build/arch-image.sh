@@ -8,10 +8,15 @@ uid=$4
 gid=$5
 fail() { printf 'arch-image: %s\n' "$*" >&2; exit 1; }
 desktop=${ARCH_DESKTOP:-icewm}
+assembler=arch-image-build.sh
 case $desktop in
     icewm) name=reliefos-systemd-rootfs.tar.zst ;;
     xfce|console) name=reliefos-systemd-rootfs-$desktop.tar.zst ;;
-    *) fail 'ARCH_DESKTOP must be icewm, xfce or console' ;;
+    installer)
+        name=reliefos-systemd-rootfs-installer.tar.zst
+        assembler=arch-installer-build.sh
+        ;;
+    *) fail 'ARCH_DESKTOP must be icewm, xfce, console or installer' ;;
 esac
 archive=$output/arch-rootfs/$name
 [[ -d $output/arch-rootfs && ! -L $output/arch-rootfs && -s $archive && -f $archive && ! -L $archive ]] ||
@@ -29,4 +34,4 @@ docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
     --mount "type=bind,src=$source_root,dst=/source,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
     --mount "type=bind,src=$output,dst=/reliefos-build,bind-recursive=disabled" \
-    "$image" bash /source/tools/build/arch-image-build.sh /source /reliefos-build "$uid" "$gid"
+    "$image" bash "/source/tools/build/$assembler" /source /reliefos-build "$uid" "$gid"

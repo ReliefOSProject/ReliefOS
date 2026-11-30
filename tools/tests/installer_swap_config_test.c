@@ -97,6 +97,8 @@ static void contents(const char *path,const char *expected)
 int main(int argc,char **argv)
 {
     assert(argc==3);which=argv[1];
+    bool systemd=!strncmp(which,"systemd-",8);
+    if (systemd) which+=8;
     if (!installer_swap_configure) {fputs("FAIL: fresh swap configuration transaction absent\n",stderr);return 1;}
     bool ext3=!strcmp(which,"ext3");
     if (ext3 && !installer_swap_configure_fs) { fputs("FAIL: ext3 fstab configuration absent\n",stderr); return 1; }
@@ -117,10 +119,11 @@ int main(int argc,char **argv)
     } else {assert(rc<0 && !committed && faulted);if (!strcmp(which,"sync-close")) assert(rc==-ENOSPC && close_fault);
             contents(path,"old fstab");}
     snprintf(path,sizeof(path),"%s/etc/conf.d/swap",argv[2]);
-    contents(path,published && enabled ? "rc_need=\"localmount\"" : "original conf");
+    if (systemd) assert(access(path,F_OK)<0 && errno==ENOENT);
+    else contents(path,published && enabled ? "rc_need=\"localmount\"" : "original conf");
     snprintf(path,sizeof(path),"%s/etc/runlevels/default/swap",argv[2]);
-    assert((access(path,F_OK)==0)==(published && enabled));
+    assert((access(path,F_OK)==0)==(published && enabled && !systemd));
     snprintf(path,sizeof(path),"%s/etc/runlevels/default/reliefos-swap-check",argv[2]);
-    assert((access(path,F_OK)==0)==(published && enabled));
+    assert((access(path,F_OK)==0)==(published && enabled && !systemd));
     printf("PASS %s: fstab and swap activation transaction\n",which);return 0;
 }

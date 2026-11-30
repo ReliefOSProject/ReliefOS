@@ -1,4 +1,4 @@
-/* Fresh-target fstab and stock OpenRC configuration transaction. */
+/* Fresh-target fstab and init-specific swap configuration transaction. */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -162,10 +162,11 @@ static bool fstab_has_no_entries(int dir)
     return safe;
 }
 
-/** @brief Publish fstab and optional target-only OpenRC ordering and health policy.
+/** @brief Publish fstab and the target's swap activation policy.
  * @param root Absolute freshly formatted target. @param root_uuid Root GPT UUID.
  * @param esp_uuid Boot GPT UUID. @param filesystem Root type, ext3 or ext4.
- * @param enabled Include the prepared swapfile.
+ * @param enabled Include the prepared swapfile. A systemd target activates it
+ * from fstab; the existing OpenRC target also needs its service configuration.
  * @param retain_file Receives true after publication or if reference/rollback
  * durability is uncertain following an error. @return Zero or negative errno;
  * rollback is best effort and uncertain fstab state retains the swapfile.
@@ -187,16 +188,23 @@ int installer_swap_configure_fs(const char *root,const char *root_uuid,const cha
         esp_uuid,root_uuid,enabled ? "/swapfile none swap sw 0 0\n" : "");
     if (n<0 || (size_t)n>=sizeof(fstab)) return -EOVERFLOW;
     int rootfd=-1,etc=-1,conf=-1,levels=-1,run=-1,rc=0;
-    bool published=false;
+    bool published=false,openrc_enabled=enabled;
     struct replacement f={.dir=-1,.name="fstab",.temp=".reliefos-fstab.tmp",.backup=".reliefos-fstab.backup"};
     struct replacement c={.dir=-1,.name="swap",.temp=".reliefos-swap-conf.tmp",.backup=".reliefos-swap-conf.backup"};
     struct new_link links[]={ {"swap","../../init.d/swap",{0},false},
                               {"reliefos-swap-check","../../init.d/reliefos-swap-check",{0},false} };
     rootfd=open(root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (rootfd<0) return -errno;
+    if (enabled) {
+        struct stat init;
+        if (!fstatat(rootfd,"usr/lib/systemd/systemd",&init,AT_SYMLINK_NOFOLLOW)) {
+            if (!S_ISREG(init.st_mode) || !(init.st_mode & 0111)) {rc=-EINVAL;goto out;}
+            openrc_enabled=false;
+        } else if (errno!=ENOENT) {rc=-errno;goto out;}
+    }
     etc=openat(rootfd,"etc",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (etc<0) {rc=-errno;goto out;} f.dir=etc;
-    if (enabled) {
+    if (openrc_enabled) {
         conf=openat(etc,"conf.d",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
         if (conf<0) {rc=-errno;goto out;} c.dir=conf;
         levels=openat(etc,"runlevels",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
@@ -209,7 +217,7 @@ int installer_swap_configure_fs(const char *root,const char *root_uuid,const cha
     }
     rc=stage_file(&f,fstab);
     if (rc) goto out;
-    if (enabled) {
+    if (openrc_enabled) {
         rc=publish_file(&c);
         for (size_t i=0;!rc && i<sizeof(links)/sizeof(links[0]);++i) rc=prepare_link(run,&links[i]);
         if (!rc && fsync(conf)<0) rc=-errno;
@@ -231,7 +239,7 @@ int installer_swap_configure_fs(const char *root,const char *root_uuid,const cha
         else c.has_backup=false;
     }
     if (fsync(etc)<0 && !rc) rc=-errno;
-    if (enabled && fsync(conf)<0 && !rc) rc=-errno;
+    if (openrc_enabled && fsync(conf)<0 && !rc) rc=-errno;
     if (rc) fprintf(stderr,"[installer.elf] configuration committed, cleanup/sync failed: %s\n",strerror(-rc));
 out:
     if (rc && !published) {

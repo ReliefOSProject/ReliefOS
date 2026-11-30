@@ -6,14 +6,14 @@ source_root=$1
 output=$2
 image=$3
 security=$4
-repo=reliefos-testing
+repo=rpr
 
 fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
 desktop=${ARCH_DESKTOP:-icewm}
 case $desktop in
     icewm) archive_name=reliefos-systemd-rootfs.tar.zst ;;
-    xfce|console) archive_name=reliefos-systemd-rootfs-$desktop.tar.zst ;;
-    *) fail 'ARCH_DESKTOP must be icewm, xfce or console' ;;
+    xfce|console|installer) archive_name=reliefos-systemd-rootfs-$desktop.tar.zst ;;
+    *) fail 'ARCH_DESKTOP must be icewm, xfce, console or installer' ;;
 esac
 fingerprint=${RPR_SIGNING_FINGERPRINT:-}
 fingerprint=${fingerprint^^}
@@ -25,6 +25,20 @@ snapshot=$(realpath -e -- "$requested") || fail "snapshot does not exist: $reque
 for member in "$repo.gpg" "$repo.db" "$repo.db.sig"; do
     [[ -s $snapshot/$member && ! -L $snapshot/$member ]] || fail "missing regular snapshot file: $member"
 done
+repository_url=${RPR_SERVER_URL:-}
+if [[ -z $repository_url ]]; then
+    config=$(sh "$source_root/tools/build/rpr-config.sh" "$output/.config") || fail 'cannot read CONFIG_RPR_BASE_URL'
+    repository_url=${config%%$'\n'*}
+    repository_url=${repository_url#RPR_BASE_URL=}
+fi
+case $repository_url in
+    http://?*|https://?*) ;;
+    *) fail 'RPR_SERVER_URL must be an HTTP or HTTPS repository URL' ;;
+esac
+case $repository_url in
+    *[[:space:]\\\"\'\#]*) fail 'RPR_SERVER_URL contains invalid characters' ;;
+esac
+repository_url=${repository_url%/}
 
 artifacts=$output/arch-rootfs
 [[ ! -L $artifacts ]] || fail 'refusing a symlinked rootfs output directory'
@@ -45,8 +59,9 @@ docker run --rm --pull=never --log-driver=none --platform=linux/amd64 --read-onl
     --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777,size=4g --env HOME=/tmp \
     --mount "type=bind,src=$snapshot,dst=/rpr,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
+    --mount "type=bind,src=$source_root/tools/build/arch-guest-packages.sh,dst=/guest-packages.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-rootfs-install.sh,dst=/rootfs-install.sh,readonly" \
-    "$image" bash /rootfs-install.sh "$fingerprint" "$desktop" > "$pending"
+    "$image" bash /rootfs-install.sh "$fingerprint" "$desktop" "$repository_url" > "$pending"
 [[ -s $pending ]] || fail 'assembler produced an empty archive'
 archive=$artifacts/$archive_name
 chmod 644 -- "$pending"

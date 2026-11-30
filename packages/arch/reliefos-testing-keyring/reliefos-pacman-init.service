@@ -1,0 +1,11 @@
+[Unit]
+Description=Initialize the ReliefOS package signing keyring
+ConditionPathExists=!/var/lib/reliefos/pacman-keyring.ready
+Before=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/reliefos/pacman-keyring
+
+[Install]
+WantedBy=multi-user.target

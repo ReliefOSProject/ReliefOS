@@ -24,16 +24,16 @@ int installer_partition_plan_default(const struct reliefos_block_disk_info *disk
     if (boot_modes & ~(RELIEFOS_BOOT_BIOS | RELIEFOS_BOOT_UEFI)) return -EINVAL;
     if (disk->sector_size != 512) return -ENOTSUP;
     if (disk->sector_count > INT64_MAX / 512u) return -EOVERFLOW;
-    if (disk->sector_count < 655360) return -ENOSPC;
+    if (disk->sector_count < 1441792) return -ENOSPC;
     const int bios = !!(boot_modes & RELIEFOS_BOOT_BIOS);
     const uint64_t esp_start = bios ? 4096u : 2048u;
-    const uint64_t root_start = esp_start + 262144u;
+    const uint64_t root_start = esp_start + 1048576u;
     uint64_t root_sectors = (disk->sector_count - 33u - root_start) & ~2047ULL;
     if (root_sectors / 2048u > UINT32_MAX) return -EOVERFLOW;
     out->boot_modes = boot_modes;
     if (bios) out->bios = (struct installer_partition_extent){0, 2048, 2048};
     /* BIOS GRUB also reads the common FAT32 kernel/config payload. */
-    out->esp = (struct installer_partition_extent){bios ? 1u : 0u, esp_start, 262144};
+    out->esp = (struct installer_partition_extent){bios ? 1u : 0u, esp_start, 1048576};
     out->root = (struct installer_partition_extent){bios ? 2u : 1u, root_start, root_sectors};
     return 0;
 }

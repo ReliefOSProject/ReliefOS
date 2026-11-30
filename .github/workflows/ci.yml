@@ -85,12 +85,14 @@ jobs:
         run: |
           if ! command -v cpio >/dev/null; then sudo apt-get update && sudo apt-get install -y cpio; fi
           shellcheck scripts/ci/*.sh tools/build/arch-{root,libreliefos,paru,desktop,filesystem,kernel,boot}.sh \
-            tools/build/arch-image{,-build}.sh \
+            tools/build/arch-image{,-build}.sh tools/build/arch-installer-build.sh \
             packages/arch/reliefos-desktop/{xdm-session,icewm-startup} \
             packages/arch/reliefos-boot/reliefos-{mkinitramfs,mkbundle,boot-preflight,boot-update} \
             packages/arch/reliefos-boot/reliefos-modules-load-prepare \
             packages/arch/reliefos-boot/reliefos-kernel-prune \
-            tools/build/arch-rootfs{,-install}.sh tools/build/glibc-runtime-headers.sh \
+            tools/build/arch-rootfs{,-install}.sh tools/build/arch-guest-packages.sh \
+            tools/build/glibc-runtime-headers.sh userland/apps/installer/arch-online-install.sh \
+            system/installer/installer-session \
             tools/build/arch-rpr-{sign,trust,kernel-check}.sh \
             tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-boot-hook.sh \
             tests/integration/arch-rpr-{testing,pacman}.sh \
@@ -369,7 +371,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.arch_root == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -444,7 +446,7 @@ jobs:
             "$image" bash /check.sh /package.pkg.tar.zst
       - name: Verify old kernel cleanup with real pacman
         run: bash tests/integration/arch-kernel-prune-container.sh
-      - name: Verify the signed testing RPR and assemble the Arch systemd rootfs
+      - name: Verify the signed testing RPR and assemble the Arch systemd rootfs and installer
         if: matrix.host == 'ubuntu-24.04'
         run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
       - name: Compose the Arch BIOS and UEFI disk
@@ -453,6 +455,12 @@ jobs:
       - name: Install disk boot verification tools
         if: matrix.host == 'ubuntu-24.04'
         run: scripts/ci/install.sh smoke
+      - name: Boot the online installer on BIOS and UEFI
+        if: matrix.host == 'ubuntu-24.04'
+        run: |
+          python3 tools/test_arch_installer_iso.py \
+            --iso out/ci-arch-root/images/reliefos-installer.iso \
+            --output out/ci-arch-root/ci/arch-installer --timeout 240
       - name: Verify GRUB, dracut and systemd on BIOS and UEFI
         if: matrix.host == 'ubuntu-24.04'
         run: |
@@ -464,7 +472,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: reliefos-arch-systemd-${{ github.sha }}
-          path: out/ci-arch-root/ci/arch-systemd
+          path: out/ci-arch-root/ci
           if-no-files-found: ignore
           retention-days: 3
 

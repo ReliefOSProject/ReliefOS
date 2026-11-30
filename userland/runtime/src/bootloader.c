@@ -103,8 +103,7 @@ static int bios_payload(const struct reliefos_boot_install_options *options)
     return result;
 }
 
-/** @brief Preflight selected media files and tools, retaining no descriptors or state. */
-int reliefos_boot_validate_payload(const struct reliefos_boot_install_options *options)
+int reliefos_boot_validate_assets(const struct reliefos_boot_install_options *options)
 {
     if (!options_valid(options)) return -EINVAL;
     if (options->root_partuuid && *options->root_partuuid) {
@@ -124,13 +123,18 @@ int reliefos_boot_validate_payload(const struct reliefos_boot_install_options *o
     int result = options->install_uefi ? payload_file(options, "EFI/BOOT/BOOTX64.EFI") : 0;
     if (!result && options->install_bios) result = bios_payload(options);
     if (!result) result = boot_walk_payload(options, -1, 0);
-    if (!result) {
-        root = boot_open_directory(options->source);
-        if (root < 0) return root;
-        struct reliefos_kernel_slot identity;
-        result = kernel_bundle_select(root, &identity, NULL);
-        close(root);
-    }
+    return result;
+}
+
+int reliefos_boot_validate_payload(const struct reliefos_boot_install_options *options)
+{
+    int result = reliefos_boot_validate_assets(options);
+    if (result) return result;
+    int root = boot_open_directory(options->source);
+    if (root < 0) return root;
+    struct reliefos_kernel_slot identity;
+    result = kernel_bundle_select(root, &identity, NULL);
+    close(root);
     return result;
 }
 
@@ -262,24 +266,27 @@ static int target_root_uuid(const struct reliefos_boot_install_options *options,
 /** @brief Bind a checked final root to the exact complete kernel carried by media.
  * @param options Borrowed validated media/disk settings.
  * @param path Absolute final root, opened without symlink components.
- * @param identity Optional complete media identity output on success.
+ * @param release Installed release, or NULL to require the media identity.
+ * @param identity Optional complete installed identity output on success.
  * @return Zero for matching checksums, module membership and selected disk root;
  * negative errno otherwise. No filesystem or firmware writes are performed.
  */
 static int checked_root(const struct reliefos_boot_install_options *options, const char *path,
-                         struct reliefos_kernel_slot *identity)
+                        const char *release, struct reliefos_kernel_slot *identity)
 {
     if (!options_valid(options) || !path) return -EINVAL;
-    int media = boot_open_directory(options->source);
-    if (media < 0) return media;
     struct reliefos_kernel_slot expected;
-    int result = kernel_bundle_select(media, &expected, NULL);
-    close(media);
-    if (result) return result;
+    if (!release) {
+        int media = boot_open_directory(options->source);
+        if (media < 0) return media;
+        int result = kernel_bundle_select(media, &expected, NULL);
+        close(media);
+        if (result) return result;
+        expected.generation = 1;
+    }
     struct kernel_bundle_checked bundle = {.root = -1};
-    result = kernel_bundle_check_open(&bundle, path, expected.release);
-    expected.generation = 1;
-    if (!result && !reliefos_kernel_slot_equal(&expected, &bundle.identity)) result = -EINVAL;
+    int result = kernel_bundle_check_open(&bundle, path, release ? release : expected.release);
+    if (!result && !release && !reliefos_kernel_slot_equal(&expected, &bundle.identity)) result = -EINVAL;
     if (!result && options->disk_path) {
         struct stat root;
         char wanted[37];
@@ -300,14 +307,14 @@ static int checked_root(const struct reliefos_boot_install_options *options, con
         }
         if (!result && !belongs) result = -EXDEV;
     }
-    if (!result && identity) *identity = expected;
+    if (!result && identity) *identity = bundle.identity;
     kernel_bundle_check_close(&bundle);
     return result;
 }
 
 int reliefos_boot_validate_root(const struct reliefos_boot_install_options *options, const char *root)
 {
-    return checked_root(options, root, NULL);
+    return checked_root(options, root, NULL, NULL);
 }
 
 /** @brief Recognize an embedded GRUB core when an older image lacks its ESP copy.
@@ -472,12 +479,12 @@ int reliefos_boot_validate_target(const struct reliefos_boot_install_options *op
  * place; they never report a failed GRUB invocation as a successful install.
  */
 static int install_at_root(const struct reliefos_boot_install_options *options,
-                           const char *installed_root, const char *esp)
+                           const char *installed_root, const char *esp, const char *release)
 {
-    int result = reliefos_boot_validate_payload(options);
+    int result = release ? reliefos_boot_validate_assets(options) : reliefos_boot_validate_payload(options);
     if (!result) result = reliefos_boot_validate_target(options);
     struct reliefos_kernel_slot identity;
-    if (!result) result = checked_root(options, installed_root, &identity);
+    if (!result) result = checked_root(options, installed_root, release, &identity);
     if (result) return result;
     uint32_t modes = 0;
     if (options->preserve_rollback) {
@@ -537,16 +544,30 @@ static int install_at_root(const struct reliefos_boot_install_options *options,
 
 int reliefos_boot_install_at_root(const struct reliefos_boot_install_options *options, const char *root)
 {
-    return install_at_root(options, root, NULL);
+    return install_at_root(options, root, NULL, NULL);
+}
+
+/** @brief Verify the ESP instance before publishing the selected root kernel. */
+static int install_instance(const struct reliefos_boot_install_options *options, const char *root,
+                            const char *esp, const char *release)
+{
+    if (!esp || esp[0] != '/' || !options || !options->root_partuuid) return -EINVAL;
+    int result = boot_validate_instance(options, esp);
+    if (result) return result;
+    return install_at_root(options, root, esp, release);
 }
 
 int reliefos_boot_install_instance_at_root(const struct reliefos_boot_install_options *options,
                                          const char *root, const char *esp)
 {
-    if (!esp || esp[0] != '/' || !options || !options->root_partuuid) return -EINVAL;
-    int result = boot_validate_instance(options, esp);
-    if (result) return result;
-    return install_at_root(options, root, esp);
+    return install_instance(options, root, esp, NULL);
+}
+
+int reliefos_boot_install_instance_release(const struct reliefos_boot_install_options *options,
+                                        const char *root, const char *esp, const char *release)
+{
+    if (!release || !*release) return -EINVAL;
+    return install_instance(options, root, esp, release);
 }
 
 int reliefos_boot_install(const struct reliefos_boot_install_options *options)

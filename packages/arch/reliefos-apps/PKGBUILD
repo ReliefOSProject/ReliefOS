@@ -1,6 +1,6 @@
 # Build the graphical applications from the current ReliefOS checkout.
 pkgbase=reliefos-apps
-pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver')
+pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver' 'reliefos-installer')
 pkgver=5.3.4
 pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS graphical applications'
@@ -19,6 +19,8 @@ build() {
     }
     make -C "$root" O="$BUILDDIR/kbuild" ARCH=x86_64 \
         PROFILE="${RELIEFOS_PACKAGE_PROFILE:-release}" glibc-apps
+    make -C "$root" O="$BUILDDIR/kbuild" ARCH=x86_64 \
+        PROFILE="${RELIEFOS_PACKAGE_PROFILE:-release}" glibc-installer
 }
 
 install_app() {
@@ -53,4 +55,14 @@ package_reliefos-osver() {
     pkgdesc='ReliefOS system information'
     install_app osver
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
+}
+
+package_reliefos-installer() {
+    pkgdesc='ReliefOS graphical and terminal installer'
+    depends+=('ncurses' 'pacman' 'gnupg' 'e2fsprogs' 'dosfstools' 'util-linux')
+    install_app installer
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-online-install.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-online-install"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-guest-packages.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-guest-packages"
 }

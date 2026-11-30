@@ -23,7 +23,8 @@ class ArchRootTests(unittest.TestCase):
         # Use the actual Make entry and script with a small initialized checkout.
         for name in ("Makefile", "Kconfig", "Kconfig.components", "scripts/reliefos/Makefile.host",
                      "tools/build/arch-root.Dockerfile", "tools/build/arch-root.sh",
-                     "tools/build/arch-image.sh"):
+                     "tools/build/arch-image.sh", "tools/build/arch-rootfs.sh",
+                     "tools/build/rpr-config.sh"):
             path = self.source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, path)
@@ -54,6 +55,8 @@ elif args[0] == 'build':
     if 'pacman -Syu' not in sys.stdin.read():
         sys.exit(42)
     log.with_suffix('.image').touch()
+elif args[0] == 'run' and '/rootfs-install.sh' in args:
+    print('rootfs archive')
 """)
         docker.chmod(0o755)
         self.env = {**os.environ, "PATH": f"{self.work}:{os.environ['PATH']}",
@@ -235,6 +238,31 @@ elif args[0] == 'build':
         self.assertIn(f"type=bind,src={archive},dst=/rootfs.tar.zst,readonly", run)
         self.assertEqual(run[-6:-3], ["bash", "/source/tools/build/arch-image-build.sh", "/source"])
         self.assertEqual(run[-2:], [str(os.getuid()), str(os.getgid())])
+
+    def test_rootfs_records_selected_online_rpr_and_rejects_invalid_url(self):
+        result, _ = self.make("arch-fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.output / ".config").write_text('CONFIG_RPR_BASE_URL="https://default.example/rpr"\n')
+        snapshot = self.output / "rpr-testing" / ("a" * 64)
+        snapshot.mkdir(parents=True)
+        for name in ("rpr.gpg", "rpr.db", "rpr.db.sig"):
+            (snapshot / name).write_text("fixture")
+        options = {"RPR_SIGNING_FINGERPRINT": "A" * 40, "RPR_SNAPSHOT": str(snapshot)}
+        result, calls = self.make("arch-rootfs", **options,
+                                  RPR_SERVER_URL="https://testing.example/rpr")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run, = [call for call in calls if call[0] == "run"]
+        self.assertEqual(run[-3:], ["A" * 40, "icewm", "https://testing.example/rpr"])
+
+        result, calls = self.make("arch-rootfs", **options)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run, = [call for call in calls if call[0] == "run"]
+        self.assertEqual(run[-1], "https://default.example/rpr")
+
+        result, calls = self.make("arch-rootfs", **options,
+                                  RPR_SERVER_URL="https://testing.example/rpr\n[extra]")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertNotIn("run", [call[0] for call in calls])
 
 
 if __name__ == "__main__":

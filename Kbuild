@@ -8,7 +8,7 @@ include $(srctree)/scripts/reliefos/Makefile.config
 include $(srctree)/scripts/reliefos/Makefile.kernel
 include $(srctree)/scripts/reliefos/Makefile.headers
 include $(srctree)/scripts/reliefos/Makefile.tool-identity
-ifneq ($(filter glibc-runtime glibc-boot glibc-apps,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 include $(srctree)/scripts/reliefos/Makefile.runtime
 include $(srctree)/tools/host/Kbuild
 else

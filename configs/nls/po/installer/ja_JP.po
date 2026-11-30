@@ -98,12 +98,12 @@ msgid ""
 msgstr "自動パーティション設定では未フォーマットの BIOS Boot パーティション、FAT32 の ESP、ext4 のルートを作成します。BIOS も起動ファイルに FAT32 パーティションを使用します。"
 
 #: userland/apps/installer/main.cpp:942
-msgid "Automatic plan: BIOS Boot 1 MiB; ESP 128 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."
-msgstr "自動分割の計画：BIOS Boot 1 MiB、ESP 128 MiB（FAT32）、ルート %llu MiB（ext4）。\nインストールを確定すると、既存のすべてのパーティションを置き換えます。"
+msgid "Automatic plan: BIOS Boot 1 MiB; ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."
+msgstr "自動分割の計画：BIOS Boot 1 MiB、ESP 512 MiB（FAT32）、ルート %llu MiB（ext4）。\nインストールを確定すると、既存のすべてのパーティションを置き換えます。"
 
 #: userland/apps/installer/main.cpp:941
-msgid "Automatic plan: ESP 128 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."
-msgstr "自動分割の計画：ESP 128 MiB（FAT32）、ルート %llu MiB（ext4）。\nインストールを確定すると、既存のすべてのパーティションを置き換えます。"
+msgid "Automatic plan: ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."
+msgstr "自動分割の計画：ESP 512 MiB（FAT32）、ルート %llu MiB（ext4）。\nインストールを確定すると、既存のすべてのパーティションを置き換えます。"
 
 #: userland/apps/installer/installer_tty.c:120
 msgid "Automatically identify a single ReliefOS installation"
@@ -495,12 +495,12 @@ msgid "Enter a valid swap size in MiB."
 msgstr "有効なスワップサイズを MiB 単位で入力してください。"
 
 #: userland/apps/installer/install_ops.c:431
-msgid "Erase all partitions on %s.\nCreate BIOS Boot: 1 MiB, unformatted.\nCreate ESP: 128 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."
-msgstr "%s のすべてのパーティションを消去します。\nBIOS Boot を作成：1 MiB、フォーマットしません。\nESP を作成：128 MiB、FAT32 でフォーマット。\nシステムのルートを作成：%llu MiB、ext4 でフォーマット。"
+msgid "Erase all partitions on %s.\nCreate BIOS Boot: 1 MiB, unformatted.\nCreate ESP: 512 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."
+msgstr "%s のすべてのパーティションを消去します。\nBIOS Boot を作成：1 MiB、フォーマットしません。\nESP を作成：512 MiB、FAT32 でフォーマット。\nシステムのルートを作成：%llu MiB、ext4 でフォーマット。"
 
 #: userland/apps/installer/install_ops.c:432
-msgid "Erase all partitions on %s.\nCreate ESP: 128 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."
-msgstr "%s のすべてのパーティションを消去します。\nESP を作成：128 MiB、FAT32 でフォーマット。\nシステムのルートを作成：%llu MiB、ext4 でフォーマット。"
+msgid "Erase all partitions on %s.\nCreate ESP: 512 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."
+msgstr "%s のすべてのパーティションを消去します。\nESP を作成：512 MiB、FAT32 でフォーマット。\nシステムのルートを作成：%llu MiB、ext4 でフォーマット。"
 
 #: userland/apps/installer/main.cpp:1159
 msgid "Erase disk and install automatically"
@@ -1837,3 +1837,71 @@ msgstr "未フォーマット"
 
 #~ msgid "Manual partition selection"
 #~ msgstr "パーティションを手動で選択"
+
+#: userland/apps/installer/install_ops.c:682
+msgid "Formatting root filesystem"
+msgstr "ルートファイルシステムをフォーマットしています"
+
+#: userland/apps/installer/install_ops.c:1646
+msgid "Could not identify the installation medium"
+msgstr "インストールメディアを識別できませんでした"
+
+#: userland/apps/installer/install_ops.c:1664
+msgid "Could not verify online repositories or installation settings"
+msgstr "オンラインリポジトリまたはインストール設定を検証できませんでした"
+
+#: userland/apps/installer/install_ops.c:1665
+msgid "Checking signed package repositories"
+msgstr "署名付きパッケージリポジトリを確認しています"
+
+#: userland/apps/installer/install_ops.c:1677
+msgid "Package download or installation failed"
+msgstr "パッケージのダウンロードまたはインストールに失敗しました"
+
+#: userland/apps/installer/install_ops.c:1678
+msgid "Downloading and installing packages"
+msgstr "パッケージをダウンロードしてインストールしています"
+
+#: userland/apps/installer/install_ops.c:1680
+msgid "Could not configure installed system"
+msgstr "インストールしたシステムを設定できませんでした"
+
+#: userland/apps/installer/install_ops.c:1696
+msgid "Could not configure target filesystems"
+msgstr "インストール先のファイルシステムを設定できませんでした"
+
+#: userland/apps/installer/install_ops.c:1703
+msgid "Could not synchronize target filesystem"
+msgstr "インストール先のファイルシステムを同期できませんでした"
+
+#: userland/apps/installer/install_ops.c:1715
+msgid "Could not create installer state"
+msgstr "インストーラーの作業ディレクトリを作成できませんでした"
+
+#: userland/apps/installer/install_ops.c:1723
+msgid "Another installation is already running"
+msgstr "別のインストールが実行中です"
+
+#: userland/apps/installer/installer_tty.c:279 userland/apps/installer/main.cpp:756
+msgid "Install ReliefOS from signed Arch and RPR repositories."
+msgstr "署名付きの Arch および RPR リポジトリから ReliefOS をインストールします。"
+
+#: userland/apps/installer/installer_tty.c:285 userland/apps/installer/main.cpp:758
+msgid "After installation, update ReliefOS with pacman -Syu."
+msgstr "インストール後は pacman -Syu で ReliefOS を更新します。"
+
+#: userland/apps/installer/installer_tty.c:213 userland/apps/installer/installer_tty.c:341 userland/apps/installer/main.cpp:1409
+msgid "Time zone"
+msgstr "タイムゾーン"
+
+#: userland/apps/installer/installer_tty.c:214 userland/apps/installer/main.cpp:1416
+msgid "Arch mirror"
+msgstr "Arch ミラー"
+
+#: userland/apps/installer/installer_tty.c:214 userland/apps/installer/main.cpp:1418
+msgid "Automatic mirror list"
+msgstr "ミラーリストを自動選択"
+
+#: userland/apps/installer/installer_tty.c:214 userland/apps/installer/installer_tty.c:342 userland/apps/installer/main.cpp:1419
+msgid "Arch geographic mirror"
+msgstr "Arch の地域別ミラー"

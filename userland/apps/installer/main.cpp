@@ -748,9 +748,17 @@ static void mode_selected(Fl_Widget *widget, void *data)
     schedule_render();
 }
 
+/** @brief Present installation modes supported by the running media. */
 static void build_mode_page(void)
 {
     make_heading(T("Installation type"), 20);
+    if (installer_online_media()) {
+        make_label(T("Install ReliefOS from signed Arch and RPR repositories."),
+                   CONTENT_X, 62, CONTENT_W, 44, 15, 1);
+        make_label(T("After installation, update ReliefOS with pacman -Syu."),
+                   CONTENT_X, 124, CONTENT_W, 44, 15, 1);
+        return;
+    }
     make_label(T("Choose a new installation or update an existing ReliefOS system."),
                CONTENT_X, 62, CONTENT_W, 44, 15, 1);
     Fl_Round_Button *fresh = new Fl_Round_Button(CONTENT_X + 20, 124, CONTENT_W - 20, 36,
@@ -938,8 +946,8 @@ static void refresh_partition_list(void)
             (uint32_t)selected_disk < disk_count &&
             !installer_partition_plan_default(&disks[selected_disk], installer_boot_modes(), &plan)) {
             snprintf(line, sizeof(line), setup.skip_bios
-                ? T("Automatic plan: ESP 128 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation.")
-                : T("Automatic plan: BIOS Boot 1 MiB; ESP 128 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."),
+                ? T("Automatic plan: ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation.")
+                : T("Automatic plan: BIOS Boot 1 MiB; ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."),
                 (unsigned long long)(plan.root.sector_count / 2048u));
             partition_hint->copy_label(line);
         } else {
@@ -1370,6 +1378,19 @@ static const char *desktop_label(void)
         : setup.desktop == INSTALLER_DESKTOP_CONSOLE ? T("Console only") : T("IceWM (default)");
 }
 
+/** @brief Record the Arch mirror choice selected in the online wizard. */
+static void mirror_install_changed(Fl_Widget *widget, void *)
+{
+    setup.geo_mirror = static_cast<Fl_Choice *>(widget)->value() == 1;
+}
+
+/** @brief Record the IANA time zone entered in the online wizard. */
+static void timezone_install_changed(Fl_Widget *widget, void *)
+{
+    copy_text(setup.timezone, sizeof(setup.timezone), static_cast<Fl_Input *>(widget)->value());
+}
+
+/** @brief Present desktop, swap and online settings supported by this media. */
 static void build_system_page(void)
 {
     make_heading(T("System options"), 20);
@@ -1383,8 +1404,26 @@ static void build_system_page(void)
     desktop_choice->value(setup.desktop);
     desktop_choice->callback(desktop_install_changed);
     reliefos_fltk::style(desktop_choice);
-    make_label(T("Console only installs without a graphical login. XFCE is an experimental desktop option."),
-        CONTENT_X, 198, CONTENT_W, 48, 14, 1);
+    if (installer_online_media()) {
+        const int width = (CONTENT_W - 12) / 2, right = CONTENT_X + width + 12;
+        make_label(T("Time zone"), CONTENT_X, 192, width, 23, 14, 0);
+        auto *timezone = new Fl_Input(CONTENT_X, 220, width, 34);
+        timezone->maximum_size(sizeof(setup.timezone) - 1);
+        timezone->value(setup.timezone);
+        timezone->when(FL_WHEN_CHANGED);
+        timezone->callback(timezone_install_changed);
+        reliefos_fltk::style(timezone);
+        make_label(T("Arch mirror"), right, 192, width, 23, 14, 0);
+        auto *mirrors = new Fl_Choice(right, 220, width, 34);
+        mirrors->add(T("Automatic mirror list"));
+        mirrors->add(T("Arch geographic mirror"));
+        mirrors->value(setup.geo_mirror ? 1 : 0);
+        mirrors->callback(mirror_install_changed);
+        reliefos_fltk::style(mirrors);
+    } else {
+        make_label(T("Console only installs without a graphical login. XFCE is an experimental desktop option."),
+            CONTENT_X, 198, CONTENT_W, 48, 14, 1);
+    }
     if (!swap_size_initialized) {
         if (!setup.swap_size_mib) setup.swap_size_mib = installer_swap_recommend_system();
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
@@ -1769,8 +1808,11 @@ int main(int argc, char **argv)
         fputs("usage: installer [--graphical|--text]\n", stderr);
         return 2;
     }
+    int online = installer_online_media();
+    if (online) copy_text(setup.timezone, sizeof(setup.timezone), "Etc/UTC");
     if (text_mode || (!graphical && isatty(STDIN_FILENO))) {
         installer_tty_mode = 1;
+        tty_context.online_media = online;
         tty_context.setup = &setup;
         tty_context.disks = disks;
         tty_context.disk_count = &disk_count;

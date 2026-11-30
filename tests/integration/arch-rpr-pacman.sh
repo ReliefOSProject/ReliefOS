@@ -3,7 +3,8 @@
 set -euo pipefail
 export LC_ALL=C
 fingerprint=$1
-repo=reliefos-testing
+repo=rpr
+keyring=reliefos-testing
 work=$(mktemp -d /tmp/reliefos-rpr-client.XXXXXXXX)
 served=$work/served
 mkdir -p "$served" "$work/root" "$work/db" "$work/cache" "$work/hooks"
@@ -78,7 +79,7 @@ cp -- "/rpr/$repo.db" "$served/$repo.db"
 archives=("$served"/libreliefos-*.pkg.tar.zst)
 [[ ${#archives[@]} == 1 ]]
 cp -- "/rpr/$repo.db.sig" "${archives[0]}.sig"
-if "${pacman[@]}" -Syy "${assumed_dependencies[@]}" --noscriptlet libreliefos "$repo-keyring" > "$work/bad-package.log" 2>&1; then
+if "${pacman[@]}" -Syy "${assumed_dependencies[@]}" --noscriptlet libreliefos "$keyring-keyring" > "$work/bad-package.log" 2>&1; then
     echo 'pacman accepted a package with a different signature' >&2; exit 1
 fi
 grep -Eqi 'invalid.*signature|signature.*(invalid|wrong)' "$work/bad-package.log" || {
@@ -94,8 +95,8 @@ mkdir "$work/cache-good"
 [[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
 "${pacman[@]}" --cachedir "$work/cache-good" -Syyu "${assumed_dependencies[@]}" --noscriptlet libreliefos reliefos-filesystem \
-    reliefos-kernel reliefos-boot reliefos-calc reliefos-fileman reliefos-osver "$repo-keyring"
-"${pacman[@]}" -Q libreliefos "$repo-keyring" paru reliefos-filesystem reliefos-boot
+    reliefos-kernel reliefos-boot reliefos-calc reliefos-fileman reliefos-osver reliefos-installer "$keyring-keyring"
+"${pacman[@]}" -Q libreliefos "$keyring-keyring" paru reliefos-filesystem reliefos-boot
 # Check ownership and branding against the installation root, not the container.
 "${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
 [[ $(grep -Fc ' is owned by reliefos-filesystem ' "$work/os-release.owners") == 2 ]]
@@ -130,7 +131,7 @@ install -d -o 65534 -g 65534 -m 700 "$work/user"
 setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 test -s "$work/root/usr/lib/libreliefos.so.2"
-for app in calc fileman osver; do
+for app in calc fileman osver installer; do
     [[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/$app") == "reliefos-$app" ]]
     test -s "$work/root/usr/share/applications/$app.desktop"
     test -s "$work/root/usr/share/locale/zh_CN/LC_MESSAGES/$app.mo"
@@ -153,7 +154,7 @@ dependency=$(bsdtar -xOf "${updates[0]}" .PKGINFO | sed -n 's/^depend = //p')
 "${pacman[@]}" -Q "${dependency%=*}" reliefos-kernel-previous
 test -s "$work/root/usr/lib/modules/previous/kernel.sys"
 keyrings=$work/root/usr/share/pacman/keyrings
-cmp -- "/rpr/$repo.gpg" "$keyrings/$repo.gpg"
-grep -Fxq "$fingerprint:4:" "$keyrings/$repo-trusted"
-test -f "$keyrings/$repo-revoked"
+cmp -- "/rpr/$repo.gpg" "$keyrings/$keyring.gpg"
+grep -Fxq "$fingerprint:4:" "$keyrings/$keyring-trusted"
+test -f "$keyrings/$keyring-revoked"
 printf 'testing RPR: pacman installed signed packages, upgraded paru over HTTP and refused invalid trust/signatures\n'

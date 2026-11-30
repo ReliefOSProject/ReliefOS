@@ -1,0 +1,34 @@
+#!/bin/bash
+set -eu
+
+if [[ ${1-} == --mount-media ]]; then
+    media=/run/reliefosmedia
+    mkdir -p -- "$media"
+    for device in /dev/sr* /dev/sd* /dev/vd* /dev/nvme*n*; do
+        [[ -b $device ]] || continue
+        # Optical media can be available before udev publishes a label alias.
+        if [[ $device != /dev/sr* ]]; then
+            label=$(blkid --probe --match-tag LABEL --output value -- "$device" 2>/dev/null) || continue
+            [[ $label == RELIEFOSINST ]] || continue
+        fi
+        if mount -t iso9660 -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
+            if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS online installer v1' ]]; then
+                printf 'Mounted ReliefOS installation medium on %s\n' "$media" >&2
+                exit 0
+            fi
+            umount -- "$media"
+        fi
+    done
+    printf 'Could not find the ReliefOS installation medium\n' >&2
+    exit 1
+fi
+
+# Use the same VT setup and graphics policy as the installed desktop.
+case " $(</proc/cmdline) " in
+    *' reliefos.installer=tty '*) ;;
+    *)
+        if /usr/bin/xinit /usr/bin/installer --graphical -- /usr/lib/reliefos/xorg-tty-wrapper \
+            :0 vt1 -keeptty -nolisten tcp; then exit 0; fi
+        ;;
+esac
+exec /usr/bin/installer --text

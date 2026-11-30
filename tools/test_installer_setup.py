@@ -47,6 +47,12 @@ class InstallerSetupTests(unittest.TestCase):
             for name in (".bash_profile", ".bashrc", ".inputrc"):
                 self.assertEqual((home / name).read_text(), "# shell defaults\n")
             self.assertFalse(any((home / name).exists() for name in ("desktop", "documents", "downloads")))
+            # Arch's bash package does not provide an .inputrc skeleton.
+            (root / "etc/skel/.inputrc").unlink()
+            (home / ".inputrc").unlink()
+            result = subprocess.run([executable, root], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertFalse((home / ".inputrc").exists())
 
     def test_console_home_does_not_create_desktop_shortcuts(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-console-home-") as temporary:

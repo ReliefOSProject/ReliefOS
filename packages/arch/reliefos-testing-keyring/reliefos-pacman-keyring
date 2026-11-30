@@ -1,0 +1,20 @@
+#!/bin/sh
+set -eu
+
+ready=/var/lib/reliefos/pacman-keyring.ready
+case ${1:-initialize} in
+    initialize)
+        [ ! -e "$ready" ] || exit 0
+        pacman-key --init
+        pacman-key --populate archlinux reliefos-testing
+        install -Dm644 /dev/null "$ready"
+        ;;
+    --if-initialized)
+        [ -e "$ready" ] || exit 0
+        pacman-key --populate reliefos-testing
+        ;;
+    *)
+        printf 'usage: %s [--if-initialized]\n' "$0" >&2
+        exit 2
+        ;;
+esac

@@ -24,6 +24,7 @@
 #include "model.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <libintl.h>
 #include <spawn.h>
 #include <stdio.h>
@@ -76,6 +77,14 @@ static uint8_t copy_fresh_root;
 static void show_progress(uint32_t value, const char *status, const char *detail);
 static char installer_root_uuid[37], installer_esp_uuid[37];
 static uint32_t installer_root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXT4;
+
+int installer_online_media(void)
+{
+    struct stat marker;
+    return lstat("/etc/reliefos/online-installer", &marker) == 0 &&
+           S_ISREG(marker.st_mode) && marker.st_uid == 0;
+}
+
 int installer_boot_entry_path(char *path, uint32_t capacity)
 {
     if (!path || !capacity || !installer_root_uuid[0]) return -EINVAL;
@@ -428,8 +437,8 @@ int installer_partition_changes(char *out, uint32_t capacity)
         if (ret) return ret;
         int n = snprintf(out, capacity,
             plan.bios.sector_count
-                ? T("Erase all partitions on %s.\nCreate BIOS Boot: 1 MiB, unformatted.\nCreate ESP: 128 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4.")
-                : T("Erase all partitions on %s.\nCreate ESP: 128 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."),
+                ? T("Erase all partitions on %s.\nCreate BIOS Boot: 1 MiB, unformatted.\nCreate ESP: 512 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4.")
+                : T("Erase all partitions on %s.\nCreate ESP: 512 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."),
             disks[selected_disk].path, (unsigned long long)(plan.root.sector_count / 2048u));
         return n < 0 || (uint32_t)n >= capacity ? -ENOSPC : n;
     }
@@ -653,22 +662,28 @@ void reset_confirm(void)
     "none,filetype,extents,dir_index,metadata_csum,64bit,flex_bg," \
     "has_journal,large_file,huge_file,extra_isize"
 
-/** @brief Populate a fresh, unmounted ext4 partition before publishing boot files. */
+/** @brief Format an unmounted ext4 partition, optionally populating an offline payload. */
 static int installer_populate_ext4(const char *device, const char *payload)
 {
-    /* The signed APK trees supply POSIX ownership and modes. The old copy did
-     * not copy extended attributes, and the live kernel lacks listxattr. */
-    char *const argv[] = { (char *)"mkfs.ext4", (char *)"-F",
+    char *argv[] = { (char *)"mkfs.ext4", (char *)"-F",
                            (char *)"-b", (char *)"4096",
                            (char *)"-I", (char *)"256",
                            (char *)"-i", (char *)"16384",
                            (char *)"-O", (char *)INSTALLER_MKFS_EXT4_FEATURES,
                            (char *)"-E", (char *)"no_copy_xattrs",
-                           (char *)"-d", (char *)payload, (char *)device, NULL };
+                           NULL, NULL, NULL, NULL };
+    size_t arg = sizeof(argv) / sizeof(argv[0]) - 4;
+    if (payload) {
+        argv[arg++] = (char *)"-d";
+        argv[arg++] = (char *)payload;
+    }
+    argv[arg] = (char *)device;
+    uint32_t progress = payload ? 35 : 14;
+    const char *message = payload ? T("Writing system files to disk") : T("Formatting root filesystem");
     pid_t child;
     int status;
     unsigned long start = reliefos_uptime_ms();
-    show_progress(35, T("Writing system files to disk"), device);
+    show_progress(progress, message, device);
     int ret = posix_spawnp(&child, "mkfs.ext4", NULL, NULL, argv, environ);
     if (ret) return -ret;
     for (;;) {
@@ -681,7 +696,7 @@ static int installer_populate_ext4(const char *device, const char *payload)
         char detail[96];
         snprintf(detail, sizeof(detail), T("Elapsed time: %lu s"),
                  (reliefos_uptime_ms() - start) / 1000);
-        show_progress(35, T("Writing system files to disk"), detail);
+        show_progress(progress, message, detail);
         nanosleep(&(struct timespec){.tv_sec = 1}, NULL);
     }
     if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
@@ -689,11 +704,12 @@ static int installer_populate_ext4(const char *device, const char *payload)
                 device, (unsigned)status);
         return -EIO;
     }
-    fprintf(stderr, "[installer.elf] ext4 payload written src=%s device=%s elapsed_ms=%lu\n",
-            payload, device, reliefos_uptime_ms() - start);
+    fprintf(stderr, "[installer.elf] ext4 filesystem created device=%s elapsed_ms=%lu\n",
+            device, reliefos_uptime_ms() - start);
     return 0;
 }
 
+/** @brief Apply the confirmed partition plan and initialize the selected filesystems. */
 static int installer_fresh_partitions(const char *disk_path,
                                       char *esp_path, uint32_t esp_cap,
                                       char *root_path, uint32_t root_cap,
@@ -702,6 +718,7 @@ static int installer_fresh_partitions(const char *disk_path,
 {
     struct reliefos_block_partition parts[RELIEFOS_BLOCK_MAX_PARTITIONS];
     uint32_t count = 0, esp = UINT32_MAX, root = UINT32_MAX;
+    const char *payload = installer_online_media() ? NULL : fresh_root_payload();
     int ret;
     if (!disk_path || !esp_path || !root_path || !root_filesystem) return -EINVAL;
     *root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_UNKNOWN;
@@ -724,7 +741,7 @@ static int installer_fresh_partitions(const char *disk_path,
         ret = reliefos_block_format(esp_path, RELIEFOS_BLOCK_FILESYSTEM_FAT32, "RELIEFOS");
         if (ret < 0) return ret;
         *root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXT4;
-        ret = installer_populate_ext4(root_path, fresh_root_payload());
+        ret = installer_populate_ext4(root_path, payload);
         if (!ret) ret = reliefos_block_partition_uuid(disk_path, root, installer_root_uuid);
         if (!ret) ret = reliefos_block_partition_uuid(disk_path, esp, installer_esp_uuid);
         return ret;
@@ -783,7 +800,7 @@ static int installer_fresh_partitions(const char *disk_path,
                      ? RELIEFOS_BLOCK_FILESYSTEM_EXT3 : RELIEFOS_BLOCK_FILESYSTEM_EXT4;
     ret = *root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3
         ? reliefos_block_format(root_path, RELIEFOS_BLOCK_FILESYSTEM_EXT3, "RELIEFOS")
-        : installer_populate_ext4(root_path, fresh_root_payload());
+        : installer_populate_ext4(root_path, payload);
     if (!ret) ret = reliefos_block_partition_uuid(disk_path, parts[root].index,
                                                    installer_root_uuid);
     if (!ret) ret = reliefos_block_partition_uuid(disk_path, parts[esp].index,
@@ -791,6 +808,7 @@ static int installer_fresh_partitions(const char *disk_path,
     return ret;
 }
 
+/** @brief Mount the fresh root, physical ESP and the per-installation boot directory. */
 static int installer_mount_targets(const char *disk_path,
                                     const struct installer_capacity *capacity)
 {
@@ -832,7 +850,7 @@ static int installer_mount_targets(const char *disk_path,
                ret, disk_path ? disk_path : "?");
         return ret;
     }
-    show_progress(root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4 ? 89 : 22,
+    show_progress(root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4 && !installer_online_media() ? 89 : 22,
                   T("Mounting target filesystems"), T("Root and boot partitions"));
     printf("[installer.elf] mount targets disk=%s root=%s esp=%s root_fs=%u\n",
            disk_path ? disk_path : "?", root_path, esp_path, root_filesystem);
@@ -1551,6 +1569,175 @@ static void finish_install(int ret,
     refresh_ui();
 }
 
+/** @brief Run a fixed online phase while continuing to present installer progress. */
+static int installer_online_run(const char *operation, const char *work,
+                                uint32_t progress, const char *message)
+{
+    static const char helper[] = "/usr/libexec/reliefos/arch-online-install";
+    const char *desktop = setup.desktop == INSTALLER_DESKTOP_CONSOLE ? "console"
+        : setup.desktop == INSTALLER_DESKTOP_XFCE ? "xfce" : "icewm";
+    const char *locale = language_options[language_selection()].locale;
+    char *const argv[] = {(char *)helper, (char *)operation, (char *)work, (char *)desktop,
+                          setup.geo_mirror ? (char *)"geo" : (char *)"automatic",
+                          (char *)INSTALL_ROOT_MOUNT, (char *)locale,
+                          setup.timezone[0] ? setup.timezone : (char *)"Etc/UTC", NULL};
+    pid_t child;
+    int status;
+    unsigned long start = reliefos_uptime_ms();
+    show_progress(progress, message, "");
+    int result = posix_spawn(&child, helper, NULL, NULL, argv, environ);
+    if (result) return -result;
+    for (;;) {
+        pid_t pid = waitpid(child, &status, WNOHANG);
+        if (pid == child) break;
+        if (pid < 0 && errno == EINTR) continue;
+        if (pid < 0) return -errno;
+        char detail[96];
+        snprintf(detail, sizeof(detail), T("Elapsed time: %lu s"), (reliefos_uptime_ms() - start) / 1000);
+        show_progress(progress, message, detail);
+        nanosleep(&(struct timespec){.tv_sec = 1}, NULL);
+    }
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return 0;
+    fprintf(stderr, "[installer.elf] online stage %s failed (wait status %#x)\n", operation, (unsigned)status);
+    return -EIO;
+}
+
+/** @brief Load the package capacity estimate created by the signed preflight. */
+static int installer_online_capacity(const char *work, struct installer_capacity *capacity)
+{
+    char path[128], trailing;
+    snprintf(path, sizeof(path), "%s/root-bytes", work);
+    FILE *file = fopen(path, "r");
+    if (!file) return -errno;
+    uint64_t bytes;
+    int result = fscanf(file, "%" SCNu64 " %c", &bytes, &trailing) == 1 && bytes ? 0 : -EINVAL;
+    if (fclose(file) < 0 && !result) result = -errno;
+    if (!result) {
+        /* Leave room for the new kernel pair, GRUB and future kernel updates. */
+        *capacity = (struct installer_capacity){.root_bytes = bytes, .boot_bytes = 256ULL * 1024 * 1024};
+    }
+    if (!result && setup.swap_enabled) result = installer_capacity_add_swap(capacity, setup.swap_size_mib);
+    return result;
+}
+
+/** @brief Read the verified bundle selected by the installer on the target filesystem. */
+static int installer_online_bundle(const char *work, char release[32], char path[256])
+{
+    char record[128], digest[65], trailing;
+    snprintf(record, sizeof(record), "%s/kernel", work);
+    FILE *file = fopen(record, "r");
+    if (!file) return -errno;
+    int fields = fscanf(file, "%31s %64s %c", release, digest, &trailing);
+    if (fclose(file) < 0) return -errno;
+    if (fields != 2 || strlen(digest) != 64 || strspn(digest, "0123456789abcdef") != 64 ||
+        strspn(release, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz._+-") != strlen(release) ||
+        release[0] == '.') return -EINVAL;
+    snprintf(path, 256, INSTALL_ROOT_MOUNT "/.reliefos/kernel-bundles/%s/%s", release, digest);
+    return 0;
+}
+
+/** @brief Install packages, configure the new root and publish its own checked kernel bundle. */
+static int installer_online_transaction(const char *work, const char **failure)
+{
+    struct reliefos_boot_install_options boot = installer_boot_options();
+    struct reliefos_boot_install_options medium = boot;
+    medium.source = "/run/reliefosmedia";
+    struct stat live, media;
+    *failure = T("Could not identify the installation medium");
+    if (stat("/", &live) < 0 || stat(medium.source, &media) < 0) return -errno;
+    if (live.st_dev == media.st_dev) return -EXDEV;
+    *failure = T("Boot installation checks failed");
+    int result = reliefos_boot_validate_assets(&boot);
+    if (!result) result = installer_boot_disk_preflight(&medium);
+    if (result) return result;
+
+    *failure = T("Account setup failed");
+    if (reliefos_account_seed_check("/", setup.username) < 0) return -errno;
+    if (setup.swap_enabled) {
+        *failure = T("Invalid swap size");
+        if (!installer_swap_size_valid(setup.swap_size_mib)) return -EINVAL;
+        *failure = T("Swap requires an AHCI disk");
+        result = installer_swap_storage_supported(boot.disk_path);
+        if (result) return result;
+    }
+
+    *failure = T("Could not verify online repositories or installation settings");
+    result = installer_online_run("prepare", work, 3, T("Checking signed package repositories"));
+    struct installer_capacity capacity;
+    if (!result) result = installer_online_capacity(work, &capacity);
+    if (result) return result;
+    *failure = T("Could not prepare target filesystems");
+    show_progress(10, T("Preparing target disk"), boot.disk_path);
+    result = installer_mount_targets(boot.disk_path, &capacity);
+    if (result) return result;
+    *failure = T("Boot installation checks failed");
+    result = reliefos_boot_validate_target(&boot);
+    if (result) return result;
+
+    *failure = T("Package download or installation failed");
+    result = installer_online_run("install", work, 32, T("Downloading and installing packages"));
+    if (result) return result;
+    *failure = T("Could not configure installed system");
+    result = installer_online_run("configure", work, 83, T("Configuring installed system"));
+    char bundle[256], release[32];
+    if (!result) result = installer_online_bundle(work, release, bundle);
+    if (result) return result;
+
+    *failure = T("Account setup failed");
+    if (installer_setup_write(&setup, INSTALL_ROOT_MOUNT) < 0) return -errno;
+    *failure = T("Could not save installed preferences");
+    result = write_target_preferences();
+    if (result) return result;
+    if (setup.swap_enabled) {
+        *failure = T("Selected system does not support swap");
+        result = installer_swap_bundle_supported(bundle);
+        if (result) return result;
+    }
+    *failure = T("Could not configure target filesystems");
+    unsigned long last = 0;
+    result = installer_swap_prepare_fs(INSTALL_ROOT_MOUNT, installer_root_uuid, installer_esp_uuid,
+        installer_root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3 ? "ext3" : "ext4",
+        setup.swap_enabled ? setup.swap_size_mib : 0, installer_swap_progress, &last);
+    if (result) return result;
+
+    *failure = T("Could not synchronize target filesystem");
+    show_progress(95, T("Synchronizing target filesystem"), INSTALL_ROOT_MOUNT);
+    result = sync_target_root(INSTALL_ROOT_MOUNT);
+    if (result) return result;
+    *failure = T("Boot installation checks failed");
+    show_progress(96, T("Installing bootloaders"), INSTALL_ESP_MOUNT);
+    return reliefos_boot_install_instance_release(&boot, bundle, INSTALL_ESP_VOLUME, release);
+}
+
+/** @brief Hold the live-media install lock for all checks and disk changes. */
+static int perform_online_install(const char **failure)
+{
+    *failure = T("Could not create installer state");
+    int lock = open("/run/reliefos-online.lock", O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (lock < 0) return -errno;
+    struct flock exclusive = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
+    int result;
+    if (fcntl(lock, F_SETLK, &exclusive) < 0) {
+        result = -errno;
+        if (result == -EACCES || result == -EAGAIN) {
+            *failure = T("Another installation is already running");
+            result = -EBUSY;
+        }
+    } else {
+        char work[] = "/run/reliefos-online.XXXXXXXX";
+        if (!mkdtemp(work)) result = -errno;
+        else {
+            result = installer_online_transaction(work, failure);
+            char *const args[] = {(char *)"rm", (char *)"-rf", (char *)"--", work, NULL};
+            pid_t pid;
+            if (posix_spawn(&pid, "/usr/bin/rm", NULL, NULL, args, environ) == 0)
+                while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
+        }
+    }
+    close(lock);
+    return result;
+}
+
 /** @brief Run the confirmed installation and update progress/completion state.
  * @return Zero on success, or the original negative errno on failure.
  */
@@ -1585,6 +1772,17 @@ int perform_install(void)
     copy_done = 0;
     copy_total_bytes = 0;
     copy_done_bytes = 0;
+
+    if (installer_online_media()) {
+        const char *failure;
+        ret = perform_online_install(&failure);
+        explicit_bzero(setup.password, sizeof(setup.password));
+        explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
+        explicit_bzero(setup.root_password, sizeof(setup.root_password));
+        explicit_bzero(setup.root_password_confirm, sizeof(setup.root_password_confirm));
+        finish_install(ret, failure);
+        return ret;
+    }
 
     /* Validate the chosen root before mounting/formatting the destination. A
      * missing optional payload must never erase a disk or silently install Xorg. */

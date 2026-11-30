@@ -18,6 +18,8 @@ struct reliefos_boot_install_options {
 #ifdef __cplusplus
 extern "C" {
 #endif
+/** @brief Check the GRUB assets and tools required for the selected firmware modes. */
+int reliefos_boot_validate_assets(const struct reliefos_boot_install_options *options);
 /** @brief Check selected media files/tools without writing; return negative errno. */
 int reliefos_boot_validate_payload(const struct reliefos_boot_install_options *options);
 /** @brief Check a whole disk before partitioning; require_space checks an existing BIOS extent. */
@@ -47,6 +49,14 @@ int reliefos_boot_install_at_root(const struct reliefos_boot_install_options *op
  */
 int reliefos_boot_install_instance_at_root(const struct reliefos_boot_install_options *options,
                                          const char *root, const char *esp);
+/** @brief Publish the checked target kernel and install the selected GRUB assets.
+ * @param options Borrowed options with the mounted per-instance boot_dir.
+ * @param root Complete staged bundle on the installed root filesystem.
+ * @param esp Physical mounted EFI system partition. @param release Installed kernel release.
+ * @return Zero after publication or negative errno on failure.
+ */
+int reliefos_boot_install_instance_release(const struct reliefos_boot_install_options *options,
+                                        const char *root, const char *esp, const char *release);
 /** @brief Create/open a UUID-named instance below a held physical ESP, rejecting links.
  * @param esp Absolute physical ESP. @param uuid Canonical root PARTUUID.
  * @param path Output absolute directory. @param capacity Output size.

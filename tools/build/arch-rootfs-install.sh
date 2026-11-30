@@ -5,7 +5,8 @@ export LC_ALL=C
 exec 3>&1 1>&2
 fingerprint=$1
 desktop=$2
-repo=reliefos-testing
+repository_url=$3
+repo=rpr
 work=$(mktemp -d /tmp/reliefos-rootfs.XXXXXXXX)
 root=$work/root
 fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
@@ -26,7 +27,7 @@ SigLevel = Required DatabaseOptional TrustedOnly
 LocalFileSigLevel = Required TrustedOnly
 ParallelDownloads = 5
 
-[reliefos-testing]
+[rpr]
 SigLevel = Required TrustedOnly
 Server = file:///rpr
 
@@ -57,21 +58,12 @@ ln -s /proc/self/fd/2 "$root/dev/stderr"
 
 pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
     --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --hookdir "$work/hooks" --noconfirm)
-local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
-official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
-case $desktop in
-    icewm) local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver) ;;
-    xfce)
-        local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver)
-        official_packages+=(extra/xfce4-session extra/xfwm4 extra/xfdesktop extra/xfce4-panel
-            extra/xfce4-settings extra/xfce4-appfinder extra/thunar)
-        ;;
-    console) ;;
-    *) fail "invalid desktop profile: $desktop" ;;
-esac
-qualified=()
-for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
-"${pacman[@]}" -Syu "${official_packages[@]}" "${qualified[@]}" 2>&1 | tee "$work/transaction.log"
+# The host entry bind-mounts this shared build input.
+# shellcheck source=/dev/null
+source /guest-packages.sh
+declare -a guest_packages local_packages
+reliefos_guest_packages "$desktop" || fail "invalid desktop profile: $desktop"
+"${pacman[@]}" -Syu "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
@@ -85,12 +77,15 @@ grep -Fxq ID=reliefos "$root/etc/os-release"
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
     usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
     usr/bin/reliefos-kernel-bundle usr/bin/reliefos-kernel-prune \
-    usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle; do
+    usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle \
+    usr/libexec/reliefos/pacman-keyring; do
     [[ -x $root/$file ]] || fail "missing executable: $file"
 done
 for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service \
     usr/share/libalpm/hooks/90-reliefos-boot-update.hook \
-    usr/lib/systemd/system/reliefos-boot-confirm.service usr/lib/udev/hwdb.bin \
+    usr/lib/systemd/system/reliefos-boot-confirm.service \
+    usr/lib/systemd/system/reliefos-pacman-init.service \
+    usr/share/libalpm/hooks/reliefos-keyring-update.hook usr/lib/udev/hwdb.bin \
     var/lib/systemd/catalog/database etc/pam.d/system-login; do
     [[ -s $root/$file ]] || fail "missing installed or generated file: $file"
 done
@@ -104,7 +99,13 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
     grep -Fxq "$locale" <<< "$locales" || fail "missing generated locale: $locale"
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
-if [[ $desktop == console ]]; then
+if [[ $desktop == installer ]]; then
+    for file in usr/bin/installer usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
+        usr/libexec/reliefos/arch-online-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
+        [[ -x $root/$file ]] || fail "missing installer executable: $file"
+    done
+    systemctl --root="$root" set-default multi-user.target
+elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
     for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
@@ -124,7 +125,8 @@ else
         fail 'XDM display manager alias is missing'
     systemctl --root="$root" set-default graphical.target
 fi
-systemctl --root="$root" enable reliefos-boot-confirm.service
+if [[ $desktop != installer ]]; then systemctl --root="$root" enable reliefos-boot-confirm.service; fi
+systemctl --root="$root" enable reliefos-pacman-init.service
 systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service
 for service in systemd-networkd.service systemd-resolved.service; do
     [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
@@ -137,8 +139,12 @@ ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
     fail 'resolver configuration has an unexpected owner'
 [[ $("${pacman[@]}" -Qoq -- "$root/usr/lib/systemd/network/89-reliefos-wired.network") == reliefos-filesystem ]] ||
     fail 'wired network configuration has an unexpected owner'
-[[ $(systemctl --root="$root" is-enabled reliefos-boot-confirm.service) == enabled ]] ||
-    fail 'boot confirmation service is not enabled'
+if [[ $desktop != installer ]]; then
+    [[ $(systemctl --root="$root" is-enabled reliefos-boot-confirm.service) == enabled ]] ||
+        fail 'boot confirmation service is not enabled'
+fi
+[[ $(systemctl --root="$root" is-enabled reliefos-pacman-init.service) == enabled ]] ||
+    fail 'pacman keyring initialization service is not enabled'
 shopt -s nullglob
 releases=("$root"/usr/lib/modules/*)
 [[ ${#releases[@]} == 1 && -d ${releases[0]} ]] || fail 'expected one installed kernel release'
@@ -153,8 +159,15 @@ digest=${bundles[0]##*/}
 chroot "$root" /usr/bin/reliefos-kernel-bundle --inspect "/.reliefos/kernel-bundles/$release/$digest" "$release"
 rm -f -- "$root/.reliefos/kernel-bundles/$release/.publish.lock"
 
-# Neither container runtime state nor bootstrap trust/repository settings
-# belong in the reusable guest. The installer will select the online RPR URL.
+# The guest selects its own online repository and initializes a separate
+# pacman trust store on first boot from the installed public keyrings.
+printf '[rpr]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$repository_url" > "$root/etc/pacman.d/reliefos-rpr.conf"
+install -m644 /etc/pacman.d/mirrorlist "$root/etc/pacman.d/mirrorlist"
+[[ $(grep -Ec '^\[core\][[:space:]]*$' "$root/etc/pacman.conf") == 1 ]] || fail 'cannot locate the Arch core repository in pacman.conf'
+awk '/^\[core\][[:space:]]*$/ { print "Include = /etc/pacman.d/reliefos-rpr.conf" } { print }' \
+    "$root/etc/pacman.conf" > "$root/etc/pacman.conf.new"
+chmod --reference="$root/etc/pacman.conf" "$root/etc/pacman.conf.new"
+mv -f -- "$root/etc/pacman.conf.new" "$root/etc/pacman.conf"
 : > "$root/etc/machine-id"
 rm -f -- "$root/var/lib/dbus/machine-id"
 rm -rf -- "$root/var/lib/pacman/sync"

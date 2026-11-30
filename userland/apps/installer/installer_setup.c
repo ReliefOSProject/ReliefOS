@@ -82,7 +82,7 @@ static int prepare_shell_config(const char *target, const struct reliefos_user_i
     int length = snprintf(path, sizeof(path), "%s/etc/skel/%s", target, name);
     if (length < 0 || (size_t)length >= sizeof(path)) { errno = ENAMETOOLONG; return -1; }
     int source = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    if (source < 0) return -1;
+    if (source < 0) return errno == ENOENT ? 0 : -1;
     int home = -1, output = -1, result = -1, created = 0;
     struct stat info;
     if (fstat(source, &info) < 0) goto out;

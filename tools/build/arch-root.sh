@@ -99,7 +99,7 @@ if [[ $operation == doctor ]]; then
     printf 'arch-root: host ready (UID:GID %s:%s, output %s)\n' "$uid" "$gid" "$output"
     exit 0
 fi
-if [[ $operation == rpr-testing || $operation == rootfs || $operation == image ]] && [[ ! -f $marker ]]; then
+if [[ $operation == rpr-testing || $operation == rootfs || $operation == image || $operation == installer ]] && [[ ! -f $marker ]]; then
     fail 'this operation requires an existing Arch build output; run arch-build first'
 fi
 
@@ -124,6 +124,12 @@ case $operation in
     rpr-testing) bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$output" "$image" "$uid:$gid"; exit ;;
     rootfs) bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"; exit ;;
     image) bash "$source_root/tools/build/arch-image.sh" "$source_root" "$output" "$image" "$uid" "$gid"; exit ;;
+    installer)
+        export ARCH_DESKTOP=installer
+        bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"
+        bash "$source_root/tools/build/arch-image.sh" "$source_root" "$output" "$image" "$uid" "$gid"
+        exit
+        ;;
 esac
 
 mounts=()

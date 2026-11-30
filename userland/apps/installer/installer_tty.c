@@ -209,6 +209,11 @@ static int review_page(struct tui_view *view, const struct installer_tty_context
                 context->setup->desktop == INSTALLER_DESKTOP_XFCE ? T("XFCE (experimental)") : T("IceWM (default)"),
             T("Swap size in MiB"), context->setup->swap_enabled ? swap_size : T("Disabled"));
         tui_text(view, text);
+        if (context->online_media) {
+            snprintf(text, sizeof(text), "%s: %s\n%s: %s", T("Time zone"), context->setup->timezone,
+                T("Arch mirror"), context->setup->geo_mirror ? T("Arch geographic mirror") : T("Automatic mirror list"));
+            tui_text(view, text);
+        }
         /* The plan supports 256 bounded operation lines. Keep its complete
          * description alive through rendering, and refuse incomplete review. */
         static char changes[128u * 1024u];
@@ -240,6 +245,7 @@ int installer_tty_main(const struct installer_tty_context *context)
     int previous_mode = mode;
     int bios = !context->setup->skip_bios, uefi = !context->setup->skip_uefi;
     int desktop = context->setup->desktop, swap = context->setup->swap_enabled;
+    int geo_mirror = context->setup->geo_mirror;
     int scheme = !*context->partition_auto, chosen = *context->selected_partition;
     struct tui_partition_table partition_table = {0};
     int format_esp = context->setup->format_esp, previous_disk = -1, update_checked = 0;
@@ -270,14 +276,16 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_document(&view, installer_license_text);
             break;
         case INSTALLER_PAGE_WELCOME:
-            tui_text(&view, T("Install a new system or update an existing ReliefOS disk."));
+            tui_text(&view, context->online_media ? T("Install ReliefOS from signed Arch and RPR repositories.")
+                : T("Install a new system or update an existing ReliefOS disk."));
             tui_text(&view, T("Review the disk model, size and partitions before applying changes."));
             tui_text(&view, T("Use Tab and the arrow keys to select controls. F3 continues and F2 returns to the previous step."));
             break;
         case INSTALLER_PAGE_MODE:
-            tui_text(&view, T("A new installation formats the selected system partition. An update keeps accounts, files and local configuration."));
+            tui_text(&view, context->online_media ? T("After installation, update ReliefOS with pacman -Syu.")
+                : T("A new installation formats the selected system partition. An update keeps accounts, files and local configuration."));
             tui_radio(&view, T("Install a new system"), &mode, INSTALLER_MODE_FRESH);
-            tui_radio(&view, T("Update an existing system"), &mode, INSTALLER_MODE_UPDATE);
+            if (!context->online_media) tui_radio(&view, T("Update an existing system"), &mode, INSTALLER_MODE_UPDATE);
             break;
         case INSTALLER_PAGE_DISK:
             tui_text(&view, mode == INSTALLER_MODE_UPDATE
@@ -329,6 +337,10 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_compact_radio(&view, T("Console only"), &desktop, INSTALLER_DESKTOP_CONSOLE);
             tui_check(&view, T("Create a swapfile"), &swap);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);
+            if (context->online_media) {
+                tui_input(&view, T("Time zone"), context->setup->timezone, sizeof(context->setup->timezone), 0);
+                tui_check(&view, T("Arch geographic mirror"), &geo_mirror);
+            }
             break;
         case INSTALLER_PAGE_CONFIRM:
             review_error = review_page(&view, context, &inspected, &bios, &uefi, swap_text);
@@ -367,6 +379,7 @@ int installer_tty_main(const struct installer_tty_context *context)
         context->setup->skip_uefi = !uefi;
         context->setup->desktop = desktop;
         context->setup->swap_enabled = swap;
+        context->setup->geo_mirror = geo_mirror;
         context->setup->format_esp = format_esp;
         *context->partition_auto = !scheme;
         *context->selected_partition = chosen;

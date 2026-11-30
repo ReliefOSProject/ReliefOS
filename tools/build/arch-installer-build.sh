@@ -1,0 +1,76 @@
+#!/bin/bash
+# Start the online installer in its own merged-usr systemd initramfs.
+set -euo pipefail
+source_root=$1 output=$2 uid=$3 gid=$4
+export LC_ALL=C TZ=UTC
+epoch=${SOURCE_DATE_EPOCH:?missing reproducible build epoch}
+artifacts=$output/images
+[[ ! -L $artifacts ]]
+mkdir -p -- "$artifacts"
+chown -- "$uid:$gid" "$artifacts"
+work=$(mktemp -d "$artifacts/.arch-installer.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+root=$work/root
+mkdir -- "$root"
+tar --zstd --numeric-owner --same-owner --same-permissions \
+    -xf /rootfs.tar.zst -C "$root"
+
+release=$(< "$root/usr/lib/reliefos/kernel/current-release")
+[[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]]
+shopt -s nullglob
+bundles=("$root/.reliefos/kernel-bundles/$release/"*)
+[[ ${#bundles[@]} == 1 && -d ${bundles[0]} && ! -L ${bundles[0]} ]]
+bundle=${bundles[0]}
+version=usr/lib/reliefos/kernel/$release
+(cd -- "$bundle" && sha256sum --strict -c "$version/SHA256SUMS")
+
+export RELIEFOS_KERNEL_TOOLS=$output/host/bin/reliefos-kernel-tools
+export RELIEFOS_BOOT_ENV=$bundle/$version/boot.env
+export GRUB_MKSTANDALONE=$output/grub-efi/bin/grub-mkstandalone
+efi=$output/grub-efi/lib/grub/x86_64-efi
+bios=$output/grub-host/lib/grub/i386-pc
+sh "$source_root/tools/build/boot-stage.sh" "$source_root" "$efi" "$bios" \
+    "$bundle/$version/kernel.sys" "$bundle/$version/initramfs.cpio" /usr/share/grub/unicode.pf2 \
+    "$source_root/system/config/display.conf" "$root/install/esp" "$epoch"
+# The live boot needs its own kernel and userspace. Only reusable loader
+# resources belong in the installer's target boot source.
+mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
+install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
+install -m644 -- "$root/install/esp/grub/fonts/leonos-unicode.pf2" "$work/tree/grub/fonts/"
+printf 'ReliefOS online installer v1\n' > "$work/tree/reliefos.id"
+rm -rf -- "$root/.reliefos/kernel-bundles" "$root/install/esp/reliefos/"{versions,state}
+rm -f -- "$root/install/esp/reliefos/"{kernel.sys,initramfs.cpio,boot.json} \
+    "$root/install/esp/leonos/"{kernel.sys,initramfs.cpio}
+install -Dm644 /dev/null "$root/etc/reliefos/online-installer"
+install -m644 /etc/pacman.d/mirrorlist "$root/etc/pacman.d/mirrorlist"
+# The live session only verifies downloads. Seal the public verification
+# state into the ISO so boot does not generate a pacman signing key.
+keyring=$root/usr/share/pacman/keyrings/reliefos-testing
+fingerprint=$(cut -d: -f1 "$keyring-trusted")
+verification=$work/gnupg
+bash "$source_root/tools/build/arch-rpr-trust.sh" "$keyring.gpg" "$fingerprint" "$verification"
+pacman-key --gpgdir "$verification" --populate archlinux
+gpgconf --homedir "$verification" --kill gpg-agent
+install -d -m 700 "$root/etc/pacman.d/gnupg"
+for item in gpg.conf pubring.gpg pubring.kbx trustdb.gpg; do
+    if [[ -f $verification/$item ]]; then
+        install -m 600 "$verification/$item" "$root/etc/pacman.d/gnupg/$item"
+    fi
+done
+install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
+install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
+install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
+install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
+install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root/usr/lib/systemd/system/reliefos-installer.service"
+systemctl --root="$root" mask getty@tty1.service
+systemctl --root="$root" enable reliefos-installer.service
+for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
+    install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
+done
+find "$root" -exec touch -h -d "@$epoch" {} +
+(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) > "$work/initramfs.cpio"
+
+sh "$source_root/tools/build/iso.sh" --cpio "$source_root" "$efi" "$work/tree" \
+    "$work/initramfs.cpio" "$source_root/boot/grub/arch-installer.cfg" \
+    "$artifacts/reliefos-installer.iso" "$epoch" RELIEFOSINST "$bios" "$output/grub-host/bin/grub-mkimage"
+chown -- "$uid:$gid" "$artifacts/reliefos-installer.iso" "$artifacts/reliefos-installer.xorriso.log"

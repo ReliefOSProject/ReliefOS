@@ -150,7 +150,7 @@ static struct installer_tty_context fixture_context = {
     &selected_disk, &install_mode, &install_success, &page, fixture_disks,
     format_disk_line, fixture_partitions, format_partition_line, fixture_valid,
     fixture_noop, fixture_noop, fixture_create, fixture_size, fixture_rename,
-    fixture_size, fixture_noop, fixture_format, fixture_install, installer_boot_entry_path
+    fixture_size, fixture_noop, fixture_format, fixture_install, installer_boot_entry_path, 0
 };
 
 int __real_doupdate(void);

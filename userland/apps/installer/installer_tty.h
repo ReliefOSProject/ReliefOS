@@ -47,6 +47,7 @@ struct installer_tty_context {
     int (*partition_format)(uint32_t filesystem, const char *label);
     int (*perform_install)(void);
     int (*boot_entry_path)(char *path, uint32_t capacity);
+    int online_media;
 };
 
 #ifdef __cplusplus

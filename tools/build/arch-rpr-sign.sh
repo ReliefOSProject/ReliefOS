@@ -6,7 +6,8 @@ source_root=$1
 output=$2
 image=$3
 identity=$4
-repo=reliefos-testing
+repo=rpr
+keyring=reliefos-testing
 
 fail() { printf 'arch-rpr-testing: %s\n' "$*" >&2; exit 1; }
 for tool in gpg gpgv; do
@@ -49,7 +50,7 @@ inputs+=("$output/packages/arch/$runtime")
 archives+=("$runtime")
 
 declare -A app_archives app_versions previous_app_versions
-for name in reliefos-calc reliefos-fileman reliefos-osver; do
+for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
     pointer=$output/packages/arch/$name-current
     [[ -f $pointer && ! -L $pointer ]] || fail "missing regular $name package pointer; run arch-build"
     mapfile -t selected < "$pointer"
@@ -97,9 +98,9 @@ mkdir -m 755 -- "$site"
 mkdir -m 700 -- "$work/verify"
 "${gpg[@]}" --export-options export-minimal --export "$fingerprint" > "$public"
 [[ -s $public ]] || fail 'public-key export is empty'
-printf '%s:4:\n' "$fingerprint" > "$work/$repo-trusted"
-: > "$work/$repo-revoked"
-cp -- "$public" "$work/$repo.gpg"
+printf '%s:4:\n' "$fingerprint" > "$work/$keyring-trusted"
+: > "$work/$keyring-revoked"
+cp -- "$public" "$work/$keyring.gpg"
 cp -- "${inputs[@]}" "$site/"
 
 parent=$output/rpr-testing
@@ -119,7 +120,11 @@ if [[ -e $pointer || -L $pointer ]]; then
     manifest_id=$(sha256sum -- "$previous/SHA256SUMS")
     [[ ${manifest_id%% *} == "${previous_id[0]}" ]] || fail 'previous snapshot manifest does not match its identity'
     (cd -- "$previous" && sha256sum --quiet -c SHA256SUMS) || fail 'previous snapshot checksum failed'
-    gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$repo.db.sig" "$previous/$repo.db" ||
+    previous_repo=$repo
+    if [[ ! -e $previous/$repo.db && ! -L $previous/$repo.db ]]; then
+        previous_repo=reliefos-testing
+    fi
+    gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$previous_repo.db.sig" "$previous/$previous_repo.db" ||
         fail 'previous snapshot is not signed by this key'
     previous_runtimes=("$previous"/libreliefos-*-x86_64.pkg.tar.zst)
     [[ ${#previous_runtimes[@]} == 1 && ${previous_runtimes[0]##*/} =~ $runtime_pattern &&
@@ -128,7 +133,7 @@ if [[ -e $pointer || -L $pointer ]]; then
     gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_runtimes[0]}.sig" "${previous_runtimes[0]}"
     cp -- "${previous_runtimes[0]}" "$work/previous-runtime.pkg.tar.zst"
     previous_runtime=/rpr-work/previous-runtime.pkg.tar.zst
-    for name in reliefos-calc reliefos-fileman reliefos-osver; do
+    for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
         previous_apps=("$previous"/"$name"-*-x86_64.pkg.tar.zst)
         (( ${#previous_apps[@]} <= 1 )) || fail "previous snapshot has multiple $name packages"
         if (( ${#previous_apps[@]} == 1 )); then
@@ -206,7 +211,7 @@ if [[ -n $previous_runtime ]]; then
             fail 'runtime package version has different contents from the previous snapshot'
     fi
 fi
-for name in reliefos-calc reliefos-fileman reliefos-osver; do
+for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
     [[ $(arch pacman -Qp -- "/rpr-work/site/${app_archives[$name]}") == "$name ${app_versions[$name]}" ]] ||
         fail "$name package metadata disagrees with its filename"
     app_metadata=$(arch bsdtar -xOf "/rpr-work/site/${app_archives[$name]}" .PKGINFO) ||
