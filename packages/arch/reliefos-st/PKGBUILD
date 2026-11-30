@@ -1,0 +1,27 @@
+pkgname=reliefos-st
+pkgver=0.9.3
+pkgrel=1
+pkgdesc='Simple terminal for the ReliefOS X11 session'
+arch=('x86_64')
+url='https://st.suckless.org/'
+license=('MIT')
+depends=('glibc' 'libx11' 'libxft' 'fontconfig' 'freetype2' 'ncurses')
+provides=("st=$pkgver")
+conflicts=('st')
+options=('!debug')
+source=("https://dl.suckless.org/st/st-$pkgver.tar.gz")
+sha256sums=('9ed9feabcded713d4ded38c8cebf36a3b08f0042ef7934a0e2b2409da56e649b')
+
+build() {
+    cd "$srcdir/st-$pkgver"
+    make
+}
+
+package() {
+    cd "$srcdir/st-$pkgver"
+    install -Dm755 st "$pkgdir/usr/bin/st"
+    install -Dm644 st.1 "$pkgdir/usr/share/man/man1/st.1"
+    sed -i "s/VERSION/$pkgver/g" "$pkgdir/usr/share/man/man1/st.1"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    # Arch ncurses already owns the st and st-256color terminfo entries.
+}

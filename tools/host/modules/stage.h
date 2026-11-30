@@ -61,6 +61,7 @@ int kernel_arch_module_indexes(const struct kernel_bundle *bundle, struct kernel
                                const char *modinfo, const char *depmod);
 int kernel_initramfs_stage(int argc, char **argv);
 int kernel_payload_stage(int argc, char **argv);
+/** Stage KERNEL INITRAMFS TARGET, optionally prefixed with --boot-env ENV. */
 int kernel_boot_stage(int argc, char **argv);
 int kernel_stage_check(int argc, char **argv);
 int kernel_slot_encode_command(int argc, char **argv);

@@ -172,6 +172,8 @@ if [[ $operation == build ]]; then
 fi
 run_in_root bash "$source_root/tools/build/arch-paru.sh" \
     "$operation" "$source_root" "$container_output" "$jobs"
+run_in_root bash "$source_root/tools/build/arch-desktop.sh" \
+    "$operation" "$source_root" "$container_output" "$jobs"
 if [[ $operation == build ]]; then
     run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" \
         "$source_root" "$container_output" "$profile" "$jobs"

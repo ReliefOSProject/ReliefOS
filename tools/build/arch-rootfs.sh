@@ -9,6 +9,12 @@ security=$4
 repo=reliefos-testing
 
 fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
+desktop=${ARCH_DESKTOP:-icewm}
+case $desktop in
+    icewm) archive_name=reliefos-systemd-rootfs.tar.zst ;;
+    xfce|console) archive_name=reliefos-systemd-rootfs-$desktop.tar.zst ;;
+    *) fail 'ARCH_DESKTOP must be icewm, xfce or console' ;;
+esac
 fingerprint=${RPR_SIGNING_FINGERPRINT:-}
 fingerprint=${fingerprint^^}
 [[ $fingerprint =~ ^[0-9A-F]{40}$ ]] || fail 'set the pinned RPR_SIGNING_FINGERPRINT (40 hex digits)'
@@ -36,13 +42,13 @@ docker run --rm --pull=never --log-driver=none --platform=linux/amd64 --read-onl
     --cap-add=FSETID --cap-add=SETUID --cap-add=SETGID --cap-add=SETFCAP \
     --cap-add=SYS_CHROOT --cap-add=SYS_ADMIN --cap-add=MKNOD \
     --security-opt=no-new-privileges "${options[@]}" \
-    --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777,size=2g --env HOME=/tmp \
+    --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777,size=4g --env HOME=/tmp \
     --mount "type=bind,src=$snapshot,dst=/rpr,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-rootfs-install.sh,dst=/rootfs-install.sh,readonly" \
-    "$image" bash /rootfs-install.sh "$fingerprint" > "$pending"
+    "$image" bash /rootfs-install.sh "$fingerprint" "$desktop" > "$pending"
 [[ -s $pending ]] || fail 'assembler produced an empty archive'
-archive=$artifacts/reliefos-systemd-rootfs.tar.zst
+archive=$artifacts/$archive_name
 chmod 644 -- "$pending"
 mv -fT -- "$pending" "$archive"
 printf 'arch-rootfs: %s\n' "$archive"

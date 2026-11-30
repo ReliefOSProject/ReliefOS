@@ -1,0 +1,3 @@
+#!/bin/sh
+/usr/bin/dex --autostart --environment ICEWM &
+/etc/reliefos/icewm/terminal.sh &

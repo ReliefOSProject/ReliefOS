@@ -1,0 +1,33 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+##
+# @brief Expose the running kernel's platform list to systemd's standard scanner.
+# @param RELEASE Running kernel release supplied by the service's %v specifier.
+# @return Zero for successful preparation, an absent list or a standard override,
+#         two for invalid arguments, and nonzero on a filesystem failure.
+# Existing same-name configurations, including masks, take precedence. The only
+# created file is a transient symlink under /run/modules-load.d.
+set -euo pipefail
+
+if (( $# != 1 )) || [[ ! $1 =~ ^[A-Za-z0-9][A-Za-z0-9._+-]*$ ]]; then
+    printf 'usage: %s RELEASE\n' "${0##*/}" >&2
+    exit 2
+fi
+
+platform=/usr/lib/modules/$1/modules-load.d/reliefnt-platform.conf
+runtime=/run/modules-load.d/reliefnt-platform.conf
+# Refresh our link so newly added standard configurations can take precedence.
+if [[ -L $runtime && $(readlink -- "$runtime") == "$platform" ]]; then
+    rm -- "$runtime"
+fi
+[[ -f $platform ]] || exit 0
+
+for directory in /etc /run /usr/local/lib /usr/lib; do
+    config=$directory/modules-load.d/reliefnt-platform.conf
+    if [[ -e $config || -L $config ]]; then
+        exit 0
+    fi
+done
+
+mkdir -p -- /run/modules-load.d
+ln -s -- "$platform" "$runtime"

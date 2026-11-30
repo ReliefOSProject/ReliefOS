@@ -22,6 +22,6 @@ printf 'prog "%s" file nedit\n' "$editor"
 printf 'prog "%s" app netsurf\n' "$browser"
 printf '%s\n' 'prog "xeyes" app xeyes'
 printf '%s\n' 'includeprog icewm-menu-fdo --sep-before -d1400 -D1650 -S --limit-max-len=42' 'separator'
-printf 'prog "%s" about xterm -title "%s" -geometry 62x12 -e sh /etc/reliefos/icewm/about.sh\n' "$about" "$about"
+printf 'prog "%s" about st -T "%s" -g 62x12 -e sh /etc/reliefos/icewm/about.sh\n' "$about" "$about"
 printf '%s\n' 'separator'
-printf 'prog "%s" logout killall icewm\n' "$logout"
+printf 'prog "%s" logout icesh logout\n' "$logout"

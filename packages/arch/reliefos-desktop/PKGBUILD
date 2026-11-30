@@ -1,0 +1,49 @@
+pkgname=reliefos-desktop
+pkgver=5.3.4
+pkgrel=1
+pkgdesc='ReliefOS systemd X11 desktop and session defaults'
+arch=('any')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0')
+depends=('systemd' 'dbus' 'polkit' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
+         'xorg-xrdb' 'xorg-fonts-misc' 'xf86-video-fbdev' 'xf86-input-evdev'
+         'icewm' 'reliefos-st' 'dex' 'xdg-user-dirs' 'ttf-dejavu' 'noto-fonts-cjk')
+optdepends=('xfce4-session: experimental Xfce session')
+backup=('etc/reliefos/desktop-session' 'etc/reliefos/xdm/xdm-config'
+        'etc/reliefos/xdm/Xservers' 'etc/reliefos/xdm/Xresources'
+        'etc/X11/xorg.conf' 'etc/icewm/preferences' 'etc/icewm/theme'
+        'etc/icewm/menu' 'etc/icewm/toolbar' 'etc/icewm/keys' 'etc/icewm/winoptions'
+        'etc/icewm/startup')
+options=('!debug')
+
+package() {
+    local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
+    local xorg=$root/system/xorg
+    local policy=$startdir
+    local config=$pkgdir/etc/reliefos
+    grep -Fxq "release_version=$pkgver" "$root/configs/build-version" || {
+        printf 'reliefos-desktop: update pkgver to match configs/build-version\n' >&2
+        return 1
+    }
+    install -Dm644 "$policy/xdm-systemd.conf" \
+        "$pkgdir/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf"
+    install -Dm644 "$policy/xdm-config" "$config/xdm/xdm-config"
+    install -d "$config/xdm"
+    sed 's|/usr/lib/X11/xdm/pixmaps/|/usr/share/xdm/pixmaps/|' \
+        "$xorg/xdm-Xresources" > "$config/xdm/Xresources"
+    install -m644 "$xorg/xdm-Xservers" "$config/xdm/Xservers"
+    printf 'icewm\n' > "$config/desktop-session"
+    install -Dm644 "$xorg/xorg.conf" "$pkgdir/etc/X11/xorg.conf"
+    install -Dm755 -t "$pkgdir/usr/lib/reliefos" "$xorg/xorg-tty-wrapper" "$policy/xdm-session"
+    install -Dm755 "$policy/icewm-startup" "$pkgdir/etc/icewm/startup"
+    install -Dm644 -t "$pkgdir/etc/icewm" "$xorg/icewm/"{theme,menu,toolbar,keys,winoptions}
+    sed 's/SimSun/Noto Sans CJK SC/g' "$xorg/icewm/preferences" > "$pkgdir/etc/icewm/preferences"
+    install -Dm755 "$xorg/icewm/menu-pinned.sh" "$pkgdir/etc/icewm/menu-pinned.sh"
+    # Arch IceWM searches its compiled system configuration directory here.
+    install -d "$pkgdir/usr/etc"
+    ln -s /etc/icewm "$pkgdir/usr/etc/icewm"
+    install -Dm755 -t "$config/icewm" "$xorg/icewm/"{terminal,about}.sh
+    install -Dm644 "$xorg/icewm/themes/light/default.theme" \
+        "$pkgdir/usr/share/icewm/themes/light/default.theme"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+}

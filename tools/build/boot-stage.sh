@@ -20,7 +20,11 @@ mkdir -p "$work/EFI/BOOT" "$work/grub/fonts" "$work/grub/theme" \
  "boot/grub/grub.cfg=$src/boot/grub/embedded.cfg"
 printf 'set prefix=($root)/grub\nconfigfile $prefix/grub.cfg\n' > "$work/EFI/BOOT/grub.cfg"
 : "${RELIEFOS_KERNEL_TOOLS:?set RELIEFOS_KERNEL_TOOLS to the native Kbuild host tool}"
-"$RELIEFOS_KERNEL_TOOLS" boot-payload "$kernel" "$initramfs" "$work"
+set --
+if [ -n "${RELIEFOS_BOOT_ENV:-}" ]; then
+    set -- --boot-env "$RELIEFOS_BOOT_ENV"
+fi
+"$RELIEFOS_KERNEL_TOOLS" boot-payload "$@" "$kernel" "$initramfs" "$work"
 cp "$font" "$work/grub/fonts/leonos-unicode.pf2"
 cp "$display" "$work/reliefos/config/display.conf"
 cp "$display" "$work/leonos/config/display.conf"

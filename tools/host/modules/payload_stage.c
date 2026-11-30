@@ -22,13 +22,61 @@ static void pair_close(struct boot_pair *pair)
     json_free(&pair->document);
 }
 
-static int pair_open(struct boot_pair *pair, const char *kernel, const char *archive)
+/**
+ * @brief Convert a canonical generation-one dracut identity to pair metadata.
+ * @param path Regular boot.env input, opened without following its final symlink.
+ * @param document Caller-owned JSON document, safe to free after either outcome.
+ * @return Zero on success, or -1 for an unreadable or invalid identity.
+ */
+static int pair_environment(const char *path, json_value *document)
 {
-    char *metadata = malloc(strlen(archive) + sizeof(".json"));
-    if (!metadata) return -1;
-    sprintf(metadata, "%s.json", archive);
-    int result = kernel_stage_document_path(metadata, &pair->document);
-    free(metadata);
+    int fd = kernel_stage_input(path);
+    if (fd < 0) return -1;
+    unsigned char record[RELIEFOS_KERNEL_SLOT_SIZE + 1];
+    size_t used = 0;
+    while (used < sizeof(record)) {
+        ssize_t count = read(fd, record + used, sizeof(record) - used);
+        if (count < 0 && errno == EINTR) continue;
+        if (count < 0) { close(fd); return -1; }
+        if (!count) break;
+        used += (size_t)count;
+    }
+    if (close(fd)) return -1;
+    struct reliefos_kernel_slot identity;
+    if (reliefos_kernel_slot_decode(record, used, &identity) || identity.generation != 1) {
+        errno = EINVAL;
+        return -1;
+    }
+    char metadata[512], error[256];
+    int length = snprintf(metadata, sizeof(metadata),
+        "{\"schema\":1,\"release\":\"%s\",\"module_abi\":\"%s\","
+        "\"kernel_sha256\":\"%s\",\"initramfs_sha256\":\"%s\"}",
+        identity.release, identity.module_abi, identity.kernel_sha256, identity.initramfs_sha256);
+    if (length < 0 || (size_t)length >= sizeof(metadata)) { errno = EINVAL; return -1; }
+    return json_parse(metadata, (size_t)length, document, error, sizeof(error));
+}
+
+/**
+ * @brief Open and hash a boot pair using its JSON sidecar or explicit boot.env.
+ * @param pair Caller-owned pair with descriptors initialized to -1.
+ * @param kernel Optional kernel path, omitted by the legacy payload producer.
+ * @param archive Initramfs path whose digest must match the chosen metadata.
+ * @param environment Optional canonical dracut boot.env path.
+ * @return Zero on success, or -1 with the pair still safe to close.
+ */
+static int pair_open(struct boot_pair *pair, const char *kernel, const char *archive,
+                     const char *environment)
+{
+    int result;
+    if (environment) {
+        result = pair_environment(environment, &pair->document);
+    } else {
+        char *metadata = malloc(strlen(archive) + sizeof(".json"));
+        if (!metadata) return -1;
+        sprintf(metadata, "%s.json", archive);
+        result = kernel_stage_document_path(metadata, &pair->document);
+        free(metadata);
+    }
     long schema;
     if (result || kernel_stage_identity(&pair->document, &pair->release, &pair->abi, &pair->kernel_hash) ||
         json_int(json_member(&pair->document, "schema"), &schema) || schema != 1) {
@@ -108,7 +156,7 @@ int kernel_payload_stage(int argc, char **argv)
         strcmp(abi, bundle.abi) || strcmp(kernel_hash, kernel_bundle_find(&bundle, "kernel.sys")->sha256)) {
         fputs("kernel-tools: kernel/modules/initramfs identity mismatch\n", stderr); goto out;
     }
-    if (pair_open(&pair, NULL, argv[2])) goto out;
+    if (pair_open(&pair, NULL, argv[2], NULL)) goto out;
     if (strcmp(pair.release, release) || strcmp(pair.abi, abi) || strcmp(pair.kernel_hash, kernel_hash)) {
         fputs("kernel-tools: kernel/modules/initramfs identity mismatch\n", stderr); goto out;
     }
@@ -138,12 +186,24 @@ out:
     return result ? 1 : 0;
 }
 
+/**
+ * @brief Stage a checked boot pair and initialize fresh GRUB slots.
+ * @param argc Argument count for [--boot-env ENV] KERNEL INITRAMFS TARGET.
+ * @param argv Borrowed paths, with TARGET naming a private boot staging tree.
+ * @return Zero on success, one on failure, or two for invalid arguments.
+ */
 int kernel_boot_stage(int argc, char **argv)
 {
+    const char *environment = NULL;
+    if (argc == 5 && !strcmp(argv[0], "--boot-env")) {
+        environment = argv[1];
+        argc -= 2;
+        argv += 2;
+    }
     if (argc != 3) return 2;
     struct boot_pair pair = {.archive = -1, .kernel = -1};
     int root = -1, result = -1;
-    if (pair_open(&pair, argv[0], argv[1])) goto out;
+    if (pair_open(&pair, argv[0], argv[1], environment)) goto out;
     root = open(argv[2], O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     struct stat target, filesystem_root;
     if (root < 0 || fstat(root, &target) || stat("/", &filesystem_root) ||

@@ -25,6 +25,7 @@ options=$(findmnt --noheadings --raw --mountpoint "$boot" --output OPTIONS) ||
 probe=$(mktemp -- "$boot/.reliefos-boot-preflight.XXXXXXXX") || fail 'boot mount is not writable'
 trap 'rm -f -- "$probe"' EXIT
 printf 'ReliefOS boot preflight\n' > "$probe" || fail 'cannot write to boot mount'
+sync -f -- "$probe" || fail 'cannot synchronize boot mount probe'
 rm -- "$probe" || fail 'cannot remove boot mount probe'
 trap - EXIT
 

@@ -5,7 +5,8 @@
 宿主条件
 ========
 
-使用 Linux/WSL、GNU Make 4.3+ 和仓库指定的 Clang/LLVM 工具链。
+以下宿主依赖用于仍共存的 musl/APK 原生构建路径。
+该路径使用 Linux/WSL、GNU Make 4.3+ 和仓库指定的 Clang/LLVM 工具链。
 Clang 必须包含 x86_64 compiler-rt builtins。典型 Debian/Ubuntu 依赖为::
 
     sudo apt install build-essential clang lld llvm libclang-rt-dev \
@@ -44,11 +45,11 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 
 ``arch-doctor`` 只检查宿主条件，不下载、不创建输出；``make -n`` 可预览入口。
 ``arch-fetch`` 使用摘要固定的官方 Arch 基础镜像和 pacman 签名验证准备工具链，
-并下载校验 ReliefNT 和 paru 锁定的源码与依赖。Arch 软件仓库滚动更新；固定的是基础镜像，
+并下载校验 ReliefNT、paru 和 st 锁定的源码与依赖。Arch 软件仓库滚动更新；固定的是基础镜像，
 不是每次初次获取时的软件仓库快照。同一配方复用本地镜像。
 ``arch-build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
-再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru``、``reliefos-filesystem`` 和
-版本化内核包。
+再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru``、``reliefos-filesystem``、
+``reliefos-st``、``reliefos-desktop`` 和版本化内核包。
 容器内使用调用者的 UID/GID，
 源码、Git 元数据和容器根均为只读；下载缓存保存在 ``O/downloads/``。
 默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令指定同一个新目录。
@@ -74,8 +75,14 @@ INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。
 加载策略和依赖关系，并生成 ``modules.dep``、``modules.alias``、``modules.symbols``
 及其二进制索引。平台加载清单位于该 release 目录的
 ``modules-load.d/reliefnt-platform.conf``，清单和索引均计入校验清单。索引生成失败时
-保留上一次发布的暂存树。``arch-build`` 在隔离构建根中使用此模式，平台清单的启动加载
-接入尚待实现。
+保留上一次发布的暂存树。``arch-build`` 在隔离构建根中使用此模式。
+
+``reliefos-boot`` 安装官方 ``systemd-modules-load.service`` 的 drop-in，在标准扫描前
+通过 ``%v`` 读取运行内核的 release，将对应平台清单链接到
+``/run/modules-load.d/reliefnt-platform.conf``。升级后回退旧内核时仍使用旧版清单。
+清单缺失或为空时可继续标准扫描。同名配置在 ``/etc/modules-load.d``、
+``/run/modules-load.d``、``/usr/local/lib/modules-load.d`` 或 ``/usr/lib/modules-load.d``
+中存在时优先，包含 ``/dev/null`` 屏蔽链接。准备步骤支持重复执行，失败会使服务报告失败。
 
 ``arch-build`` 将经过验证的内核文件打包到 ``/usr/lib/modules/<release>/``，包名包含
 release 和完整模块 ABI。不同身份的内核包可并存。包文件保存在 ``O/packages/arch/``，
@@ -149,7 +156,8 @@ pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模�
 不上传，也不改变现有 APK 仓库。为上线而复制快照时，应完整上传后再切换客户端
 使用的 URL，不能逐件覆盖正在服务的快照。
 
-testing RPR 收录当前版本化内核包与固定名称的更新包。每个签名主密钥在同一个
+testing RPR 收录当前版本化内核包、固定名称的更新包，以及 ``reliefos-desktop``、
+``reliefos-st`` 等本地构建包。每个签名主密钥在同一个
 ``O`` 下通过 ``rpr-testing/current-<完整大写指纹>`` 维护本地快照历史。发布后续
 快照时保留历史内核包并重新签名。更新包版本不得回退，同一更新包版本和同一内核
 身份的内容必须一致。发布失败时保留原历史指针。更换 ``O`` 会开始新的本地历史，
@@ -181,11 +189,25 @@ paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AU
 
     RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make O=/path/to/output arch-rootfs
 
-``arch-rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
+开发用 ``arch-rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
 systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reliefos-kernel``
-及其精确依赖的版本化内核包。官方安装钩子在容器内运行，任一事务或钩子失败都会阻止发布。成功后生成
-``O/arch-rootfs/reliefos-systemd-rootfs.tar.zst``；归档不含安装时的挂载、缓存、
-已初始化的机器 ID 或临时 pacman 信任目录。
+及其精确依赖的版本化内核包。官方安装钩子在容器内运行，任一事务或钩子失败都会阻止发布。
+
+``ARCH_DESKTOP`` 选择开发根文件系统的桌面配置，输出均保存在 ``O/arch-rootfs/``。
+在上述命令末尾添加 ``ARCH_DESKTOP=xfce`` 或 ``ARCH_DESKTOP=console`` 可选择对应配置。
+
+* ``icewm`` 为默认值，安装 ``reliefos-desktop``、``reliefos-st`` 及官方 XDM、Xorg、IceWM 依赖，
+  输出 ``reliefos-systemd-rootfs.tar.zst``。
+* ``xfce`` 为实验选项，另装官方 Xfce 会话、窗口管理器、面板、桌面和 Thunar 等包，
+  输出 ``reliefos-systemd-rootfs-xfce.tar.zst``。
+* ``console`` 使用 ``multi-user.target``，输出 ``reliefos-systemd-rootfs-console.tar.zst``。
+
+图形配置启用官方 ``xdm.service`` 和 ``graphical.target``，XDM 使用官方 PAM 配置。
+ReliefOS 的 XDM 覆盖配置、会话选择和 IceWM 自启动规则见 :doc:`../admin-guide/desktop`。
+三种配置均用 glibc ``locale-gen`` 生成 en_US、zh_CN 和 ja_JP 的 UTF-8 区域数据，
+初始 ``/etc/locale.conf`` 为 ``LANG=en_US.UTF-8``，详见 :doc:`../userspace-api/locale`。
+
+归档排除安装时的挂载、缓存、已初始化的机器 ID 和临时 pacman 信任目录。
 
 组装时离线启用官方 ``systemd-networkd.service`` 和 ``systemd-resolved.service``。
 ``/etc/resolv.conf`` 链接到 ``/run/systemd/resolve/stub-resolv.conf``，运行时由 resolved
@@ -207,11 +229,14 @@ systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reli
 完整 ``--with-rootfs`` 验证还检查服务启用链接与 resolver 链接。轻量入口仅使用已有镜像。
 filesystem 新归档通过原子重命名发布后，清理该包的旧归档及签名。打包或重命名失败时保留旧产物。
 
-这是 Linux 宿主已装配的暂存根文件系统，不是可启动镜像。安装器仍需配置 Arch 镜像源、
-在线 RPR 地址和客户端信任，才能用 pacman 滚动更新；该命令不配置宿主系统或发布产品。
+这是供后续镜像装配与安装集成使用的开发根文件系统归档。
+Arch/systemd 的 QEMU/KVM BIOS 路径已验证普通用户 XDM/IceWM 登录、
+注销、再次登录和重启后返回 XDM，详见 :doc:`../admin-guide/desktop`。
+Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
+安装器仍需配置 Arch 镜像源、在线 RPR 地址和客户端信任，才能用 pacman 滚动更新。
 
-构建顺序
-========
+旧 musl/APK 产品构建顺序
+========================
 
 在 ReliefOS 仓库根目录执行::
 

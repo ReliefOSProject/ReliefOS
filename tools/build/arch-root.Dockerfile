@@ -7,3 +7,5 @@ RUN pacman -Syu --noconfirm --needed gcc make clang lld llvm compiler-rt bison f
 # Keep the native toolchain layer reusable. Refresh and upgrade in the same
 # transaction when installing Rust, rather than partially upgrading Arch.
 RUN pacman -Syu --noconfirm --needed rust && pacman -Scc --noconfirm
+# st builds against the same official X11 libraries used in the guest.
+RUN pacman -Syu --noconfirm --needed libx11 libxft && pacman -Scc --noconfirm

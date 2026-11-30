@@ -4,6 +4,7 @@ set -euo pipefail
 export LC_ALL=C
 exec 3>&1 1>&2
 fingerprint=$1
+desktop=$2
 repo=reliefos-testing
 work=$(mktemp -d /tmp/reliefos-rootfs.XXXXXXXX)
 root=$work/root
@@ -57,10 +58,20 @@ ln -s /proc/self/fd/2 "$root/dev/stderr"
 pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
     --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --hookdir "$work/hooks" --noconfirm)
 local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
+official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
+case $desktop in
+    icewm) local_packages+=(reliefos-desktop) ;;
+    xfce)
+        local_packages+=(reliefos-desktop)
+        official_packages+=(extra/xfce4-session extra/xfwm4 extra/xfdesktop extra/xfce4-panel
+            extra/xfce4-settings extra/xfce4-appfinder extra/thunar)
+        ;;
+    console) ;;
+    *) fail "invalid desktop profile: $desktop" ;;
+esac
 qualified=()
 for name in "${local_packages[@]}"; do qualified+=("$repo/$name"); done
-"${pacman[@]}" -Syu core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units \
-    extra/dracut "${qualified[@]}" 2>&1 | tee "$work/transaction.log"
+"${pacman[@]}" -Syu "${official_packages[@]}" "${qualified[@]}" 2>&1 | tee "$work/transaction.log"
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
@@ -85,7 +96,33 @@ for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/
 done
 chroot "$root" /usr/bin/getconf GNU_LIBC_VERSION
 chroot "$root" /sbin/init --version
-systemctl --root="$root" set-default multi-user.target
+# locale-gen builds the glibc archive from the system locale definitions.
+sed -i -E 's/^#[[:space:]]*((en_US|zh_CN|ja_JP)\.UTF-8[[:space:]]+UTF-8)[[:space:]]*$/\1/' "$root/etc/locale.gen"
+chroot "$root" /usr/bin/locale-gen
+locales=$(chroot "$root" /usr/bin/locale -a)
+for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
+    grep -Fxq "$locale" <<< "$locales" || fail "missing generated locale: $locale"
+done
+printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
+if [[ $desktop == console ]]; then
+    systemctl --root="$root" set-default multi-user.target
+else
+    for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex; do
+        [[ -x $root/$file ]] || fail "missing desktop executable: $file"
+    done
+    if [[ $desktop == xfce ]]; then
+        [[ -x $root/usr/bin/startxfce4 ]] || fail 'missing Xfce session launcher'
+        printf 'xfce\n' > "$root/etc/reliefos/desktop-session"
+    fi
+    [[ $("${pacman[@]}" -Qoq -- "$root/etc/pam.d/xdm") == xorg-xdm ]] ||
+        fail 'XDM PAM configuration has an unexpected owner'
+    [[ $("${pacman[@]}" -Qoq -- "$root/etc/reliefos/xdm/xdm-config") == reliefos-desktop ]] ||
+        fail 'ReliefOS XDM configuration has an unexpected owner'
+    systemctl --root="$root" enable xdm.service
+    [[ $(readlink -- "$root/etc/systemd/system/display-manager.service") == /usr/lib/systemd/system/xdm.service ]] ||
+        fail 'XDM display manager alias is missing'
+    systemctl --root="$root" set-default graphical.target
+fi
 systemctl --root="$root" enable reliefos-boot-confirm.service
 systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service
 for service in systemd-networkd.service systemd-resolved.service; do

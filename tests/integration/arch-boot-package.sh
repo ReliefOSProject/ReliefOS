@@ -32,9 +32,18 @@ bundle=$work/usr/libexec/reliefos/kernel-bundle
 }
 [[ -L $work/usr/bin/reliefos-kernel-bundle && $(readlink "$work/usr/bin/reliefos-kernel-bundle") == ../libexec/reliefos/kernel-bundle ]]
 [[ -x $work/usr/bin/reliefos-mkbundle && ! -L $work/usr/bin/reliefos-mkbundle ]]
+[[ -x $work/usr/bin/reliefos-boot-preflight && ! -L $work/usr/bin/reliefos-boot-preflight ]]
 [[ -x $work/usr/bin/reliefos-boot-update && ! -L $work/usr/bin/reliefos-boot-update ]]
+[[ -s $work/usr/share/libalpm/hooks/60-reliefos-boot-preflight.hook ]]
+cmp -- "$work/usr/share/libalpm/hooks/60-reliefos-boot-preflight.hook" \
+    "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/60-reliefos-boot-preflight.hook"
 [[ -s $work/usr/share/libalpm/hooks/90-reliefos-boot-update.hook ]]
 [[ -s $work/usr/lib/systemd/system/reliefos-boot-confirm.service ]]
+[[ -x $work/usr/libexec/reliefos/modules-load-prepare && ! -L $work/usr/libexec/reliefos/modules-load-prepare ]]
+cmp -- "$work/usr/libexec/reliefos/modules-load-prepare" \
+    "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/reliefos-modules-load-prepare"
+cmp -- "$work/usr/lib/systemd/system/systemd-modules-load.service.d/10-reliefos-platform.conf" \
+    "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/systemd-modules-load-reliefos.conf"
 readelf -l "$bundle" > "$work/program-headers"
 grep -Eq 'Requesting program interpreter: /lib64/ld-linux-x86-64\.so\.2' "$work/program-headers"
 readelf -d "$bundle" > "$work/dynamic"

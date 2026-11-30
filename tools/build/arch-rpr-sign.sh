@@ -26,7 +26,7 @@ primary=$("${gpg[@]}" --with-colons --fingerprint --list-secret-keys "$fingerpri
 shopt -s nullglob
 inputs=()
 archives=()
-for package in paru:x86_64 reliefos-filesystem:any; do
+for package in paru:x86_64 reliefos-filesystem:any reliefos-st:x86_64 reliefos-desktop:any; do
     name=${package%:*}
     arch=${package#*:}
     candidates=("$output"/packages/arch/"$name"-*-"$arch".pkg.tar.zst)

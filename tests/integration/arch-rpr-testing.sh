@@ -211,7 +211,7 @@ mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/prev
     "$fixture/history-boot" "$fixture/history-incompatible-boot" \
     "$fixture/history-unconstrained-boot" "$fixture/history-wrong-arch-boot" \
     "$fixture/history-old-update" "$fixture/history-new-update" "$fixture/history-changed-update"
-for package in paru reliefos-filesystem; do
+for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
     packages=("$output"/packages/arch/"$package"-*.pkg.tar.zst)
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
@@ -356,7 +356,7 @@ printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf 'testing RPR: kernel history retained, repeated and rejected conflicting or older releases\n'
 
 if [[ ${2:-} == --with-rootfs ]]; then
-    RPR_SNAPSHOT=$snapshot make -C "$source_root" O="$output" arch-rootfs
+    ARCH_DESKTOP=icewm RPR_SNAPSHOT=$snapshot make -C "$source_root" O="$output" arch-rootfs
     archive=$output/arch-rootfs/reliefos-systemd-rootfs.tar.zst
     test -s "$archive"
     docker run --rm --pull=never --log-driver=none --read-only --network none \
@@ -375,6 +375,12 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
         ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
         ./usr/lib/udev/hwdb.bin \
+        ./usr/bin/Xorg ./usr/bin/xdm ./usr/bin/icewm-session ./usr/bin/st ./usr/bin/dex \
+        ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
+        ./usr/lib/systemd/system/xdm.service.d/50-reliefos.conf ./etc/pam.d/xdm \
+        ./etc/reliefos/desktop-session ./etc/reliefos/xdm/xdm-config \
+        ./usr/etc/icewm ./etc/icewm/startup \
+        ./usr/lib/locale/locale-archive ./etc/locale.conf \
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
         grep -Fxq "$member" "$scratch/members"
     done
@@ -382,7 +388,7 @@ if [[ ${2:-} == --with-rootfs ]]; then
         --cap-drop=ALL --security-opt=no-new-privileges \
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
         --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
-        "$image" bash -s <<'NETWORK'
+        "$image" bash -s <<'DEFAULTS'
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
@@ -390,6 +396,9 @@ tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./etc/resolv.conf \
     ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
     ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
+    ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
+    ./etc/reliefos/desktop-session ./etc/locale.conf \
+    ./usr/etc/icewm ./etc/icewm/startup \
     ./usr/lib/systemd/network/89-reliefos-wired.network
 [[ $(readlink -- "$work/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
 for entry in multi-user.target.wants/systemd-networkd.service sysinit.target.wants/systemd-resolved.service; do
@@ -400,7 +409,14 @@ for setting in '[Match]' 'Kind=!*' 'Type=ether' '[Network]' 'DHCP=yes' 'IPv6Acce
     grep -Fxq "$setting" "$work/usr/lib/systemd/network/89-reliefos-wired.network"
 done
 printf 'rootfs network defaults: official units enabled and resolver stub selected\n'
-NETWORK
+[[ $(readlink -- "$work/etc/systemd/system/display-manager.service") == /usr/lib/systemd/system/xdm.service ]]
+[[ $(readlink -- "$work/etc/systemd/system/default.target") == /usr/lib/systemd/system/graphical.target ]]
+[[ $(<"$work/etc/reliefos/desktop-session") == icewm ]]
+[[ $(readlink -- "$work/usr/etc/icewm") == /etc/icewm ]]
+[[ $(stat -c %a -- "$work/etc/icewm/startup") == 755 ]]
+grep -Fxq LANG=en_US.UTF-8 "$work/etc/locale.conf"
+printf 'rootfs desktop defaults: XDM, IceWM and en_US.UTF-8 selected\n'
+DEFAULTS
     grep -Eq '^\./var/lib/pacman/local/dracut-[^/]+/desc$' "$scratch/members"
     grep -Eq '^\./var/lib/pacman/local/reliefos-boot-[^/]+/desc$' "$scratch/members"
     releases=("$output"/arch-kernel/stage/usr/lib/modules/*)

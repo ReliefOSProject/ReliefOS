@@ -386,6 +386,73 @@ class NativeBundle(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("identity mismatch", result.stderr)
 
+    def test_native_boot_pair_accepts_checked_dracut_environment(self):
+        kernel = self.install / "kernel.sys"
+        archive = self.work / "dracut.cpio"
+        archive.write_bytes(b"070701uncompressed dracut fixture\n")
+        environment = self.work / "boot.env"
+        fields = dict(generation=1, release=RELEASE, module_abi=ABI,
+                      kernel_sha256=hashlib.sha256(kernel.read_bytes()).hexdigest(),
+                      initramfs_sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+        record = slot_oracle.encode(fields)
+        environment.write_bytes(record)
+        esp = self.work / "dracut-esp"
+        esp.mkdir()
+        command = [str(self.binary), "boot-payload", "--boot-env", str(environment),
+                   str(kernel), str(archive), str(esp)]
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        selected = json.loads(subprocess.check_output([str(self.binary), "slot-select", str(esp)]))
+        self.assertEqual(selected["release"], RELEASE)
+        self.assertEqual(selected["initramfs_sha256"], fields["initramfs_sha256"])
+        version = esp / "reliefos/versions" / RELEASE / fields["initramfs_sha256"]
+        self.assertEqual((version / "initramfs.cpio").read_bytes(), archive.read_bytes())
+        self.assertEqual((version / "boot.env").read_bytes(), record)
+        metadata = json.loads((version / "boot.json").read_bytes())
+        self.assertEqual(metadata["module_abi"], ABI)
+        # Exercise the shared BIOS/UEFI assembly entry with the same dracut pair.
+        bios = self.work / "bios"
+        bios.mkdir()
+        for name in (ROOT / "boot/grub/bios-modules.list").read_text().split():
+            (bios / (name + ".mod")).write_bytes(b"upstream GRUB module fixture")
+        for name in ("boot.img", "diskboot.img", "cdboot.img", "kernel.img", "moddep.lst"):
+            (bios / name).write_bytes(b"upstream GRUB input fixture")
+        standalone = self.work / "grub-mkstandalone"
+        standalone.write_text("#!/bin/sh\nwhile [ \"$1\" != -o ]; do shift; done\nprintf 'EFI fixture' > \"$2\"\n")
+        standalone.chmod(0o755)
+        display = self.work / "display.conf"
+        display.write_text("width=800\nheight=600\n")
+        boot_stage = self.work / "boot-stage"
+        assembled = subprocess.run(["sh", str(ROOT / "tools/build/boot-stage.sh"), str(ROOT),
+                                    str(bios), str(bios), str(kernel), str(archive), str(kernel),
+                                    str(display), str(boot_stage), "0"], capture_output=True, text=True,
+                                   env={**os.environ, "RELIEFOS_KERNEL_TOOLS": str(self.binary),
+                                        "RELIEFOS_BOOT_ENV": str(environment), "GRUB_MKSTANDALONE": str(standalone)})
+        self.assertEqual(assembled.returncode, 0, assembled.stdout + assembled.stderr)
+        staged = json.loads(subprocess.check_output([str(self.binary), "slot-select", str(boot_stage)]))
+        self.assertEqual(staged["initramfs_sha256"], fields["initramfs_sha256"])
+        self.assertTrue((boot_stage / "EFI/BOOT/BOOTX64.EFI").is_file())
+        self.assertTrue((boot_stage / "grub/i386-pc/multiboot2.mod").is_file())
+        untouched = (esp / "reliefos/kernel.sys").read_bytes()
+        for damaged in (record[:-1], slot_oracle.encode(fields | {"generation": 2}),
+                        slot_oracle.encode(fields | {"kernel_sha256": "f" * 64}),
+                        slot_oracle.encode(fields | {"initramfs_sha256": "e" * 64})):
+            with self.subTest(record=damaged[:80]):
+                environment.write_bytes(damaged)
+                result = subprocess.run(command, capture_output=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual((esp / "reliefos/kernel.sys").read_bytes(), untouched)
+        real_environment = self.work / "real-boot.env"
+        real_environment.write_bytes(record)
+        environment.unlink()
+        environment.symlink_to(real_environment)
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        environment.unlink()
+        environment.write_bytes(record)
+        archive.write_bytes(archive.read_bytes() + b"corrupt")
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        self.assertEqual((esp / "reliefos/kernel.sys").read_bytes(), untouched)
+
     def test_native_slot_codec_matches_standard_grub_oracle(self):
         fields = dict(generation=2, release=RELEASE, module_abi=ABI,
                       kernel_sha256="a" * 64, initramfs_sha256="b" * 64)
