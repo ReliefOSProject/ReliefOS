@@ -185,6 +185,8 @@ run_in_root bash "$source_root/tools/build/arch-desktop.sh" \
 if [[ $operation == build ]]; then
     run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" \
         "$source_root" "$container_output" "$profile" "$jobs"
+    run_in_root bash "$source_root/tools/build/arch-apps.sh" \
+        "$source_root" "$container_output" "$profile" "$jobs"
     run_in_root bash "$source_root/tools/build/arch-filesystem.sh" "$source_root" "$container_output"
     run_in_root bash "$source_root/tools/build/arch-kernel.sh" "$source_root" "$container_output"
     run_in_root bash "$source_root/tools/build/arch-boot.sh" \

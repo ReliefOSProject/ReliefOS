@@ -1,0 +1,56 @@
+# Build the graphical applications from the current ReliefOS checkout.
+pkgbase=reliefos-apps
+pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver')
+pkgver=5.3.4
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
+pkgdesc='ReliefOS graphical applications'
+arch=('x86_64')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0')
+depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
+makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext')
+options=('!debug' '!lto' '!strip')
+
+build() {
+    local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
+    grep -Fxq "release_version=$pkgver" "$root/configs/build-version" || {
+        printf 'reliefos-apps: update pkgver to match configs/build-version\n' >&2
+        return 1
+    }
+    make -C "$root" O="$BUILDDIR/kbuild" ARCH=x86_64 \
+        PROFILE="${RELIEFOS_PACKAGE_PROFILE:-release}" glibc-apps
+}
+
+install_app() {
+    local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} locale icon
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/$app" "$pkgdir/usr/bin/$app"
+    install -Dm644 "$root/userland/apps/$app/$app.desktop" "$pkgdir/usr/share/applications/$app.desktop"
+    install -Dm644 "$root/resources/build-art/app-icons/$app.bmp" \
+        "$pkgdir/usr/lib/reliefos/apps/$app/$app.bmp"
+    for icon in "$root"/resources/build-art/app-icons/hicolor/*/apps/reliefos-"$app".png; do
+        install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${icon#*/hicolor/}"
+    done
+    for locale in zh_CN ja_JP; do
+        install -d "$pkgdir/usr/share/locale/$locale/LC_MESSAGES"
+        msgfmt -o "$pkgdir/usr/share/locale/$locale/LC_MESSAGES/$app.mo" \
+            "$root/configs/nls/po/$app/$locale.po"
+    done
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+}
+
+package_reliefos-calc() {
+    pkgdesc='ReliefOS calculator'
+    install_app calc
+}
+
+package_reliefos-fileman() {
+    pkgdesc='ReliefOS file manager'
+    install_app fileman
+    ln -s /usr/bin/fileman "$pkgdir/usr/lib/reliefos/apps/fileman/fileman.elf"
+}
+
+package_reliefos-osver() {
+    pkgdesc='ReliefOS system information'
+    install_app osver
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
+}

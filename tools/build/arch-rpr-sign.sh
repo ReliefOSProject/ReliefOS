@@ -48,6 +48,21 @@ runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
 inputs+=("$output/packages/arch/$runtime")
 archives+=("$runtime")
 
+declare -A app_archives app_versions previous_app_versions
+for name in reliefos-calc reliefos-fileman reliefos-osver; do
+    pointer=$output/packages/arch/$name-current
+    [[ -f $pointer && ! -L $pointer ]] || fail "missing regular $name package pointer; run arch-build"
+    mapfile -t selected < "$pointer"
+    pattern="^${name}-([0-9][A-Za-z0-9._+]*)-([0-9]+(\\.[0-9]+)?)-x86_64\\.pkg\\.tar\\.zst$"
+    [[ ${#selected[@]} == 1 && ${selected[0]} =~ $pattern ]] || fail "invalid $name package pointer"
+    app_archives[$name]=${selected[0]}
+    app_versions[$name]=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+    [[ -f $output/packages/arch/${selected[0]} && ! -L $output/packages/arch/${selected[0]} ]] ||
+        fail "missing regular $name package"
+    inputs+=("$output/packages/arch/${selected[0]}")
+    archives+=("${selected[0]}")
+done
+
 boot_pointer=$output/packages/arch/reliefos-boot-current
 [[ -f $boot_pointer && ! -L $boot_pointer ]] || fail 'missing regular boot package pointer; run arch-build'
 mapfile -t boot_packages < "$boot_pointer"
@@ -113,6 +128,18 @@ if [[ -e $pointer || -L $pointer ]]; then
     gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_runtimes[0]}.sig" "${previous_runtimes[0]}"
     cp -- "${previous_runtimes[0]}" "$work/previous-runtime.pkg.tar.zst"
     previous_runtime=/rpr-work/previous-runtime.pkg.tar.zst
+    for name in reliefos-calc reliefos-fileman reliefos-osver; do
+        previous_apps=("$previous"/"$name"-*-x86_64.pkg.tar.zst)
+        (( ${#previous_apps[@]} <= 1 )) || fail "previous snapshot has multiple $name packages"
+        if (( ${#previous_apps[@]} == 1 )); then
+            pattern="^${name}-([0-9][A-Za-z0-9._+]*)-([0-9]+(\\.[0-9]+)?)-x86_64\\.pkg\\.tar\\.zst$"
+            [[ ${previous_apps[0]##*/} =~ $pattern && -f ${previous_apps[0]} && ! -L ${previous_apps[0]} ]] ||
+                fail "invalid previous $name package"
+            previous_app_versions[$name]=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+            gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_apps[0]}.sig" "${previous_apps[0]}"
+            cp -- "${previous_apps[0]}" "$work/previous-$name.pkg.tar.zst"
+        fi
+    done
     previous_boots=("$previous"/reliefos-boot-*-any.pkg.tar.zst "$previous"/reliefos-boot-*-x86_64.pkg.tar.zst)
     (( ${#previous_boots[@]} <= 1 )) || fail 'previous snapshot has multiple boot packages'
     if (( ${#previous_boots[@]} == 1 )); then
@@ -179,6 +206,30 @@ if [[ -n $previous_runtime ]]; then
             fail 'runtime package version has different contents from the previous snapshot'
     fi
 fi
+for name in reliefos-calc reliefos-fileman reliefos-osver; do
+    [[ $(arch pacman -Qp -- "/rpr-work/site/${app_archives[$name]}") == "$name ${app_versions[$name]}" ]] ||
+        fail "$name package metadata disagrees with its filename"
+    app_metadata=$(arch bsdtar -xOf "/rpr-work/site/${app_archives[$name]}" .PKGINFO) ||
+        fail "cannot read $name package metadata"
+    mapfile -t app_runtime_dependencies < <(printf '%s\n' "$app_metadata" |
+        awk '/^depend = libreliefos([<>=]|$)/ {sub(/^depend = /, ""); print}')
+    app_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
+    [[ ${#app_runtime_dependencies[@]} == 1 && ${app_runtime_dependencies[0]} =~ $app_dependency_pattern ]] ||
+        fail "$name package lacks a valid minimum runtime dependency"
+    app_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+    [[ $(arch vercmp "$runtime_version" "$app_runtime_version") != -1 ]] ||
+        fail "$name package requires a newer runtime"
+    if [[ -n ${previous_app_versions[$name]:-} ]]; then
+        [[ $(arch pacman -Qp -- "/rpr-work/previous-$name.pkg.tar.zst") == "$name ${previous_app_versions[$name]}" ]] ||
+            fail "previous $name package metadata disagrees with its filename"
+        comparison=$(arch vercmp "${app_versions[$name]}" "${previous_app_versions[$name]}")
+        [[ $comparison != -1 ]] || fail "$name package version is older than the previous snapshot"
+        if [[ $comparison == 0 ]]; then
+            cmp -s -- "$work/previous-$name.pkg.tar.zst" "$output/packages/arch/${app_archives[$name]}" ||
+                fail "$name package version has different contents from the previous snapshot"
+        fi
+    fi
+done
 [[ $(arch pacman -Qp -- "/rpr-work/site/$boot") == "reliefos-boot 1.$boot_sequence-1" ]] ||
     fail 'boot package metadata disagrees with its filename'
 boot_metadata=$(arch bsdtar -xOf "/rpr-work/site/$boot" .PKGINFO) || fail 'cannot read boot package metadata'

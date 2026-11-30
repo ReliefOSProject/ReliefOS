@@ -60,9 +60,9 @@ pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cac
 local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
 official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
 case $desktop in
-    icewm) local_packages+=(reliefos-desktop) ;;
+    icewm) local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver) ;;
     xfce)
-        local_packages+=(reliefos-desktop)
+        local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver)
         official_packages+=(extra/xfce4-session extra/xfwm4 extra/xfdesktop extra/xfce4-panel
             extra/xfce4-settings extra/xfce4-appfinder extra/thunar)
         ;;
@@ -107,7 +107,8 @@ printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
-    for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex; do
+    for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
+        usr/bin/calc usr/bin/fileman usr/bin/osver; do
         [[ -x $root/$file ]] || fail "missing desktop executable: $file"
     done
     if [[ $desktop == xfce ]]; then

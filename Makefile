@@ -26,7 +26,7 @@ ifneq ($(words $(MAKECMDGOALS)),1)
 $(error run each Arch build-root target in its own make invocation)
 endif
 endif
-ifneq ($(filter glibc-runtime glibc-boot,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps,$(MAKECMDGOALS)),)
 ifneq ($(words $(MAKECMDGOALS)),1)
 $(error build each glibc target on its own, using a separate O from the legacy runtime)
 endif

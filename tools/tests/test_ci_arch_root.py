@@ -108,7 +108,7 @@ elif args[0] == 'build':
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 9)
+        self.assertEqual(len(runs), 10)
         for run in runs:
             self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
             self.assertEqual(run[run.index("--network") + 1], "none")
@@ -116,7 +116,7 @@ elif args[0] == 'build':
             self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
             self.assertIn("--read-only", run)
             self.assertIn("--pull=never", run)
-        kernel, tools, grub, paru, desktop, runtime, filesystem, kernel_package, boot_package = runs
+        kernel, tools, grub, paru, desktop, runtime, apps, filesystem, kernel_package, boot_package = runs
         self.assertIn("grub-host", grub)
         self.assertIn("grub-efi", grub)
         self.assertIn("RELIEFOS_CACHE=/reliefos-build/downloads/grub", grub)
@@ -130,6 +130,8 @@ elif args[0] == 'build':
                                        str(self.source), "/reliefos-build", "2"])
         self.assertEqual(runtime[-6:], ["bash", str(self.source / "tools/build/arch-libreliefos.sh"),
                                         str(self.source), "/reliefos-build", "release", "2"])
+        self.assertEqual(apps[-6:], ["bash", str(self.source / "tools/build/arch-apps.sh"),
+                                     str(self.source), "/reliefos-build", "release", "2"])
         self.assertEqual(filesystem[-4:], ["bash", str(self.source / "tools/build/arch-filesystem.sh"),
                                           str(self.source), "/reliefos-build"])
         self.assertEqual(kernel_package[-4:], ["bash", str(self.source / "tools/build/arch-kernel.sh"),

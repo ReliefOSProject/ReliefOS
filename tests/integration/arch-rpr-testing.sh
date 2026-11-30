@@ -216,6 +216,20 @@ for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
 done
+for package in reliefos-calc reliefos-fileman reliefos-osver; do
+    archive=$(<"$output/packages/arch/$package-current")
+    cp -- "$output/packages/arch/$archive" "$history/packages/arch/"
+    printf '%s\n' "$archive" > "$history/packages/arch/$package-current"
+    mkdir -p "$fixture/history-$package"
+    cat > "$fixture/history-$package/.PKGINFO" <<PKG
+pkgname = $package
+pkgbase = $package
+pkgver = 5.3.4-1
+arch = x86_64
+size = 0
+depend = libreliefos>=5.3.4-1
+PKG
+done
 runtime=$(<"$output/packages/arch/libreliefos-current")
 cp -- "$output/packages/arch/$runtime" "$history/packages/arch/"
 printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
@@ -289,6 +303,9 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
     tar --zstd -cf "/fixture/$6" -C /fixture/history-incompatible-boot .PKGINFO
     tar --zstd -cf "/fixture/$7" -C /fixture/history-unconstrained-boot .PKGINFO
     tar --zstd -cf "/fixture/$8" -C /fixture/history-wrong-arch-boot .PKGINFO
+    for package in reliefos-calc reliefos-fileman reliefos-osver; do
+        tar --zstd -cf "/fixture/$package-5.3.4-1-x86_64.pkg.tar.zst" -C "/fixture/history-$package" .PKGINFO
+    done
 ' -- "$old_payload" "$old_update" "$new_update" "$old_boot" "$old_runtime" "$incompatible_boot" "$unconstrained_boot" "$wrong_arch_boot"
 cp -- "$fixture/$old_payload" "$fixture/$old_update" "$fixture/$new_update" "$history/packages/arch/"
 cp -- "$fixture/$old_boot" "$fixture/$old_runtime" "$fixture/$incompatible_boot" \
@@ -310,10 +327,18 @@ expect_history_failure() {
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$old_boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$old_runtime" > "$history/packages/arch/libreliefos-current"
+for package in reliefos-calc reliefos-fileman reliefos-osver; do
+    old_app=$package-5.3.4-1-x86_64.pkg.tar.zst
+    cp -- "$fixture/$old_app" "$history/packages/arch/"
+    printf '%s\n' "$old_app" > "$history/packages/arch/$package-current"
+done
 publish_history
 printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
+for package in reliefos-calc reliefos-fileman reliefos-osver; do
+    cp -- "$output/packages/arch/$package-current" "$history/packages/arch/$package-current"
+done
 publish_history
 published_id=$(<"$history_pointer")
 history_snapshot=$history/rpr-testing/$published_id
@@ -376,6 +401,9 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
         ./usr/lib/udev/hwdb.bin \
         ./usr/bin/Xorg ./usr/bin/xdm ./usr/bin/icewm-session ./usr/bin/st ./usr/bin/dex \
+        ./usr/bin/calc ./usr/bin/fileman ./usr/bin/osver \
+        ./usr/share/applications/calc.desktop ./usr/share/applications/fileman.desktop \
+        ./usr/share/applications/osver.desktop ./usr/share/reliefos/resources/logo.png \
         ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
         ./usr/lib/systemd/system/xdm.service.d/50-reliefos.conf ./etc/pam.d/xdm \
         ./etc/reliefos/desktop-session ./etc/reliefos/xdm/xdm-config \

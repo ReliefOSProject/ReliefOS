@@ -8,6 +8,9 @@ GLIBC_RUNTIME_HEADER_TOOL := $(RELIEFOS_SRC)/tools/build/glibc-runtime-headers.s
 GLIBC_RUNTIME_PC := env PKG_CONFIG_PATH=/usr/lib/mbedtls3/pkgconfig pkg-config
 GLIBC_RUNTIME_PC_MODULES := libpng mbedtls mbedx509 mbedcrypto
 GLIBC_RUNTIME_DEPENDENCIES := glibc linux-api-headers pam libxcrypt libpng mbedtls3
+ifeq ($(MAKECMDGOALS),glibc-apps)
+GLIBC_RUNTIME_DEPENDENCIES += fltk libx11
+endif
 
 ifeq ($(RELIEFOS_INSPECT),)
 GLIBC_RUNTIME_PACKAGE_VERSIONS := $(shell pacman -Q $(GLIBC_RUNTIME_DEPENDENCIES))
@@ -21,6 +24,12 @@ endif
 GLIBC_RUNTIME_DEP_LIBS := $(shell $(GLIBC_RUNTIME_PC) --libs $(GLIBC_RUNTIME_PC_MODULES))
 ifneq ($(.SHELLSTATUS),0)
 $(error glibc-runtime cannot resolve libpng and Mbed TLS 3 libraries with pkg-config)
+endif
+ifeq ($(MAKECMDGOALS),glibc-apps)
+GLIBC_APPS_FLTK_CFLAGS := $(filter-out -I/usr/include,$(filter -I%,$(shell fltk-config --cxxflags)))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve FLTK headers with fltk-config)
+endif
 endif
 endif
 
@@ -77,4 +86,39 @@ targets += $(GLIBC_BOOT_BINARY)
 
 .PHONY: glibc-boot
 glibc-boot: $(GLIBC_BOOT_BINARY)
+endif
+
+ifeq ($(MAKECMDGOALS),glibc-apps)
+GLIBC_APPS := calc fileman osver
+USERLAND_FLAGS := $(RUNTIME_FLAGS) -fPIE
+USERLAND_CXX_FLAGS := $(filter-out -std=%,$(USERLAND_FLAGS)) -std=c++17 \
+	-fno-exceptions -fno-rtti -DRELIEFOS_USE_ARCH_FONTS \
+	-I$(RELIEFOS_SRC)/userland/apps $(GLIBC_APPS_FLTK_CFLAGS)
+export USERLAND_FLAGS USERLAND_CXX_FLAGS
+
+define RELIEFOS_GLIBC_APP
+RELIEFOS_CAPTURE_APP_KBUILD := 1
+include $(RELIEFOS_SRC)/userland/apps/$(1)/Kbuild
+GLIBC_APP_OBJECTS_$(1) := $$(addprefix $$(O)/userland/apps/$(1)/,$$(RELIEFOS_APP_OBJECTS))
+obj-y += userland/apps/$(1)/
+userland/apps/$(1): $$(AUTOCONF_H) $$(RUNTIME_HEADERS) $$(HEADER_EXPORT_MANIFEST) \
+	$$(BUILD_INFO_HEADER) $$(RELIEFOS_CC_ID) $$(RELIEFOS_CXX_ID) $$(RELIEFOS_AR_ID)
+quiet_cmd_reliefos_glibc_app_$(1) = LD      $$@
+      cmd_reliefos_glibc_app_$(1) = mkdir -p $$(dir $$@); \
+	$$(TARGET_CXX) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
+		-o $$@.tmp $$(GLIBC_APP_OBJECTS_$(1)) -L$$(GLIBC_RUNTIME_ROOT)/lib \
+		-l:libreliefos.so.2 -lfltk -lX11; \
+	mv $$@.tmp $$@
+$$(GLIBC_RUNTIME_ROOT)/bin/$(1): $$(O)/userland/apps/$(1)/built-in.a $$(GLIBC_RUNTIME_SO) \
+	$$(RELIEFOS_CXX_ID) $$(RELIEFOS_LD_ID) FORCE
+	$$(call if_changed,reliefos_glibc_app_$(1))
+targets += $$(GLIBC_RUNTIME_ROOT)/bin/$(1)
+endef
+
+$(foreach app,$(GLIBC_APPS),$(eval $(call RELIEFOS_GLIBC_APP,$(app))))
+RELIEFOS_CAPTURE_APP_KBUILD :=
+
+.PHONY: glibc-apps
+glibc-apps: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,$(GLIBC_APPS))
 endif

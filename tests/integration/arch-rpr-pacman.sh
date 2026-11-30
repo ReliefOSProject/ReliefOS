@@ -53,7 +53,7 @@ CONF
 pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/db"
     --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" \
     --hookdir "$work/hooks" --noconfirm)
-assumed_dependencies=(--assume-installed cpio --assume-installed dracut)
+assumed_dependencies=(--assume-installed cpio --assume-installed dracut --assume-installed noto-fonts-cjk)
 
 wrong=0${fingerprint:1}
 [[ $wrong != "$fingerprint" ]] || wrong=1${fingerprint:1}
@@ -94,7 +94,7 @@ mkdir "$work/cache-good"
 [[ $("${pacman[@]}" -Q paru) == 'paru 0.0.0-1' ]]
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
 "${pacman[@]}" --cachedir "$work/cache-good" -Syyu "${assumed_dependencies[@]}" --noscriptlet libreliefos reliefos-filesystem \
-    reliefos-kernel reliefos-boot "$repo-keyring"
+    reliefos-kernel reliefos-boot reliefos-calc reliefos-fileman reliefos-osver "$repo-keyring"
 "${pacman[@]}" -Q libreliefos "$repo-keyring" paru reliefos-filesystem reliefos-boot
 # Check ownership and branding against the installation root, not the container.
 "${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
@@ -130,6 +130,12 @@ install -d -o 65534 -g 65534 -m 700 "$work/user"
 setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 test -s "$work/root/usr/lib/libreliefos.so.2"
+for app in calc fileman osver; do
+    [[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/$app") == "reliefos-$app" ]]
+    test -s "$work/root/usr/share/applications/$app.desktop"
+    test -s "$work/root/usr/share/locale/zh_CN/LC_MESSAGES/$app.mo"
+    test -s "$work/root/usr/share/locale/ja_JP/LC_MESSAGES/$app.mo"
+done
 "${pacman[@]}" -Qkk reliefos-boot
 test -x "$work/root/usr/libexec/reliefos/kernel-bundle"
 test -s "$work/root/usr/share/libalpm/hooks/90-reliefos-boot-update.hook"
