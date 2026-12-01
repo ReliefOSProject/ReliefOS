@@ -49,8 +49,12 @@ runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
 inputs+=("$output/packages/arch/$runtime")
 archives+=("$runtime")
 
+app_packages=(reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages
+              reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo
+              reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel
+              reliefos-reliefppt reliefos-reliefword)
 declare -A app_archives app_versions previous_app_versions
-for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
+for name in "${app_packages[@]}"; do
     pointer=$output/packages/arch/$name-current
     [[ -f $pointer && ! -L $pointer ]] || fail "missing regular $name package pointer; run arch-build"
     mapfile -t selected < "$pointer"
@@ -133,7 +137,7 @@ if [[ -e $pointer || -L $pointer ]]; then
     gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_runtimes[0]}.sig" "${previous_runtimes[0]}"
     cp -- "${previous_runtimes[0]}" "$work/previous-runtime.pkg.tar.zst"
     previous_runtime=/rpr-work/previous-runtime.pkg.tar.zst
-    for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+    for name in "${app_packages[@]}"; do
         previous_apps=("$previous"/"$name"-*-x86_64.pkg.tar.zst)
         (( ${#previous_apps[@]} <= 1 )) || fail "previous snapshot has multiple $name packages"
         if (( ${#previous_apps[@]} == 1 )); then
@@ -211,7 +215,7 @@ if [[ -n $previous_runtime ]]; then
             fail 'runtime package version has different contents from the previous snapshot'
     fi
 fi
-for name in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer; do
+for name in "${app_packages[@]}"; do
     [[ $(arch pacman -Qp -- "/rpr-work/site/${app_archives[$name]}") == "$name ${app_versions[$name]}" ]] ||
         fail "$name package metadata disagrees with its filename"
     app_metadata=$(arch bsdtar -xOf "/rpr-work/site/${app_archives[$name]}" .PKGINFO) ||

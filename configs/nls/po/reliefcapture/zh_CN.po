@@ -211,6 +211,10 @@ msgid "Help"
 msgstr "帮助"
 
 #: userland/apps/reliefcapture/window.cpp:263
+msgid "Could not copy the image to the clipboard"
+msgstr "无法将图像复制到剪贴板"
+
+#: userland/apps/reliefcapture/window.cpp:265
 msgid "Image copied; keep ReliefCapture open while pasting"
 msgstr "图像已复制；粘贴时请保持 ReliefCapture 打开"
 

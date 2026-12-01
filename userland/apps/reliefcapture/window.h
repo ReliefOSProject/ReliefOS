@@ -3,6 +3,7 @@
 #include "overlay.h"
 #include "job.h"
 #include "keyboard.h"
+#include "../clipboard/image_owner.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Scroll.H>
@@ -25,6 +26,7 @@ public:
 class CaptureWindow : public Fl_Double_Window {
   friend class Canvas;
   Document document_;
+  clip::ImageOwner clipboard_;
   Job job_;
   Overlay *overlay_ = nullptr;
   Canvas *canvas_ = nullptr;

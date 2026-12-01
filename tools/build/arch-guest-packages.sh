@@ -6,7 +6,12 @@ reliefos_guest_packages() {
     local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
     case $desktop in
-        icewm|xfce) local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver reliefos-packages) ;;
+        icewm|xfce)
+            local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver reliefos-packages
+                reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo
+                reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel reliefos-reliefppt
+                reliefos-reliefword)
+            ;;
         installer)
             local_packages+=(reliefos-installer)
             official_packages+=(core/grub extra/xorg-server extra/xorg-xinit extra/xorg-xauth

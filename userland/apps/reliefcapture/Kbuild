@@ -1,8 +1,16 @@
 RELIEFOS_APP_NAME := reliefcapture
-RELIEFOS_APP_OBJECTS := capture.o instance.o job.o keyboard.o main.o model.o overlay.o png_io.o render.o window.o
+RELIEFOS_APP_OBJECTS := capture.o instance.o job.o keyboard.o main.o model.o overlay.o png_io.o render.o window.o clipboard_data.o clipboard_image_payload.o clipboard_image_owner.o clipboard_selection.o
 RELIEFOS_APP_C_OBJECTS :=
-RELIEFOS_APP_CXX_OBJECTS := capture.o instance.o job.o keyboard.o main.o model.o overlay.o png_io.o render.o window.o
+RELIEFOS_APP_CXX_OBJECTS := capture.o instance.o job.o keyboard.o main.o model.o overlay.o png_io.o render.o window.o clipboard_data.o clipboard_image_payload.o clipboard_image_owner.o clipboard_selection.o
 RELIEFOS_APP_ASM_OBJECTS :=
 ifneq ($(RELIEFOS_CAPTURE_APP_KBUILD),1)
 include $(srctree)/scripts/reliefos/Makefile.app-kbuild
+$(obj)/clipboard_data.o: $(srctree)/userland/apps/clipboard/data.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+$(obj)/clipboard_image_payload.o: $(srctree)/userland/apps/clipboard/image_payload.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+$(obj)/clipboard_image_owner.o: $(srctree)/userland/apps/clipboard/image_owner.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+$(obj)/clipboard_selection.o: $(srctree)/userland/apps/clipboard/selection.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
 endif

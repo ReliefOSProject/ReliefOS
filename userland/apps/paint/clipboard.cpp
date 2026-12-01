@@ -1,4 +1,5 @@
 #include "clipboard.h"
+#include "../clipboard/image_payload.h"
 #include <FL/Fl.H>
 #include <X11/Xatom.h>
 #include <png.h>
@@ -34,6 +35,12 @@ void ImageClipboard::paste()
     if (!initialized_) { if (failed) failed(); return; }
     source_ = selection_.owner();
     if (!selection_.fetch(selection_.atom("TARGETS"), targets, this, source_) && failed) failed();
+}
+
+bool ImageClipboard::copy(const unsigned char *rgb, unsigned width, unsigned height)
+{
+    clip::Entry image;
+    return initialized_ && clip::image_payload(rgb, width, height, image) && selection_.publish(image);
 }
 
 void ImageClipboard::targets(int result, const clip::Received &value, void *context)

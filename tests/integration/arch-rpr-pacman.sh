@@ -57,7 +57,7 @@ pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/
     --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" \
     --hookdir "$work/hooks" --noconfirm)
 assumed_dependencies=(--assume-installed cpio --assume-installed dracut --assume-installed noto-fonts-cjk
-    --assume-installed polkit --assume-installed polkit-gnome)
+    --assume-installed polkit --assume-installed polkit-gnome --assume-installed shared-mime-info)
 
 wrong=0${fingerprint:1}
 [[ $wrong != "$fingerprint" ]] || wrong=1${fingerprint:1}
@@ -99,7 +99,9 @@ mkdir "$work/cache-good"
 printf '# locally customized\n' > "$work/root/etc/paru.conf"
 "${pacman[@]}" --cachedir "$work/cache-good" -Syyu "${assumed_dependencies[@]}" --noscriptlet libreliefos reliefos-filesystem \
     reliefos-kernel reliefos-boot reliefos-calc reliefos-fileman reliefos-osver reliefos-installer \
-    reliefos-packages "$keyring-keyring"
+    reliefos-packages reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo \
+    reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel reliefos-reliefppt \
+    reliefos-reliefword "$keyring-keyring"
 "${pacman[@]}" -Q libreliefos "$keyring-keyring" paru reliefos-filesystem reliefos-boot
 # Check ownership and branding against the installation root, not the container.
 "${pacman[@]}" -Qo -- "$work/root/etc/os-release" "$work/root/usr/lib/reliefos/os-release" > "$work/os-release.owners"
@@ -135,12 +137,33 @@ install -d -o 65534 -g 65534 -m 700 "$work/user"
 setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 test -s "$work/root/usr/lib/libreliefos.so.2"
-for app in calc fileman osver installer; do
+for app in calc fileman osver installer imageview minesweeper paint relieftodo \
+    reliefcapture reliefclipboard reliefexcel reliefppt reliefword; do
     [[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/$app") == "reliefos-$app" ]]
     test -s "$work/root/usr/share/applications/$app.desktop"
+    test -s "$work/root/usr/share/icons/hicolor/48x48/apps/reliefos-$app.png"
     test -s "$work/root/usr/share/locale/zh_CN/LC_MESSAGES/$app.mo"
     test -s "$work/root/usr/share/locale/ja_JP/LC_MESSAGES/$app.mo"
 done
+for sprite in minesweeper-mine.bmp minesweeper-flag.bmp; do
+    path=$work/root/usr/share/reliefos/resources/$sprite
+    test -s "$path"
+    [[ $("${pacman[@]}" -Qoq -- "$path") == reliefos-minesweeper ]]
+done
+for app in relieftodo reliefexcel reliefppt reliefword; do
+    mime=$work/root/usr/share/mime/packages/$app.xml
+    test -s "$mime"
+    [[ $("${pacman[@]}" -Qoq -- "$mime") == "reliefos-$app" ]]
+done
+for app in paint reliefcapture reliefclipboard reliefppt; do
+    "${pacman[@]}" -Qi "reliefos-$app" > "$work/$app.metadata"
+    grep -Eq '^Depends On[[:space:]]*:.*libpng' "$work/$app.metadata"
+done
+autostart=$work/root/etc/xdg/autostart/reliefclipboard.desktop
+test -s "$autostart"
+[[ $("${pacman[@]}" -Qoq -- "$autostart") == reliefos-reliefclipboard ]]
+grep -Fxq 'Exec=/usr/bin/reliefclipboard --daemon' "$autostart"
+grep -Fxq 'TryExec=/usr/bin/reliefclipboard' "$autostart"
 [[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/reliefpackages") == reliefos-packages ]]
 test -x "$work/root/usr/libexec/reliefos/package-transaction"
 test -s "$work/root/usr/share/polkit-1/actions/org.reliefos.packages.policy"

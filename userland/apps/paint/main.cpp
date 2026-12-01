@@ -180,9 +180,9 @@ int main(int argc, char **argv)
         for (size_t i = 0; i < count; ++i) {
             rgb[i * 3] = pixels[i] >> 16; rgb[i * 3 + 1] = pixels[i] >> 8; rgb[i * 3 + 2] = pixels[i];
         }
-        Fl::copy_image(rgb, image_width, image_height, 1);
+        bool copied = image_clipboard && image_clipboard->copy(rgb, image_width, image_height);
         free(rgb);
-        status->copy_label(T("Image copied"));
+        status->copy_label(copied ? T("Image copied") : T("Clipboard image is too large or unavailable"));
     });
     Fl_Button *paste_button = new Fl_Button(622, 12, 114, 34, T("Paste"));
     paste_button->shortcut(FL_CTRL + 'v');

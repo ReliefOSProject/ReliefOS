@@ -20,7 +20,9 @@ makepkg --dir "$source_root/packages/arch/reliefos-apps" --nocolor --nosign --no
 
 version=$(sed -n 's/^release_version=//p' "$source_root/configs/build-version")
 expected=$version-1.$sequence
-for app in calc fileman osver installer packages; do
+apps=(calc fileman osver installer packages imageview minesweeper paint relieftodo
+      reliefcapture reliefclipboard reliefexcel reliefppt reliefword)
+for app in "${apps[@]}"; do
     name=reliefos-$app
     archive=$pending/$name-$expected-x86_64.pkg.tar.zst
     [[ -f $archive && $(pacman -Qp -- "$archive") == "$name $expected" ]] || {
@@ -38,7 +40,7 @@ for app in calc fileman osver installer packages; do
     fi
     printf '%s\n' "${target##*/}" > "$pending/$name-current"
 done
-for app in calc fileman osver installer packages; do
+for app in "${apps[@]}"; do
     mv -fT -- "$pending/reliefos-$app-current" "$packages/reliefos-$app-current"
 done
-printf 'reliefos-apps: published calculator, file manager, system information, installer and package manager\n'
+printf 'reliefos-apps: published %s application packages\n' "${#apps[@]}"

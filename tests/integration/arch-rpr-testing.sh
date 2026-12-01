@@ -207,6 +207,10 @@ docker run --rm --pull=never --read-only --network none \
 # two metadata fixtures make the ordering independent of the checkout's own
 # kernel package sequence, while the newer payload is the real build output.
 history=$scratch/history
+app_packages=(reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages
+              reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo
+              reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel
+              reliefos-reliefppt reliefos-reliefword)
 mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/previous" \
     "$fixture/history-boot" "$fixture/history-incompatible-boot" \
     "$fixture/history-unconstrained-boot" "$fixture/history-wrong-arch-boot" \
@@ -216,7 +220,7 @@ for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
 done
-for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
+for package in "${app_packages[@]}"; do
     archive=$(<"$output/packages/arch/$package-current")
     cp -- "$output/packages/arch/$archive" "$history/packages/arch/"
     printf '%s\n' "$archive" > "$history/packages/arch/$package-current"
@@ -303,10 +307,12 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
     tar --zstd -cf "/fixture/$6" -C /fixture/history-incompatible-boot .PKGINFO
     tar --zstd -cf "/fixture/$7" -C /fixture/history-unconstrained-boot .PKGINFO
     tar --zstd -cf "/fixture/$8" -C /fixture/history-wrong-arch-boot .PKGINFO
-    for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
+    shift 8
+    for package in "$@"; do
         tar --zstd -cf "/fixture/$package-5.3.4-1-x86_64.pkg.tar.zst" -C "/fixture/history-$package" .PKGINFO
     done
-' -- "$old_payload" "$old_update" "$new_update" "$old_boot" "$old_runtime" "$incompatible_boot" "$unconstrained_boot" "$wrong_arch_boot"
+' -- "$old_payload" "$old_update" "$new_update" "$old_boot" "$old_runtime" "$incompatible_boot" \
+    "$unconstrained_boot" "$wrong_arch_boot" "${app_packages[@]}"
 cp -- "$fixture/$old_payload" "$fixture/$old_update" "$fixture/$new_update" "$history/packages/arch/"
 cp -- "$fixture/$old_boot" "$fixture/$old_runtime" "$fixture/$incompatible_boot" \
     "$fixture/$unconstrained_boot" "$fixture/$wrong_arch_boot" "$history/packages/arch/"
@@ -327,7 +333,7 @@ expect_history_failure() {
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$old_boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$old_runtime" > "$history/packages/arch/libreliefos-current"
-for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
+for package in "${app_packages[@]}"; do
     old_app=$package-5.3.4-1-x86_64.pkg.tar.zst
     cp -- "$fixture/$old_app" "$history/packages/arch/"
     printf '%s\n' "$old_app" > "$history/packages/arch/$package-current"
@@ -336,7 +342,7 @@ publish_history
 printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
-for package in reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages; do
+for package in "${app_packages[@]}"; do
     cp -- "$output/packages/arch/$package-current" "$history/packages/arch/$package-current"
 done
 publish_history
@@ -378,6 +384,31 @@ expect_history_failure 'boot package lacks a valid minimum runtime dependency'
 printf '%s\n' "$wrong_arch_boot" > "$history/packages/arch/reliefos-boot-current"
 expect_history_failure 'boot package architecture disagrees with its filename'
 printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
+
+# ReliefPackages is published alongside the other applications and must obey
+# the same version, identity and runtime-dependency rules.
+package=reliefos-packages
+app_archive=$(<"$output/packages/arch/$package-current")
+old_app=$package-5.3.4-1-x86_64.pkg.tar.zst
+printf '%s\n' "$old_app" > "$history/packages/arch/$package-current"
+expect_history_failure "$package package version is older"
+printf '%s\n' "$app_archive" > "$history/packages/arch/$package-current"
+
+mkdir "$fixture/changed-app" "$fixture/unconstrained-app"
+docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$output/packages/arch/$app_archive,dst=/original,readonly" \
+    --mount "type=bind,src=$fixture,dst=/fixture" "$image" bash -euc '
+    bsdtar -xOf /original .PKGINFO > /fixture/changed-app/.PKGINFO
+    printf "different package contents\n" > /fixture/changed-app/changed
+    tar --zstd -cf /fixture/changed-app.pkg.tar.zst -C /fixture/changed-app .PKGINFO changed
+    sed "/^depend = libreliefos/d" /fixture/changed-app/.PKGINFO > /fixture/unconstrained-app/.PKGINFO
+    tar --zstd -cf /fixture/unconstrained-app.pkg.tar.zst -C /fixture/unconstrained-app .PKGINFO
+'
+cp -- "$fixture/changed-app.pkg.tar.zst" "$history/packages/arch/$app_archive"
+expect_history_failure "$package package version has different contents"
+cp -- "$fixture/unconstrained-app.pkg.tar.zst" "$history/packages/arch/$app_archive"
+expect_history_failure "$package package lacks a valid minimum runtime dependency"
+cp -- "$output/packages/arch/$app_archive" "$history/packages/arch/$app_archive"
 printf 'testing RPR: kernel history retained, repeated and rejected conflicting or older releases\n'
 
 if [[ ${2:-} == --with-rootfs ]]; then

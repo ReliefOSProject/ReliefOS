@@ -95,9 +95,11 @@ glibc-boot: $(GLIBC_BOOT_BINARY)
 endif
 
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+GLIBC_DESKTOP_APPS := calc fileman osver reliefpackages imageview minesweeper paint relieftodo \
+	reliefcapture reliefclipboard reliefexcel reliefppt reliefword
 GLIBC_APPS :=
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
-GLIBC_APPS += calc fileman osver reliefpackages
+GLIBC_APPS += $(GLIBC_DESKTOP_APPS)
 endif
 ifneq ($(filter glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_APPS += installer
@@ -121,7 +123,8 @@ quiet_cmd_reliefos_glibc_app_$(1) = LD      $$@
 		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
 		-o $$@.tmp $$(GLIBC_APP_OBJECTS_$(1)) -L$$(GLIBC_RUNTIME_ROOT)/lib \
 		-l:libreliefos.so.2 -lfltk -lX11 $$(if $$(filter installer,$(1)),-lncursesw) \
-		$$(if $$(filter reliefpackages,$(1)),-lalpm); \
+		$$(if $$(filter reliefpackages,$(1)),-lalpm) \
+		$$(if $$(filter paint reliefcapture reliefclipboard reliefppt,$(1)),-lpng); \
 	mv $$@.tmp $$@
 $$(GLIBC_RUNTIME_ROOT)/bin/$(1): $$(O)/userland/apps/$(1)/built-in.a $$(GLIBC_RUNTIME_SO) \
 	$$(RELIEFOS_CXX_ID) $$(RELIEFOS_LD_ID) FORCE
@@ -133,6 +136,6 @@ $(foreach app,$(GLIBC_APPS),$(eval $(call RELIEFOS_GLIBC_APP,$(app))))
 RELIEFOS_CAPTURE_APP_KBUILD :=
 
 .PHONY: glibc-apps glibc-installer
-glibc-apps: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,calc fileman osver reliefpackages)
+glibc-apps: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,$(GLIBC_DESKTOP_APPS))
 glibc-installer: $(GLIBC_RUNTIME_ROOT)/bin/installer
 endif

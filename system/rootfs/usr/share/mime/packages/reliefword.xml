@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-reliefword">
+    <comment>ReliefWord document</comment>
+    <comment xml:lang="zh_CN">ReliefWord 文档</comment>
+    <comment xml:lang="ja">ReliefWord 文書</comment>
+    <glob pattern="*.rword"/>
+    <magic priority="60"><match type="string" offset="0" value="RWOR"/></magic>
+  </mime-type>
+</mime-info>

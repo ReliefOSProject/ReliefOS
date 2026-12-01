@@ -1,6 +1,9 @@
 # Build the graphical applications from the current ReliefOS checkout.
 pkgbase=reliefos-apps
-pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver' 'reliefos-installer' 'reliefos-packages')
+pkgname=('reliefos-calc' 'reliefos-fileman' 'reliefos-osver' 'reliefos-installer' 'reliefos-packages'
+         'reliefos-imageview' 'reliefos-minesweeper' 'reliefos-paint' 'reliefos-relieftodo'
+         'reliefos-reliefcapture' 'reliefos-reliefclipboard' 'reliefos-reliefexcel'
+         'reliefos-reliefppt' 'reliefos-reliefword')
 pkgver=5.3.4
 pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS graphical applications'
@@ -8,7 +11,7 @@ arch=('x86_64')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
-makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext')
+makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng')
 options=('!debug' '!lto' '!strip')
 
 build() {
@@ -78,4 +81,69 @@ package_reliefos-packages() {
         "$pkgdir/usr/libexec/reliefos/package-transaction"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefpackages/org.reliefos.packages.policy" \
         "$pkgdir/usr/share/polkit-1/actions/org.reliefos.packages.policy"
+}
+
+package_reliefos-imageview() {
+    pkgdesc='ReliefOS image viewer'
+    install_app imageview
+}
+
+package_reliefos-minesweeper() {
+    pkgdesc='ReliefOS Minesweeper game'
+    install_app minesweeper
+    install -Dm644 -t "$pkgdir/usr/share/reliefos/resources" \
+        "$RELIEFOS_SOURCE_ROOT/resources/build-art/minesweeper/"{minesweeper-mine,minesweeper-flag}.bmp
+}
+
+package_reliefos-paint() {
+    pkgdesc='ReliefOS paint application'
+    depends+=('libpng')
+    install_app paint
+}
+
+package_reliefos-relieftodo() {
+    pkgdesc='ReliefOS task manager'
+    depends+=('shared-mime-info')
+    install_app relieftodo
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/system/rootfs/usr/share/mime/packages/relieftodo.xml" \
+        "$pkgdir/usr/share/mime/packages/relieftodo.xml"
+}
+
+package_reliefos-reliefcapture() {
+    pkgdesc='ReliefOS screenshot and annotation application'
+    depends+=('libpng')
+    install_app reliefcapture
+}
+
+package_reliefos-reliefclipboard() {
+    pkgdesc='ReliefOS clipboard manager'
+    depends+=('libpng')
+    backup=('etc/xdg/autostart/reliefclipboard.desktop')
+    install_app reliefclipboard
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefclipboard/reliefclipboard-autostart.desktop" \
+        "$pkgdir/etc/xdg/autostart/reliefclipboard.desktop"
+}
+
+package_reliefos-reliefexcel() {
+    pkgdesc='ReliefOS spreadsheet application'
+    depends+=('shared-mime-info')
+    install_app reliefexcel
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/system/rootfs/usr/share/mime/packages/reliefexcel.xml" \
+        "$pkgdir/usr/share/mime/packages/reliefexcel.xml"
+}
+
+package_reliefos-reliefppt() {
+    pkgdesc='ReliefOS presentation application'
+    depends+=('libpng' 'shared-mime-info')
+    install_app reliefppt
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/system/rootfs/usr/share/mime/packages/reliefppt.xml" \
+        "$pkgdir/usr/share/mime/packages/reliefppt.xml"
+}
+
+package_reliefos-reliefword() {
+    pkgdesc='ReliefOS word processor'
+    depends+=('shared-mime-info')
+    install_app reliefword
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/system/rootfs/usr/share/mime/packages/reliefword.xml" \
+        "$pkgdir/usr/share/mime/packages/reliefword.xml"
 }
