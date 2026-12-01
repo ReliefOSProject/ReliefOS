@@ -38,6 +38,15 @@ mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
 install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
 install -m644 -- "$root/install/esp/grub/fonts/leonos-unicode.pf2" "$work/tree/grub/fonts/"
 printf 'ReliefOS online installer v1\n' > "$work/tree/reliefos.id"
+# The already checked generic dracut archive can boot a fresh target with the
+# same kernel and early userspace. Move it before removing bundle staging.
+cache=$root/usr/lib/reliefos/installer-initramfs
+mkdir -p -- "$cache"
+mv -- "$bundle/$version/initramfs.cpio" "$cache/initramfs.cpio"
+install -m644 "$bundle/usr/lib/modules/$release/module.abi" "$cache/module.abi"
+printf '%s\n' "$release" > "$cache/release"
+pacman --root "$root" -Q glibc systemd systemd-libs dracut kmod reliefos-boot > "$cache/runtime"
+(cd -- "$cache" && sha256sum -- initramfs.cpio > SHA256SUMS)
 rm -rf -- "$root/.reliefos/kernel-bundles" "$root/install/esp/reliefos/"{versions,state}
 rm -f -- "$root/install/esp/reliefos/"{kernel.sys,initramfs.cpio,boot.json} \
     "$root/install/esp/leonos/"{kernel.sys,initramfs.cpio}

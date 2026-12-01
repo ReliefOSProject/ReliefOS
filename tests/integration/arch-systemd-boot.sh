@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run inside the disposable disk guest after dracut has switched to ext4.
+# Run inside the disposable guest once its real ext4 root is active.
 set -euo pipefail
 export LC_ALL=C
 exec > /dev/console 2>&1
@@ -23,7 +23,11 @@ trap 'report_failure "$LINENO" "$?"' ERR
 [[ $(readlink /proc/1/exe) == /usr/lib/systemd/systemd ]]
 [[ $(findmnt -n -o FSTYPE --mountpoint /) == ext4 ]]
 [[ $(findmnt -n -o FSTYPE --mountpoint /boot) == vfat ]]
-[[ -d /run/initramfs && ! -e /etc/initrd-release ]]
+[[ ! -e /etc/initrd-release ]]
+case " $(</proc/cmdline) " in
+    *' reliefos.direct_root=1 '*) ;;
+    *) [[ -d /run/initramfs ]] ;;
+esac
 printf '[arch-systemd] real root=%s boot=%s release=%s\n' \
     "$(findmnt -n -o SOURCE --mountpoint /)" "$(findmnt -n -o SOURCE --mountpoint /boot)" "$(uname -r)"
 

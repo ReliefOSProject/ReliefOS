@@ -16,6 +16,87 @@ retry() {
     return 1
 }
 
+# Pacman verifies the cached archives as part of the install transaction. A
+# separate download-only transaction would read and verify every archive twice.
+install_packages() {
+    local marker=$work/packages-downloaded log=$work/transaction.log attempt
+    for attempt in 1 2 3; do
+        if stdbuf -oL "${pacman[@]}" --logfile "$work/install-pacman.log" \
+            -S "${guest_packages[@]}" 2>&1 | awk -v marker="$marker" '
+                /(^|\r):: Processing package changes[.][.][.]\r?$/ {
+                    printf "%s", "" > marker
+                    close(marker)
+                    print "[arch-online] package downloads verified; starting installation"
+                    writing = 1
+                }
+                writing && /(^|\r)error:/ { failed = 1 }
+                { print; fflush() }
+                END { if (failed) exit 1 }
+            ' | tee "$log"; then
+            return 0
+        fi
+        # The download error is reported before the package transaction starts.
+        # A failed install script, hook, or package write must reach the caller.
+        if [[ -e $marker ]] ||
+            ! grep -Fxq 'error: failed to commit transaction (failed to retrieve some files)' "$log"; then
+            return 1
+        fi
+        if (( attempt == 3 )); then return 2; fi
+        sleep "$attempt"
+    done
+}
+
+# A RAM cache keeps package download, signature reads and extraction input off
+# the target disk. Keep half of the reported memory available to the live
+# system, including additional reserve for hooks and the graphical installer.
+mount_package_cache() {
+    local cache=$1 installed_capacity available_kib downloads bytes name_limit
+    read -r installed_capacity < "$work/root-bytes" || return 1
+    available_kib=$(awk '$1 == "MemAvailable:" { print $2; exit }' /proc/meminfo)
+    [[ $installed_capacity =~ ^[1-9][0-9]{0,12}$ && $available_kib =~ ^[1-9][0-9]{0,12}$ ]] || return 1
+    downloads=$(( (installed_capacity - 536870912) / 4 ))
+    (( downloads > 0 )) || return 1
+    bytes=$(( downloads + downloads / 8 + 64 * 1024 * 1024 ))
+    (( bytes + 512 * 1024 * 1024 <= available_kib * 512 )) || return 1
+    mount -t tmpfs -o "nosuid,nodev,noexec,mode=755,size=$bytes" tmpfs "$cache" || return 1
+    mounted+=("$cache")
+    if ! name_limit=$(stat -f -c %l -- "$cache") ||
+        [[ ! $name_limit =~ ^[0-9]{1,4}$ ]] || (( name_limit < 255 )); then
+        umount -- "$cache" || fail 'cannot retire incompatible in-memory package cache'
+        unset 'mounted[-1]'
+        return 1
+    fi
+    printf '[arch-online] staging downloaded packages in RAM (%s bytes)\n' "$bytes"
+}
+
+# Locale data are produced by glibc's localedef. The Live system already
+# contains the three supported locales for its exact glibc/locale.gen pair.
+configure_locales() {
+    local live_glibc target_glibc
+    if [[ -s /usr/lib/locale/locale-archive ]] &&
+        cmp -s -- /etc/locale.gen "$root/etc/locale.gen" &&
+        live_glibc=$(/usr/bin/pacman -Q glibc) &&
+        target_glibc=$(/usr/bin/pacman --root "$root" -Q glibc) &&
+        [[ $live_glibc == "$target_glibc" ]]; then
+        install -Dm644 /usr/lib/locale/locale-archive "$root/usr/lib/locale/locale-archive"
+    else
+        chroot "$root" /usr/bin/locale-gen
+    fi
+}
+
+# The boot archive belongs to the trusted Live build. Only use it with the
+# same kernel ABI and early userspace versions, with native generation as
+# the fallback when online packages have moved ahead of the ISO.
+copy_prepared_initramfs() {
+    local release=$1 cache=/usr/lib/reliefos/installer-initramfs runtime
+    [[ -s $cache/release && $(<"$cache/release") == "$release" ]] &&
+        cmp -s -- "$cache/module.abi" "$root/usr/lib/modules/$release/module.abi" &&
+        runtime=$(/usr/bin/pacman --root "$root" -Q glibc systemd systemd-libs dracut kmod reliefos-boot) &&
+        [[ -s $cache/runtime && $runtime == "$(<"$cache/runtime")" ]] &&
+        (cd -- "$cache" && sha256sum --strict -c --status SHA256SUMS) &&
+        install -m644 -- "$cache/initramfs.cpio" "$root/run/reliefos-installer-initramfs.cpio"
+}
+
 mode=$1 work=$2 desktop=$3 mirror=$4
 [[ $EUID == 0 && -d $work && ! -L $work ]] || fail 'invalid installer state directory'
 case $desktop in icewm|xfce|console) ;; *) fail 'invalid desktop profile' ;; esac
@@ -124,7 +205,7 @@ DEVICES
         ln -s /proc/self/fd/1 "$root/dev/stdout"
         ln -s /proc/self/fd/2 "$root/dev/stderr"
         if [[ $mode == install ]]; then
-            rm -f -- "$work/packages-installed" "$work/install-pacman.log"
+            rm -f -- "$work/packages-downloaded" "$work/packages-installed" "$work/install-pacman.log"
             cache=$root/var/cache/pacman/pkg
             install -d -m 755 -- "$cache" "$work/hooks"
             ln -sf -- /dev/null "$work/hooks/60-reliefos-boot-preflight.hook"
@@ -133,15 +214,18 @@ DEVICES
             install -d -m 755 -- "$db/sync"
             cp -- "$work"/db/sync/*.db "$work"/db/sync/*.db.sig "$db/sync/"
             pacman+=(--root "$root" --dbpath "$db" --cachedir "$cache" --hookdir "$work/hooks")
-            retry "${pacman[@]}" --logfile "$work/pacman.log" -Sw "${guest_packages[@]}" || fail 'package download failed'
-            # Atomically publish the milestone to the GUI/TTY. Keep pacman's
-            # ordinary transaction output visible even when stdout is a pipe.
-            : > "$work/packages-downloaded"
-            printf '[arch-online] package downloads verified; starting installation\n'
-            stdbuf -oL "${pacman[@]}" --logfile "$work/install-pacman.log" \
-                -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
-            # Some hooks report errors without changing pacman's exit status.
-            if grep -q '^error:' "$work/transaction.log"; then fail 'package transaction reported errors'; fi
+            ram_cache=0
+            if mount_package_cache "$cache"; then ram_cache=1; fi
+            if install_packages; then
+                :
+            elif (( $? == 2 && ram_cache )); then
+                printf '[arch-online] retrying package downloads with the target disk cache\n'
+                umount -- "$cache" || fail 'cannot retire in-memory package cache'
+                unset 'mounted[-1]'
+                install_packages || fail 'package transaction with disk cache failed'
+            else
+                fail 'package transaction failed'
+            fi
             "${pacman[@]}" --logfile "$work/install-pacman.log" -Q "${local_packages[@]}"
             : > "$work/packages-installed"
         else
@@ -150,7 +234,7 @@ DEVICES
             [[ -f $root/usr/share/zoneinfo/$zone ]] || fail 'unknown time zone'
             ln -sfT -- "../usr/share/zoneinfo/$zone" "$root/etc/localtime"
             sed -i -E 's/^#[[:space:]]*((en_US|zh_CN|ja_JP)\.UTF-8[[:space:]]+UTF-8)[[:space:]]*$/\1/' "$root/etc/locale.gen"
-            chroot "$root" /usr/bin/locale-gen
+            configure_locales
             printf 'LANG=%s\n' "$locale" > "$root/etc/locale.conf"
             install -d -m 755 -- "$root/etc/reliefos"
             systemctl --root="$root" enable reliefos-boot-confirm.service reliefos-pacman-init.service \
@@ -181,7 +265,12 @@ DEVICES
             # target its own trust database before the bundle's pacman checks.
             target_keyring_started=1
             chroot "$root" /usr/libexec/reliefos/pacman-keyring
-            bundle=$(chroot "$root" /usr/bin/reliefos-mkbundle --print-path --persist "/usr/lib/modules/$release" /)
+            prepared=()
+            if copy_prepared_initramfs "$release"; then
+                printf '[arch-online] using the matching installation media initramfs\n'
+                prepared=(--from-archive /run/reliefos-installer-initramfs.cpio)
+            fi
+            bundle=$(chroot "$root" /usr/bin/reliefos-mkbundle --print-path "${prepared[@]}" --persist "/usr/lib/modules/$release" /)
             digest=${bundle##*/}
             [[ ${bundle%/*} == "/.reliefos/kernel-bundles/$release" && $digest =~ ^[a-f0-9]{64}$ ]] ||
                 fail 'invalid generated kernel bundle path'

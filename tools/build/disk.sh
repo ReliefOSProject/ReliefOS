@@ -54,6 +54,9 @@ trap 'exit 143' TERM
 cp -a "$esp" "$work/esp"
 mkdir -p "$work/esp/reliefos/config"
 printf 'set reliefos_root=PARTUUID=%s\n' "$root_uuid" > "$work/esp/reliefos/config/root.cfg"
+if [ "${RELIEFOS_DISK_DIRECT_ROOT:-0}" = 1 ]; then
+    printf 'set reliefos_direct_root=1\n' >> "$work/esp/reliefos/config/root.cfg"
+fi
 printf 'version=1\nbios=1\nuefi=1\n' > "$work/esp/reliefos/config/bootloaders.conf"
 marker=reliefos/config/esp-$esp_uuid.marker
 printf 'ReliefOS ESP identity\n' > "$work/esp/$marker"

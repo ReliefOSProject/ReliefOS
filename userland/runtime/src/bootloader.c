@@ -522,10 +522,11 @@ static int install_at_root(const struct reliefos_boot_install_options *options,
         result = boot_install_uefi(options, esp);
     if (!result && fsync(root) < 0) result = -errno;
     if (!result && options->disk_path) {
-        char uuid[37], config[96];
+        char uuid[37], config[116];
         result = target_root_uuid(options, uuid);
         if (!result) {
-            int n = snprintf(config, sizeof(config), "set reliefos_root=PARTUUID=%s\n", uuid);
+            int n = snprintf(config, sizeof(config), "set reliefos_root=PARTUUID=%s\n%s",
+                             uuid, release ? "set reliefos_direct_root=1\n" : "");
             result = boot_publish_record(options, root, "reliefos/config/root.cfg", config, (size_t)n);
         }
     }

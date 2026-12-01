@@ -53,7 +53,19 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         self.assertIn("systemd.run_success_action=none", command)
         self.assertIn("systemd.run_failure_action=none", command)
         self.assertIn("reliefos.test=upgrade", command)
+        self.assertNotIn("$reliefos_root_policy", command)
         self.assertNotIn("ctrl-alt-f6", probe.keys)
+
+    def test_direct_boot_keeps_a_fallback_archive(self):
+        probe = Probe()
+        args = SimpleNamespace(timeout=30)
+        serial = "[boot] firmware=legacy\n[boot] selecting root source=direct ext4 modules=1\n"
+        with patch.object(harness, "wait_for"), patch.object(harness, "serial_text", return_value=serial):
+            harness.launch_system(args, "bios", probe, None, None, direct_root=True)
+
+        command = next(line for line in probe.lines if line.startswith("multiboot2 "))
+        self.assertIn("$reliefos_root_policy", command)
+        self.assertIn("module2 $reliefos_initramfs initramfs", probe.lines)
 
 
 if __name__ == "__main__":

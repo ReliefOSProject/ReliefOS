@@ -457,19 +457,21 @@ jobs:
         run: make O=out/ci-arch-root arch-image
       - name: Install disk boot verification tools
         if: matrix.host == 'ubuntu-24.04'
-        run: scripts/ci/install.sh smoke
+        run: bash scripts/ci/install.sh smoke
       - name: Boot the online installer on BIOS and UEFI
         if: matrix.host == 'ubuntu-24.04'
         run: |
           python3 tools/test_arch_installer_iso.py \
             --iso out/ci-arch-root/images/reliefos-installer.iso \
             --output out/ci-arch-root/ci/arch-installer --timeout 240
-      - name: Verify GRUB, dracut and systemd on BIOS and UEFI
+      - name: Verify direct BIOS boot and UEFI dracut fallback
         if: matrix.host == 'ubuntu-24.04'
         run: |
-          python3 tools/test_arch_systemd_qemu.py \
-            --disk out/ci-arch-root/images/reliefos.raw \
-            --output out/ci-arch-root/ci/arch-systemd --timeout 300
+          disk=out/ci-arch-root/images/reliefos.raw
+          python3 tools/test_arch_systemd_qemu.py --disk "$disk" \
+            --firmwares bios --direct-root --output out/ci-arch-root/ci/arch-systemd-bios --timeout 300
+          python3 tools/test_arch_systemd_qemu.py --disk "$disk" \
+            --firmwares uefi --output out/ci-arch-root/ci/arch-systemd-uefi --timeout 300
       - name: Upload Arch disk boot evidence
         if: ${{ !cancelled() && matrix.host == 'ubuntu-24.04' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

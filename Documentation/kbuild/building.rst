@@ -281,7 +281,12 @@ Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
 ``ARCH_DESKTOP=xfce`` 或 ``ARCH_DESKTOP=console`` 选择同名 rootfs 归档，默认使用 IceWM。
 此步骤需要预先准备好的构建镜像与归档，源码树和归档只读挂载，临时解包树在结束后删除。
 
-完整启动检查使用每次独立的 qcow2 overlay，依次从 GRUB 经 dracut 切换到 ext4 根目录::
+Arch 镜像和在线安装写入的 GRUB 默认项优先用内置存储驱动挂载指定 PARTUUID 的 ext4 根，
+由 systemd 按 fstab 挂载 ESP 和实例目录。GRUB 仍校验并加载备用 initramfs。
+内核无法挂载指定根时继续使用 dracut；高级菜单也可显式走 dracut 并显示完整启动状态。
+默认启动在屏幕报告失败的服务，常规内核日志送到串口。
+
+完整启动检查使用每次独立的 qcow2 overlay，验证实际 ext4 根目录和引导确认::
 
     python3 tools/test_arch_systemd_qemu.py --disk out/arch-root/verify/images/reliefos.raw --output out/arch-root/verify/ci/arch-systemd
 
@@ -312,11 +317,16 @@ mtools、dosfstools、Pillow 与 Tesseract。
 
 输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。
 安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。
-格式化前同步软件包索引并核对 RPR 签名，下载重试使用目标磁盘上的 pacman 缓存。
+格式化前同步软件包索引并核对 RPR 签名。安装使用一次 pacman 事务下载、验签和写入，
+内存充足时用有上限的 tmpfs 暂存软件包。内存不足或暂存下载失败时使用目标磁盘的
+pacman 缓存。事务开始写入后由安装器报告错误。
 可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。
 
 安装器在目标根内初始化独立的 pacman 密钥环，再校验内核包和生成引导文件。目标系统不复用安装介质的密钥环或本地签名密钥。卸载目标 API 文件系统前，
 安装器会关闭此密钥环启动的 GnuPG 守护进程。
+glibc 版本与 locale 配置匹配时复用介质的三语 locale 数据。内核 ABI 和早期用户态版本匹配时
+复用已经校验的通用 dracut 归档，并仍在目标根生成模块索引、校验软件包和发布启动载荷。
+版本发生变化时在目标系统重新生成对应产物。
 
 旧 musl/APK 产品构建顺序
 ========================

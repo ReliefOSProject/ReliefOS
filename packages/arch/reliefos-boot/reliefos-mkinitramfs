@@ -60,13 +60,22 @@ verify_package() {
     return 1
 }
 
+prepared_archive=
+if [[ ${1-} == --from-archive ]]; then
+    (( $# >= 2 )) || fail 'missing prepared initramfs argument'
+    prepared_archive=$2
+    [[ -s $prepared_archive && -f $prepared_archive && ! -L $prepared_archive ]] ||
+        fail 'prepared initramfs is not a regular archive'
+    shift 2
+fi
+
 bundle_mode=0
 if (( $# == 3 )) && [[ $1 == --bundle ]]; then
     bundle_mode=1
     shift
 fi
 if (( $# != 2 )); then
-    printf 'usage: %s [--bundle] MODULE_DIRECTORY OUTPUT\n' "${0##*/}" >&2
+    printf 'usage: %s [--from-archive INITRAMFS] [--bundle] MODULE_DIRECTORY OUTPUT\n' "${0##*/}" >&2
     exit 2
 fi
 
@@ -80,10 +89,10 @@ done
 abi=$(<"$modules/module.abi")
 [[ $abi =~ ^[0-9a-f]{64}$ ]] || fail 'invalid kernel module ABI'
 package=reliefos-kernel-${release,,}-${abi}
-for file in kernel.sys config module.abi; do
-    owner=$(pacman -Qoq -- "$modules/$file") || fail "cannot determine package owner of $file"
-    [[ $owner == "$package" ]] || fail "unexpected package owner of $file: $owner"
-done
+owners=$(pacman -Qoq -- "$modules/kernel.sys" "$modules/config" "$modules/module.abi") ||
+    fail 'cannot determine the owners of the kernel package files'
+expected=$(printf '%s\n' "$package" "$package" "$package")
+[[ $owners == "$expected" ]] || fail 'kernel package files have unexpected owners'
 verify_package || fail "kernel package verification failed: $package"
 grep -Fxq CONFIG_BLK_DEV_INITRD=y "$modules/config" || fail 'kernel does not support initramfs'
 
@@ -125,17 +134,21 @@ if (( bundle_mode )); then
     depmod -C /dev/null -b "$pending" -m /lib/modules "$release" || fail 'cannot generate module indexes'
 fi
 
-scratch=()
-# Generic dracut stages thousands of small files. Keep those writes off the
-# root disk when the runtime tmpfs can fit staging with room to spare.
-if [[ -z ${TMPDIR:-} ]] &&
-    read -r kind blocks block_size < <(stat -f -c '%T %a %S' /run 2>/dev/null) &&
-    [[ $kind == tmpfs && $blocks =~ ^[0-9]+$ && $block_size =~ ^[0-9]+$ ]] &&
-    (( blocks * block_size >= 128 * 1024 * 1024 )); then
-    scratch=(--tmpdir /run)
+if [[ -n $prepared_archive ]]; then
+    cp -- "$prepared_archive" "$archive" || fail 'cannot copy prepared initramfs'
+else
+    scratch=()
+    # The generic dracut render stages thousands of small files. Prefer tmpfs
+    # when the runtime filesystem can fit staging with room to spare.
+    if [[ -z ${TMPDIR:-} ]] &&
+        read -r kind blocks block_size < <(stat -f -c '%T %a %S' /run 2>/dev/null) &&
+        [[ $kind == tmpfs && $blocks =~ ^[0-9]+$ && $block_size =~ ^[0-9]+$ ]] &&
+        (( blocks * block_size >= 128 * 1024 * 1024 )); then
+        scratch=(--tmpdir /run)
+    fi
+    dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
+        --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
 fi
-dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
-    --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'
 magic=$(head -c 6 -- "$archive")
 [[ $magic == 070701 || $magic == 070702 ]] || fail 'dracut produced an unsupported archive'

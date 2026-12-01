@@ -3,6 +3,7 @@
 
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
@@ -17,6 +18,45 @@ class ArchOnlineInstallTests(unittest.TestCase):
             "\nCONF\n", 1
         )[0]
         self.assertIn("DisableDownloadTimeout", config)
+
+    def test_install_retries_before_writing_and_propagates_hook_errors(self):
+        source = INSTALL.read_text()
+        helper = "install_packages() {\n" + source.split(
+            "install_packages() {\n", 1)[1].split("\n}\n", 1)[0] + "\n}\n"
+        fixture = r"""
+work=$1
+fault=$2
+sleep() { :; }
+stdbuf() {
+    shift
+    "$@"
+}
+fixture_pacman() {
+    printf '%s\n' "$*" >> "$work/invocations"
+    if [[ $fault == download && $(wc -l < "$work/invocations") == 1 ]]; then
+        printf '%s\n' 'error: failed to commit transaction (failed to retrieve some files)'
+        return 1
+    fi
+    printf '%s\n' ':: Processing package changes...' 'installing systemd...'
+    if [[ $fault == hook ]]; then
+        printf '%s\n' 'error: command failed to execute correctly'
+    fi
+}
+pacman=(fixture_pacman)
+guest_packages=(core/systemd)
+install_packages
+"""
+        for fault, attempts, result in (("none", 1, 0), ("download", 2, 0), ("hook", 1, 1)):
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as directory:
+                state = Path(directory)
+                run = subprocess.run(
+                    ["bash", "-eu", "-o", "pipefail", "-c", helper + fixture, "test",
+                     directory, fault], capture_output=True, text=True)
+                self.assertEqual(run.returncode, result, run.stderr)
+                self.assertEqual((state / "invocations").read_text().splitlines(),
+                                 [f"--logfile {state}/install-pacman.log -S core/systemd"] * attempts)
+                self.assertTrue((state / "packages-downloaded").exists())
+                self.assertIn("installing systemd...", run.stdout)
 
     def test_initialize_target_keyring_before_verifying_kernel_package(self):
         configure = INSTALL.read_text().split('            locale=$6\n', 1)[1]
