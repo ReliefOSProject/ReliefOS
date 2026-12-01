@@ -94,10 +94,6 @@ leonos_account_seed	T
 leonos_account_store_commit	T
 leonos_account_store_recover	T
 leonos_admin_elevate	T
-leonos_api_extract_files	T
-leonos_api_install	T
-leonos_api_install_with_progress	T
-leonos_api_parse_info	T
 leonos_app_registry_begin_refresh	T
 leonos_app_registry_count	T
 leonos_app_registry_default_for_extension	T

@@ -31,5 +31,5 @@ package() {
     done < "$build_root/headers.list"
     install -Dm644 -t "$licenses" "$root/LICENSE" "$root/NOTICE"
     install -Dm644 -t "$licenses/reliefnt" "$root/kernel/reliefnt/LICENSE" "$root/kernel/reliefnt/NOTICE"
-    install -Dm644 "$root/third_party/musl/COPYRIGHT" "$licenses/GBK-mapping-COPYRIGHT"
+    install -Dm644 "$root/userland/runtime/data/GB18030-COPYRIGHT" "$licenses/GBK-mapping-COPYRIGHT"
 }

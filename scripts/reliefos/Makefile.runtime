@@ -2,7 +2,7 @@
 # owning C/ASM compilation, header dependencies and command invalidation.
 
 GBK_TABLE := $(O_INCLUDE)/generated/reliefos_gbk_table.h
-GBK_SOURCE := $(RELIEFOS_SRC)/third_party/musl/src/locale/gb18030.h
+GBK_SOURCE := $(RELIEFOS_SRC)/userland/runtime/data/gb18030.txt
 
 # Make's built-in actions and the C++ extension need these values in each
 # recursive directory build. These are the same tools selected by the outer

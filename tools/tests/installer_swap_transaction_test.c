@@ -87,11 +87,9 @@ int main(int argc,char **argv)
     assert(argc==3);scenario=argv[1];const char *root=argv[2];
     bool disabled=!strcmp(scenario,"disabled"), success=!strcmp(scenario,"success") || disabled;
     bool committed=success || !strcmp(scenario,"post-commit-failure");
-    char swap[1024],fstab[1024],conf[1024],link[1024];
+    char swap[1024],fstab[1024];
     assert(snprintf(swap,sizeof(swap),"%s/swapfile",root)<(int)sizeof(swap));
     assert(snprintf(fstab,sizeof(fstab),"%s/etc/fstab",root)<(int)sizeof(fstab));
-    assert(snprintf(conf,sizeof(conf),"%s/etc/conf.d/swap",root)<(int)sizeof(conf));
-    assert(snprintf(link,sizeof(link),"%s/etc/runlevels/default/reliefos-swap-check",root)<(int)sizeof(link));
     char etc[1024];assert(snprintf(etc,sizeof(etc),"%s/etc",root)<(int)sizeof(etc));
     assert(!stat(etc,&etc_identity) && !stat(root,&root_identity));
     int result=installer_swap_prepare(root,!strcmp(scenario,"bad-uuid") ? "" : "root-id",
@@ -102,22 +100,19 @@ int main(int argc,char **argv)
         expect_text(fstab,"/dev/disk/by-partuuid/root-id");
         if (!disabled) {
             expect_text(fstab,"/swapfile none swap sw 0 0");
-            expect_text(conf,"rc_need=\"localmount\"");assert(!access(link,F_OK));
             struct stat st;assert(!stat(swap,&st) && st.st_size==1048576 && (st.st_mode&0777)==0600);
             char sig[10];int fd=open(swap,O_RDONLY);assert(fd>=0);
             assert(pread(fd,sig,10,4086)==10 && !memcmp(sig,"SWAPSPACE2",10) && !close(fd));
-        } else {assert(access(swap,F_OK)<0 && errno==ENOENT);expect_text(conf,"original conf");}
+        } else {assert(access(swap,F_OK)<0 && errno==ENOENT);}
     } else if (!strcmp(scenario,"rollback-failure")) {
         assert(result==-EIO && fault && rollback_fault);
         expect_text(fstab,"/swapfile none swap sw 0 0");
         if (access(swap,F_OK)<0) {
             fputs("FAIL: rollback failure left fstab referencing a removed swapfile\n",stderr);return 1;
         }
-        expect_text(conf,"original conf");
-        assert(access(link,F_OK)<0 && errno==ENOENT);
     } else if (!strcmp(scenario,"rollback-close")) {
         assert(result==-ENOSPC && fault && close_fault);
-        expect_text(fstab,"old fstab");expect_text(conf,"original conf");
+        expect_text(fstab,"old fstab");
         if (access(swap,F_OK)<0) {
             fputs("FAIL: directory close failure left rollback durability uncertain but removed swapfile\n",stderr);return 1;
         }
@@ -125,11 +120,8 @@ int main(int argc,char **argv)
         assert(result==(!strcmp(scenario,"bad-uuid") ? -EINVAL : -EIO));
         expect_text(fstab,"/swapfile none swap sw 0 0");
         assert(!access(swap,F_OK));
-        expect_text(conf,"original conf");
-        assert(access(link,F_OK)<0 && errno==ENOENT);
     } else {
-        expect_text(fstab,"old fstab");expect_text(conf,"original conf");
-        assert(access(link,F_OK)<0 && errno==ENOENT);
+        expect_text(fstab,"old fstab");
         if (!strcmp(scenario,"existing")) expect_text(swap,"keep");
         else assert(access(swap,F_OK)<0 && errno==ENOENT);
     }

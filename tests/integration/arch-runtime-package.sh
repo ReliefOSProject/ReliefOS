@@ -21,6 +21,11 @@ bsdtar -xf "$package" -C "$work/extracted"
 usr=$work/extracted/usr
 lib=$usr/lib/libreliefos.so.2
 [[ -f $lib && ! -L $lib && $(readlink -- "$usr/lib/libreliefos.so") == libreliefos.so.2 ]]
+if [[ -e $usr/include/reliefos/api.h ]] || \
+   nm -D --defined-only "$lib" | awk '{print $NF}' | grep -Eq '^(reliefos|leonos)_api_'; then
+    echo 'retired application-format API is present in the runtime package' >&2
+    exit 1
+fi
 readelf -d "$lib" > "$work/dynamic"
 grep -Eq '\(SONAME\).*\[libreliefos\.so\.2\]' "$work/dynamic"
 grep -Eq '\(NEEDED\).*\[libc\.so\.6\]' "$work/dynamic"

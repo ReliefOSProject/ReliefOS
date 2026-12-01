@@ -1,4 +1,4 @@
-/* Convert musl's GB18030 double-byte table into the ReliefOS GBK lookup tables. */
+/* Convert the GB18030 double-byte table into the ReliefOS GBK lookup tables. */
 #define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
 #include <errno.h>

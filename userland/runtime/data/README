@@ -1,0 +1,4 @@
+The GB18030 double-byte mapping is copied from musl libc's
+src/locale/gb18030.h. GB18030-COPYRIGHT contains its upstream license and
+notices. The file is maintained independently so the runtime does not depend
+on a musl source checkout.

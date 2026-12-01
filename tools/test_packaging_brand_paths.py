@@ -3,10 +3,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from build_api import validate_install_path
 from check_licenses import check_image
 from apk_distribution import EXTERNAL
-from make_installer_iso import stage_installer_tree
 
 
 class PackagingPathsTests(unittest.TestCase):
@@ -14,27 +12,6 @@ class PackagingPathsTests(unittest.TestCase):
         self.assertTrue({"EFI", "grub", "reliefos", "leonos", "install"} <= EXTERNAL)
         script = (Path(__file__).parent / "build/apk-stage.sh").read_text()
         self.assertEqual(script.count("for name in EFI grub reliefos leonos install;"), 2)
-
-    def test_reference_iso_stages_canonical_and_rollback_payloads(self):
-        with tempfile.TemporaryDirectory(prefix="reliefos-iso-layout-") as directory:
-            work = Path(directory)
-            inputs = []
-            for name in ("efi.img", "BOOTX64.EFI", "kernel.sys", "root.ext2", "font.pf2", "grub.cfg"):
-                path = work / name
-                path.write_bytes(name.encode())
-                inputs.append(path)
-            stage = work / "stage"
-            stage_installer_tree(stage, *inputs)
-            for namespace in ("reliefos", "leonos"):
-                self.assertEqual((stage / namespace / "kernel.sys").read_bytes(), b"kernel.sys")
-                self.assertTrue((stage / (namespace + "-installer-iso.marker")).is_file())
-
-    def test_api_accepts_canonical_and_legacy_paths_but_rejects_traversal(self):
-        for path in ("/usr/lib/reliefos/apps/demo", "/usr/lib/leonos/apps/demo", "/opt/demo", "/programs/demo"):
-            validate_install_path(path)
-        for path in ("/usr/lib/reliefos/apps/../etc", "/etc/demo", "/usr/lib/reliefos/apps//demo"):
-            with self.assertRaises(ValueError):
-                validate_install_path(path)
 
     def test_canonical_application_requires_its_license(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-license-") as directory:

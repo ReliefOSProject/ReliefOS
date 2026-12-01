@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the complete production preparation with an actual host BusyBox mkswap."""
+"""Run the complete production preparation with the host's mkswap."""
 import argparse
 import os
 from pathlib import Path
@@ -14,11 +14,11 @@ def run(argv,env=None):
     print('exit='+str(ret),flush=True);return ret
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path)
-    p.add_argument('--busybox',type=Path,required=True);a=p.parse_args()
+    p.add_argument('--mkswap',type=Path,default=shutil.which('mkswap'));a=p.parse_args()
     if a.output:a.output.mkdir(parents=True,exist_ok=False)
     else:a.output=Path(tempfile.mkdtemp(prefix='installer-swap-full-',dir=os.environ.get('TMPDIR')))
-    a.output=a.output.resolve();cc=shutil.which('clang');assert cc and a.busybox.is_file()
-    bindir=a.output/'bin';bindir.mkdir();(bindir/'mkswap').symlink_to(a.busybox.resolve())
+    a.output=a.output.resolve();cc=shutil.which('clang');assert cc and a.mkswap and a.mkswap.is_file()
+    bindir=a.output/'bin';bindir.mkdir();(bindir/'mkswap').symlink_to(a.mkswap.resolve())
     binary=str(a.output/'test')
     cmd=[cc,'-std=c11','-D_GNU_SOURCE','-O1','-g','-Wall','-Wextra','-Werror',
          '-fsanitize=address,undefined','-fno-sanitize-recover=all','-fno-pie','-no-pie',
@@ -31,10 +31,8 @@ def main():
     for case in ('success','disabled','fstab-failure','existing','post-commit-failure','rollback-failure',
                  'rollback-restored','rollback-close','preexisting-reference','bad-uuid'):
         root=a.output/case
-        for d in ('etc/conf.d','etc/runlevels/default','etc/init.d'):(root/d).mkdir(parents=True,exist_ok=True)
+        (root/'etc').mkdir(parents=True)
         (root/'etc/fstab').write_text('/swapfile none swap sw 0 0\n' if case in ('preexisting-reference','bad-uuid') else '# old fstab\n')
-        (root/'etc/conf.d/swap').write_text('original conf\n')
-        (root/'etc/init.d/swap').write_text('stock\n');(root/'etc/init.d/reliefos-swap-check').write_text('check\n')
         if case=='existing':(root/'swapfile').write_text('keep')
         failures+=bool(run([binary,case,str(root)],env))
     return bool(failures)

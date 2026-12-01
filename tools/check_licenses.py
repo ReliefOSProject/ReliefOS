@@ -14,7 +14,6 @@ import configparser
 import json
 import re
 import sys
-import tarfile
 import tempfile
 import zipfile
 from dataclasses import asdict, dataclass
@@ -137,19 +136,6 @@ class Artifact:
         prefix = relative + "/"
         return bool(self.archive and any(name.startswith(prefix) for name in self.names))
 
-    def api_member(self, api_relative: str, member: str) -> bool:
-        """Check a member inside ReliefOS's tar-based ``.api`` package."""
-        if not self.root:
-            return False
-        package = self.root / Path(*api_relative.replace("\\", "/").split("/"))
-        if not package.is_file():
-            return False
-        try:
-            with tarfile.open(package, "r:") as archive:
-                info = archive.getmember(member)
-                return info.isfile() and info.size > 0
-        except (OSError, tarfile.TarError, KeyError):
-            return False
 
 
 def result(identifier: str, status: str, severity: str, component: str,
@@ -261,21 +247,8 @@ def check_image(source: Path, category: str = "image-license") -> list[Finding]:
             findings.append(result(category, "pass" if found else "fail",
                                    "info" if found else "error", "ncurses", " or ".join(notices),
                                    found or "missing", str(source), "ncurses runtime license"))
-        api_notices = {"oschinpt": ("LICENSE", "ATTRIBUTION.txt")}
-        for api, notices in api_notices.items():
-            api_file = f"api/{api}.api"
-            if not artifact.exists(api_file):
-                continue
-            for notice in notices:
-                relative = f"{api_file}:{notice}"
-                found = relative if artifact.api_member(api_file, notice) else None
-                findings.append(result(category, "pass" if found else "fail",
-                                       "info" if found else "error", f"{api}/{notice}", relative,
-                                       found or "missing", str(source),
-                                       "API package attribution file is present" if found else
-                                       "API package is present but its attribution file is missing"))
         # Notices for content which is not an application directory.
-        if artifact.has_any(("usr/lib/reliefos/apps/doom/doom.elf", "usr/lib/leonos/apps/doom/doom.elf", "programs/doom/doom.elf", "programs/doom/doomgeneric.elf", "api/doom.api")):
+        if artifact.has_any(("usr/lib/reliefos/apps/doom/doom.elf", "usr/lib/leonos/apps/doom/doom.elf", "programs/doom/doom.elf", "programs/doom/doomgeneric.elf")):
             found = artifact.find(("usr/share/doc/reliefos/FREEDOOM-COPYING.txt", "usr/lib/reliefos/apps/doom/FREEDOOM-COPYING.txt", "usr/share/doc/leonos/FREEDOOM-COPYING.txt"))
             findings.append(result(category, "pass" if found else "fail", "info" if found else "error",
                                    "freedoom", "usr/share/doc/reliefos/FREEDOOM-COPYING.txt or packaged Doom notice", found or "missing",

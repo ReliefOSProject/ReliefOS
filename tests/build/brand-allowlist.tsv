@@ -48,7 +48,6 @@ main	compatibility	configs/apk-ownership.json	旧目录/工具/PAM/TERM/fastfetc
 main	compatibility	configs/dependencies.lock.json	fastfetch 精确锁定归档内部目录名，不可改目录导致锁定产物读取失败
 main	attribution	configs/locale/zh_CN.po	Last-Translator: LeonOS 是原翻译署名，Project-Id-Version 已改 ReliefOS
 main	compatibility	include/leonos/admin.h	逐文件确认含 canonical reliefos/reliefnt include；旧 guard/宏/类型名只转发别名，无第二份 struct/enum/typedef/extern 布局定义。
-main	compatibility	include/leonos/api.h	逐文件确认含 canonical reliefos/reliefnt include；旧 guard/宏/类型名只转发别名，无第二份 struct/enum/typedef/extern 布局定义。
 main	compatibility	include/leonos/audio.h	逐文件确认含 canonical reliefos/reliefnt include；旧 guard/宏/类型名只转发别名，无第二份 struct/enum/typedef/extern 布局定义。
 main	compatibility	include/leonos/auth.h	逐文件确认含 canonical reliefos/reliefnt include；旧 guard/宏/类型名只转发别名，无第二份 struct/enum/typedef/extern 布局定义。
 main	compatibility	include/leonos/device.h	逐文件确认含 canonical reliefos/reliefnt include；旧 guard/宏/类型名只转发别名，无第二份 struct/enum/typedef/extern 布局定义。
@@ -139,11 +138,9 @@ main	compatibility	tests/build/test-submodule-contract.sh	旧构建变量和目�
 main	compatibility	tests/build/test-third-party.sh	旧构建输入、验证目标别名与已发布 .leonos-musl.json 元数据文件名
 main	compatibility	tests/fixtures/brand-abi/old-library.sha256	preserved old runtime library identity
 main	compatibility	tests/fixtures/brand-abi/old-sdk-exports.tsv	preserved old SDK export list
-main	compatibility	tests/fixtures/brand-abi/old-sdk/include/leonos/api.h	old public header fixture
 main	compatibility	tests/fixtures/brand-abi/old-sdk/include/leonos/tar.h	old public header fixture
 main	compatibility	tests/fixtures/brand-abi/old-shared-symbols.tsv	preserved old dynamic symbol table
 main	compatibility	tests/fixtures/brand-abi/old-soname.txt	preserved old SONAME
-main	compatibility	tests/fixtures/brand-abi/old_api.c	compiles a legacy SDK consumer
 main	compatibility	tests/integration/brand-abi.sh	compiles and checks both SDK ABIs
 main	compatibility	tests/integration/pam-product.sh	PAM 模块历史符号导出检查
 main	compatibility	tests/integration/test-apk-upgrade.sh	真实旧包数据库、world、签名和配置升级的回归输入
@@ -175,7 +172,6 @@ main	compatibility	tools/build/standalone-root.sh	PROFILE 字节值 leonos-stand
 main	compatibility	tools/build/upstream-app.sh	构建脚本保留旧 /usr/lib/leonos 动态库搜索路径
 main	compatibility	tools/build/upstream-busybox.sh	读取保留的 leonos.config 并过滤旧 CONFIG_LEONOS_* 端口选项
 main	compatibility	tools/build/verify-pages.sh	验证已发布旧 RPR 公钥文件名同时存在
-main	compatibility	tools/build_api.py	冻结 leonos-api 格式字段；显式双接受旧应用安装路径
 main	compatibility	tools/check_abi_migration.py	扫描旧公开宏和函数的 ABI 清单/负向规则，需要旧拼写才能防止遗漏。
 main	compatibility	tools/check_licenses.py	旧 APK 路径许可证检查兼容；明确已删除的旧 SDK 历史注释
 main	compatibility	tools/host/apk/reliefos-apk-own.c	唯一旧名为 usr/share/fastfetch/leonos-ascii.txt，冻结 Fastfetch 文件名归属规则。
@@ -282,7 +278,6 @@ main	compatibility	userland/runtime/include/leonos_mbedtls_config.h	旧 mbedTLS 
 main	compatibility	userland/runtime/include/ncurses.h	canonical guard/库说明已为 RELIEFOS/libreliefos；仅 leonos_curses_window 旧公开类型宏别名。
 main	compatibility	userland/runtime/include/reliefos/unix_ipc.h	frozen task 6 guest socket paths
 main	compatibility	userland/runtime/src/admin.c	所有当前命中均为已发布旧 ELF 导出 alias 或说明，别名指向同一 canonical 实现。
-main	compatibility	userland/runtime/src/api.c	API_FORMAT leonos-api 是已发布旧包格式标识，其他命中为真实 ELF alias
 main	compatibility	userland/runtime/src/app_registry.c	旧 leonos_* 已发布 ELF alias 符号，转发到当前 reliefos_* 实现
 main	compatibility	userland/runtime/src/auth_accounts.c	所有当前命中均为已发布旧 ELF 导出 alias 或说明，别名指向同一 canonical 实现。
 main	compatibility	userland/runtime/src/auth_password.c	所有当前命中均为已发布旧 ELF 导出 alias 或说明，别名指向同一 canonical 实现。
@@ -342,3 +337,4 @@ main	compatibility	tools/test_system_update.py	原生更新器验证既有 RPR h
 main	compatibility	tools/tests/test_system_update_packaging.py	真实签名 APK 回归验证旧 leonos-apps 文件所有权及已发布 leonos-* 命令别名迁移。
 main	compatibility	tests/build/test-desktop-backend.sh	桌面载荷回归验证已发布 leonos-* 更新命令别名统一指向原生更新核心，不保留旧脚本实现。
 main	compatibility	tools/tests/installer_update_model_test.c	Fixture verifies legacy os-release ID compatibility during update inspection.
+main	compatibility	tests/fixtures/brand-abi/old_tar.c	compiles a legacy SDK consumer

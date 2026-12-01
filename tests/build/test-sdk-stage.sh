@@ -22,9 +22,7 @@ for f in libc.so libc.a libmimalloc.so.3 mimalloc.o Scrt1.o crti.o crtn.o rcrt1.
     printf '%s\n' "$f" > "$w/sysroot/lib/$f"
 done
 printf 'license\n' > "$w/sysroot/share/licenses/musl/COPYRIGHT"
-printf 'header\n' > "$w/src/include/leonos/api.h"
 printf 'legacy header\n' > "$w/src/include/leonos/tar.h"
-printf 'canonical header\n' > "$w/src/include/reliefos/api.h"
 printf 'canonical header\n' > "$w/src/include/reliefos/tar.h"
 # UAPI fixture: the SDK must take ABI headers from the kernel header export
 # (headers_install output), never from the kernel-owned source tree.
@@ -64,7 +62,7 @@ cmp "$w/uapi-licenses/LICENSES/preferred/GPL-2.0" "$w/musl-sdk/share/licenses/re
 cmp "$w/uapi-licenses/LICENSES/exceptions/Linux-syscall-note" "$w/musl-sdk/share/licenses/reliefnt/Linux-syscall-note"
 cmp "$w/sysroot/include/stdio.h" "$w/musl-sdk/include/stdio.h"
 cmp "$w/sysroot/lib/crt1.o" "$w/musl-sdk/lib/crt1.o"
-cmp "$w/src/include/reliefos/api.h" "$w/musl-sdk/include/reliefos/api.h"
+cmp "$w/src/include/reliefos/tar.h" "$w/musl-sdk/include/reliefos/tar.h"
 cmp "$w/src/include/leonos/tar.h" "$w/musl-sdk/include/leonos/tar.h"
 grep -Fx 'reliefos runtime' "$w/musl-sdk/lib/libreliefos.so.2"
 grep -Fx 'leonos runtime' "$w/musl-sdk/lib/libleonos.so.2"
