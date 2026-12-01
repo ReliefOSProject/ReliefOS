@@ -1,11 +1,11 @@
 #ifndef RELIEFOS_CLIPBOARD_DATA_H
 #define RELIEFOS_CLIPBOARD_DATA_H
 
-#include "../reliefapk/storage.h"
+#include "../shared/storage.h"
 
 namespace clip {
-using ra::Array;
-using ra::Text;
+using relief::Array;
+using relief::Text;
 constexpr size_t MaxFormats = 64;
 constexpr size_t MaxEntries = 100;
 constexpr size_t MaxEntryBytes = 64 * 1024 * 1024;

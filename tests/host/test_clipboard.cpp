@@ -47,7 +47,7 @@ int main(int argc, char **argv)
     for (const char *invalid : invalid_uris)
         assert(!local_uri(invalid, strlen(invalid), path));
     Array<Text> paths;
-    assert(paths.push(ra::text("/tmp/中文 a\n%")) && paths.push(ra::text("/tmp/b")));
+    assert(paths.push(relief::text("/tmp/中文 a\n%")) && paths.push(relief::text("/tmp/b")));
     Entry files;
     assert(file_payload(paths, true, files));
     Array<Text> decoded;

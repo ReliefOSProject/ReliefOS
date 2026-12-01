@@ -59,7 +59,7 @@ Text display_text(const char *input)
 {
     char *valid = g_utf8_make_valid(input, -1);
     for (char *p = valid; *p; ++p) if (static_cast<unsigned char>(*p) < 32 || *p == 127) *p = ' ';
-    Text result = ra::text(valid);
+    Text result = relief::text(valid);
     g_free(valid);
     return result;
 }

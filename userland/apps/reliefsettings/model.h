@@ -1,11 +1,11 @@
 #ifndef RELIEFSETTINGS_MODEL_H
 #define RELIEFSETTINGS_MODEL_H
 
-#include "../reliefapk/storage.h"
+#include "../shared/storage.h"
 
 namespace rs {
-using ra::Array;
-using ra::Text;
+using relief::Array;
+using relief::Text;
 struct Mode {
     Text name, rate;
 };

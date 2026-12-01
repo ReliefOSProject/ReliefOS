@@ -1,7 +1,7 @@
 #ifndef RELIEFOS_FILEMAN_VOLUME_UI_H
 #define RELIEFOS_FILEMAN_VOLUME_UI_H
 #include "volumes.h"
-#include "../reliefapk/process.h"
+#include "../shared/process.h"
 #include <FL/Fl_Group.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Hold_Browser.H>
@@ -20,7 +20,7 @@ class VolumePanel : public Fl_Group {
     Fl_Hold_Browser *list_;
     Fl_Button *open_, *eject_;
     Array<Volume> volumes_;
-    ra::Process process_;
+    relief::Process process_;
     Volume target_;
     VolumeCallbacks callbacks_;
     enum Job { Idle, Scan, Mount, Eject } job_ = Idle, pending_ = Idle;

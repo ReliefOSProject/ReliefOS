@@ -196,6 +196,10 @@ $(eval $(call RELIEFOS_NATIVE_HOST_TESTS,plain,$(O_HOST)/tests,$(HOST_CFLAGS),))
 $(eval $(call RELIEFOS_NATIVE_HOST_TESTS,sanitised,$(O_HOST)/tests-sanitised,$(RELIEFOS_SANITISE) -g -O1,$(RELIEFOS_SANITISE) -g -O1))
 .PHONY: test test-tools test-build test-long
 
+.PHONY: test-app-process
+test-app-process:
+	$(Q)TMPDIR='$(abspath $(O))/tmp' sh $(RELIEFOS_SRC)/tests/build/test-app-process.sh
+
 .PHONY: test-reliefapk
 .PHONY: test-openrc-controller
 .PHONY: test-network-controller

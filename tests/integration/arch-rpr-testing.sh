@@ -440,6 +440,8 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/lib/udev/hwdb.bin \
         ./usr/bin/Xorg ./usr/bin/xdm ./usr/bin/icewm-session ./usr/bin/st ./usr/bin/dex \
         ./usr/bin/calc ./usr/bin/fileman ./usr/bin/osver \
+        ./usr/libexec/reliefos/fileman-volume-helper \
+        ./usr/share/polkit-1/actions/org.reliefos.fileman.policy \
         ./usr/share/applications/calc.desktop ./usr/share/applications/fileman.desktop \
         ./usr/share/applications/osver.desktop ./usr/share/reliefos/resources/logo.png \
         ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \

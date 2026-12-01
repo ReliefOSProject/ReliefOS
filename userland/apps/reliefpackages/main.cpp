@@ -1,5 +1,5 @@
 #include "../fltk_support.h"
-#include "../reliefapk/process.h"
+#include "../shared/process.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Double_Window.H>
@@ -50,7 +50,7 @@ class PackageWindow {
     Fl_Button *installed_, *search_, *add_, *remove_, *upgrade_;
     std::vector<Row> rows_;
     bool show_installed_ = true;
-    ra::Process transaction_;
+    relief::Process transaction_;
 
     /** @brief Add a bounded set of matching packages and report their installed state. */
     void add_database(alpm_db_t *database, alpm_db_t *local, const std::string &filter)
@@ -156,7 +156,7 @@ class PackageWindow {
             "/usr/libexec/reliefos/package-transaction", operation,
             target.empty() ? nullptr : target.c_str(), nullptr};
         log_.text("");
-        if (!transaction_.start(argv, false, ra::AuthMode::Sudo, false)) {
+        if (!transaction_.start(argv, false)) {
             status_->label(T("Could not start authorization"));
             return;
         }

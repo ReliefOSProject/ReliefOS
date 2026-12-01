@@ -32,7 +32,7 @@ bool fail(Text &error, const char *message)
 Text joined(const char *directory, const char *name)
 {
     char *path = g_build_filename(directory, name, nullptr);
-    Text result = ra::text(path);
+    Text result = relief::text(path);
     g_free(path);
     return result;
 }
@@ -75,7 +75,7 @@ Text key(GKeyFile *file, const char *name, bool localized = false)
 {
     char *value = localized ? g_key_file_get_locale_string(file, Group, name, nullptr, nullptr)
                             : g_key_file_get_string(file, Group, name, nullptr);
-    Text result = ra::text(value);
+    Text result = relief::text(value);
     g_free(value);
     return result;
 }
@@ -295,7 +295,7 @@ Text executable_command(const char *path)
         g_string_append_c(out, *p);
     }
     g_string_append_c(out, '"');
-    Text result = ra::text(out->str);
+    Text result = relief::text(out->str);
     g_string_free(out, true);
     return result;
 }
@@ -315,7 +315,7 @@ bool scan(const Paths &paths, Snapshot &snapshot)
         bool ok = true;
         errno = 0;
         while ((child = readdir(directory))) {
-            Text id = ra::text(child->d_name);
+            Text id = relief::text(child->d_name);
             if (!safe_id(id)) { errno = 0; continue; }
             Entry *existing = nullptr;
             for (auto &entry : snapshot.entries) if (entry.id == id) { existing = &entry; break; }

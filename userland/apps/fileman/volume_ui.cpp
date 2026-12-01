@@ -106,10 +106,11 @@ void VolumePanel::start_action()
     }
     char sequence[32];
     snprintf(sequence, sizeof(sequence), "%llu", static_cast<unsigned long long>(target_.sequence));
-    const char *locale = setlocale(LC_MESSAGES, nullptr);
-    const char *args[] = {Program, "--volume-auth", action == Mount ? "mount" : "eject",
-                          target_.name.c_str(), sequence, locale ? locale : "C", nullptr};
-    if (!process_.start(args, false, ra::AuthMode::Sudo, false)) {
+    const char *args[] = {"/usr/bin/pkexec", "--disable-internal-agent",
+                          "/usr/libexec/reliefos/fileman-volume-helper",
+                          action == Mount ? "mount" : "eject", target_.name.c_str(),
+                          sequence, nullptr};
+    if (!process_.start(args, false)) {
         callbacks_.status(T("Cannot start the device operation."));
         job_ = Idle;
     } else {

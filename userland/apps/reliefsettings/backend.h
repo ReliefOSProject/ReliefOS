@@ -1,6 +1,6 @@
 #ifndef RELIEFSETTINGS_BACKEND_H
 #define RELIEFSETTINGS_BACKEND_H
-#include "../reliefapk/process.h"
+#include "../shared/process.h"
 #include "config.h"
 #include <sys/types.h>
 

@@ -46,7 +46,7 @@ extern "C" {
 #include "installer_update.h"
 #include "installer_job.h"
 #include "installer_label_wrap.h"
-#include "../reliefapk/process.h"
+#include "../shared/process.h"
 #include "model.h"
 
 enum partition_prompt_action {
@@ -112,7 +112,7 @@ static int render_pending;
 static int account_input_overflow[5];
 static int confirm_input_overflow;
 static int review_plan_error;
-static ra::Process update_process;
+static relief::Process update_process;
 static struct installer_update_info update_info;
 static Fl_Text_Buffer *update_log_buffer;
 static Fl_Text_Display *update_log_display;
@@ -534,7 +534,7 @@ static void start_update_job(int applying)
     const char *apply[] = {executable, "--update-worker", "apply", update_info.disk,
         update_info.root_uuid, update_info.esp_uuid, update_info.index_sha256, update_info.database_sha256,
         update_info.world_sha256, modes, NULL};
-    if (!update_process.start(applying ? apply : check, false, ra::AuthMode::Sudo, !applying)) {
+    if (!update_process.start(applying ? apply : check, !applying)) {
         page = INSTALLER_PAGE_FINISH;
         install_success = 0;
         set_status(T("Cannot start the update worker"), strerror(update_process.exec_error() ? update_process.exec_error() : EIO));

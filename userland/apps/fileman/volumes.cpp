@@ -6,6 +6,7 @@ extern "C" {
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/ioctl.h>
@@ -200,15 +201,16 @@ int directory(const char *path, mode_t mode)
 
 int mount_volume(const Volume &target, int fd, Text &path)
 {
-    const char *uid_text = getenv("SUDO_UID");
-    uint64_t uid = 0;
-    if (uid_text && (!number(uid_text, uid) || uid >= UINT32_MAX)) return -EINVAL;
+    uid_t uid;
+    gid_t gid;
+    int result = volume_caller_identity(uid, gid);
+    if (result) return result;
     char user[PATH_MAX], point[PATH_MAX];
     snprintf(user, sizeof(user), "/run/media/%llu", static_cast<unsigned long long>(uid));
     int length = snprintf(point, sizeof(point), "%s/%s-%llu", user, target.name.c_str(),
                           static_cast<unsigned long long>(target.sequence));
     if (length < 0 || static_cast<size_t>(length) >= sizeof(point)) return -ENAMETOOLONG;
-    int result = directory("/run/media", 0755);
+    result = directory("/run/media", 0755);
     // Keep both the parent and target root-owned, so a user cannot rename a
     // target into a symlink while a privileged mount is entering the kernel.
     if (!result) result = directory(user, 0755);
@@ -238,9 +240,6 @@ int mount_volume(const Volume &target, int fd, Text &path)
                        filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3 ? "ext3" :
                        filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4 ? "ext4" : nullptr;
     if (!type) return -EOPNOTSUPP;
-    uint64_t gid = 0;
-    const char *gid_text = getenv("SUDO_GID");
-    if (gid_text && (!number(gid_text, gid) || gid >= UINT32_MAX)) return -EINVAL;
     char options[128];
     snprintf(options, sizeof(options), "uid=%llu,gid=%llu,fmask=0022,dmask=0022",
              static_cast<unsigned long long>(uid), static_cast<unsigned long long>(gid));
@@ -378,6 +377,25 @@ bool number(const char *text, uint64_t &value)
     }
     value = next;
     return true;
+}
+
+int volume_caller_identity(uid_t &uid, gid_t &gid)
+{
+    uid_t caller = getuid();
+    const char *text = getenv("PKEXEC_UID");
+    if (text) {
+        uint64_t parsed;
+        if (!number(text, parsed) || parsed >= static_cast<uint64_t>(static_cast<uid_t>(-1)))
+            return -EINVAL;
+        caller = static_cast<uid_t>(parsed);
+    }
+    errno = 0;
+    const passwd *account = getpwuid(caller);
+    if (!account) return errno ? -errno : -ENOENT;
+    if (account->pw_gid == static_cast<gid_t>(-1)) return -EINVAL;
+    uid = caller;
+    gid = account->pw_gid;
+    return 0;
 }
 
 bool path_under(const char *path, const char *directory)
@@ -592,23 +610,13 @@ int volume_command(int argc, char **argv)
         print_volumes(volumes);
         return ferror(stdout) ? 1 : 0;
     }
-    bool authenticate = argc == 6 && !strcmp(argv[1], "--volume-auth");
     bool helper = argc == 5 && !strcmp(argv[1], "--volume-action");
-    if (!authenticate && !helper) {
+    if (!helper) {
         return argc > 1 && !strncmp(argv[1], "--volume-", 9) ? 2 : -1;
     }
     uint64_t sequence;
     if ((strcmp(argv[2], "mount") && strcmp(argv[2], "eject")) || !device_name(argv[3]) ||
         !number(argv[4], sequence) || !sequence) return 2;
-    if (authenticate && geteuid() != 0) {
-        // Pass the application's selected locale to the existing askpass GUI.
-        if (setenv("LC_ALL", argv[5], 1) || setenv("LANG", argv[5], 1) ||
-            setenv("SUDO_ASKPASS", "/usr/lib/reliefos/apps/reliefaskpass/reliefaskpass.elf", 1)) return 1;
-        const char *args[] = {"/usr/bin/sudo", "-A", "--", Program, "--volume-action",
-                              argv[2], argv[3], argv[4], nullptr};
-        execv(args[0], const_cast<char *const *>(args));
-        return 127;
-    }
     if (geteuid() != 0) { puts("ERROR\t1"); return 1; }
     int lock = action_lock();
     int result = lock < 0 ? lock : 0;

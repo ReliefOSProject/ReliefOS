@@ -51,8 +51,12 @@ package_reliefos-calc() {
 
 package_reliefos-fileman() {
     pkgdesc='ReliefOS file manager'
+    depends+=('polkit' 'polkit-gnome')
     install_app fileman
-    ln -s /usr/bin/fileman "$pkgdir/usr/lib/reliefos/apps/fileman/fileman.elf"
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/fileman-volume-helper" \
+        "$pkgdir/usr/libexec/reliefos/fileman-volume-helper"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/fileman-volume-helper/org.reliefos.fileman.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.fileman.policy"
 }
 
 package_reliefos-osver() {

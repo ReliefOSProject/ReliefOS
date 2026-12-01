@@ -61,7 +61,7 @@ double seconds() {
     return now.tv_sec + now.tv_nsec / 1e9;
 }
 bool command(const char *const argv[], Text &output, Text &error) {
-    ra::Process process;
+    relief::Process process;
     if (!process.start(argv)) {
         error.set(strerror(errno));
         return false;

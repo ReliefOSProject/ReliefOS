@@ -95,7 +95,7 @@ glibc-boot: $(GLIBC_BOOT_BINARY)
 endif
 
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
-GLIBC_DESKTOP_APPS := calc fileman osver reliefpackages imageview minesweeper paint relieftodo \
+GLIBC_DESKTOP_APPS := calc fileman fileman-volume-helper osver reliefpackages imageview minesweeper paint relieftodo \
 	reliefcapture reliefclipboard reliefexcel reliefppt reliefword
 GLIBC_APPS :=
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)

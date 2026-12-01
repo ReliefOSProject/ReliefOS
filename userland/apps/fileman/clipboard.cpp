@@ -145,7 +145,7 @@ extern "C" void copy_selected_entries(uint8_t move)
         if (fileman_entry_is_device(i)) continue;
         char path[RELIEFOS_FS_PATH_LEN];
         build_child_path(path, sizeof(path), entries[i].name);
-        if (!files.push(ra::text(path))) { status(T("Could not copy files to the system clipboard")); return; }
+        if (!files.push(relief::text(path))) { status(T("Could not copy files to the system clipboard")); return; }
     }
     if (files.empty()) { status(T("Select an item")); return; }
     selection.cancel();

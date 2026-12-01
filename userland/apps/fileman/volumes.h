@@ -1,13 +1,14 @@
 #ifndef RELIEFOS_FILEMAN_VOLUMES_H
 #define RELIEFOS_FILEMAN_VOLUMES_H
 
-#include "../reliefapk/storage.h"
+#include "../shared/storage.h"
 #include <stdint.h>
+#include <sys/types.h>
 
 namespace fm {
-using ra::Array;
-using ra::Text;
-constexpr const char *Program = "/usr/lib/reliefos/apps/fileman/fileman.elf";
+using relief::Array;
+using relief::Text;
+constexpr const char *Program = "/usr/bin/fileman";
 
 struct Volume {
     Text name, disk, mount, filesystem;
@@ -18,6 +19,7 @@ struct Volume {
 
 bool device_name(const char *name);
 bool number(const char *text, uint64_t &value);
+int volume_caller_identity(uid_t &uid, gid_t &gid);
 bool path_under(const char *path, const char *directory);
 bool same_volume(const Volume &, const Volume &);
 bool parse_mountinfo(const char *, uint64_t &device, Text &path, Text &type,
