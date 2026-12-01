@@ -104,6 +104,8 @@ if [[ $desktop == installer ]]; then
         usr/libexec/reliefos/arch-online-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
         [[ -x $root/$file ]] || fail "missing installer executable: $file"
     done
+    [[ -s $root/usr/libexec/reliefos/arch-systemd-stamps ]] ||
+        fail 'missing installer systemd stamp helper'
     systemctl --root="$root" set-default multi-user.target
 elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
@@ -176,6 +178,9 @@ if grep -Eq '^[[:space:]]*(NoExtract|Server[[:space:]]*=[[:space:]]*file:)' "$ro
     fail 'build-only pacman configuration leaked into the guest'
 fi
 [[ ! -e $root/etc/pacman.d/gnupg ]]
+# shellcheck source=/dev/null
+source /systemd-stamps.sh
+reliefos_mark_systemd_updated "$root" "$work/pacman.log" "$work/transaction.log"
 umount "$root/dev" "$root/run" "$root/sys" "$root/proc"
 tar --sort=name --numeric-owner --acls --xattrs --xattrs-include='*' --one-file-system \
     --zstd -C "$root" -cf - . >&3

@@ -587,3 +587,9 @@ msgstr "``RPR_SERVER_URL`` sets the online repository URL for the target system,
 
 msgid "输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。 安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。 格式化前同步软件包索引并核对 RPR 签名，下载重试使用目标磁盘上的 pacman 缓存。 可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。"
 msgstr "The output is ``O/images/reliefos-installer.iso``. GRUB supports BIOS and UEFI and offers graphical and text installer entries. The installation medium runs official systemd with a preinstalled RPR public key. The installer downloads target packages from Arch and RPR. It refreshes package indexes and verifies the RPR signature before formatting. Interrupted downloads can reuse the pacman cache on the target disk. Select a desktop, Arch mirror, time zone, language and swap. Use ``pacman -Syu`` for updates after installation."
+
+msgid "离线 Arch rootfs 和在线安装目标都检查本次 pacman 事务是否已生成动态链接器缓存、系统用户、日志目录和硬件数据库。仅当所需钩子、生成文件和本地 hwdb 检查全部通过时，才调用官方 ``systemd-update-done`` 写入更新标记。证据不足时保留正常首启处理，之后的更新仍可触发对应服务。"
+msgstr "Both the offline Arch rootfs and the online installer target check whether the current pacman transaction generated the dynamic linker cache, system users, journal catalog, and hardware database. Only after the required hooks, artifacts, and local hwdb checks pass does the official ``systemd-update-done`` write update stamps. Without sufficient evidence, normal first-boot processing remains enabled, and later updates can still trigger the affected services."
+
+msgid "安装器在目标根内初始化独立的 pacman 密钥环，再校验内核包和生成引导文件。目标系统不复用安装介质的密钥环或本地签名密钥。卸载目标 API 文件系统前， 安装器会关闭此密钥环启动的 GnuPG 守护进程。"
+msgstr "The installer initializes an independent pacman keyring in the target root before verifying the kernel package and generating boot files. The installed system does not reuse the media's keyring or local signing key. The installer stops GnuPG daemons from this keyring before unmounting the target API filesystems."

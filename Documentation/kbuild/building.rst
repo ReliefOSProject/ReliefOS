@@ -271,6 +271,10 @@ Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
 ``O/images/reliefos.vmdk``。根分区为 ext4，ESP 挂载到 ``/boot``，两者通过 PARTUUID
 写入 fstab。根分区预留后续内核更新及下载空间。
 
+离线 Arch rootfs 和在线安装目标都检查本次 pacman
+事务是否已生成动态链接器缓存、系统用户、日志目录和硬件数据库。仅当所需钩子、生成文件和本地 hwdb 检查全部通过时，才调用官方
+``systemd-update-done`` 写入更新标记。证据不足时保留正常首启处理，之后的更新仍可触发对应服务。
+
 ``arch-fetch`` 下载并校验锁定的 GRUB 源码；``arch-build`` 在隔离构建根中通过
 根 Makefile 编译 BIOS/UEFI GRUB，应用项目维护的原始磁盘嵌入及显式摘要校验补丁。
 
@@ -310,6 +314,9 @@ mtools、dosfstools、Pillow 与 Tesseract。
 安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。
 格式化前同步软件包索引并核对 RPR 签名，下载重试使用目标磁盘上的 pacman 缓存。
 可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。
+
+安装器在目标根内初始化独立的 pacman 密钥环，再校验内核包和生成引导文件。目标系统不复用安装介质的密钥环或本地签名密钥。卸载目标 API 文件系统前，
+安装器会关闭此密钥环启动的 GnuPG 守护进程。
 
 旧 musl/APK 产品构建顺序
 ========================

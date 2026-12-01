@@ -31,7 +31,7 @@ root=${5-}
 zone=$7
 case $zone in ''|/*|*..*|*[!a-zA-Z0-9_+/-]*) fail 'invalid time zone' ;; esac
 pacman=(/usr/bin/pacman --config "$work/pacman.conf" --gpgdir /etc/pacman.d/gnupg
-    --logfile "$work/pacman.log" --noconfirm --color never)
+    --noconfirm --color never)
 
 case $mode in
     prepare)
@@ -61,7 +61,7 @@ Include = $work/mirrorlist
 Include = $work/mirrorlist
 CONF
         /usr/libexec/reliefos/pacman-keyring
-        pacman+=(--dbpath "$work/db" --cachedir "$work/cache")
+        pacman+=(--dbpath "$work/db" --cachedir "$work/cache" --logfile "$work/pacman.log")
         retry "${pacman[@]}" -Sy || fail 'could not synchronize package databases'
         # Even an Arch signing key trusted by pacman cannot sign the RPR index.
         gpgv --homedir "$work/verify" --keyring "$rpr_key" -- \
@@ -82,8 +82,14 @@ CONF
         [[ -s $work/root-bytes ]] || fail 'package preflight must run first'
         mkdir -p -- "$root"/{dev,proc,run,sys,var/lib/pacman}
         mounted=()
+        target_keyring_started=0
         cleanup_mounts() {
             local i status=0
+            # GnuPG daemons can retain /dev/null in this target. Stop only
+            # daemons from the target pacman home while its mounts are live.
+            if (( target_keyring_started )); then
+                chroot "$root" /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all || status=1
+            fi
             for ((i=${#mounted[@]}-1; i>=0; i--)); do
                 umount -- "${mounted[i]}" || status=1
             done
@@ -118,6 +124,7 @@ DEVICES
         ln -s /proc/self/fd/1 "$root/dev/stdout"
         ln -s /proc/self/fd/2 "$root/dev/stderr"
         if [[ $mode == install ]]; then
+            rm -f -- "$work/packages-installed" "$work/install-pacman.log"
             cache=$root/var/cache/pacman/pkg
             install -d -m 755 -- "$cache" "$work/hooks"
             ln -sf -- /dev/null "$work/hooks/60-reliefos-boot-preflight.hook"
@@ -126,15 +133,17 @@ DEVICES
             install -d -m 755 -- "$db/sync"
             cp -- "$work"/db/sync/*.db "$work"/db/sync/*.db.sig "$db/sync/"
             pacman+=(--root "$root" --dbpath "$db" --cachedir "$cache" --hookdir "$work/hooks")
-            retry "${pacman[@]}" -Sw "${guest_packages[@]}" || fail 'package download failed'
+            retry "${pacman[@]}" --logfile "$work/pacman.log" -Sw "${guest_packages[@]}" || fail 'package download failed'
             # Atomically publish the milestone to the GUI/TTY. Keep pacman's
             # ordinary transaction output visible even when stdout is a pipe.
             : > "$work/packages-downloaded"
             printf '[arch-online] package downloads verified; starting installation\n'
-            stdbuf -oL "${pacman[@]}" -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+            stdbuf -oL "${pacman[@]}" --logfile "$work/install-pacman.log" \
+                -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
             # Some hooks report errors without changing pacman's exit status.
             if grep -q '^error:' "$work/transaction.log"; then fail 'package transaction reported errors'; fi
-            "${pacman[@]}" -Q "${local_packages[@]}"
+            "${pacman[@]}" --logfile "$work/install-pacman.log" -Q "${local_packages[@]}"
+            : > "$work/packages-installed"
         else
             locale=$6
             case $locale in en_US.UTF-8|zh_CN.UTF-8|ja_JP.UTF-8) ;; *) fail 'invalid locale' ;; esac
@@ -168,14 +177,23 @@ DEVICES
             rm -f -- "$root/var/lib/dbus/machine-id"
             release=$(<"$root/usr/lib/reliefos/kernel/current-release")
             [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid installed kernel release'
+            # The authenticated sync databases are already present. Give the
+            # target its own trust database before the bundle's pacman checks.
+            target_keyring_started=1
+            chroot "$root" /usr/libexec/reliefos/pacman-keyring
             bundle=$(chroot "$root" /usr/bin/reliefos-mkbundle --print-path --persist "/usr/lib/modules/$release" /)
             digest=${bundle##*/}
             [[ ${bundle%/*} == "/.reliefos/kernel-bundles/$release" && $digest =~ ^[a-f0-9]{64}$ ]] ||
                 fail 'invalid generated kernel bundle path'
+            if [[ -f $work/packages-installed ]]; then
+                # shellcheck source=/dev/null
+                source /usr/libexec/reliefos/arch-systemd-stamps
+                reliefos_mark_systemd_updated "$root" "$work/install-pacman.log" "$work/transaction.log"
+            fi
             printf '%s %s\n' "$release" "$digest" > "$work/kernel"
         fi
-        cleanup_mounts || fail 'could not unmount target API filesystems'
         trap - EXIT
+        cleanup_mounts || fail 'could not clean up target keyring or API filesystems'
         ;;
     *) fail 'unknown installer operation' ;;
 esac

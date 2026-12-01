@@ -66,6 +66,8 @@ package_reliefos-installer() {
         "$pkgdir/usr/libexec/reliefos/arch-online-install"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-guest-packages.sh" \
         "$pkgdir/usr/libexec/reliefos/arch-guest-packages"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-systemd-stamps.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-systemd-stamps"
 }
 
 package_reliefos-packages() {
