@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends docker-cli git 
     && rm -rf /var/lib/apt/lists/*
 DOCKERFILE
     launcher=(docker run --rm -i --pull=never --user "$(id -u):$(id -g)"
-      --group-add "$(stat -c %g /var/run/docker.sock)" --env HOME=/tmp
+      --group-add "$(stat -c %g /var/run/docker.sock)" --env HOME=/tmp --env ARCH_BASE_REGISTRY
       --mount 'type=bind,src=/var/run/docker.sock,dst=/var/run/docker.sock'
       --mount "type=bind,src=$PWD,dst=$PWD" --workdir "$PWD" reliefos-ci-debian)
     ;;

@@ -62,7 +62,8 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.env = {**os.environ, "PATH": f"{self.work}:{os.environ['PATH']}",
                     "TEST_DOCKER_LOG": str(self.calls)}
         for name in ("DOCKER_HOST", "DOCKER_CONTEXT", "MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS",
-                     "RPR_SIGNING_FINGERPRINT", "RPR_SNAPSHOT", "RPR_SERVER_URL", "ARCH_DESKTOP"):
+                     "RPR_SIGNING_FINGERPRINT", "RPR_SNAPSHOT", "RPR_SERVER_URL", "ARCH_DESKTOP",
+                     "ARCH_BASE_REGISTRY"):
             self.env.pop(name, None)
 
     def make(self, *args, **environment):
@@ -95,7 +96,8 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.assertFalse(self.output.exists())
         result, calls = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("build", [call[0] for call in calls])
+        build, = [call for call in calls if call[0] == "build"]
+        self.assertNotIn("--build-arg", build)
         runs = [call for call in calls if call[0] == "run"]
         self.assertEqual(len(runs), 6)
         kernel_fetch, tools_fetch, grub_fetch, source_fetch, paru_fetch, desktop_fetch = runs
@@ -142,6 +144,16 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
                                               str(self.source), "/reliefos-build"])
         self.assertEqual(boot_package[-6:], ["bash", str(self.source / "tools/build/arch-boot.sh"),
                                             str(self.source), "/reliefos-build", "release", "2"])
+
+    def test_fetch_can_select_the_registry_without_changing_the_image_pin(self):
+        recipe = (self.source / "tools/build/arch-root.Dockerfile").read_text().splitlines()
+        self.assertIn("ARG ARCH_BASE_REGISTRY=docker.1ms.run", recipe)
+        self.assertRegex(next(line for line in recipe if line.startswith("FROM ")),
+                         r"^FROM \$\{ARCH_BASE_REGISTRY\}/library/archlinux@sha256:[0-9a-f]{64}$")
+        result, calls = self.make("fetch", ARCH_BASE_REGISTRY="docker.io")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        build, = [call for call in calls if call[0] == "build"]
+        self.assertEqual(build[build.index("--build-arg") + 1], "ARCH_BASE_REGISTRY=docker.io")
 
     def test_output_symlink_is_rejected_without_writing_the_target(self):
         target = self.work / "other"

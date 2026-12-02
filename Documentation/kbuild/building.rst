@@ -24,6 +24,9 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 ``fetch`` 使用摘要固定的官方 Arch 基础镜像和 pacman 签名验证准备工具链，
 并下载校验 ReliefNT、paru 和 st 锁定的源码与依赖。Arch 软件仓库滚动更新；固定的是基础镜像，
 不是每次初次获取时的软件仓库快照。同一配方复用本地镜像。
+首次获取默认通过 ``docker.1ms.run``；若该镜像源不可达，可运行
+``make fetch ARCH_BASE_REGISTRY=docker.io``（GitHub Actions 也使用这一设置）。
+两种镜像源使用相同的镜像摘要和软件包验签设置。
 ``build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
 再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru``、``reliefos-filesystem``、
 ``reliefos-st``、``reliefos-desktop``、应用包和版本化内核包。

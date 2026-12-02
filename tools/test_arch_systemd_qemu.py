@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Boot the Arch disk through GRUB, dracut and systemd on BIOS and UEFI."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import io
 import json
@@ -41,13 +42,14 @@ class Probe(AccountProbe):
         finally:
             path.unlink(missing_ok=True)
 
-    def screen_text(self):
-        frame = self.screenshot("poll")
-        stream = io.BytesIO()
-        frame.resize((frame.width * 2, frame.height * 2)).save(stream, format="PNG")
-        return subprocess.check_output(
-            ["tesseract", "stdin", "stdout", "--psm", "6"], input=stream.getvalue(),
-            stderr=subprocess.DEVNULL).decode(errors="replace")
+
+def screen_text(frame):
+    """Recognize a captured screen without using the QMP connection."""
+    stream = io.BytesIO()
+    frame.resize((frame.width * 2, frame.height * 2)).save(stream, format="PNG")
+    return subprocess.check_output(
+        ["tesseract", "stdin", "stdout", "--psm", "6"], input=stream.getvalue(),
+        stderr=subprocess.DEVNULL, timeout=15).decode(errors="replace")
 
 
 def wait_for(process, predicate, description, timeout):
@@ -80,7 +82,7 @@ def create_overlay(backing, overlay, *, backing_format=None):
 
 @contextmanager
 def boot(args, firmware, output, fixture, *, overlay=None):
-    """Boot with a private overlay and capture a screenshot only when requested."""
+    """Start paused with a private overlay until the probe can intercept GRUB."""
     output.mkdir()
     temporary_overlay = overlay is None
     if temporary_overlay:
@@ -96,7 +98,7 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                "-smp", str(getattr(args, "cpus", 2)),
                *firmware_arguments(firmware, args.firmware_image),
                "-display", "none", "-monitor", "none", "-serial", f"file:{serial}",
-               "-qmp", f"unix:{qmp},server=on,wait=off",
+               "-qmp", f"unix:{qmp},server=on,wait=off", "-S",
                "-device", "VGA,xres=1280,yres=800",
                "-drive", f"file={overlay},format=qcow2,if=none,id=root",
                "-drive", f"file={fixture},format=raw,if=none,id=checks,readonly=on",
@@ -185,13 +187,43 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
                    input=("\n".join(commands) + "\n").encode("ascii"), cwd=ROOT, check=True)
 
 
+def open_grub_prompt(probe, serial, process, timeout):
+    """Cancel GRUB's autoboot while the host recognizes the VGA menu."""
+    def require_grub():
+        if "[reliefnt] GRUB handoff ok" in serial_text(serial):
+            raise AssertionError(f"GRUB started the default boot before the test could take control; see {serial}")
+
+    probe.command("cont")
+    with ThreadPoolExecutor(max_workers=1) as ocr:
+        frame = None
+
+        def menu_ready():
+            nonlocal frame
+            require_grub()
+            # A navigation key cancels the countdown. Keep sending it while
+            # OCR is pending: an already captured menu may be seconds old.
+            probe.key("home")
+            if frame is not None:
+                if not frame.done():
+                    return False
+                if re.search(r"Advanced\s+options|Select an operating system", frame.result(), re.I):
+                    return True
+            frame = ocr.submit(screen_text, probe.screenshot("menu"))
+            return False
+
+        wait_for(process, menu_ready, "GRUB menu", timeout)
+    probe.key("c")
+
+    def prompt_ready():
+        require_grub()
+        return re.search(r"\bgrub\s*>", screen_text(probe.screenshot("prompt")), re.I)
+
+    wait_for(process, prompt_ready, "GRUB command prompt", timeout)
+
+
 def launch_system(args, firmware, probe, serial, process, *, direct_root=False):
     """Load the private boot script from FAT using short GRUB console commands."""
-    wait_for(process, lambda: re.search(r"ReliefOS|Advanced options", probe.screen_text()),
-                 "GRUB menu", args.timeout)
-    probe.key("c")
-    wait_for(process, lambda: re.search(r"\bgrub\s*>", probe.screen_text(), re.I),
-                 "GRUB command prompt", args.timeout)
+    open_grub_prompt(probe, serial, process, args.timeout)
 
     def enter_command(line, *, expect_prompt=True):
         offset = serial.stat().st_size if serial.exists() else 0

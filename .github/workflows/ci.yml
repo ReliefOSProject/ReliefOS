@@ -144,6 +144,8 @@ jobs:
       - name: Build the kernel and verify the Arch packages
         env:
           HOST_USERSPACE: ${{ matrix.host }}
+          # The mirror can reject non-interactive pulls from hosted runners.
+          ARCH_BASE_REGISTRY: docker.io
         run: |
           bash scripts/ci/arch-host.sh "$HOST_USERSPACE" out/ci-arch-root
           test -s out/ci-arch-root/generated/system/kernel.sys

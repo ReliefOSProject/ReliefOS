@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Check the real-disk systemd probe is started by the guest boot."""
 
+from concurrent.futures import Future
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import test_arch_systemd_qemu as harness
@@ -37,17 +38,58 @@ class ArchSystemdHarnessTests(unittest.TestCase):
             fixture = Path(directory) / "checks.fat"
             with patch.object(harness.subprocess, "run") as mcopy:
                 harness.stage_grub_boot(fixture, **options)
-            with patch.object(harness, "wait_for"):
+            with (patch.object(harness, "open_grub_prompt"),
+                  patch.object(harness, "wait_for")):
                 harness.launch_system(args, "bios", probe, serial, process,
                                       direct_root=options.get("direct_root", False))
         self.assertEqual(mcopy.call_args.args[0][-2:], ["-", "::/reliefos-qa.cfg"])
         self.assertEqual(probe.commands, ["terminal_output gfxterm serial",
                                          "search --no-floppy --file --set=qa /reliefos-qa.cfg",
                                          "source ($qa)/reliefos-qa.cfg"])
-        self.assertEqual(probe.keys, ["c", "ret", "ret", "ret"])
+        self.assertEqual(probe.keys, ["ret", "ret", "ret"])
         commands = mcopy.call_args.kwargs["input"].decode("ascii").splitlines()
         self.assertEqual(commands[-1], "boot")
         return probe, commands
+
+    def test_cancels_grub_autoboot_while_ocr_is_still_pending(self):
+        probe = Mock(spec=harness.Probe)
+        process = Mock()
+        ocr = Future()
+
+        def wait(_, poll, description, __):
+            if description == "GRUB menu":
+                self.assertFalse(poll())
+                probe.key.assert_called_once_with("home")
+                self.assertFalse(poll())
+                self.assertEqual(probe.key.call_args_list, [call("home"), call("home")])
+                ocr.set_result("ReliefOS\nAdvanced options")
+                self.assertTrue(poll())
+            else:
+                self.assertEqual(description, "GRUB command prompt")
+                self.assertEqual(probe.key.call_args_list, [call("home")] * 3 + [call("c")])
+                self.assertTrue(poll())
+
+        with TemporaryDirectory() as directory:
+            serial = Path(directory) / "serial.log"
+            with (patch.object(harness, "ThreadPoolExecutor") as pool,
+                  patch.object(harness, "screen_text", return_value="Minimal BASH-like editing\ngrub>"),
+                  patch.object(harness, "wait_for", side_effect=wait)):
+                submit = pool.return_value.__enter__.return_value.submit
+                submit.return_value = ocr
+                harness.open_grub_prompt(probe, serial, process, 30)
+                submit.assert_called_once()
+        probe.command.assert_called_once_with("cont")
+
+    def test_default_kernel_handoff_fails_before_waiting_for_grub_prompt(self):
+        probe = Mock(spec=harness.Probe)
+        process = Mock()
+        process.poll.return_value = None
+        with TemporaryDirectory() as directory:
+            serial = Path(directory) / "serial.log"
+            serial.write_text("[reliefnt] GRUB handoff ok bootloader=GRUB 2.16 cmdline=root=PARTUUID=test\n")
+            with self.assertRaisesRegex(AssertionError, "GRUB started the default boot"):
+                harness.open_grub_prompt(probe, serial, process, 30)
+        probe.key.assert_not_called()
 
     def test_firmwares_boot_independent_copies_of_one_signed_upgrade(self):
         with TemporaryDirectory() as directory:

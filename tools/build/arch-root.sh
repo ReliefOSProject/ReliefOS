@@ -119,8 +119,15 @@ recipe_id=$(sha256sum "$recipe")
 image=reliefos-arch-build:${recipe_id%% *}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
     [[ $operation == fetch ]] || fail "toolchain image is missing; run make O=$requested_output fetch"
+    base_registry=()
+    case ${ARCH_BASE_REGISTRY:-} in
+        '') ;;
+        docker.io|docker.1ms.run) base_registry=(--build-arg "ARCH_BASE_REGISTRY=$ARCH_BASE_REGISTRY") ;;
+        *) fail 'ARCH_BASE_REGISTRY must be docker.io or docker.1ms.run' ;;
+    esac
     # Dockerfile on stdin: no checkout, credentials, or build output in the context.
-    docker build --platform=linux/amd64 --tag "$image" - < "$recipe"
+    # The registry is only a transport; both choices use the same pinned content.
+    docker build --platform=linux/amd64 --tag "$image" "${base_registry[@]}" - < "$recipe"
 fi
 
 mkdir -p -- "$output"
