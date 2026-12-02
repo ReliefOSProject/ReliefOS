@@ -93,6 +93,8 @@ int reliefos_kernel_bundle_boot_slot(const char *boot, char name, struct reliefo
  * @param release Running uname release. @param initramfs Exact command-line digest.
  * @return Zero after durable confirmation; negative errno on stale or mismatched identity.
  * Caller authenticates the running command line and serializes with pacman updates.
+ * An internal POSIX update lock protects both ESP checks and confirmation.
+ * Each referenced ESP payload is validated once while that lock is held.
  */
 int reliefos_kernel_bundle_confirm(const char *root, const char *boot, char name,
                                    uint32_t generation, const char *release, const char *initramfs);

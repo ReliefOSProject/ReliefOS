@@ -75,6 +75,8 @@ udev 根据 PCI 设备的 sysfs modalias 自动加载匹配模块。
 ``reliefos-boot-confirm`` 服务调用引导核对工具，核对运行内核、启动参数中的
 A/B 槽位、发布代数和 initramfs 摘要，以及完整的已安装载荷，才确认本次启动。
 同一 ``uname -r`` 下不同 initramfs 不能互相代为确认。
+确认期间持有 POSIX 更新锁，每份 ESP 内核及 initramfs 只读取并校验一次，
+随后依据有效槽位的发布代数判定最新版本。
 
 确认工具也可从根文件系统的
 ``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>`` 读取完整载荷，

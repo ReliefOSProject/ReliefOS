@@ -18,6 +18,22 @@ class ArchOnlineInstallTests(unittest.TestCase):
             "\nCONF\n", 1
         )[0]
         self.assertIn("DisableDownloadTimeout", config)
+        self.assertIn("ParallelDownloads = 10", config)
+
+    def test_new_target_enables_parallel_downloads(self):
+        source = INSTALL.read_text()
+        expression = source.split("            sed -i -E 's/^[[:space:]]*#?", 1)[1].split("'", 1)[0]
+        expression = "s/^[[:space:]]*#?" + expression
+        for line in ("#ParallelDownloads = 5", "  # ParallelDownloads = 5", "ParallelDownloads = 5"):
+            with self.subTest(line=line):
+                config = ("[options]\n" + line + "\nDownloadUser = alpm\n"
+                          "#DisableSandboxFilesystem\n#DisableSandboxSyscalls\n"
+                          "SigLevel = Required DatabaseOptional\n[core]\n")
+                output = subprocess.check_output(["sed", "-E", expression], input=config, text=True)
+                self.assertEqual(output, "[options]\nDisableSandboxFilesystem\nParallelDownloads = 10\n"
+                                 "DownloadUser = alpm\n#DisableSandboxSyscalls\n"
+                                 "SigLevel = Required DatabaseOptional\n[core]\n")
+                self.assertEqual(subprocess.check_output(["sed", "-E", expression], input=output, text=True), output)
 
     def test_install_retries_before_writing_and_propagates_hook_errors(self):
         source = INSTALL.read_text()

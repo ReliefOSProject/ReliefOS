@@ -492,6 +492,9 @@ grep -Fxq '[rpr]' "$work/etc/pacman.d/reliefos-rpr.conf"
 grep -Fxq 'SigLevel = Required TrustedOnly' "$work/etc/pacman.d/reliefos-rpr.conf"
 grep -Fxq "Server = $repository_url" "$work/etc/pacman.d/reliefos-rpr.conf"
 cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
+grep -Fxq 'ParallelDownloads = 10' "$work/etc/pacman.conf"
+grep -Fxq 'DisableSandboxFilesystem' "$work/etc/pacman.conf"
+grep -Fxq 'DownloadUser = alpm' "$work/etc/pacman.conf"
 awk '/^Include = \/etc\/pacman.d\/reliefos-rpr.conf$/ { included = 1 } /^\[core\]$/ { core = included; exit } END { if (!core) exit 1 }' "$work/etc/pacman.conf"
 for entry in multi-user.target.wants/systemd-networkd.service sysinit.target.wants/systemd-resolved.service; do
     target=$(readlink -- "$work/etc/systemd/system/$entry")

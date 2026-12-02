@@ -135,7 +135,7 @@ case $mode in
 Architecture = x86_64
 SigLevel = Required DatabaseOptional TrustedOnly
 DisableDownloadTimeout
-ParallelDownloads = 5
+ParallelDownloads = 10
 
 Include = $rpr_config
 
@@ -259,6 +259,12 @@ DEVICES
             ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
             install -m 644 -- "$rpr_config" "$root/etc/pacman.d/reliefos-rpr.conf"
             install -m 644 -- "$work/mirrorlist" "$root/etc/pacman.d/mirrorlist"
+            # ReliefNT supports the download user and seccomp. Landlock is
+            # optional and currently unavailable, so use pacman's native knob.
+            sed -i -E 's/^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 10/
+                /^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/d
+                /^[[:space:]]*\[options\][[:space:]]*$/a DisableSandboxFilesystem' \
+                "$root/etc/pacman.conf"
             if ! grep -Fxq 'Include = /etc/pacman.d/reliefos-rpr.conf' "$root/etc/pacman.conf"; then
                 grep -Eq '^\[core\][[:space:]]*$' "$root/etc/pacman.conf" ||
                     fail 'the target pacman configuration has no core repository'

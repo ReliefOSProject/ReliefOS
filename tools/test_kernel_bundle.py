@@ -547,8 +547,31 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
             wrong[index] = value
             self.assertNotEqual(subprocess.run(wrong, capture_output=True).returncode, 0)
             self.assertIn(b"reliefos_boot_confirmed=0", health.read_bytes())
-        result = subprocess.run(command, text=True, capture_output=True)
+        peer = esp / "reliefos/state/kernel-A.env"
+        checksum = peer.with_suffix(".sha256")
+        original, original_checksum = peer.read_bytes(), checksum.read_bytes()
+        # A competing generation, conflicting equal generation, or identical
+        # equal generation preferred by selection must all refuse this trial.
+        for competing in (original.replace(b"generation=1\n", b"generation=3\n"),
+                          original.replace(b"generation=1\n", b"generation=2\n"),
+                          (esp / "reliefos/state/kernel-B.env").read_bytes()):
+            peer.write_bytes(competing)
+            checksum.write_text(hashlib.sha256(competing).hexdigest() + "  kernel-A.env\n")
+            self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+            self.assertIn(b"reliefos_boot_confirmed=0", health.read_bytes())
+        peer.write_bytes(original)
+        checksum.write_bytes(original_checksum)
+        trace = self.fixture.work / "confirm-open.trace"
+        environment = {**os.environ, "ASAN_OPTIONS": "detect_leaks=0"}
+        result = subprocess.run(["strace", "-yy", "-o", str(trace), "-e", "trace=openat", *command],
+                                text=True, capture_output=True, env=environment)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        opened = trace.read_text()
+        # Confirmation holds the publication lock throughout validation. Each
+        # ESP payload is read once, including the retained fallback version.
+        for version in (esp / "reliefos/versions" / fixtures.RELEASE).iterdir():
+            for filename in ("kernel.sys", "initramfs.cpio"):
+                self.assertEqual(opened.count(f"<{version / filename}>"), 1, opened)
         self.assertEqual(status(), "PROTOCOL=1 LATEST=B/2/1/0 CONFIRMED=B/2")
         self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)
         good = {name: (esp / "reliefos/state" / name).read_bytes()
