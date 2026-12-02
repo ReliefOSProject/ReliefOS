@@ -2,9 +2,11 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <linux/magic.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/vfs.h>
 #include <unistd.h>
 
 /** @brief Reject empty, traversal, overlong and absolute relative path components. */
@@ -159,7 +161,7 @@ static ssize_t read_complete(int fd, void *data, size_t length)
 
 /**
  * @brief Publish from a borrowed source descriptor or memory into a safe parent.
- * Sync and byte-verify the private file before rename; caller owns all inputs.
+ * Sync and byte-verify the private file before rename. FAT uses its mount's file mode.
  * Disk/firmware updates as a whole cannot be made power-failure atomic.
  */
 static int publish(const struct reliefos_boot_install_options *options, int root,
@@ -202,7 +204,12 @@ static int publish(const struct reliefos_boot_install_options *options, int root
             if (options->progress) options->progress(options->progress_context);
         }
     } else result = write_complete(fd, data, length);
-    if (!result && fchmod(fd, 0644) < 0) result = -errno;
+    if (!result) {
+        struct statfs filesystem;
+        if (fstatfs(fd, &filesystem) < 0 ||
+            (filesystem.f_type != MSDOS_SUPER_MAGIC && fchmod(fd, 0644) < 0))
+            result = -errno;
+    }
     if (!result && fsync(fd) < 0) result = -errno;
     if (close(fd) < 0 && !result) result = -errno;
     if (!result && renameat(parent, temporary, parent, leaf) < 0) result = -errno;

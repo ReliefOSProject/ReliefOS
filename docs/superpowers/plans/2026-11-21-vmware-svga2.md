@@ -9,23 +9,30 @@
 
 ## 复现命令
 
-从 ReliefOS 根目录运行。`BUSYBOX` 指向本次验证用的静态 BusyBox，`RUNTIME` 指向包含未修改的 Mesa、libdrm 和 musl loader 的来宾根目录。不要将宿主 glibc 探针或宿主图形库装入镜像。
+从 ReliefOS 根目录运行。`RUNTIME` 指向已解包的 Arch/glibc 来宾根目录，内含官方 Mesa、libdrm 和诊断脚本使用的标准工具。在项目的隔离构建根中编译探针。
 
 ```sh
 export TMPDIR="$PWD/out/tmp"
 mkdir -p "$TMPDIR" "$PWD/out/svga-verify"
 python3 -B kernel/reliefnt/tools/test_drm.py
-build="$PWD/out/svga-verify/kernel"
-make -j8 O="$build" SOURCE_DATE_EPOCH=1795219200 kernel
+build="$PWD/out/svga-verify/build"
+make O="$build" fetch build
 run=$(mktemp -d "$PWD/out/svga-verify/run.XXXXXX")
 ln -s "$PWD/kernel/reliefnt/include/uapi/drm" "$run/drm"
-musl-gcc -std=c11 -O2 -static -Wall -Wextra -Werror -D__user= -I "$run" \
-    -idirafter /usr/include -idirafter "/usr/include/$(cc -dumpmachine)" \
-    kernel/reliefnt/tools/tests/svga_guest.c -o "$run/svga-probe"
+PYTHONPATH="$PWD/tools" python3 -B - "$run" <<'PY'
+from pathlib import Path
+import sys
+from arch_guest import ROOT, compile_guest
+
+run = Path(sys.argv[1])
+compile_guest(run / "svga-probe", ["-std=c11", "-D_GNU_SOURCE", "-D__user=",
+              "-O2", "-static", "-Wall", "-Wextra", "-I", run,
+              ROOT / "kernel/reliefnt/tools/tests/svga_guest.c"])
+PY
 sh tools/build-virtgpu-egl-probe.sh "$RUNTIME" "$run/egl-probe"
 mode=legacy # 或 gb / dx；每个模式使用新目录
 python3 -B tools/test_virtgpu_qemu.py --svga3d "$mode" --output "$run/$mode" \
-    --kernel "$build/generated/system/kernel.sys" --busybox "$BUSYBOX" \
+    --kernel "$build/generated/system/kernel.sys" \
     --probe "$run/svga-probe" --egl-probe "$run/egl-probe" --runtime-root "$RUNTIME"
 vmrun -T ws start "$run/$mode/svga.vmx" nogui
 ```

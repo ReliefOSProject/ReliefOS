@@ -17,7 +17,7 @@ class DirectoryAPI(unittest.TestCase):
             source = ROOT / "userland/runtime/src/fs_directory.c"
             binary = work / "directory-api"
             subprocess.run([*shlex.split(os.environ.get("HOSTCC", "cc")),
-                            "-std=c11", "-D_GNU_SOURCE", "-DRELIEFOS_USE_MUSL",
+                            "-std=c11", "-D_GNU_SOURCE",
                             "-O1", "-g", "-ffunction-sections", "-fdata-sections",
                             "-Wl,--gc-sections", "-fsanitize=address,undefined",
                             "-Iinclude", "-Ikernel/reliefnt/include/uapi",

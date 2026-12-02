@@ -1340,7 +1340,11 @@ static int block_format_ext3(int fd, const char *label)
         (void)close(errors[0]);
         int flags=fcntl(fd,F_GETFD), error=0;
         if (flags<0 || fcntl(fd,F_SETFD,flags&~FD_CLOEXEC)<0) error=errno;
-        if (!error) { execv("/usr/bin/mke2fs",args); error=errno; }
+        if (!error) {
+            execv("/usr/bin/mke2fs",args);
+            if (errno==ENOENT) execv("/usr/sbin/mke2fs",args);
+            error=errno;
+        }
         const uint8_t *p=(const uint8_t *)&error; size_t left=sizeof(error);
         while (left) {
             ssize_t written=write(errors[1],p,left);

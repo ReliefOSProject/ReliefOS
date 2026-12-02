@@ -131,7 +131,12 @@ if (( bundle_mode )); then
     done
     verify_package || fail "kernel package verification failed: $package"
     rm -- "$pending/owned"
-    depmod -C /dev/null -b "$pending" -m /lib/modules "$release" || fail 'cannot generate module indexes'
+    # Host kmod may use either default module directory.
+    mkdir -- "$pending/usr"
+    ln -s ../lib "$pending/usr/lib"
+    depmod -C /dev/null -b "$pending" "$release" || fail 'cannot generate module indexes'
+    rm -- "$pending/usr/lib"
+    rmdir -- "$pending/usr"
 fi
 
 if [[ -n $prepared_archive ]]; then

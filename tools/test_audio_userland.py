@@ -2,6 +2,7 @@
 """Run real-libasound client tests with an intercepted control backend."""
 import argparse
 import datetime
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -70,7 +71,7 @@ def controls():
         print(f"Evidence: {log}")
         return failed
 
-def doom_suite(kind):
+def doom_suite(kind, opl_directory):
     """Run the host-only deterministic Doom transport or mixer contract."""
     qa = ROOT / "out/audio-hda/qa"
     qa.mkdir(parents=True, exist_ok=True)
@@ -92,12 +93,11 @@ def doom_suite(kind):
                         "--param", "asan-globals=0", "-Wl,--gc-sections"]
             command += ["-I" + str(ROOT / path) for path in (
                 "include", "userland/runtime/include", "kernel/reliefnt/include/uapi",
-                "third_party/doomgeneric/doomgeneric",
-                "out/audio-hda/upstream/nuked-opl3/root/usr/include")]
+                "third_party/doomgeneric/doomgeneric")]
+            command += ["-I" + str(opl_directory)]
         if kind == "music":
-            opl_source = next((ROOT / "out/audio-hda/upstream/nuked-opl3/work/source").glob("*/opl3.c"))
-            command += [str(ROOT / "userland/apps/doom/music_opl.c"), "-I" + str(opl_source.parent),
-                        str(opl_source)]
+            command += [str(ROOT / "userland/apps/doom/music_opl.c"), "-I" + str(opl_directory),
+                        str(opl_directory / "opl3.c")]
         command += ["-o", binary]
         output.write("BUILD " + " ".join(command) + "\n")
         output.flush()
@@ -116,13 +116,22 @@ def doom_suite(kind):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
+    parser.add_argument("--arch-output", type=Path, default=ROOT / "out/arch-root/x86_64/release",
+                        help="output of make build containing the pinned Nuked OPL3 input")
     parser.add_argument("suites", nargs="+",
                         choices=["controls", "doom-output", "doom-mixer", "doom-music", "doom-refill", "doom-native"])
     args = parser.parse_args()
+    opl_directory = None
+    if {"doom-music", "doom-refill"}.intersection(args.suites):
+        lock = json.loads((ROOT / "configs/application-sources.lock.json").read_text())
+        digest = next(source["sha256"] for source in lock["dependencies"] if source["id"] == "nuked-opl3")
+        opl_directory = args.arch_output.resolve() / "arch-package/inputs" / ("opl3-" + digest)
+        if not all((opl_directory / name).is_file() for name in ("opl3.c", "opl3.h")):
+            parser.error(f"run make build O={args.arch_output} to prepare the locked Nuked OPL3 input")
     runners = {"controls": controls,
-               "doom-output": lambda: doom_suite("output"),
-               "doom-mixer": lambda: doom_suite("mixer"),
-               "doom-music": lambda: doom_suite("music"),
-               "doom-refill": lambda: doom_suite("refill"),
-               "doom-native": lambda: doom_suite("native")}
+               "doom-output": lambda: doom_suite("output", opl_directory),
+               "doom-mixer": lambda: doom_suite("mixer", opl_directory),
+               "doom-music": lambda: doom_suite("music", opl_directory),
+               "doom-refill": lambda: doom_suite("refill", opl_directory),
+               "doom-native": lambda: doom_suite("native", opl_directory)}
     raise SystemExit(any(runners[suite]() for suite in args.suites))

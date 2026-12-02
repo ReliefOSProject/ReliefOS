@@ -95,7 +95,7 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                "-machine", "q35", "-m", str(getattr(args, "memory", 4096)),
                "-smp", str(getattr(args, "cpus", 2)),
                *firmware_arguments(firmware, args.firmware_image),
-               "-display", "none", "-serial", f"file:{serial}",
+               "-display", "none", "-monitor", "none", "-serial", "stdio",
                "-qmp", f"unix:{qmp},server=on,wait=off",
                "-device", "VGA,xres=1280,yres=800",
                "-drive", f"file={overlay},format=qcow2,if=none,id=root",
@@ -123,8 +123,9 @@ def boot(args, firmware, output, fixture, *, overlay=None):
         command += ["-netdev", network, "-device", f"{model},netdev=net{index},id=nic{index},mac=52:54:00:a1:00:{index:02x}"]
     (output / "command.json").write_text(json.dumps(command, indent=2) + "\n")
     probe = None
-    with (output / "qemu.log").open("w") as log:
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=log)
+    with (output / "qemu.log").open("w") as log, serial.open("wb") as console:
+        process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
+                                   stdout=console, stderr=log)
         try:
             wait_for(process, qmp.exists, "QMP socket", 15)
             probe = Probe(qmp, output)
@@ -146,6 +147,7 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
+                process.stdin.close()
                 qmp.unlink(missing_ok=True)
                 if temporary_overlay:
                     overlay.unlink(missing_ok=True)
@@ -157,6 +159,20 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
     wait_for(process, lambda: re.search(r"ReliefOS|Advanced options", probe.screen_text()),
                  "GRUB menu", args.timeout)
     probe.key("c")
+    wait_for(process, lambda: re.search(r"\bgrub\s*>", probe.screen_text(), re.I),
+                 "GRUB command prompt", args.timeout)
+
+    def send_command(line, *, expect_prompt=True):
+        offset = serial.stat().st_size
+        process.stdin.write((line + "\r").encode("ascii"))
+        process.stdin.flush()
+        if expect_prompt:
+            def prompt_returned():
+                with serial.open("rb") as console:
+                    console.seek(offset)
+                    return b"grub>" in console.read()
+            wait_for(process, prompt_returned, f"GRUB prompt after {line.split()[0]}", args.timeout)
+
     selection = ["reliefos_prepare_boot"]
     if previous:
         selection = [
@@ -178,15 +194,12 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
             "systemd.unit=kernel-command-line.target "
             "systemd.run=/run/archcheck/entry.sh "
             "systemd.run_success_action=none systemd.run_failure_action=none "
-            f"reliefos.test={action} "
-            "rd.systemd.debug_shell=tty1 rd.systemd.mask=getty@tty1.service "
-            "rd.systemd.mask=emergency.service " + extra_arguments,
+            f"reliefos.test={action} {extra_arguments}",
             "module2 $reliefos_initramfs initramfs",
             "set gfxpayload=keep",
-            "boot",
     ):
-        probe.text(line)
-        probe.key("ret")
+        send_command(line)
+    send_command("boot", expect_prompt=False)
     pid1 = "/sbin/init" if direct_root else "/init"
     wait_for(process, lambda: f"PID 1 path={pid1} " in serial_text(serial),
                  "systemd PID 1", args.timeout)
@@ -195,16 +208,13 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
     assert f"[boot] firmware={expected}" in text, "Unexpected firmware entry"
     root_source = "direct ext4" if direct_root else "initramfs"
     assert re.search(rf"\[boot\] selecting root source={root_source}(?:\s|$)", text), "Unexpected initial root"
+    failure = r"Failed to mount [^\r\n]*(?:/sysroot|/boot|/run/archcheck)|Timed out waiting for device"
     wait_for(process, lambda: re.search(
-            r"Startup finished in|Reached target .*(Graphical Interface|Multi-User System)|Failed to mount",
+            r"Startup finished in|Reached target .*(Graphical Interface|Multi-User System)|" + failure,
             serial_text(serial)),
                  "systemd startup", args.timeout)
-    if "Failed to mount" in serial_text(serial):
-        probe.text("journalctl -b -u sysroot.mount --no-pager > /dev/console")
-        probe.key("ret")
-        probe.text("cat /run/systemd/generator/sysroot.mount > /dev/console")
-        probe.key("ret")
-        raise AssertionError("Initrd mount failed; see serial.log diagnostics")
+    if match := re.search(failure + r"[^\r\n]*", serial_text(serial)):
+        raise AssertionError(f"{match.group()}; see {serial}")
 
 
 def verify(args, firmware, output, fixture):

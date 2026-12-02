@@ -38,11 +38,13 @@ def run_phase(args, firmware, output, fixture, overlay, action):
         launch_system(args, firmware, probe, serial, process,
                       previous=action == "previous", extra_arguments=extra, action=action)
         marker = f"[arch-upgrade] action={action} complete failures=0"
+        # The signed transaction also generates, verifies and persists a boot bundle.
+        deadline = args.timeout * 2 if action == "upgrade" else args.timeout
         wait_for(process, lambda: marker in serial_text(serial)
                  or "[arch-upgrade] failed" in serial_text(serial)
                  or "[arch-systemd] failed" in serial_text(serial)
                  or "[arch-test] failed" in serial_text(serial),
-                 f"signed kernel upgrade phase {action}", args.timeout)
+                 f"signed kernel upgrade phase {action}", deadline)
         text = serial_text(serial)
         assert marker in text, f"Guest {action} failed; see {serial}"
         assert "Kernel Panic" not in text and "KERNEL PANIC" not in text, "Kernel panic"
@@ -84,7 +86,8 @@ def main():
     parser.add_argument("--firmwares", default="bios,uefi")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
-    parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--timeout", type=int, default=300,
+                        help="boot and verification timeout in seconds; doubled for the package transaction")
     args = parser.parse_args()
     args.disk = args.disk.resolve(strict=True)
     args.snapshot = args.snapshot.resolve(strict=True)

@@ -95,8 +95,11 @@ TABLE
 truncate -s "${esp_mib}M" "$work/esp.fat"
 mkfs.fat --invariant -F 32 -s 2 -n RELIEFOS "$work/esp.fat"
 for entry in "$work/esp"/*; do mcopy -s -m -i "$work/esp.fat" "$entry" ::/; done
-dd if="$work/esp.fat" of="$work/disk.raw" bs=512 seek=4096 conv=notrunc status=none
-dd if="$root" of="$work/disk.raw" bs=512 seek="$root_start" conv=notrunc status=none
+# These partition ranges in the new disk are still zero, so skip zero blocks.
+dd if="$work/esp.fat" of="$work/disk.raw" bs=1M seek=$((4096 * 512)) oflag=seek_bytes \
+    conv=sparse,notrunc status=none
+dd if="$root" of="$work/disk.raw" bs=1M seek=$((root_start * 512)) oflag=seek_bytes \
+    conv=sparse,notrunc status=none
 cp "$bios/boot.img" "$work/boot.img"
 "$mkimage" -d "$bios" -O i386-pc -p /grub -c "$work/bios.cfg" \
     -o "$work/core.img" $(cat "$src/boot/grub/bios-modules.list")
@@ -109,7 +112,9 @@ mcopy -o -m -i "$work/esp.fat" "$work/core.img" ::/grub/i386-pc/core.img
 esp_free=$(mdir -i "$work/esp.fat" :: | awk '/bytes free/ {gsub(/[^0-9]/, ""); print}')
 case $esp_free in ''|*[!0-9]*) echo 'cannot determine ESP free space' >&2; exit 1;; esac
 [ "$esp_free" -ge 134217728 ] || { echo 'ESP does not have the kernel upgrade reserve' >&2; exit 1; }
-dd if="$work/esp.fat" of="$work/disk.raw" bs=512 seek=4096 conv=notrunc status=none
+# Overwrite the original FAT contents, including blocks that became zero.
+dd if="$work/esp.fat" of="$work/disk.raw" bs=1M seek=$((4096 * 512)) oflag=seek_bytes \
+    conv=notrunc status=none
 sfdisk --verify "$work/disk.raw"
 qemu-img convert -f raw -O vmdk "$work/disk.raw" "$work/disk.vmdk"
 qemu-img check -f vmdk "$work/disk.vmdk"

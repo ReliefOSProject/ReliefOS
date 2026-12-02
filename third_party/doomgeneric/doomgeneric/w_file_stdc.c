@@ -18,11 +18,6 @@
 
 #include <stdio.h>
 
-#if defined(LEONOS_DOOM)
-#include "doomgeneric.h"
-#include <leonos/fs.h>
-#endif
-
 #include "m_misc.h"
 #include "w_file.h"
 #include "z_zone.h"
@@ -34,22 +29,6 @@ typedef struct
 } stdc_wad_file_t;
 
 extern wad_file_class_t stdc_wad_file;
-
-static void W_StdC_YieldAfterRead(void)
-{
-#if defined(LEONOS_DOOM)
-    static unsigned int read_count;
-
-    /* Renderer setup can issue thousands of short, non-sequential reads.
-     * Give the window server and storage worker a scheduling point after a
-     * small batch, rather than monopolising a core until all WAD lookups are
-     * complete. */
-    if (++read_count % 8U == 0U)
-    {
-        DG_SleepMs(1);
-    }
-#endif
-}
 
 static wad_file_t *W_StdC_OpenFile(char *path)
 {
@@ -80,27 +59,13 @@ static wad_file_t *W_StdC_OpenFile(char *path)
  * as a lump directory and report misleading renderer errors such as
  * "Missing patch".  Keep the retry/short-read handling at this boundary so
  * every WAD access (header, directory and lump data) has the same contract. */
-static size_t W_StdC_ReadExact(FILE *stream, unsigned int offset,
-                               void *buffer, size_t length)
+static size_t W_StdC_ReadExact(FILE *stream, void *buffer, size_t length)
 {
     size_t done = 0;
     unsigned char *dst = (unsigned char *)buffer;
     while (done < length)
     {
-        size_t request = length - done;
-#if defined(LEONOS_DOOM)
-        /* The ReliefOS file path is sliced at 32 KiB. Keep a WAD read inside
-         * one such window so an unaligned lump directory cannot straddle two
-         * filesystem stream transactions. In particular, Freedoom's entry
-         * 1615 starts four bytes into the following window. */
-        size_t window_remaining = LEONOS_FS_READ_SLICE_BYTES -
-                                  ((offset + done) % LEONOS_FS_READ_SLICE_BYTES);
-        if (request > window_remaining)
-        {
-            request = window_remaining;
-        }
-#endif
-        size_t got = fread(dst + done, 1, request, stream);
+        size_t got = fread(dst + done, 1, length - done, stream);
         if (got == 0)
         {
             break;
@@ -145,14 +110,12 @@ size_t W_StdC_Read(wad_file_t *wad, unsigned int offset,
     }
 
     // Read the complete request or return the exact short count.
-    result = W_StdC_ReadExact(stdc_wad->fstream, offset, buffer, buffer_len);
+    result = W_StdC_ReadExact(stdc_wad->fstream, buffer, buffer_len);
     if (result != buffer_len)
     {
         printf("[doom] WAD short read offset=%u requested=%u got=%u\n",
                offset, (unsigned int)buffer_len, (unsigned int)result);
     }
-    W_StdC_YieldAfterRead();
-
     return result;
 }
 
