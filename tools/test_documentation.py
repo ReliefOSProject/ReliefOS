@@ -205,7 +205,7 @@ def check_translation_tools(work, sphinx):
         for filename in ("build-docs.sh", "docs-python.sh", "update-doc-translations.py"):
             shutil.copy2(source.parent / "scripts" / filename, fixture / "scripts" / filename)
         make_inputs = ["Makefile", "scripts/build-lock.sh"]
-        make_inputs += (["Kconfig", "Kconfig.components", "scripts/reliefos/Makefile.host"]
+        make_inputs += (["scripts/reliefos/Makefile.product"]
                         if manual == "reliefos" else
                         ["configs/toolchains/llvm-x86_64.mk", "scripts/Makefile.reliefnt", "tools/tests/Makefile"])
         for filename in make_inputs:

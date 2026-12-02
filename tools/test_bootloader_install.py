@@ -136,7 +136,7 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
         # The metadata adapter maps Linux device nodes to owned files. Successful
         # BIOS writes are made by real locked GNU grub-bios-setup; guest tests
         # separately exercise the full upstream grub-install executable.
-        shutil.copytree(grub / "lib/grub/i386-pc", source / "grub/i386-pc", copy_function=os.link)
+        shutil.copytree(grub / "lib/grub/i386-pc", source / "grub/i386-pc")
         (source / "EFI/BOOT/BOOTX64.EFI").write_bytes(b"MZ" + b"\0" * 62)
 
         def disk_fixture(name):

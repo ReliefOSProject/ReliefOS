@@ -65,7 +65,7 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          if ! command -v cpio >/dev/null || ! python3 -c 'from PIL import Image'; then
+          if ! command -v cpio >/dev/null || ! /usr/bin/python3 -c 'from PIL import Image' 2>/dev/null; then
             sudo apt-get update
             sudo apt-get install -y --no-install-recommends cpio python3-pil
           fi
@@ -83,7 +83,7 @@ jobs:
             tests/integration/arch-rpr-{testing,pacman}.sh \
             tests/integration/arch-{kernel-prune,kernel-prune-container,systemd-boot,systemd-entry}.sh \
             tests/integration/arch-kernel-upgrade{,-build}.sh
-          python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
+          /usr/bin/python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
     name: Documentation

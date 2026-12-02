@@ -51,6 +51,7 @@ archives+=("$runtime")
 
 # shellcheck source=/dev/null
 source "$source_root/tools/build/arch-guest-packages.sh"
+glibc_only_packages=()
 reliefos_application_packages || fail 'invalid application package manifest'
 app_packages=("${application_packages[@]}")
 declare -A app_archives app_versions previous_app_versions glibc_only
@@ -220,8 +221,9 @@ for name in "${app_packages[@]}"; do
     mapfile -t app_runtime_dependencies < <(printf '%s\n' "$app_metadata" |
         awk '/^depend = libreliefos([<>=]|$)/ {sub(/^depend = /, ""); print}')
     if [[ ${glibc_only[$name]:-} == 1 ]]; then
-        [[ ${#app_runtime_dependencies[@]} == 0 ]] && grep -Fxq 'depend = glibc' <<< "$app_metadata" ||
+        if [[ ${#app_runtime_dependencies[@]} != 0 ]] || ! grep -Fxq 'depend = glibc' <<< "$app_metadata"; then
             fail "$name package must depend on glibc directly"
+        fi
     else
         app_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
         [[ ${#app_runtime_dependencies[@]} == 1 && ${app_runtime_dependencies[0]} =~ $app_dependency_pattern ]] ||

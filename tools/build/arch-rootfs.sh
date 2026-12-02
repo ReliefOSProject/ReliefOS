@@ -6,7 +6,6 @@ source_root=$1
 output=$2
 image=$3
 security=$4
-repo=rpr
 
 fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
 desktop=${ARCH_DESKTOP:-icewm}
@@ -17,6 +16,7 @@ case $desktop in
 esac
 # shellcheck source=/dev/null
 source "$source_root/tools/build/arch-rpr-selection.sh"
+snapshot='' fingerprint=''
 reliefos_rpr_selection "$output" || fail 'select a signed snapshot and its pinned fingerprint'
 repository_url=${RPR_SERVER_URL:-}
 case $repository_url in

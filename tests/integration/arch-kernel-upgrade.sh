@@ -29,6 +29,10 @@ case $action in
         bash /run/arch-fixture/check.sh
         [[ $(uname -r) == "$old_release" ]]
         bash /run/arch-fixture/trust.sh /run/arch-fixture/public.gpg "$fingerprint" /run/upgrade-gnupg
+        # Pacman hooks start their own queries using the system keyring.
+        pacman-key --gpgdir /run/upgrade-gnupg --export "$fingerprint" > /run/upgrade-key.gpg
+        pacman-key --add /run/upgrade-key.gpg
+        pacman-key --lsign-key "$fingerprint"
         cat > /run/upgrade-pacman.conf <<CONF
 [options]
 Architecture = x86_64
@@ -48,7 +52,7 @@ CONF
             done
         ) &
         diagnostic_pid=$!
-        pacman --config /run/upgrade-pacman.conf --gpgdir /run/upgrade-gnupg \
+        pacman --config /run/upgrade-pacman.conf \
             --noconfirm -Syu 2>&1 | tee /run/upgrade-transaction.log
         kill "$diagnostic_pid" 2>/dev/null || :
         wait "$diagnostic_pid" 2>/dev/null || :

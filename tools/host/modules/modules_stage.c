@@ -216,9 +216,14 @@ int kernel_arch_module_indexes(const struct kernel_bundle *bundle, struct kernel
         if (visit(&graph, i)) { result = -1; goto out; }
     }
 
+    /* kmod builds may default to either /lib/modules or /usr/lib/modules. */
+    if (kernel_stage_symlink(stage->root_fd, "lib", "usr/lib")) { result = -1; goto out; }
     char *arguments[] = {(char *)depmod, "-C", "/dev/null", "-b", stage->path,
-                         "-m", "/usr/lib/modules", (char *)bundle->release, NULL};
-    if (kernel_stage_run(arguments, NULL)) { result = -1; goto out; }
+                         (char *)bundle->release, NULL};
+    result = kernel_stage_run(arguments, NULL);
+    int depmod_errno = errno;
+    if (unlinkat(stage->root_fd, "lib", 0)) { result = -1; goto out; }
+    if (result) { errno = depmod_errno; goto out; }
     static const char *const indexes[] = {
         "modules.dep", "modules.dep.bin", "modules.alias", "modules.alias.bin",
         "modules.symbols", "modules.symbols.bin"

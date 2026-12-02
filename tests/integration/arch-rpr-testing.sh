@@ -209,6 +209,7 @@ docker run --rm --pull=never --read-only --network none \
 history=$scratch/history
 # shellcheck source=/dev/null
 source "$source_root/tools/build/arch-guest-packages.sh"
+glibc_only_packages=()
 reliefos_application_packages
 app_packages=("${application_packages[@]}")
 declare -A glibc_only

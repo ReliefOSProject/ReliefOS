@@ -25,7 +25,7 @@ if [ -x /usr/bin/reliefsettings ]; then
             esac
             case $setting in
                 LANG=*|LC_ALL=*|LC_CTYPE=*|LC_NUMERIC=*|LC_TIME=*|LC_COLLATE=*|LC_MONETARY=*|LC_MESSAGES=*)
-                    export "$setting" ;;
+                    export "${setting?}" ;;
             esac
         done <<LOCALE
 $locale_settings
@@ -37,9 +37,9 @@ fi
 # different input method explicitly configured by the user.
 if [ -x /usr/bin/fcitx5 ] && { [ "${XMODIFIERS:-}" = @im=fcitx ] ||
     { [ -z "${XMODIFIERS:-}" ] && [ -z "${GTK_IM_MODULE:-}" ] && [ -z "${QT_IM_MODULE:-}" ]; }; }; then
-    export XMODIFIERS=${XMODIFIERS:-@im=fcitx}
-    export GTK_IM_MODULE=${GTK_IM_MODULE:-fcitx}
-    export QT_IM_MODULE=${QT_IM_MODULE:-fcitx}
+    export XMODIFIERS="${XMODIFIERS:-@im=fcitx}"
+    export GTK_IM_MODULE="${GTK_IM_MODULE:-fcitx}"
+    export QT_IM_MODULE="${QT_IM_MODULE:-fcitx}"
 fi
 
 if [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/bus" ]; then
