@@ -26,3 +26,11 @@ esac
 
 sudo apt-get update
 sudo apt-get install --yes --no-install-recommends "${packages[@]}"
+
+# Let the job use nested KVM when the hosted runner exposes the device.
+if [[ $1 == smoke && ${RUNNER_ENVIRONMENT:-} == github-hosted && -c /dev/kvm ]]; then
+    if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+        sudo chown -- "$(id -u)" /dev/kvm
+        sudo chmod u+rw -- /dev/kvm
+    fi
+fi

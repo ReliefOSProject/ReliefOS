@@ -2,6 +2,7 @@
 """Check the real-disk systemd probe is started by the guest boot."""
 
 import sys
+from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -15,17 +16,29 @@ import test_arch_kernel_upgrade_qemu as upgrade
 
 class Probe:
     def __init__(self):
-        self.lines = []
         self.keys = []
-
-    def text(self, line):
-        self.lines.append(line)
 
     def key(self, key):
         self.keys.append(key)
 
 
 class ArchSystemdHarnessTests(unittest.TestCase):
+    def launch(self, root_source, **options):
+        probe = Probe()
+        args = SimpleNamespace(timeout=30)
+        stream = BytesIO()
+        process = SimpleNamespace(stdin=stream)
+        boot_log = f"[boot] firmware=legacy\n[boot] selecting root source={root_source}\n"
+        with TemporaryDirectory() as directory:
+            serial = Path(directory) / "serial.log"
+            serial.write_text(boot_log)
+            with patch.object(harness, "wait_for"):
+                harness.launch_system(args, "bios", probe, serial, process, **options)
+        commands = stream.getvalue().decode("ascii").splitlines()
+        self.assertEqual(commands[0], "terminal_output gfxterm serial")
+        self.assertEqual(commands[-1], "boot")
+        return probe, commands
+
     def test_upgrade_accepts_a_qcow2_install_target(self):
         with TemporaryDirectory() as directory:
             work = Path(directory)
@@ -40,13 +53,8 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         self.assertEqual(first_overlay[first_overlay.index("-F") + 1], "qcow2")
 
     def test_each_phase_is_started_by_a_boot_service(self):
-        probe = Probe()
-        args = SimpleNamespace(timeout=30)
-        serial = "[boot] firmware=legacy\n[boot] selecting root source=initramfs\n"
-        with patch.object(harness, "wait_for"), patch.object(harness, "serial_text", return_value=serial):
-            harness.launch_system(args, "bios", probe, None, None, action="upgrade")
-
-        command = next(line for line in probe.lines if line.startswith("multiboot2 "))
+        probe, commands = self.launch("initramfs", action="upgrade")
+        command = next(line for line in commands if line.startswith("multiboot2 "))
         self.assertIn("systemd.mount-extra=/dev/vda:/run/archcheck:vfat:ro", command)
         self.assertIn("systemd.unit=kernel-command-line.target", command)
         self.assertIn("systemd.run=/run/archcheck/entry.sh", command)
@@ -57,15 +65,10 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         self.assertNotIn("ctrl-alt-f6", probe.keys)
 
     def test_direct_boot_keeps_a_fallback_archive(self):
-        probe = Probe()
-        args = SimpleNamespace(timeout=30)
-        serial = "[boot] firmware=legacy\n[boot] selecting root source=direct ext4 modules=1\n"
-        with patch.object(harness, "wait_for"), patch.object(harness, "serial_text", return_value=serial):
-            harness.launch_system(args, "bios", probe, None, None, direct_root=True)
-
-        command = next(line for line in probe.lines if line.startswith("multiboot2 "))
+        _, commands = self.launch("direct ext4 modules=1", direct_root=True)
+        command = next(line for line in commands if line.startswith("multiboot2 "))
         self.assertIn("$reliefos_root_policy", command)
-        self.assertIn("module2 $reliefos_initramfs initramfs", probe.lines)
+        self.assertIn("module2 $reliefos_initramfs initramfs", commands)
 
 
 if __name__ == "__main__":

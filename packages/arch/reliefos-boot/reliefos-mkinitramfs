@@ -151,7 +151,9 @@ else
         (( blocks * block_size >= 128 * 1024 * 1024 )); then
         scratch=(--tmpdir /run)
     fi
+    rule=59-reliefos-block-state.rules
     dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
+        --include "/usr/lib/reliefos/initramfs/$rule" "/usr/lib/udev/rules.d/$rule" \
         --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
 fi
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'

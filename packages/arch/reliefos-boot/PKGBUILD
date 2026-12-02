@@ -12,6 +12,8 @@ package() {
     local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
     install -Dm755 "$root/packages/arch/reliefos-boot/reliefos-mkinitramfs" \
         "$pkgdir/usr/bin/reliefos-mkinitramfs"
+    install -Dm644 "$root/packages/arch/reliefos-boot/59-reliefos-block-state.rules" \
+        "$pkgdir/usr/lib/reliefos/initramfs/59-reliefos-block-state.rules"
     install -Dm755 "$root/packages/arch/reliefos-boot/reliefos-mkbundle" \
         "$pkgdir/usr/bin/reliefos-mkbundle"
     install -Dm755 "$root/packages/arch/reliefos-boot/reliefos-boot-preflight" \

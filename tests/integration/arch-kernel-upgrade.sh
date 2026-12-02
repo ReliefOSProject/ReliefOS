@@ -98,7 +98,7 @@ CONF
         ;;
     unconfirmed)
         [[ $(uname -r) == "$new_release" ]]
-        [[ $(systemctl is-enabled reliefos-boot-confirm.service) == masked ]]
+        [[ $(systemctl show reliefos-boot-confirm.service -p LoadState --value) == masked ]]
         check_installed_releases
         reliefos-kernel-bundle --prune-status / /boot | tee /run/upgrade-identities
         grep -Fxq "confirmed_release=$old_release" /run/upgrade-identities

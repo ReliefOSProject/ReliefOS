@@ -28,6 +28,7 @@ class SetupTests(unittest.TestCase):
             sudo.chmod(0o755)
             environment = dict(os.environ, PATH=str(directory) + os.pathsep + os.environ["PATH"],
                                TEST_APT_LOG=str(log), TEST_APT_FAIL=fail or "")
+            environment.pop("RUNNER_ENVIRONMENT", None)
             result = subprocess.run(["bash", str(INSTALL), *arguments], capture_output=True,
                                     text=True, env=environment, check=False)
             calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []

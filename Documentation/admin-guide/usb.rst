@@ -37,7 +37,7 @@ FAT32、exFAT、ext2 和 ext4。分区介质与整盘文件系统均可使用。
 逻辑扇区要求仍为 512 字节。
 
 挂载点使用 ``/run/media/<数字 UID>/<设备名>-<diskseq>``，由 root 创建。
-普通用户通过现有 sudo / ReliefAskpass 密码窗口授权，需要相应 sudo 权限。
+普通用户通过 polkit 授权挂载和弹出操作。需要认证时，桌面的 polkit 代理会打开认证窗口。
 FAT32/exFAT 使用 Linux ``uid/gid/fmask/dmask`` 挂载选项，为发起用户提供读写权限。
 ext 文件系统保留介质自身的 POSIX 所有权与模式。挂载同时启用 ``nosuid,nodev``。
 设备身份通过 sysfs 和 ``BLKGETDISKSEQ`` 复核。拔插后需要重新选择新介质。

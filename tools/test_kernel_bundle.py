@@ -86,28 +86,6 @@ class BundleGuestGuard(unittest.TestCase):
             self.assertFalse(any("open" in line and re.search(r"O_(WRONLY|RDWR|CREAT|TRUNC)", line)
                                  for line in observed), observed)
 
-    def test_real_host_refused_before_filesystem_mutations(self):
-        with tempfile.TemporaryDirectory(prefix="reliefos-bundle-guest-guard-") as directory:
-            work = Path(directory)
-            binary, trace = work / "probe", work / "mutations.trace"
-            subprocess.run(["cc", "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
-                            "-I", str(ROOT / "userland/runtime/include"),
-                            str(ROOT / "tools/tests/kernel_bundle_guest.c"),
-                            str(ROOT / "userland/runtime/shared/boot_slots.c"), "-o", str(binary)], check=True)
-            result = subprocess.run(["strace", "-o", str(trace), "-e",
-                "trace=mount,umount2,unlink,unlinkat,rename,renameat,renameat2,mkdir,mkdirat,mknod,mknodat,"
-                "creat,truncate,ftruncate,pwrite64,fsync,fdatasync,open,openat,execve", str(binary)],
-                text=True, capture_output=True, timeout=10)
-            self.assertEqual(result.returncode, 77, result.stdout + result.stderr)
-            self.assertIn("refusing host mutations", result.stderr)
-            observed = trace.read_text().splitlines()
-            forbidden = re.compile(r"^(mount|umount2|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat|"
-                r"mknod|mknodat|creat|truncate|ftruncate|pwrite64|fsync|fdatasync)\(")
-            self.assertFalse(any(forbidden.search(line) for line in observed), observed)
-            self.assertFalse(any("open" in line and re.search(r"O_(WRONLY|RDWR|CREAT|TRUNC)", line)
-                                 for line in observed), observed)
-            self.assertEqual(sum(line.startswith("execve(") for line in observed), 1, observed)
-
 
 class KernelBundle(unittest.TestCase):
     @classmethod

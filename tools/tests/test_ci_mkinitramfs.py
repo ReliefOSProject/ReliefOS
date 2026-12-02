@@ -116,6 +116,11 @@ else:
             self.assertIn(option, dracut)
         self.assertEqual(dracut[dracut.index("--kver") + 1], self.release)
         self.assertEqual(dracut[dracut.index("--kmoddir") + 1], str(self.modules))
+        include = dracut.index("--include")
+        self.assertEqual(dracut[include + 1:include + 3], [
+            "/usr/lib/reliefos/initramfs/59-reliefos-block-state.rules",
+            "/usr/lib/udev/rules.d/59-reliefos-block-state.rules",
+        ])
         self.assertEqual(dracut[dracut.index("--tmpdir") + 1], "/run")
         self.assertEqual(sorted(path.name for path in self.output.parent.iterdir()), [self.output.name])
 

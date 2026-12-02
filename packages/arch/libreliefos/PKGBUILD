@@ -6,7 +6,7 @@ pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS userspace runtime and development headers for glibc'
 arch=('x86_64')
 url='https://github.com/ReliefOSProject/ReliefOS'
-license=('Apache-2.0' 'MIT')
+license=('Apache-2.0' 'Unicode-3.0')
 depends=('glibc' 'libxcrypt' 'libpng' 'mbedtls3' 'ca-certificates' 'systemd-libs')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers')
 options=('!debug' '!lto' '!strip')
@@ -31,5 +31,5 @@ package() {
     done < "$build_root/headers.list"
     install -Dm644 -t "$licenses" "$root/LICENSE" "$root/NOTICE"
     install -Dm644 -t "$licenses/reliefnt" "$root/kernel/reliefnt/LICENSE" "$root/kernel/reliefnt/NOTICE"
-    install -Dm644 "$root/userland/runtime/data/GB18030-COPYRIGHT" "$licenses/GBK-mapping-COPYRIGHT"
+    install -Dm644 "$root/userland/runtime/data/ICU-DATA-LICENSE" "$licenses/GBK-mapping-COPYRIGHT"
 }

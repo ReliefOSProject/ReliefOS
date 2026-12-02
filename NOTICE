@@ -39,8 +39,8 @@ Runtime, libraries, and applications
   and the license directory of the optional reliefos-doom package.
 * STIX Two Math: SIL Open Font License 1.1. See
   resources/licenses/reliefmath/STIX-OFL.txt.
-* The bundled GB18030 double-byte mapping is derived from musl data.
-  See userland/runtime/data/GB18030-COPYRIGHT. The libreliefos package
+* The bundled GB18030 double-byte mapping comes from Unicode ICU data.
+  See userland/runtime/data/ICU-DATA-LICENSE. The libreliefos package
   includes this notice as /usr/share/licenses/libreliefos/GBK-mapping-COPYRIGHT.
 
 Distribution requirements
