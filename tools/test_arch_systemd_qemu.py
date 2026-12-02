@@ -95,12 +95,13 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                "-machine", "q35", "-m", str(getattr(args, "memory", 4096)),
                "-smp", str(getattr(args, "cpus", 2)),
                *firmware_arguments(firmware, args.firmware_image),
-               "-display", "none", "-monitor", "none", "-serial", "stdio",
+               "-display", "none", "-monitor", "none", "-serial", f"file:{serial}",
                "-qmp", f"unix:{qmp},server=on,wait=off",
                "-device", "VGA,xres=1280,yres=800",
                "-drive", f"file={overlay},format=qcow2,if=none,id=root",
                "-drive", f"file={fixture},format=raw,if=none,id=checks,readonly=on",
-               "-device", "virtio-blk-pci,drive=checks",
+               # Put the fixture after the root disk so OVMF connects its VirtIO driver.
+               "-device", "virtio-blk-pci,drive=checks,bootindex=2",
                "-no-reboot", "-no-shutdown"]
     if getattr(args, "root_bus", "ahci") == "virtio":
         command += ["-device", "virtio-blk-pci,drive=root,bootindex=1"]
@@ -123,9 +124,9 @@ def boot(args, firmware, output, fixture, *, overlay=None):
         command += ["-netdev", network, "-device", f"{model},netdev=net{index},id=nic{index},mac=52:54:00:a1:00:{index:02x}"]
     (output / "command.json").write_text(json.dumps(command, indent=2) + "\n")
     probe = None
-    with (output / "qemu.log").open("w") as log, serial.open("wb") as console:
-        process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
-                                   stdout=console, stderr=log)
+    with (output / "qemu.log").open("w") as log:
+        process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                                   stdout=log, stderr=subprocess.STDOUT)
         try:
             wait_for(process, qmp.exists, "QMP socket", 15)
             probe = Probe(qmp, output)
@@ -147,32 +148,14 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
-                process.stdin.close()
                 qmp.unlink(missing_ok=True)
                 if temporary_overlay:
                     overlay.unlink(missing_ok=True)
 
 
-def launch_system(args, firmware, probe, serial, process, *, previous=False,
-                  extra_arguments="", action="systemd", direct_root=False):
-    """Boot checked production slot metadata and the disposable guest checks."""
-    wait_for(process, lambda: re.search(r"ReliefOS|Advanced options", probe.screen_text()),
-                 "GRUB menu", args.timeout)
-    probe.key("c")
-    wait_for(process, lambda: re.search(r"\bgrub\s*>", probe.screen_text(), re.I),
-                 "GRUB command prompt", args.timeout)
-
-    def send_command(line, *, expect_prompt=True):
-        offset = serial.stat().st_size
-        process.stdin.write((line + "\r").encode("ascii"))
-        process.stdin.flush()
-        if expect_prompt:
-            def prompt_returned():
-                with serial.open("rb") as console:
-                    console.seek(offset)
-                    return b"grub>" in console.read()
-            wait_for(process, prompt_returned, f"GRUB prompt after {line.split()[0]}", args.timeout)
-
+def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="systemd",
+                    direct_root=False):
+    """Place the full boot commands on the private FAT disk before opening it in QEMU."""
     selection = ["reliefos_prepare_boot"]
     if previous:
         selection = [
@@ -183,8 +166,7 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
             "set reliefos_selected_initramfs=$reliefos_previous_initramfs",
         ]
     root_policy = "$reliefos_root_policy " if direct_root else ""
-    for line in (
-            "terminal_output gfxterm serial",
+    commands = (
             *selection,
             f"multiboot2 $reliefos_kernel root=$reliefos_root {root_policy}log=screen,serial "
             "reliefos.boot_slot=$reliefos_selected "
@@ -197,9 +179,39 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
             f"reliefos.test={action} {extra_arguments}",
             "module2 $reliefos_initramfs initramfs",
             "set gfxpayload=keep",
-    ):
-        send_command(line)
-    send_command("boot", expect_prompt=False)
+            "boot",
+    )
+    subprocess.run(["mcopy", "-o", "-i", str(fixture), "-", "::/reliefos-qa.cfg"],
+                   input=("\n".join(commands) + "\n").encode("ascii"), cwd=ROOT, check=True)
+
+
+def launch_system(args, firmware, probe, serial, process, *, direct_root=False):
+    """Load the private boot script from FAT using short GRUB console commands."""
+    wait_for(process, lambda: re.search(r"ReliefOS|Advanced options", probe.screen_text()),
+                 "GRUB menu", args.timeout)
+    probe.key("c")
+    wait_for(process, lambda: re.search(r"\bgrub\s*>", probe.screen_text(), re.I),
+                 "GRUB command prompt", args.timeout)
+
+    def enter_command(line, *, expect_prompt=True):
+        offset = serial.stat().st_size if serial.exists() else 0
+        probe.text(line)
+        probe.key("ret")
+        if expect_prompt:
+            def prompt_returned():
+                if not serial.exists():
+                    return False
+                with serial.open("rb") as console:
+                    console.seek(offset)
+                    reply = console.read()
+                if b"\rerror:" in reply or b"\nerror:" in reply:
+                    raise AssertionError(f"GRUB failed to run {line.split()[0]}; see {serial}")
+                return b"grub>" in reply
+            wait_for(process, prompt_returned, f"GRUB prompt after {line.split()[0]}", args.timeout)
+
+    enter_command("terminal_output gfxterm serial")
+    enter_command("search --no-floppy --file --set=qa /reliefos-qa.cfg")
+    enter_command("source ($qa)/reliefos-qa.cfg", expect_prompt=False)
     pid1 = "/sbin/init" if direct_root else "/init"
     wait_for(process, lambda: f"PID 1 path={pid1} " in serial_text(serial),
                  "systemd PID 1", args.timeout)
@@ -210,14 +222,16 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
     assert re.search(rf"\[boot\] selecting root source={root_source}(?:\s|$)", text), "Unexpected initial root"
     failure = r"Failed to mount [^\r\n]*(?:/sysroot|/boot|/run/archcheck)|Timed out waiting for device"
     wait_for(process, lambda: re.search(
-            r"Startup finished in|Reached target .*(Graphical Interface|Multi-User System)|" + failure,
+            r"\[arch-test\] (?:target=(?:graphical|multi-user)\.target active|failed\b)|" + failure,
             serial_text(serial)),
                  "systemd startup", args.timeout)
-    if match := re.search(failure + r"[^\r\n]*", serial_text(serial)):
+    if match := re.search(r"(?:\[arch-test\] failed\b|" + failure + r")[^\r\n]*",
+                          serial_text(serial)):
         raise AssertionError(f"{match.group()}; see {serial}")
 
 
 def verify(args, firmware, output, fixture):
+    stage_grub_boot(fixture, direct_root=args.direct_root)
     with boot(args, firmware, output, fixture) as (probe, serial, process):
         launch_system(args, firmware, probe, serial, process, direct_root=args.direct_root)
         if getattr(args, "cycle_link", None) is not None:

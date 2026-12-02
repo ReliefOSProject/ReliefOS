@@ -10,7 +10,8 @@ if [[ ${1-} != copied ]]; then
         target=graphical.target
     fi
     systemctl start "$target"
-    systemctl is-active "$target"
+    systemctl is-active --quiet "$target"
+    printf '[arch-test] target=%s active\n' "$target"
     mkdir -p /run/arch-fixture
     cp -a /run/archcheck/. /run/arch-fixture/
     exec bash /run/arch-fixture/entry.sh copied

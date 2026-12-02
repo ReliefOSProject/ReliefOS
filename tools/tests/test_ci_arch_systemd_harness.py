@@ -2,7 +2,6 @@
 """Check the real-disk systemd probe is started by the guest boot."""
 
 import sys
-from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -17,25 +16,36 @@ import test_arch_kernel_upgrade_qemu as upgrade
 class Probe:
     def __init__(self):
         self.keys = []
+        self.commands = []
 
     def key(self, key):
         self.keys.append(key)
+
+    def text(self, text):
+        self.commands.append(text)
 
 
 class ArchSystemdHarnessTests(unittest.TestCase):
     def launch(self, root_source, **options):
         probe = Probe()
         args = SimpleNamespace(timeout=30)
-        stream = BytesIO()
-        process = SimpleNamespace(stdin=stream)
+        process = SimpleNamespace()
         boot_log = f"[boot] firmware=legacy\n[boot] selecting root source={root_source}\n"
         with TemporaryDirectory() as directory:
             serial = Path(directory) / "serial.log"
             serial.write_text(boot_log)
+            fixture = Path(directory) / "checks.fat"
+            with patch.object(harness.subprocess, "run") as mcopy:
+                harness.stage_grub_boot(fixture, **options)
             with patch.object(harness, "wait_for"):
-                harness.launch_system(args, "bios", probe, serial, process, **options)
-        commands = stream.getvalue().decode("ascii").splitlines()
-        self.assertEqual(commands[0], "terminal_output gfxterm serial")
+                harness.launch_system(args, "bios", probe, serial, process,
+                                      direct_root=options.get("direct_root", False))
+        self.assertEqual(mcopy.call_args.args[0][-2:], ["-", "::/reliefos-qa.cfg"])
+        self.assertEqual(probe.commands, ["terminal_output gfxterm serial",
+                                         "search --no-floppy --file --set=qa /reliefos-qa.cfg",
+                                         "source ($qa)/reliefos-qa.cfg"])
+        self.assertEqual(probe.keys, ["c", "ret", "ret", "ret"])
+        commands = mcopy.call_args.kwargs["input"].decode("ascii").splitlines()
         self.assertEqual(commands[-1], "boot")
         return probe, commands
 
@@ -69,6 +79,14 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         command = next(line for line in commands if line.startswith("multiboot2 "))
         self.assertIn("$reliefos_root_policy", command)
         self.assertIn("module2 $reliefos_initramfs initramfs", commands)
+
+    def test_upgrade_uses_previous_slot_and_leaves_trial_unconfirmed_when_requested(self):
+        _, previous = self.launch("initramfs", action="previous", previous=True)
+        self.assertIn("set reliefos_kernel=$reliefos_previous_directory/kernel.sys", previous)
+        _, unconfirmed = self.launch("initramfs", action="unconfirmed",
+                                     extra_arguments="systemd.mask=reliefos-boot-confirm.service")
+        command = next(line for line in unconfirmed if line.startswith("multiboot2 "))
+        self.assertIn("reliefos.test=unconfirmed systemd.mask=reliefos-boot-confirm.service", command)
 
 
 if __name__ == "__main__":

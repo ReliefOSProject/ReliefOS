@@ -11,6 +11,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 INSTALL = ROOT / "scripts/ci/install.sh"
+APT_OPTIONS = ["-o", "Acquire::Retries=2", "-o", "Acquire::http::Timeout=25",
+               "-o", "Acquire::https::Timeout=25"]
 
 
 class SetupTests(unittest.TestCase):
@@ -37,10 +39,11 @@ class SetupTests(unittest.TestCase):
     def packages(self, profile):
         result, calls = self.run_setup(profile)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls[0], ["apt-get", "update"])
-        self.assertEqual(calls[1][:4], ["apt-get", "install", "--yes", "--no-install-recommends"])
+        self.assertEqual(calls[0], ["apt-get", "update", *APT_OPTIONS])
+        expected = ["apt-get", "install", *APT_OPTIONS, "--yes", "--no-install-recommends"]
+        self.assertEqual(calls[1][:len(expected)], expected)
         self.assertEqual(len(calls), 2)
-        packages = calls[1][4:]
+        packages = calls[1][len(expected):]
         self.assertEqual(len(packages), len(set(packages)), "duplicate install requests")
         return set(packages)
 
@@ -69,7 +72,7 @@ class SetupTests(unittest.TestCase):
     def test_update_and_install_failures_propagate(self):
         result, calls = self.run_setup("kernel", fail="update")
         self.assertEqual(result.returncode, 42)
-        self.assertEqual(calls, [["apt-get", "update"]])
+        self.assertEqual(calls, [["apt-get", "update", *APT_OPTIONS]])
         result, calls = self.run_setup("desktop", fail="install")
         self.assertEqual(result.returncode, 42)
         self.assertEqual(len(calls), 2)

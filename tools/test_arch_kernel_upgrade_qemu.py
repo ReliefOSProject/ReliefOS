@@ -11,7 +11,7 @@ import shlex
 import subprocess
 import threading
 
-from test_arch_systemd_qemu import ROOT, boot, create_overlay, launch_system, serial_text, wait_for
+from test_arch_systemd_qemu import ROOT, boot, create_overlay, launch_system, serial_text, stage_grub_boot, wait_for
 
 
 @contextmanager
@@ -33,10 +33,10 @@ def serve_snapshot(snapshot, log):
 
 def run_phase(args, firmware, output, fixture, overlay, action):
     """Check a boot, then freeze its synced state before QEMU closes the overlay."""
+    extra = "systemd.mask=reliefos-boot-confirm.service" if action == "unconfirmed" else ""
+    stage_grub_boot(fixture, previous=action == "previous", extra_arguments=extra, action=action)
     with boot(args, firmware, output, fixture, overlay=overlay) as (probe, serial, process):
-        extra = "systemd.mask=reliefos-boot-confirm.service" if action == "unconfirmed" else ""
-        launch_system(args, firmware, probe, serial, process,
-                      previous=action == "previous", extra_arguments=extra, action=action)
+        launch_system(args, firmware, probe, serial, process)
         marker = f"[arch-upgrade] action={action} complete failures=0"
         # The signed transaction also generates, verifies and persists a boot bundle.
         deadline = args.timeout * 2 if action == "upgrade" else args.timeout

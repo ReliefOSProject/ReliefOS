@@ -24,8 +24,13 @@ case "${1:-}" in
   *) echo 'Usage: install.sh build|desktop|kernel|smoke' >&2; exit 2 ;;
 esac
 
-sudo apt-get update
-sudo apt-get install --yes --no-install-recommends "${packages[@]}"
+if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -f /etc/apt/apt-mirrors.txt ]]; then
+    # The hosted runner's regional HTTP mirror can stall even during apt update.
+    printf '%s\n' https://archive.ubuntu.com/ubuntu/ | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+fi
+apt_options=(-o Acquire::Retries=2 -o Acquire::http::Timeout=25 -o Acquire::https::Timeout=25)
+sudo apt-get update "${apt_options[@]}"
+sudo apt-get install "${apt_options[@]}" --yes --no-install-recommends "${packages[@]}"
 
 # Let the job use nested KVM when the hosted runner exposes the device.
 if [[ $1 == smoke && ${RUNNER_ENVIRONMENT:-} == github-hosted && -c /dev/kvm ]]; then
