@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "dependencies": [
+    {
+      "id": "nuked-opl3",
+      "kind": "tarball",
+      "version": "1.8",
+      "commit": "765ec962e473aeb767e4cba74ffdc8f588ffbfe8",
+      "url": "https://codeload.github.com/nukeykt/Nuked-OPL3/tar.gz/765ec962e473aeb767e4cba74ffdc8f588ffbfe8",
+      "sha256": "2fad908c3904d3ef51b55e0d6a8980c7142942e2d0baa7e99bf038cf0a41199d",
+      "directory": "Nuked-OPL3-765ec962e473aeb767e4cba74ffdc8f588ffbfe8",
+      "script": "tools/build/arch-apps.sh",
+      "target": "glibc-apps",
+      "license_in_source": "LICENSE"
+    }
+  ]
+}

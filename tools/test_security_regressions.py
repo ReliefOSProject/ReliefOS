@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Audit current IPC peer boundaries and execute capability/PAM/OpenRC regressions.
+"""Audit current IPC peer boundaries and execute capability and polkit regressions.
 
 Source lint and host behavior tests do not establish target-kernel compatibility.
 """
@@ -7,7 +7,6 @@ Source lint and host behavior tests do not establish target-kernel compatibility
 from __future__ import annotations
 
 import argparse
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -15,8 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 PEERCRED_PATHS = (
-    "userland/apps/device-agent/main.c",
-    "userland/apps/sessiond/main.c",
+    "userland/runtime/src/unix_ipc.c",
 )
 
 
@@ -51,14 +49,10 @@ def kernel_report():
 
 
 def authorization_regressions() -> list[str]:
-    """Execute the current PAM boundary and narrow OpenRC authorization adapter.
-
-    authd was removed by the earlier PAM migration; historical handler-name
-    checks cannot test the production sudo/PAM implementation.
-    """
+    """Check the packaged privileged file and disk operation boundaries."""
     failures = []
-    for script in ("tools/test_pam_login_case.py", "tools/test_openrc_authorization.py"):
-        result = subprocess.run([sys.executable, script], cwd=ROOT,
+    for script in ("tests/build/test-fileman-boundary.sh", "tests/build/test-diskmgr-fltk.sh"):
+        result = subprocess.run(["sh", script], cwd=ROOT,
                                 capture_output=True, text=True, timeout=90)
         if result.returncode:
             failures.append(script + ": " + (result.stdout + result.stderr)[-4000:])
@@ -99,7 +93,7 @@ def main() -> int:
         print(f"凭据/capability 行为回归失败: {len(gates)}")
         for item in gates:
             print(f"  FAIL {item}")
-        print(f"PAM/OpenRC 授权行为回归失败: {len(from_peer)}")
+        print(f"polkit 调用边界回归失败: {len(from_peer)}")
         for item in from_peer:
             print(f"  FAIL {item}")
         print("source lint and focused credential check " + ("passed" if not failures else "failed"))

@@ -74,7 +74,7 @@ done
 [[ $(readlink -- "$root/etc/os-release") == ../usr/lib/reliefos/os-release ]]
 grep -Fxq ID=reliefos "$root/etc/os-release"
 [[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
-for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved} \
+for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved,timesyncd} \
     usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
     usr/bin/reliefos-kernel-bundle usr/bin/reliefos-kernel-prune \
     usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle \
@@ -129,8 +129,8 @@ else
 fi
 if [[ $desktop != installer ]]; then systemctl --root="$root" enable reliefos-boot-confirm.service; fi
 systemctl --root="$root" enable reliefos-pacman-init.service
-systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service
-for service in systemd-networkd.service systemd-resolved.service; do
+systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
+for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
     [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
         fail "network service is not enabled: $service"
 done

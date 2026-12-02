@@ -16,11 +16,10 @@ import time
 import unicodedata
 
 from PIL import Image
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 from test_boot_logo_qemu import digest, run
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
-from test_kbuild_qemu import read_guest
 from test_vt_qemu import wait_text, ocr
 import test_vdso_qemu as disk
 import test_xorg_vm_qemu as xorg
@@ -71,39 +70,21 @@ def inspect_overlay(before, after, report):
 
 
 def prepare(source, kernel, output):
-    """Clone RAW, merge the public test user, and verify injected kernel bytes."""
+    """Verify the signed disk's kernel and seed the disposable desktop user."""
     raw = output / 'guest.raw'
     run(['cp', '--reflink=auto', '--sparse=always', source, raw])
     partitions = disk.gpt_partitions(raw)
     esp = next(p for p in partitions if p['name'] == 'RELIEFOS_ESP')
+    disk.require_disk_kernel(raw, int(esp['first']), kernel, output)
     root = next(p for p in partitions if p['name'] == 'RELIEFOS_ROOT')
     layout = {'root_first': int(root['first']), 'root_last': int(root['last'])}
     filesystem = disk.extract_root(raw, layout, output)
-    commands = []
-    disk.add_missing_root_directory(filesystem, '/home/test', commands)
-    commands.extend(['set_inode_field /home/test uid 1000',
-                     'set_inode_field /home/test gid 1000',
-                     'set_inode_field /home/test mode 040700'])
-    for name in ('passwd', 'shadow', 'group', 'gshadow'):
-        path = output / name
-        read_guest(filesystem, '/etc/' + name, path)
-        lines = [s for s in path.read_text().splitlines() if not s.startswith('test:')]
-        lines.extend(s for s in (ROOT/'system/test-accounts'/name).read_text().splitlines()
-                     if s.startswith('test:'))
-        path.write_text('\n'.join(lines) + '\n')
-        path.chmod(0o600 if 'shadow' in name else 0o644)
-        commands.extend([f'rm /etc/{name}', f'write "{path}" /etc/{name}',
-                         f'set_inode_field /etc/{name} mode ' + ('0100600' if 'shadow' in name else '0100644')])
+    commands = disk.test_account_commands(filesystem, output)
     script = output/'accounts.commands'
     script.write_text('\n'.join(commands)+'\n')
     with (output/'inject.log').open('w') as log:
         run(['debugfs', '-w', '-f', script, filesystem], stdout=log, stderr=subprocess.STDOUT)
     disk.put_root_back(raw, filesystem, layout)
-    spec = f'{raw}@@{int(esp["first"])*512}'
-    run(['mcopy', '-o', '-i', spec, kernel, '::/reliefos/kernel.sys'])
-    readback = output/'shipped-kernel.sys'
-    run(['mcopy', '-i', spec, '::/reliefos/kernel.sys', readback])
-    if digest(readback) != digest(kernel): raise AssertionError('private kernel readback mismatch')
     return raw
 
 

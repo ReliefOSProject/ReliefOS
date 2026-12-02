@@ -123,7 +123,11 @@ case $mode in
         install -d -m 700 -- "$work/verify" "$work/db" "$work/cache"
         case $mirror in
             automatic) cp -- /etc/pacman.d/mirrorlist "$work/mirrorlist" ;;
-            geo) printf '%s\n' 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > "$work/mirrorlist" ;;
+            geo)
+                # Pacman expands these placeholders when it reads the mirror list.
+                # shellcheck disable=SC2016
+                printf '%s\n' 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > "$work/mirrorlist"
+                ;;
             *) fail 'invalid Arch mirror policy' ;;
         esac
         cat > "$work/pacman.conf" <<CONF
@@ -238,7 +242,7 @@ DEVICES
             printf 'LANG=%s\n' "$locale" > "$root/etc/locale.conf"
             install -d -m 755 -- "$root/etc/reliefos"
             systemctl --root="$root" enable reliefos-boot-confirm.service reliefos-pacman-init.service \
-                systemd-networkd.service systemd-resolved.service
+                systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
             if [[ $desktop == console ]]; then
                 systemctl --root="$root" set-default multi-user.target
             else

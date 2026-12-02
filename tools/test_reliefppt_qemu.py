@@ -15,7 +15,7 @@ from test_reliefexcel_qemu import Session as BaseSession
 from test_installer_window_qemu import wait_log
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'out/xorg-debug'
+OUT=ROOT/'out/arch-root/x86_64/release'
 
 
 def prepare(image,kernel,output):
@@ -35,7 +35,7 @@ def prepare(image,kernel,output):
         for x in range(4): rgba.putpixel((x,y),(40,130,210,0))
     rgba.save(fixtures/'import-picture.png')
     Image.new('RGB',(16,12),(220,100,20)).save(fixtures/'import-picture.bmp')
-    probe=fltk.target_compile_probe(output,OUT/'sysroot/musl','clang++','ld.lld')
+    probe=fltk.target_compile_probe(output)
     template=json.loads((output/'probe-build.command.json').read_text())
     for name,source in [('clipboard','reliefexcel_clipboard.cpp'),('icon-probe','x11_app_icon_probe.cpp')]:
         commands={key:list(value) for key,value in template.items()}
@@ -51,7 +51,7 @@ export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 /usr/lib/reliefos/tests/reliefppt-clipboard >/dev/ttyS0 2>&1 &
 clipboard_pid=$!
 sleep 1
-/usr/lib/reliefos/apps/reliefppt/reliefppt.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefppt "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RP_START pid=$pid" >/dev/ttyS0
 crash_pid=
@@ -70,12 +70,12 @@ if [ -n "$crash_pid" ]; then kill "$crash_pid" 2>/dev/null; fi
 echo "RP_EXIT status=$status" >/dev/ttyS0
 ''')
     entry=output/'reliefppt-entry'
-    entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/reliefppt/reliefppt.elf "$@"\n')
+    entry.write_text('#!/bin/sh\nexec /usr/bin/reliefppt "$@"\n')
     for app in ('reliefppt','fileman'):
-        fltk.validate_target_elf(OUT/f'userland/{app}.elf',sysroot=OUT/'sysroot/musl',required_needed=('libfltk.so.1.3',))
+        fltk.validate_target_elf(OUT / f'arch-package/kbuild/glibc/bin/{app}',required_needed=('libfltk.so.',))
     payload=[
-        (OUT/'userland/reliefppt.elf','/usr/lib/reliefos/apps/reliefppt/reliefppt.elf',0o100755),
-        (OUT/'userland/fileman.elf','/usr/lib/reliefos/apps/fileman/fileman.elf',0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/reliefppt','/usr/bin/reliefppt',0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/fileman','/usr/bin/fileman',0o100755),
         *fltk.locale_payload(OUT),
         (ROOT/'userland/apps/reliefppt/reliefppt.desktop','/usr/share/applications/reliefppt.desktop',0o100644),
         (ROOT/'resources/build-art/app-icons/reliefppt.bmp','/usr/lib/reliefos/apps/reliefppt/reliefppt.bmp',0o100644),
@@ -432,8 +432,8 @@ def main():
         if mode in ('png','html','overflow'): verify_export(destination,mode,output)
         else: subprocess.run([str(output/'guest-verify'),str(destination),mode],check=True)
     if fltk.sha256(args.image)!=metadata['source_image_sha256_before']: raise AssertionError('Source image changed')
-    payload=next(row for row in metadata['injected_files'] if row['guest_path']=='/usr/lib/reliefos/apps/reliefppt/reliefppt.elf')
-    if fltk.sha256(OUT/'userland/reliefppt.elf')!=payload['sha256']: raise AssertionError('Target ELF changed during validation')
+    payload=next(row for row in metadata['injected_files'] if row['guest_path']=='/usr/bin/reliefppt')
+    if fltk.sha256(OUT / 'arch-package/kbuild/glibc/bin/reliefppt')!=payload['sha256']: raise AssertionError('Target ELF changed during validation')
     result={'passed':True,'verified':expected,'source_image_unchanged':True,'vmware_verified':False,
             'target_elf_sha256':payload['sha256']}
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')

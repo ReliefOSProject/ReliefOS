@@ -1,44 +1,51 @@
 #!/usr/bin/env python3
-"""Check that APK kernel payloads reject mixed or damaged boot components."""
-import json
+"""Exercise production boot-pair staging with a checked Arch kernel bundle."""
+import hashlib
 from pathlib import Path
 import subprocess
 import unittest
-import test_kernel_modules_stage as fixtures
 
-ROOT = Path(__file__).resolve().parents[1]
+import test_kernel_modules_stage as fixtures
 
 
 class KernelPayload(unittest.TestCase):
-    def test_pairing_and_failed_update_preserves_owned_stage(self):
-        fixture = fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
-        fixture.setUp()
-        self.addCleanup(fixture.doCleanups)
-        fixture.stage()
-        archive = fixture.work / "initramfs.cpio"
-        subprocess.run([str(fixtures.KERNEL_TOOLS), "initramfs-stage", str(ROOT), str(fixture.output),
-                        str(fixtures.BUSYBOX), str(fixtures.BUSYBOX.with_name("busybox.links")), str(archive), "0", str(fixtures.RECOVERY)], check=True)
-        output = fixture.work / "payload"
-        command = [str(fixtures.KERNEL_TOOLS), "kernel-payload", str(fixture.install),
-                   str(fixture.output), str(archive), str(output)]
-        subprocess.run(command, check=True)
-        before = (output / "kernel-payload.json").read_bytes()
-        manifest = json.loads(before)
-        self.assertEqual(manifest["release"], fixtures.RELEASE)
-        self.assertEqual((output / manifest["initramfs"]).read_bytes(), archive.read_bytes())
-        archive.write_bytes(archive.read_bytes() + b"damaged")
-        result = subprocess.run(command, text=True, capture_output=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("checksum", result.stderr)
-        self.assertEqual((output / "kernel-payload.json").read_bytes(), before)
-        metadata = Path(str(archive) + ".json")
-        data = json.loads(metadata.read_text())
-        data["release"] = "different"
-        metadata.write_text(json.dumps(data))
-        result = subprocess.run(command, text=True, capture_output=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("identity mismatch", result.stderr)
-        self.assertEqual((output / "kernel-payload.json").read_bytes(), before)
+    def setUp(self):
+        self.fixture = fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.fixture.stage()
+        archive = self.fixture.work / "initramfs.cpio"
+        fixtures.make_initramfs(archive)
+        self.bundle = self.fixture.work / "bundle"
+        fixtures.make_bundle(self.fixture, self.bundle, archive)
+        self.version = self.bundle / "usr/lib/reliefos/kernel" / fixtures.RELEASE
+        self.output = self.fixture.work / "boot"
+        self.output.mkdir()
+        self.command = [str(self.fixture.binary), "boot-payload", str(self.version / "boot.env"),
+                        str(self.version / "kernel.sys"), str(self.version / "initramfs.cpio"),
+                        str(self.output)]
+
+    def test_pairing_and_failed_update_preserves_boot_products(self):
+        subprocess.run(self.command, check=True)
+        archive = self.version / "initramfs.cpio"
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        version = self.output / "reliefos/versions" / fixtures.RELEASE / digest
+        self.assertEqual((version / "kernel.sys").read_bytes(), (self.version / "kernel.sys").read_bytes())
+        self.assertEqual((version / "initramfs.cpio").read_bytes(), archive.read_bytes())
+        before = {path.relative_to(self.output): path.read_bytes()
+                  for path in self.output.rglob("*") if path.is_file()}
+        self.assertTrue(before)
+
+        for name in ("kernel.sys", "initramfs.cpio", "boot.env"):
+            with self.subTest(name=name):
+                member = self.version / name
+                original = member.read_bytes()
+                member.write_bytes(original + b"damaged")
+                result = subprocess.run(self.command, text=True, capture_output=True)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(before, {path.relative_to(self.output): path.read_bytes()
+                                          for path in self.output.rglob("*") if path.is_file()})
+                member.write_bytes(original)
 
 
 if __name__ == "__main__":

@@ -49,11 +49,12 @@ runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
 inputs+=("$output/packages/arch/$runtime")
 archives+=("$runtime")
 
-app_packages=(reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages
-              reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo
-              reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel
-              reliefos-reliefppt reliefos-reliefword)
-declare -A app_archives app_versions previous_app_versions
+# shellcheck source=/dev/null
+source "$source_root/tools/build/arch-guest-packages.sh"
+reliefos_application_packages || fail 'invalid application package manifest'
+app_packages=("${application_packages[@]}")
+declare -A app_archives app_versions previous_app_versions glibc_only
+for name in "${glibc_only_packages[@]}"; do glibc_only[$name]=1; done
 for name in "${app_packages[@]}"; do
     pointer=$output/packages/arch/$name-current
     [[ -f $pointer && ! -L $pointer ]] || fail "missing regular $name package pointer; run arch-build"
@@ -124,11 +125,7 @@ if [[ -e $pointer || -L $pointer ]]; then
     manifest_id=$(sha256sum -- "$previous/SHA256SUMS")
     [[ ${manifest_id%% *} == "${previous_id[0]}" ]] || fail 'previous snapshot manifest does not match its identity'
     (cd -- "$previous" && sha256sum --quiet -c SHA256SUMS) || fail 'previous snapshot checksum failed'
-    previous_repo=$repo
-    if [[ ! -e $previous/$repo.db && ! -L $previous/$repo.db ]]; then
-        previous_repo=reliefos-testing
-    fi
-    gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$previous_repo.db.sig" "$previous/$previous_repo.db" ||
+    gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$repo.db.sig" "$previous/$repo.db" ||
         fail 'previous snapshot is not signed by this key'
     previous_runtimes=("$previous"/libreliefos-*-x86_64.pkg.tar.zst)
     [[ ${#previous_runtimes[@]} == 1 && ${previous_runtimes[0]##*/} =~ $runtime_pattern &&
@@ -222,12 +219,17 @@ for name in "${app_packages[@]}"; do
         fail "cannot read $name package metadata"
     mapfile -t app_runtime_dependencies < <(printf '%s\n' "$app_metadata" |
         awk '/^depend = libreliefos([<>=]|$)/ {sub(/^depend = /, ""); print}')
-    app_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
-    [[ ${#app_runtime_dependencies[@]} == 1 && ${app_runtime_dependencies[0]} =~ $app_dependency_pattern ]] ||
-        fail "$name package lacks a valid minimum runtime dependency"
-    app_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
-    [[ $(arch vercmp "$runtime_version" "$app_runtime_version") != -1 ]] ||
-        fail "$name package requires a newer runtime"
+    if [[ ${glibc_only[$name]:-} == 1 ]]; then
+        [[ ${#app_runtime_dependencies[@]} == 0 ]] && grep -Fxq 'depend = glibc' <<< "$app_metadata" ||
+            fail "$name package must depend on glibc directly"
+    else
+        app_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
+        [[ ${#app_runtime_dependencies[@]} == 1 && ${app_runtime_dependencies[0]} =~ $app_dependency_pattern ]] ||
+            fail "$name package lacks a valid minimum runtime dependency"
+        app_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
+        [[ $(arch vercmp "$runtime_version" "$app_runtime_version") != -1 ]] ||
+            fail "$name package requires a newer runtime"
+    fi
     if [[ -n ${previous_app_versions[$name]:-} ]]; then
         [[ $(arch pacman -Qp -- "/rpr-work/previous-$name.pkg.tar.zst") == "$name ${previous_app_versions[$name]}" ]] ||
             fail "previous $name package metadata disagrees with its filename"

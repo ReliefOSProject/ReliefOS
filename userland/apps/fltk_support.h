@@ -50,13 +50,9 @@ inline void init(const char *app)
     bind_textdomain_codeset(app, "UTF-8");
     textdomain(app);
     /* Use a CJK-capable face for all standard widget fonts. */
-#ifdef RELIEFOS_USE_ARCH_FONTS
     const char *regular = "Noto Sans CJK SC", *bold = "BNoto Sans CJK SC";
     const char *italic = "INoto Sans CJK SC", *bold_italic = "PNoto Sans CJK SC";
-#else
-    const char *regular = "SimSun", *bold = "BSimSun";
-    const char *italic = "ISimSun", *bold_italic = "PSimSun";
-#endif
+
     Fl::set_font(FL_HELVETICA, regular);
     Fl::set_font(FL_HELVETICA_BOLD, bold);
     Fl::set_font(FL_HELVETICA_ITALIC, italic);

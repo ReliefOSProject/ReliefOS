@@ -65,8 +65,7 @@ class Parser {
             if (!strcmp(name, "log")) return a > 0 ? checked(log10(a)) : fail(Error::Domain);
             if (!strcmp(name, "exp")) {
                 double value=exp(a);
-                // musl reports floating exceptions rather than setting errno
-                // for libm underflow. exp of a finite input is always positive.
+                // exp of a finite input is positive unless it underflows.
                 return value==0 ? fail(Error::Overflow) : checked(value);
             }
             if (!strcmp(name, "abs")) return fabs(a);

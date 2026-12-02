@@ -2,7 +2,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
-#include <reliefos/device.h>
+#include <reliefos/device_abi.h>
 #include <reliefos/fb.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -150,12 +150,3 @@ int reliefos_fb_blit(uint32_t x, uint32_t y, uint32_t width, uint32_t height,
     /* Kernel validation and copying share the VT switch transaction. */
     return ioctl(fb_fd(), RELIEFOS_FBIOBLIT, &update);
 }
-
-extern __typeof__(reliefos_fb_blit) leonos_fb_blit __attribute__((alias("reliefos_fb_blit")));
-extern __typeof__(reliefos_fb_capabilities) leonos_fb_capabilities __attribute__((alias("reliefos_fb_capabilities")));
-extern __typeof__(reliefos_fb_fill) leonos_fb_fill __attribute__((alias("reliefos_fb_fill")));
-extern __typeof__(reliefos_fb_info) leonos_fb_info __attribute__((alias("reliefos_fb_info")));
-extern __typeof__(reliefos_fb_pixel) leonos_fb_pixel __attribute__((alias("reliefos_fb_pixel")));
-extern __typeof__(reliefos_fb_rect) leonos_fb_rect __attribute__((alias("reliefos_fb_rect")));
-extern __typeof__(reliefos_fb_set_mode) leonos_fb_set_mode __attribute__((alias("reliefos_fb_set_mode")));
-extern __typeof__(reliefos_fb_text) leonos_fb_text __attribute__((alias("reliefos_fb_text")));

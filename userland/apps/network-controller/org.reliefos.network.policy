@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>ReliefOS</vendor>
+  <action id="org.reliefos.network.configure">
+    <description>Manage network configuration</description>
+    <description xml:lang="zh_CN">管理网络设置</description>
+    <description xml:lang="ja_JP">ネットワーク設定を管理</description>
+    <message>Authentication is required to manage network configuration</message>
+    <message xml:lang="zh_CN">管理网络设置需要身份验证</message>
+    <message xml:lang="ja_JP">ネットワーク設定の管理には認証が必要です</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/reliefos/network-configuration</annotate>
+  </action>
+</policyconfig>

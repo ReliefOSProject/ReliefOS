@@ -24,10 +24,10 @@ def controls():
                   "-g", "-fsanitize=address,undefined", "-fno-omit-frame-pointer",
                   "-I" + str(ROOT / "include"),
                   "-I" + str(ROOT / "kernel/reliefnt/include/uapi"),
-                  "-I" + str(ROOT / "out/audio-hda/upstream/alsa-lib/root/usr/include")]
+                  "-I" + str(ROOT / "userland/apps/soundctl")]
         binary = str(Path(work) / "client")
         command = common + [str(ROOT / p) for p in ["tools/tests/audio_control_client_test.c",
-                           "tools/tests/audio_control_fake_alsa.c", "userland/audio/audio_control.c"]]
+                           "tools/tests/audio_control_fake_alsa.c", "userland/apps/soundctl/control.c"]]
         command += ["-lasound", "-pthread", "-o", binary]
         output.write("BUILD " + " ".join(command) + "\n"); output.flush()
         result = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT)
@@ -48,7 +48,7 @@ def controls():
                 cli_binary = str(Path(work) / "cli-test")
                 command = common + [cli_object] + [str(ROOT / p) for p in [
                     "tools/tests/soundctl_client_test.c", "tools/tests/audio_control_fake_alsa.c",
-                    "userland/audio/audio_control.c", "userland/audio/audio_test.c"]]
+                    "userland/apps/soundctl/control.c", "userland/apps/soundctl/tone.c"]]
                 command += ["-lasound", "-pthread", "-lm", "-o", cli_binary]
                 result = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT)
                 failed |= result.returncode != 0
@@ -57,7 +57,7 @@ def controls():
                     failed |= result.returncode != 0
                 output.write(f"CLI EXIT {result.returncode}\n"); output.flush()
             tone_binary = str(Path(work) / "tone-test")
-            command = common + [str(ROOT / p) for p in ["tools/tests/audio_tone_client_test.c", "userland/audio/audio_test.c"]]
+            command = common + [str(ROOT / p) for p in ["tools/tests/audio_tone_client_test.c", "userland/apps/soundctl/tone.c"]]
             command += ["-lasound", "-lm", "-o", tone_binary]
             output.write("TONE BUILD " + " ".join(command) + "\n"); output.flush()
             result = subprocess.run(command, stdout=output, stderr=subprocess.STDOUT)
@@ -69,83 +69,6 @@ def controls():
         print(log.read_text())
         print(f"Evidence: {log}")
         return failed
-
-def settings():
-    '''Exercise ALSA state restore/store semantics through the OpenRC script.'''
-    qa = ROOT / "out/audio-hda/qa"
-    qa.mkdir(parents=True, exist_ok=True)
-    log = evidence_path("settings")
-    service = ROOT / "system/rootfs/etc/init.d/reliefos-audio"
-    failed = False
-    with tempfile.TemporaryDirectory(prefix="settings-", dir=qa) as work, log.open("x") as output:
-        work = Path(work)
-        bindir = work / "bin"
-        bindir.mkdir()
-        checkpath = bindir / "checkpath"
-        checkpath.write_text("#!/bin/sh\nexit 0\n")
-        checkpath.chmod(0o755)
-        alsactl = bindir / "alsactl"
-        alsactl.write_text(r'''#!/bin/sh
-set -eu
-file=
-action=
-while [ "$#" -gt 0 ]; do
-    case "$1" in
-        -f) file=$2; shift 2 ;;
-        restore|store) action=$1; shift ;;
-        *) shift ;;
-    esac
-done
-printf '%s %s\n' "$action" "$file" >> "$LOG"
-if [ "$action" = store ]; then
-    [ "${FAIL_STORE:-0}" != 1 ] || exit 1
-    printf 'state-from-alsactl\n' > "$file"
-fi
-''')
-        alsactl.chmod(0o755)
-        runner = work / "runner.sh"
-        runner.write_text(r'''#!/bin/sh
-set -eu
-eerror() { printf 'EERROR %s\n' "$*" >> "$LOG"; }
-after() { printf 'AFTER %s\n' "$*" >> "$LOG"; }
-. "$SERVICE"
-state=$1
-if [ "$2" = start ]; then start; else stop; fi
-''')
-        runner.chmod(0o755)
-        env = {**os.environ, "PATH": str(bindir) + ":" + os.environ.get("PATH", ""),
-               "SERVICE": str(service), "LOG": str(log)}
-        def run(state, mode, extra=None):
-            local_env = dict(env)
-            if extra:
-                local_env.update(extra)
-            return subprocess.run([str(runner), str(state), mode], env=local_env,
-                                  stdout=output, stderr=subprocess.STDOUT)
-        missing = work / "missing.state"
-        result = run(missing, "start")
-        new_log = log.read_text()
-        failed |= result.returncode != 0 or "restore " in new_log
-        output.write("CASE missing-start PASS\n")
-        present = work / "present.state"
-        present.write_text("old-state\n")
-        before = log.read_text()
-        result = run(present, "start")
-        after = log.read_text()
-        failed |= result.returncode != 0 or "restore " + str(present) not in after[len(before):]
-        output.write("CASE readable-start PASS\n")
-        saved = work / "saved.state"
-        saved.write_text("old-state\n")
-        result = run(saved, "stop")
-        failed |= result.returncode != 0 or saved.read_text() != "state-from-alsactl\n" or (work / "saved.state.tmp").exists()
-        output.write("CASE atomic-stop PASS\n")
-        saved.write_text("keep-state\n")
-        result = run(saved, "stop", {"FAIL_STORE": "1"})
-        failed |= result.returncode == 0 or saved.read_text() != "keep-state\n" or (work / "saved.state.tmp").exists()
-        output.write("CASE failed-stop-preserves PASS\n")
-        output.flush()
-        print(log.read_text())
-    print(f"Evidence: {log}")
-    return failed
 
 def doom_suite(kind):
     """Run the host-only deterministic Doom transport or mixer contract."""
@@ -194,9 +117,9 @@ def doom_suite(kind):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("suites", nargs="+",
-                        choices=["controls", "settings", "doom-output", "doom-mixer", "doom-music", "doom-refill", "doom-native"])
+                        choices=["controls", "doom-output", "doom-mixer", "doom-music", "doom-refill", "doom-native"])
     args = parser.parse_args()
-    runners = {"controls": controls, "settings": settings,
+    runners = {"controls": controls,
                "doom-output": lambda: doom_suite("output"),
                "doom-mixer": lambda: doom_suite("mixer"),
                "doom-music": lambda: doom_suite("music"),

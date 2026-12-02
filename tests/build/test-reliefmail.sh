@@ -35,7 +35,7 @@ run_protocol() {
     set -- -std=c++17 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror \
         -fno-exceptions -fno-rtti -nostdinc++ -fsanitize=address,undefined \
         -fno-sanitize-recover=all -g -I"$src/userland/apps/reliefmail" \
-        -I"$runtime_deps/usr/include" \
+        $crypto_cflags $sqlite_cflags \
         "$src/tests/host/test_reliefmail_protocol.cpp" \
         "$src/userland/apps/reliefmail/model.cpp" \
         "$src/userland/apps/reliefmail/mime.cpp" \
@@ -48,7 +48,7 @@ run_protocol() {
             "$src/userland/apps/reliefmail/imap.cpp" \
             "$src/userland/apps/reliefmail/smtp.cpp"
     fi
-    "${HOSTCXX:-c++}" "$@" "$runtime_deps/usr/lib/libmbedtls.a" "$runtime_deps/usr/lib/libmbedx509.a" "$runtime_deps/usr/lib/libmbedcrypto.a" -pthread \
+    "${HOSTCXX:-c++}" "$@" $crypto_libs -pthread \
         -o "$work/reliefmail-protocol"
 
     build_worker
@@ -86,11 +86,11 @@ build_store() {
         -Wall -Wextra -Werror -fno-exceptions -fno-rtti -nostdinc++ \
         -fsanitize=address,undefined -fno-sanitize-recover=all -g \
         -I"$src/userland/apps/reliefmail" \
-        -I"$runtime_deps/usr/include" "$src/tests/host/test_reliefmail_store.cpp" \
+        $crypto_cflags $sqlite_cflags "$src/tests/host/test_reliefmail_store.cpp" \
         "$src/userland/apps/reliefmail/store.cpp" "$src/userland/apps/reliefmail/model.cpp" \
         "$src/userland/apps/reliefmail/mime.cpp" "$src/userland/apps/reliefmail/html.cpp" \
         "$src/userland/apps/reliefmail/profile_io.cpp" "$src/userland/apps/reliefmail/vault.cpp" \
-        "$runtime_deps/usr/lib/libsqlite3.a" "$runtime_deps/usr/lib/libmbedcrypto.a" -pthread \
+        $sqlite_libs $crypto_libs -pthread \
         -o "$work/reliefmail-store"
 }
 
@@ -99,15 +99,15 @@ build_worker() {
         -Wall -Wextra -Werror -fno-exceptions -fno-rtti -nostdinc++ \
         -fsanitize=address,undefined -fno-sanitize-recover=all -g \
         -I"$src/userland/apps/reliefmail" \
-        -I"$runtime_deps/usr/include" "$src/tests/host/test_reliefmail_worker.cpp" \
+        $crypto_cflags $sqlite_cflags "$src/tests/host/test_reliefmail_worker.cpp" \
         "$src/userland/apps/reliefmail/worker.cpp" "$src/userland/apps/reliefmail/tasks.cpp" \
         "$src/userland/apps/reliefmail/store.cpp" "$src/userland/apps/reliefmail/model.cpp" \
         "$src/userland/apps/reliefmail/mime.cpp" "$src/userland/apps/reliefmail/html.cpp" \
         "$src/userland/apps/reliefmail/reader_render.cpp" \
         "$src/userland/apps/reliefmail/imap.cpp" "$src/userland/apps/reliefmail/smtp.cpp" \
         "$src/userland/apps/reliefmail/transport.cpp" "$src/userland/apps/reliefmail/profile_io.cpp" \
-        "$src/userland/apps/reliefmail/vault.cpp" "$runtime_deps/usr/lib/libsqlite3.a" \
-        "$runtime_deps/usr/lib/libmbedtls.a" "$runtime_deps/usr/lib/libmbedx509.a" "$runtime_deps/usr/lib/libmbedcrypto.a" -pthread -lpng16 -lz \
+        "$src/userland/apps/reliefmail/vault.cpp" $sqlite_libs \
+        $crypto_libs -pthread -lpng16 -lz \
         -o "$work/reliefmail-worker"
 }
 
@@ -151,14 +151,14 @@ if [ "${1:-all}" = task6-adapters ]; then
     "${HOSTCXX:-c++}" -std=c++17 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror \
         -fno-exceptions -fno-rtti -nostdinc++ -fsanitize=address,undefined \
         -fno-sanitize-recover=all -g -I"$src/userland/apps/reliefmail" \
-        -I"$runtime_deps/usr/include" \
+        $crypto_cflags $sqlite_cflags \
         "$src/tests/host/test_reliefmail_task6_adapters.cpp" \
         "$src/userland/apps/reliefmail/ui_adapters.cpp" \
         "$src/userland/apps/reliefmail/model.cpp" \
         "$src/userland/apps/reliefmail/vault.cpp" \
         "$src/userland/apps/reliefmail/profile_io.cpp" \
         "$src/userland/apps/reliefmail/html.cpp" \
-        "$runtime_deps/usr/lib/libmbedcrypto.a" -pthread \
+        $crypto_libs -pthread \
         -o "$work/reliefmail-task6-adapters"
     ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 "$work/reliefmail-task6-adapters"
     printf 'ReliefMail Task6 adapter suite passed\n'
@@ -224,11 +224,11 @@ if [ "${1:-all}" = vault-task5 ]; then
     "${HOSTCXX:-c++}" -std=c++17 -D_POSIX_C_SOURCE=200809L -DRELIEFMAIL_TESTING \
         -Wall -Wextra -Werror -fno-exceptions -fno-rtti -nostdinc++ \
         -fsanitize=address,undefined -fno-sanitize-recover=all -g \
-        -I"$src/userland/apps/reliefmail" -I"$runtime_deps/usr/include" \
+        -I"$src/userland/apps/reliefmail" $crypto_cflags $sqlite_cflags \
         "$src/tests/host/test_reliefmail_vault.cpp" \
         "$src/userland/apps/reliefmail/vault.cpp" \
         "$src/userland/apps/reliefmail/profile_io.cpp" \
-        "$runtime_deps/usr/lib/libmbedcrypto.a" -pthread \
+        $crypto_libs -pthread \
         -o "$work/reliefmail-vault"
     ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 \
         "$work/reliefmail-vault" --task5-password-change
@@ -274,11 +274,11 @@ printf 'ReliefMail store suite passed\n'
 ${HOSTCXX:-c++} -std=c++17 -D_POSIX_C_SOURCE=200809L -DRELIEFMAIL_TESTING \
     -Wall -Wextra -Werror -fno-exceptions -fno-rtti -nostdinc++ \
     -fsanitize=address,undefined -fno-sanitize-recover=all -g \
-    -I"$src/userland/apps/reliefmail" -I"$runtime_deps/usr/include" \
+    -I"$src/userland/apps/reliefmail" $crypto_cflags $sqlite_cflags \
     "$src/tests/host/test_reliefmail_vault.cpp" \
     "$src/userland/apps/reliefmail/vault.cpp" \
     "$src/userland/apps/reliefmail/profile_io.cpp" \
-    "$runtime_deps/usr/lib/libmbedcrypto.a" -pthread \
+    $crypto_libs -pthread \
     -o "$work/reliefmail-vault"
 ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 "$work/reliefmail-vault"
 printf 'ReliefMail vault suite passed\n'

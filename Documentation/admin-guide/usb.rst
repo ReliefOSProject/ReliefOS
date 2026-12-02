@@ -10,7 +10,7 @@ SuperSpeed BOT/SCSI 存储，以及 USB 2.0/1.x BOT 存储、boot HID 键盘和�
 鼠标。EHCI 支持 USB 2.0 高速 BOT/SCSI 存储；低速/全速键鼠可由 UHCI
 companion 提供。VMware 中可选择“USB Controller / USB Compatibility / USB
 3.x”使用 xHCI，或选择 USB 2.0 使用 EHCI；两种路径的验证结果分别记录。
-USB 的 Linux 块设备与 evdev 接口由内核提供，不需要修改 BusyBox。
+USB 的 Linux 块设备与 evdev 接口由 ReliefNT 提供。
 
 xHCI 支持 USB2／USB3 Hub、多级路由和下游设备热插拔；USB2 的 multi-TT
 Hub 使用默认 single-TT 模式。拔掉 Hub 时，下游设备一起断开，旧打开不会

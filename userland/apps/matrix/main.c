@@ -19,6 +19,7 @@ static void init_localization(void)
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
 #include <wchar.h>
@@ -137,7 +138,7 @@ static void terminal_size(unsigned *columns, unsigned *rows)
     struct winsize size;
     unsigned detected_columns = 80;
     unsigned detected_rows = 24;
-    if (tcgetwinsize(STDOUT_FILENO, &size) == 0) {
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0) {
         if (size.ws_col) {
             detected_columns = size.ws_col;
         }
@@ -274,7 +275,7 @@ static void render_matrix(const struct matrix_state *state)
     if (state->paused) {
         struct winsize size = {0};
         unsigned columns = state->columns_count;
-        if (tcgetwinsize(STDOUT_FILENO, &size) == 0 && size.ws_col && size.ws_col < columns)
+        if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col && size.ws_col < columns)
             columns = size.ws_col;
         append_text(output, MATRIX_RENDER_BUFFER_BYTES, &length, "\033[32m");
         append_status(output, MATRIX_RENDER_BUFFER_BYTES, &length,

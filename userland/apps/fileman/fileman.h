@@ -12,7 +12,6 @@ extern "C" {
 #include <locale.h>
 #include <reliefos/layout.h>
 #include <reliefos/launch.h>
-#include <reliefos/psf_font.h>
 #include <reliefos/stdio.h>
 #include <reliefos/syscall.h>
 #include "view_model.h"
@@ -31,13 +30,13 @@ int fileman_launch_path(const char *path);
 #define TOOLBAR_Y 40
 #define LIST_X 8
 #define LIST_Y 82
-#define ROW_H (RELIEFOS_FONT_H + 8)
+#define ROW_H 24
 #define STATUS_H 28
 #define TREE_W 132
 #define TREE_ROW_H 24
 #define FILEMAN_TREE_MAX_NODES 128
 #define MENU_BAR_H 28
-#define MENU_ITEM_H (RELIEFOS_FONT_H + 8)
+#define MENU_ITEM_H 24
 #define FILEMAN_KEY_ESCAPE 1U
 #define FILEMAN_KEY_ENTER 28U
 #define FILEMAN_KEY_UP 72U

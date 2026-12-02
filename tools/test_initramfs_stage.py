@@ -1,87 +1,78 @@
 #!/usr/bin/env python3
-"""Inspect real newc bytes and independently exercise early-root command policy."""
-import hashlib
-import json
+"""Exercise the production dracut entry point and archive validation."""
 from pathlib import Path
-import stat
+import os
 import subprocess
 import unittest
 
 import test_kernel_modules_stage as fixtures
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "packages/arch/reliefos-boot/reliefos-mkinitramfs"
 
 
-class Initramfs(fixtures.ModulesStage):
-    def test_archive_determinism_and_dependency_closure(self):
-        self.stage()
-        output = self.work / "initramfs.cpio"
-        command = [str(fixtures.KERNEL_TOOLS), "initramfs-stage", str(ROOT), str(self.output),
-                   str(fixtures.BUSYBOX), str(fixtures.BUSYBOX.with_name("busybox.links")), str(output), "1234567890", str(fixtures.RECOVERY)]
-        result = subprocess.run(command, capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        first = output.read_bytes()
-        subprocess.run(command, check=True)
-        self.assertEqual(first, output.read_bytes())
-        self.assertEqual(len(first) % 512, 0)
-        at, entries = 0, {}
-        while first[at:at + 6] == b"070701":
-            fields = [int(first[at + 6 + i * 8:at + 14 + i * 8], 16) for i in range(13)]
-            at += 110
-            name = first[at:at + fields[11] - 1].decode()
-            self.assertEqual(first[at + fields[11] - 1], 0)
-            at = (at + fields[11] + 3) & ~3
-            payload = first[at:at + fields[6]]
-            entries[name] = (fields, payload)
-            at = (at + fields[6] + 3) & ~3
-            self.assertEqual(fields[2:4], [0, 0])
-            self.assertEqual(fields[5], 1234567890)
-            if name == "TRAILER!!!":
-                break
-        self.assertIn("TRAILER!!!", entries)
-        self.assertEqual(entries["init"][1], (ROOT / "system/initramfs/init").read_bytes())
-        self.assertEqual(entries["sbin/kernel-bundle"][1], fixtures.RECOVERY.read_bytes())
-        self.assertEqual(entries["sbin/kernel-bundle"][0][1] & 0o777, 0o755)
-        self.assertEqual(entries["bin/sh"][0][1] & 0o170000, stat.S_IFLNK)
-        self.assertEqual(entries["bin/sh"][1], b"busybox")
-        self.assertEqual(entries["dev/console"][0][9:11], [5, 1])
-        self.assertEqual(entries["etc/modules-load.d/reliefos-boot.conf"][1], b"rootfs\n")
-        self.assertIn(f"lib/modules/{fixtures.RELEASE}/kernel/helper.ko", entries)
-        self.assertNotIn(f"lib/modules/{fixtures.RELEASE}/kernel/optional.ko", entries)
-        metadata = json.loads(Path(str(output) + ".json").read_text())
-        self.assertEqual(metadata["initramfs_sha256"], hashlib.sha256(first).hexdigest())
-        self.assertEqual(subprocess.run(["sh", str(ROOT / "system/initramfs/init")], capture_output=True).returncode, 77)
+class Initramfs(unittest.TestCase):
+    def setUp(self):
+        self.fixture = fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.fixture.stage()
+        self.archive = self.fixture.work / "valid.cpio"
+        fixtures.make_initramfs(self.archive)
+        payload = self.fixture.work / "payload"
+        cli = fixtures.bundle_cli()
+        fixtures.make_bundle(self.fixture, payload, self.archive, cli)
+        self.modules, self.environment = fixtures.installed_fixture(self.fixture, payload, self.archive, cli)
+        self.output = self.fixture.work / "generated.cpio"
 
-    def test_boot_command_policy(self):
-        script = ('. "$1"; parse_cmdline "$2" || exit 3; printf "%s\\n" '
-                  '"$root" "$final_init" "$root_access" "$rootflags" "payload=$installer_payload"')
-        def parse(text):
-            return subprocess.run(["sh", "-c", script, "policy", str(ROOT / "system/initramfs/functions"), text],
-                                  text=True, capture_output=True)
-        result = parse('root=PARTUUID=1234 init=/sbin/custom ro rootflags=noatime')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines(), ["PARTUUID=1234", "/sbin/custom", "ro", "noatime", "payload="])
-        result = parse('root=/ mode=installer rdinit=/bin/sh init=/sbin/init rw')
-        self.assertEqual(result.stdout.splitlines()[0], "/dev/ram0")
-        self.assertEqual(result.stdout.splitlines()[-1], "payload=")
-        result = parse('root=/ mode=installer reliefos.installer_payload=squashfs')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines()[-1], "payload=squashfs")
-        result = parse('root=/ mode=live reliefos.installer_payload=squashfs')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines()[-1], "payload=")
-        self.assertEqual(parse('root="UUID=1234"').stdout.splitlines()[0], "UUID=1234")
-        self.assertEqual(parse('root=/dev/sda3 root=/dev/nvme0n1p3 rw ro').stdout.splitlines()[2], "ro")
-        for invalid in ('root=PARTUUID=ok init=relative', 'root=../../dev/sda', 'root=/',
-                        'mode=installer reliefos.installer_payload=unknown'):
-            self.assertNotEqual(parse(invalid).returncode, 0)
+    def run_generator(self, archive=None, environment=None):
+        arguments = ["bash", str(SCRIPT)]
+        if archive is not None:
+            arguments.extend(["--from-archive", str(archive)])
+        arguments.extend([str(self.modules), str(self.output)])
+        return subprocess.run(arguments, env=environment or self.environment, text=True, capture_output=True)
 
-    def test_partuuid_root_uses_canonical_hexadecimal_device_identity(self):
-        command = '. "$1"; partuuid_device "$2"'
-        result = subprocess.run(["sh", "-c", command, "identity", str(ROOT / "system/initramfs/functions"),
-                                 "PARTUUID=5C13543B-732C-4F81-8652-621124484420"], text=True, capture_output=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "/dev/disk/by-partuuid/5c13543b-732c-4f81-8652-621124484420")
+    def test_dracut_and_prepared_archive(self):
+        (self.modules / "unowned.ko").unlink()
+        for archive in (None, self.archive):
+            with self.subTest(archive=archive):
+                result = self.run_generator(archive)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.output.read_bytes(), self.archive.read_bytes())
+                listing = subprocess.run(["cpio", "--quiet", "-it"], input=self.output.read_bytes(),
+                                         capture_output=True, check=True)
+                self.assertIn(b"init", listing.stdout.splitlines())
+
+    def test_rejected_archives_and_dracut_failure_preserve_existing_output(self):
+        self.output.write_bytes(b"previous initramfs")
+        invalid = self.fixture.work / "invalid.cpio"
+        invalid.write_bytes(b"invalid archive")
+        empty = self.fixture.work / "empty.cpio"
+        empty.write_bytes(b"")
+        link = self.fixture.work / "link.cpio"
+        link.symlink_to(self.archive)
+        no_init = self.fixture.work / "no-init.cpio"
+        directory = self.fixture.work / "no-init"
+        directory.mkdir()
+        (directory / "other").write_text("other\n")
+        with no_init.open("wb") as output:
+            subprocess.run(["cpio", "--quiet", "-o", "-H", "newc"], input=b"other\n",
+                           cwd=directory, stdout=output, check=True)
+        for archive in (invalid, empty, link, no_init):
+            with self.subTest(archive=archive):
+                result = self.run_generator(archive)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertEqual(self.output.read_bytes(), b"previous initramfs")
+        result = self.run_generator(environment={**self.environment, "TEST_DRACUT_FAILURE": "1"})
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(self.output.read_bytes(), b"previous initramfs")
+
+    def test_invalid_kernel_configuration_is_rejected(self):
+        config = self.modules / "config"
+        config.write_text(config.read_text().replace("CONFIG_BLK_DEV_INITRD=y", "CONFIG_BLK_DEV_INITRD=n"))
+        result = self.run_generator(self.archive)
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertFalse(self.output.exists())
 
 
 if __name__ == "__main__":

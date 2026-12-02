@@ -54,31 +54,6 @@ class InstallerInputTests(unittest.TestCase):
             ], cwd=ROOT, check=True)
             subprocess.run([executable], check=True, timeout=10)
 
-    def test_update_sessions_require_complete_metadata_and_terminal_result(self):
-        with tempfile.TemporaryDirectory(prefix="installer-update-session-") as tmp:
-            executable = str(Path(tmp) / "protocol")
-            subprocess.run([
-                "cc", "-std=gnu11", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
-                "-fsanitize=address,undefined", "-ffunction-sections", "-fdata-sections",
-                "-Wl,--gc-sections", "tools/tests/installer_update_protocol_test.c",
-                "userland/apps/installer/installer_update_protocol.c",
-                "userland/apps/installer/installer_update_model.c",
-                "userland/apps/installer/installer_update_progress.c", "-o", executable,
-            ], cwd=ROOT, check=True)
-            subprocess.run([executable], check=True, timeout=10)
-
-    def test_fresh_copy_metadata_and_failure_safety(self):
-        """Exercise real copy metadata and publication on an owned host tree."""
-        with tempfile.TemporaryDirectory(prefix="installer-fresh-copy-") as tmp:
-            executable = str(Path(tmp) / "fresh-copy")
-            subprocess.run([
-                "cc", "-std=gnu11", "-O1", "-g", "-fsanitize=address,undefined",
-                "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
-                *INSTALLER_HOST_INCLUDES,
-                "tools/tests/installer_fresh_copy_test.c", "-o", executable,
-            ], cwd=ROOT, check=True)
-            subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=20)
-
     def test_capacity_measurement_and_checked_limits(self):
         """Measure actual trees without following links; reject bytes and inode overflow."""
         with tempfile.TemporaryDirectory(prefix="installer-capacity-") as tmp:
@@ -91,8 +66,8 @@ class InstallerInputTests(unittest.TestCase):
             ], cwd=ROOT, check=True)
             subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=20)
 
-    def test_fresh_copy_sync_error_blocks_boot_publication(self):
-        """Batch only a fresh root; require its Linux filesystem barrier to pass."""
+    def test_target_sync_error_blocks_boot_publication(self):
+        """Require the target filesystem barrier before publishing boot files."""
         with tempfile.TemporaryDirectory(prefix="installer-sync-") as tmp:
             executable = str(Path(tmp) / "copy-sync")
             subprocess.run([
@@ -104,8 +79,8 @@ class InstallerInputTests(unittest.TestCase):
             subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=20)
 
 
-    def test_installer_progress_tracks_copy_and_online_packages(self):
-        """Bound copy output and move to installation after a completed download."""
+    def test_installer_progress_tracks_online_packages(self):
+        """Move to installation after the package download completes."""
         with tempfile.TemporaryDirectory(prefix="installer-progress-") as tmp:
             executable = str(Path(tmp) / "progress")
             subprocess.run([
@@ -116,7 +91,7 @@ class InstallerInputTests(unittest.TestCase):
             ], cwd=ROOT, check=True)
             subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=10)
 
-    def test_update_to_fresh_mount_transition(self):
+    def test_target_mount_transition(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-installer-mount-") as tmp:
             executable = str(Path(tmp) / "mount-transition")
             subprocess.run([

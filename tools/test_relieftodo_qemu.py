@@ -16,7 +16,7 @@ import test_xorg_vm_qemu as xorg
 from test_reliefmath_qemu import Session as MathSession, filename, resize, wait_focus
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 
 
 def prepare(image, kernel, output):
@@ -30,7 +30,7 @@ def prepare(image, kernel, output):
                         *[str(core / name) for name in ('model.cpp', 'document.cpp', 'file_io.cpp')],
                         '-o', str(output / 'guest-verify')], cwd=ROOT, env=env,
                        stdout=log, stderr=log, check=True)
-    probe = fltk.target_compile_probe(output, OUT / 'sysroot/musl', 'clang++', 'ld.lld')
+    probe = fltk.target_compile_probe(output)
     template = json.loads((output / 'probe-build.command.json').read_text())
     objects = []
     with (output / 'core-probe-build.log').open('w') as log:
@@ -58,7 +58,7 @@ fi
     runner = output / 'rt-runner'
     runner.write_text('''#!/bin/sh
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
-/usr/lib/reliefos/apps/relieftodo/relieftodo.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/relieftodo "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RT_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window-focus "$pid" >/dev/ttyS0 2>&1 &
@@ -69,13 +69,13 @@ kill "$probe_pid" 2>/dev/null
 echo "RT_EXIT status=$status" >/dev/ttyS0
 ''')
     entry = output / 'relieftodo-entry'
-    entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/relieftodo/relieftodo.elf "$@"\n')
+    entry.write_text('#!/bin/sh\nexec /usr/bin/relieftodo "$@"\n')
     fileman_runner = output / 'rt-fileman-runner'
     fileman_runner.write_text('''#!/bin/sh
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 mkdir -p /home/test/todo-association || exit 1
 cp /home/test/saved.rtodo /home/test/todo-association/saved.rtodo || exit 1
-/usr/lib/reliefos/apps/fileman/fileman.elf /home/test/todo-association >/dev/ttyS0 2>&1 &
+/usr/bin/fileman /home/test/todo-association >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RTFM_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window-focus "$pid" >/dev/ttyS0 2>&1 &
@@ -99,11 +99,11 @@ kill "$probe_pid" "$child_probe" 2>/dev/null
 echo "RTFM_EXIT status=$status" >/dev/ttyS0
 ''')
     payload = [
-        (OUT / 'userland/relieftodo.elf', '/usr/lib/reliefos/apps/relieftodo/relieftodo.elf', 0o100755),
-        (OUT / 'userland/fileman.elf', '/usr/lib/reliefos/apps/fileman/fileman.elf', 0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/relieftodo', '/usr/bin/relieftodo', 0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/fileman', '/usr/bin/fileman', 0o100755),
         *fltk.locale_payload(OUT),
         (core / 'relieftodo.desktop', '/usr/share/applications/reliefos-relieftodo.desktop', 0o100644),
-        (ROOT / 'system/rootfs/usr/share/mime/packages/relieftodo.xml', '/usr/share/mime/packages/relieftodo.xml', 0o100644),
+        (ROOT / 'userland/apps/relieftodo/relieftodo.xml', '/usr/share/mime/packages/relieftodo.xml', 0o100644),
         (ROOT / 'resources/build-art/app-icons/relieftodo.bmp', '/usr/lib/reliefos/apps/relieftodo/relieftodo.bmp', 0o100644),
         (entry, '/usr/bin/relieftodo', 0o100755), (runner, '/usr/bin/rttest', 0o100755),
         (fileman_runner, '/usr/bin/rtfileman', 0o100755),
@@ -114,8 +114,7 @@ echo "RTFM_EXIT status=$status" >/dev/ttyS0
     for size in (16, 32, 48, 64, 128, 256):
         path = ROOT / f'resources/build-art/app-icons/hicolor/{size}x{size}/apps/reliefos-relieftodo.png'
         payload.append((path, f'/usr/share/icons/hicolor/{size}x{size}/apps/{path.name}', 0o100644))
-    fltk.validate_target_elf(OUT / 'userland/relieftodo.elf', sysroot=OUT / 'sysroot/musl',
-                             required_needed=('libfltk.so.1.3',))
+    fltk.validate_target_elf(OUT / 'arch-package/kbuild/glibc/bin/relieftodo', required_needed=('libfltk.so.',))
     original = vdso.extract_root
 
     def sparse(raw, layout, folder):

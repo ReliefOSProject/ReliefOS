@@ -15,7 +15,7 @@
 extern const char installer_license_text[];
 enum page_action {
     REFRESH = 10, AUTO_NOW, INIT_GPT, CREATE, RESIZE, RENAME, FORMAT, DELETE_PART,
-    SET_ROLE, PICK_ROOT, PICK_ESP, REBOOT, SHUTDOWN, DISCARD_PLAN
+    SET_ROLE, REBOOT, SHUTDOWN, DISCARD_PLAN
 };
 
 static void error_message(int error, const char *detail)
@@ -111,29 +111,6 @@ static void partition_action(const struct installer_tty_context *context, int ac
     if (result) error_message(result, T("Partition operation failed"));
 }
 
-static void select_update_partition(const struct installer_tty_context *context, int esp, char uuid[37])
-{
-    const char *options[RELIEFOS_BLOCK_MAX_PARTITIONS + 1];
-    char labels[RELIEFOS_BLOCK_MAX_PARTITIONS][256];
-    uint32_t mapping[RELIEFOS_BLOCK_MAX_PARTITIONS];
-    int count = 1;
-    options[0] = esp ? T("Use the selected installation's fstab") : T("Automatically identify a single ReliefOS installation");
-    for (uint32_t i = 0; i < *context->partition_count; ++i) {
-        if (context->partitions[i].gpt_type != (esp ? RELIEFOS_BLOCK_GPT_ESP : RELIEFOS_BLOCK_GPT_LINUX)) continue;
-        context->format_partition_line(labels[count - 1], sizeof(labels[0]), &context->partitions[i]);
-        mapping[count - 1] = context->partitions[i].index;
-        options[count] = labels[count - 1];
-        ++count;
-    }
-    int chosen = tui_pick(esp ? T("Boot partition") : T("System partition"), options, count, 0);
-    if (chosen < 0) return;
-    uuid[0] = 0;
-    if (chosen) {
-        int result = reliefos_block_partition_uuid(context->disks[*context->selected_disk].path, mapping[chosen - 1], uuid);
-        if (result) error_message(result, T("Cannot read partition identity"));
-    }
-}
-
 /** @brief Assemble the visual partition workspace over the shared disk operations.
  * @param view Caller-owned ncurses page. @param context Borrowed installer state.
  * @param table Persistent read-only snapshot and keyboard viewport.
@@ -163,22 +140,10 @@ static void partition_page(struct tui_view *view, const struct installer_tty_con
 }
 
 static int review_page(struct tui_view *view, const struct installer_tty_context *context,
-                        const struct installer_update_info *update, int *bios, int *uefi,
-                        const char *swap_size)
+                       int *bios, int *uefi, const char *swap_size)
 {
     char text[768];
-    if (*context->install_mode == INSTALLER_MODE_UPDATE) {
-        snprintf(text, sizeof(text), "%s\n%s -> %s\n\n%s\n%s\n%s\n\n%s: %llu MiB / %llu MiB",
-            T("System version"), update->installed_version, update->media_version,
-            update->disk, update->root_device, update->esp_device, T("Free / required space"),
-            (unsigned long long)(update->free_bytes / (1024 * 1024)),
-            (unsigned long long)((update->required_bytes + 1024 * 1024 - 1) / (1024 * 1024)));
-        tui_text(view, text);
-        tui_text(view, T("Accounts, personal files, installed software and local configuration are preserved."));
-        if (*update->pending) tui_text(view, T("A previous update is incomplete. This attempt will verify the system and recover the pending update stages."));
-        snprintf(text, sizeof(text), "BIOS: %s   UEFI: %s", *bios ? T("Yes") : T("No"), *uefi ? T("Yes") : T("No"));
-        tui_text(view, text);
-    } else {
+    {
         context->format_disk_line(text, sizeof(text), &context->disks[*context->selected_disk]);
         tui_text(view, text);
         if (*context->partition_auto) {
@@ -209,11 +174,9 @@ static int review_page(struct tui_view *view, const struct installer_tty_context
                 context->setup->desktop == INSTALLER_DESKTOP_XFCE ? T("XFCE (experimental)") : T("IceWM (default)"),
             T("Swap size in MiB"), context->setup->swap_enabled ? swap_size : T("Disabled"));
         tui_text(view, text);
-        if (context->online_media) {
-            snprintf(text, sizeof(text), "%s: %s\n%s: %s", T("Time zone"), context->setup->timezone,
-                T("Arch mirror"), context->setup->geo_mirror ? T("Arch geographic mirror") : T("Automatic mirror list"));
-            tui_text(view, text);
-        }
+        snprintf(text, sizeof(text), "%s: %s\n%s: %s", T("Time zone"), context->setup->timezone,
+            T("Arch mirror"), context->setup->geo_mirror ? T("Arch geographic mirror") : T("Automatic mirror list"));
+        tui_text(view, text);
         /* The plan supports 256 bounded operation lines. Keep its complete
          * description alive through rendering, and refuse incomplete review. */
         static char changes[128u * 1024u];
@@ -239,18 +202,16 @@ int installer_tty_main(const struct installer_tty_context *context)
         return 1;
     }
     struct tui_view view = {.previous_focus = -1};
-    struct installer_update_info inspected = {0};
     unsigned current = INSTALLER_PAGE_LANGUAGE;
-    int language = language_selection(), mode = *context->install_mode;
-    int previous_mode = mode;
+    int language = language_selection();
     int bios = !context->setup->skip_bios, uefi = !context->setup->skip_uefi;
     int desktop = context->setup->desktop, swap = context->setup->swap_enabled;
     int geo_mirror = context->setup->geo_mirror;
     int scheme = !*context->partition_auto, chosen = *context->selected_partition;
     struct tui_partition_table partition_table = {0};
-    int format_esp = context->setup->format_esp, previous_disk = -1, update_checked = 0;
+    int format_esp = context->setup->format_esp, previous_disk = -1;
     int disk_choice = *context->selected_disk;
-    char root_uuid[37] = "", esp_uuid[37] = "", swap_text[32];
+    char boot_file[128] = "", swap_text[32];
     snprintf(swap_text, sizeof(swap_text), "%llu", (unsigned long long)(context->setup->swap_size_mib
         ? context->setup->swap_size_mib : installer_swap_recommend_system()));
     int exit_code = 1, finished = 0, review_error = 0;
@@ -259,11 +220,11 @@ int installer_tty_main(const struct installer_tty_context *context)
     while (!finished) {
         if (installer_tui_signal) break;
         *context->page = current;
-        tui_begin(&view, installer_model_page_title(current, mode));
+        tui_begin(&view, installer_model_page_title(current));
         char text[768];
-        int step = installer_model_step_index(current, mode);
+        int step = installer_model_step_index(current);
         snprintf(text, sizeof(text), T("Step %d of %d"), step + 1,
-            installer_model_steps(mode, NULL, 0));
+            installer_model_steps(NULL, 0));
         tui_text(&view, text);
         switch (current) {
         case INSTALLER_PAGE_LANGUAGE:
@@ -276,42 +237,18 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_document(&view, installer_license_text);
             break;
         case INSTALLER_PAGE_WELCOME:
-            tui_text(&view, context->online_media ? T("Install ReliefOS from signed Arch and RPR repositories.")
-                : T("Install a new system or update an existing ReliefOS disk."));
+            tui_text(&view, T("Install ReliefOS from signed Arch and RPR repositories."));
             tui_text(&view, T("Review the disk model, size and partitions before applying changes."));
             tui_text(&view, T("Use Tab and the arrow keys to select controls. F3 continues and F2 returns to the previous step."));
             break;
-        case INSTALLER_PAGE_MODE:
-            tui_text(&view, context->online_media ? T("After installation, update ReliefOS with pacman -Syu.")
-                : T("A new installation formats the selected system partition. An update keeps accounts, files and local configuration."));
-            tui_radio(&view, T("Install a new system"), &mode, INSTALLER_MODE_FRESH);
-            if (!context->online_media) tui_radio(&view, T("Update an existing system"), &mode, INSTALLER_MODE_UPDATE);
-            break;
         case INSTALLER_PAGE_DISK:
-            tui_text(&view, mode == INSTALLER_MODE_UPDATE
-                ? T("Choose the disk containing ReliefOS. Check the installation before reviewing the update.")
-                : T("Choose the installation disk. The next steps let you erase it or select partitions for coexistence."));
+            tui_text(&view, T("Choose the installation disk. The next steps let you erase it or select partitions for coexistence."));
             if (!*context->disk_count) tui_text(&view, T("No disks were found"));
             for (uint32_t i = 0; i < *context->disk_count; ++i) {
                 context->format_disk_line(text, sizeof(text), &context->disks[i]);
                 tui_radio(&view, text, &disk_choice, i);
             }
             tui_button(&view, T("Refresh"), REFRESH);
-            if (mode == INSTALLER_MODE_UPDATE) {
-                snprintf(text, sizeof(text), "%s: %s\nESP: %s", T("System partition"),
-                    root_uuid[0] ? root_uuid : T("Automatic"), esp_uuid[0] ? esp_uuid : T("Use fstab"));
-                tui_text(&view, text);
-                tui_button(&view, T("Select system partition"), PICK_ROOT);
-                tui_button(&view, T("Select boot partition"), PICK_ESP);
-                if (update_checked) {
-                    snprintf(text, sizeof(text), "%s: %s -> %s", T("System version"), inspected.installed_version, inspected.media_version);
-                    tui_text(&view, text);
-                    tui_text(&view, inspected.root_device);
-                    tui_text(&view, inspected.esp_device);
-                    tui_check(&view, T("Install or update BIOS bootloader"), &bios);
-                    tui_check(&view, T("Install or update UEFI bootloader"), &uefi);
-                }
-            }
             break;
         case INSTALLER_PAGE_BOOTLOADERS:
             tui_text(&view, T("Choose how this disk will start. Selecting BIOS and UEFI supports both firmware types; the partition plan follows this choice."));
@@ -337,13 +274,11 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_compact_radio(&view, T("Console only"), &desktop, INSTALLER_DESKTOP_CONSOLE);
             tui_check(&view, T("Create a swapfile"), &swap);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);
-            if (context->online_media) {
-                tui_input(&view, T("Time zone"), context->setup->timezone, sizeof(context->setup->timezone), 0);
-                tui_check(&view, T("Arch geographic mirror"), &geo_mirror);
-            }
+            tui_input(&view, T("Time zone"), context->setup->timezone, sizeof(context->setup->timezone), 0);
+            tui_check(&view, T("Arch geographic mirror"), &geo_mirror);
             break;
         case INSTALLER_PAGE_CONFIRM:
-            review_error = review_page(&view, context, &inspected, &bios, &uefi, swap_text);
+            review_error = review_page(&view, context, &bios, &uefi, swap_text);
             break;
         case INSTALLER_PAGE_FINISH:
             tui_text(&view, *context->install_success ? T("Installation completed successfully.") : T("Operation failed"));
@@ -351,16 +286,11 @@ int installer_tty_main(const struct installer_tty_context *context)
                 tui_text(&view, T("Review the configuration before trying again. Changes already written to disk may remain."));
             tui_text(&view, status_text);
             tui_text(&view, detail_text);
-            if (*inspected.failure) tui_text(&view, T(inspected.failure));
-            tui_text(&view, mode == INSTALLER_MODE_UPDATE ? "/var/log/installer-update.log" : "/var/log/installer.log");
+            tui_text(&view, "/var/log/installer.log");
             tui_button(&view, T("View log"), TUI_LOG);
             if (*context->install_success) {
                 tui_text(&view, T("Remove the installation media before rebooting."));
-                char entry[128] = "";
-                int has_entry = *inspected.boot_file != 0;
-                if (has_entry) snprintf(entry, sizeof(entry), "%s", inspected.boot_file);
-                else if (context->boot_entry_path) has_entry = !context->boot_entry_path(entry, sizeof(entry));
-                if (!context->setup->skip_uefi && has_entry) tui_text(&view, entry);
+                if (!context->setup->skip_uefi && *boot_file) tui_text(&view, boot_file);
                 tui_button(&view, T("Restart"), REBOOT);
                 tui_button(&view, T("Shut down"), SHUTDOWN);
             }
@@ -369,10 +299,9 @@ int installer_tty_main(const struct installer_tty_context *context)
             finished = 1;
             continue;
         }
-        const char *primary = current == INSTALLER_PAGE_CONFIRM ? (mode == INSTALLER_MODE_UPDATE ? T("Update") : T("Install"))
+        const char *primary = current == INSTALLER_PAGE_CONFIRM ? T("Install")
             : current == INSTALLER_PAGE_FINISH ? (*context->install_success ? T("Exit") : T("Review settings"))
-            : current == INSTALLER_PAGE_LICENSE ? T("Accept and continue")
-            : current == INSTALLER_PAGE_DISK && mode == INSTALLER_MODE_UPDATE && !update_checked ? T("Check system") : T("Next");
+            : current == INSTALLER_PAGE_LICENSE ? T("Accept and continue") : T("Next");
         int action = tui_step(&view, primary, installer_model_can_go_back(current, *context->install_success),
             installer_model_can_cancel(current, *context->install_success), 200);
         context->setup->skip_bios = !bios;
@@ -388,21 +317,18 @@ int installer_tty_main(const struct installer_tty_context *context)
         }
         if (current == INSTALLER_PAGE_DISK && disk_choice != previous_disk && disk_choice >= 0 && (uint32_t)disk_choice < *context->disk_count) {
             int selection_error = installer_partition_select_disk(disk_choice);
-            if (selection_error < 0 && mode == INSTALLER_MODE_FRESH)
+            if (selection_error < 0)
                 snprintf(view.status, sizeof(view.status), "%s (%d)", strerror(-selection_error), selection_error);
             previous_disk = disk_choice;
             context->refresh_partitions();
             chosen = *context->selected_partition;
             scheme = !*context->partition_auto;
             format_esp = context->setup->format_esp;
-            root_uuid[0] = esp_uuid[0] = 0;
-            update_checked = 0;
-            inspected = (struct installer_update_info){0};
         }
         if (action == TUI_NONE) continue;
         if (action == TUI_LOG) {
             char log[16384];
-            tui_read_log(mode == INSTALLER_MODE_UPDATE ? "/var/log/installer-update.log" : "/var/log/installer.log", log, sizeof(log));
+            tui_read_log("/var/log/installer.log", log, sizeof(log));
             tui_message(T("Installer log"), log);
             continue;
         }
@@ -420,14 +346,6 @@ int installer_tty_main(const struct installer_tty_context *context)
             context->refresh_disks();
             disk_choice = *context->selected_disk;
             previous_disk = -1;
-            root_uuid[0] = esp_uuid[0] = 0;
-            update_checked = 0;
-            continue;
-        }
-        if (current == INSTALLER_PAGE_DISK && (action == PICK_ROOT || action == PICK_ESP)) {
-            if (*context->selected_disk < 0 || (uint32_t)*context->selected_disk >= *context->disk_count) tui_message(T("Target disk"), T("Select a disk first."));
-            else select_update_partition(context, action == PICK_ESP, action == PICK_ESP ? esp_uuid : root_uuid);
-            update_checked = 0;
             continue;
         }
         if (current == INSTALLER_PAGE_PARTITIONS && ((action >= REFRESH && action <= SET_ROLE) || action == DISCARD_PLAN)) {
@@ -441,9 +359,8 @@ int installer_tty_main(const struct installer_tty_context *context)
         }
         if (action == TUI_BACK) {
             int failed_attempt = current == INSTALLER_PAGE_FINISH;
-            current = installer_model_prev(current, mode);
+            current = installer_model_prev(current);
             if (failed_attempt) {
-                update_checked = 0;
                 previous_disk = -1;
             }
             reset_confirm();
@@ -454,47 +371,14 @@ int installer_tty_main(const struct installer_tty_context *context)
         }
         if (action != TUI_NEXT) continue;
         view.status[0] = 0;
-        if (current == INSTALLER_PAGE_MODE) {
-            installer_partition_select_mode(mode);
-            chosen = *context->selected_partition;
-            scheme = !*context->partition_auto;
-            format_esp = context->setup->format_esp;
-            update_checked = 0;
-            inspected = (struct installer_update_info){0};
-            if (previous_mode != mode) {
-                bios = uefi = 1;
-                context->setup->skip_bios = context->setup->skip_uefi = 0;
-                previous_mode = mode;
-            }
-        }
         if (current == INSTALLER_PAGE_DISK) {
             if (disk_choice < 0 || (uint32_t)disk_choice >= *context->disk_count) {
                 snprintf(view.status, sizeof(view.status), "%s", T("Select a disk first."));
                 continue;
             }
-            int disk_error = mode == INSTALLER_MODE_FRESH ? installer_partition_disk_error() : 0;
+            int disk_error = installer_partition_disk_error();
             if (disk_error) {
                 snprintf(view.status, sizeof(view.status), "%s (%d)", strerror(-disk_error), disk_error);
-                continue;
-            }
-            if (mode == INSTALLER_MODE_UPDATE && !update_checked) {
-                struct tui_job job = {.kind = TUI_JOB_CHECK};
-                snprintf(job.root_uuid, sizeof(job.root_uuid), "%s", root_uuid);
-                snprintf(job.esp_uuid, sizeof(job.esp_uuid), "%s", esp_uuid);
-                int result = tui_run_job(context, &job);
-                inspected = job.info;
-                if (result == -ECANCELED) {
-                    snprintf(view.status, sizeof(view.status), "%s", T("Update check canceled. Run the checks again when ready."));
-                    continue;
-                }
-                if (result) { error_message(result, T(inspected.failure)); continue; }
-                update_checked = 1;
-                bios = !!(inspected.boot_modes & 1);
-                uefi = !!(inspected.boot_modes & 2);
-                /* The checked target and editable firmware choices are shown
-                 * before advancing to a read-only update summary. */
-                view.focus = view.scroll = 0;
-                view.previous_focus = -1;
                 continue;
             }
         }
@@ -517,29 +401,24 @@ int installer_tty_main(const struct installer_tty_context *context)
                 snprintf(view.status, sizeof(view.status), "%s (%d)", strerror(-review_error), review_error);
                 continue;
             }
-            if (mode == INSTALLER_MODE_FRESH && !confirmation_ok()) {
+            if (!confirmation_ok()) {
                 snprintf(view.status, sizeof(view.status), "%s", T("The confirmation word does not match."));
                 continue;
             }
-            if (mode == INSTALLER_MODE_UPDATE && !update_checked) { current = INSTALLER_PAGE_DISK; continue; }
-            if (mode == INSTALLER_MODE_FRESH &&
-                (!context->partition_plan_valid() || !installer_setup_valid(context->setup))) {
+            if (!context->partition_plan_valid() || !installer_setup_valid(context->setup)) {
                 snprintf(view.status, sizeof(view.status), "%s", T("Review the disk layout and account settings before installing."));
                 continue;
             }
             int automatic_before_install = *context->partition_auto;
             *context->page = INSTALLER_PAGE_PROGRESS;
-            struct tui_job job = {.kind = mode == INSTALLER_MODE_UPDATE ? TUI_JOB_UPDATE : TUI_JOB_INSTALL};
-            job.info = inspected;
+            struct tui_job job = {.kind = TUI_JOB_INSTALL};
             int result = tui_run_job(context, &job);
-            inspected = job.info;
-            if (mode == INSTALLER_MODE_FRESH) {
-                installer_partition_reset();
-                *context->partition_auto = automatic_before_install;
-                chosen = *context->selected_partition;
-                scheme = !*context->partition_auto;
-                format_esp = context->setup->format_esp;
-            }
+            copy_text(boot_file, sizeof(boot_file), job.boot_file);
+            installer_partition_reset();
+            *context->partition_auto = automatic_before_install;
+            chosen = *context->selected_partition;
+            scheme = !*context->partition_auto;
+            format_esp = context->setup->format_esp;
             *context->install_success = result == 0;
             if (result && !*status_text) snprintf(status_text, sizeof(status_text), "%s", strerror(-result));
             current = INSTALLER_PAGE_FINISH;
@@ -547,12 +426,11 @@ int installer_tty_main(const struct installer_tty_context *context)
             if (*context->install_success) { exit_code = 0; finished = 1; }
             else {
                 current = INSTALLER_PAGE_DISK;
-                update_checked = 0;
                 context->refresh_disks();
                 disk_choice = *context->selected_disk;
                 previous_disk = -1;
             }
-        } else current = installer_model_next(current, mode);
+        } else current = installer_model_next(current);
         reset_confirm();
         view.focus = view.scroll = 0;
         view.previous_focus = -1;

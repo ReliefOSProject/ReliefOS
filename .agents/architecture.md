@@ -5,8 +5,7 @@
 ReliefOS 面向 x86_64，支持 Legacy BIOS 与 UEFI。应用运行在 Ring 3，内核和
 可加载模块运行在 Ring 0。GRUB 直接引导带 Multiboot2 头的 `kernel.sys`，
 initramfs 加载根设备与文件系统模块后通过 `switch_root` 进入系统，再启动服务与桌面。
-现有构建仍包含 musl、APK、BusyBox init 和 OpenRC 路径，按 `rewrite/new-os`
-获批方案逐项迁移到 glibc、pacman 和 systemd，并分别验证。
+用户态使用 glibc 和官方 systemd，pacman 管理软件包和内核。系统遵循 Arch 的 merged-usr 布局。
 
 | 路径 | 职责 |
 | --- | --- |
@@ -14,20 +13,18 @@ initramfs 加载根设备与文件系统模块后通过 `switch_root` 进入系�
 | `kernel/reliefnt/` | ReliefNT 子仓，持有内核核心、驱动、UAPI、内核测试和手册。 |
 | `userland/runtime/` | 用户态运行库、syscall 包装、字体、网络/HTTP/TLS、PTY 等公共实现。 |
 | `userland/apps/` | 系统与桌面应用，图形前端使用 FLTK/X11。 |
-| `userland/busybox/` 等端口目录 | 第三方适配层与构建输入。 |
-| `include/reliefos/` | 公共 C ABI，旧 `include/leonos/` 转发头保持兼容。 |
+| `packages/arch/` | 自有软件包、systemd 单元和 pacman 钩子。 |
+| `include/reliefos/` | 公共 C ABI。 |
 | `system/` | staging 配置、资源与默认内容。 |
-| `configs/` | 组件清单、build profile 与默认配置。 |
+| `configs/` | 构建版本、源码锁和默认配置。 |
 | `scripts/reliefos/`、`tools/host/`、`tools/build/` | 产品集成、宿主 C 工具和上游构建适配器。 |
 | `Documentation/` | ReliefOS 用户态与系统集成手册。 |
 | `third_party/` | `.gitmodules` 登记的上游子模块。 |
 | `out/`、`build/` | 可再生产物，手写源码保留在受跟踪源码目录。 |
 
-安装器运行时、安装载荷和安装后的系统分别检查。现有载荷入口为 `/install/esp`、
-`/install/root` 和 `/install/root-console`。默认 GPT 布局包括 BIOS Boot、FAT32 ESP
-和根分区，按引导选择创建 BIOS Boot，所有引导组合保留 ESP。新安装默认安装两种
-loader，允许分别取消。分区前确认选项，返回修改选项保持磁盘数据，系统更新保留分区。
-具体布局与引导身份见[安装手册](../Documentation/admin-guide/installation.rst)。
+安装介质使用独立的 systemd 运行根。GUI/TUI 通过同一后端从官方 Arch 仓库
+和已签名 RPR 安装目标系统。默认 GPT 布局按选择创建 BIOS Boot 分区，
+保留 FAT32 ESP 和 ext4 根分区。引导身份见[安装手册](../Documentation/admin-guide/installation.rst)。
 
 ## 特权与模块
 
@@ -54,13 +51,12 @@ SDK 装配及许可证和专题文档。接口归属见[ABI 手册](../Documenta
   公开数据禁止泄漏内核指针或私有对象，结构扩展兼容旧调用方的大小与行为。
 - SDK 与用户态消费 `configs/header-export.list` 和 `headers_install` 的真实导出结果，
   通过 `tools/test_header_export.py` 检查，禁止维护手工 ABI 镜像副本。
-- 核对当前 SDK 的装配目标、包归属和许可证。现有 musl SDK 归档为
-  `packages/reliefos-musl-sdk.tar.gz`，迁移时同步替换其生产者和消费者。
+- `libreliefos` 的开发头、共享库与许可证通过 Arch 软件包交付。
 
 ## 第三方移植
 
 - 检查实际上游源码、适配层、启动代码、libc/分配器依赖、ELF、staging 和运行路径。
-  现有 musl/mimalloc 依赖按迁移阶段处理，每项移植需有实际运行证据。
+  来宾运行依赖由包清单声明，用实际来宾结果确认。
 - 新增软件同步构建脚本、组件清单、安装路径、所需桌面入口、许可证、归属、
   公开的 SDK/API 包及文档。第三方源码修改先提交到其所属仓库，再更新 gitlink。
 - 安装包检查元数据、内容、目标路径、部分写入、失败清理、启动/自启动授权和安装后运行。

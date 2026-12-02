@@ -17,7 +17,7 @@
 #undef snd_pcm_state_t
 #undef snd_aes_iec958
 #include <alsa/asoundlib.h>
-#include <reliefos/audio_control.h>
+#include "audio_control.h"
 #include <errno.h>
 #include <assert.h>
 #include <signal.h>

@@ -69,15 +69,22 @@ def restore_durable_tree(durable, root_key, recovered):
 
 
 class BundleGuestGuard(unittest.TestCase):
-    def test_actual_static_recovery_refuses_host_root(self):
+    def test_kernel_bundle_refuses_host_root(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-static-recovery-guard-") as directory:
             trace = Path(directory) / "mutations.trace"
+            environment = {**os.environ, "ASAN_OPTIONS": "detect_leaks=0"}
             result = subprocess.run(["strace", "-o", str(trace), "-e",
                 "trace=mount,unlink,unlinkat,rename,renameat,mkdir,mkdirat,creat,truncate,ftruncate,pwrite64,fsync,open,openat",
-                str(fixtures.RECOVERY), "--recover-running", "/"], text=True, capture_output=True, timeout=10)
+                str(fixtures.bundle_cli()), "--recover-running", "/"], text=True, capture_output=True,
+                timeout=10, env=environment)
             self.assertEqual(result.returncode, 77, result.stdout + result.stderr)
             self.assertIn("refusing mutations", result.stderr)
-            self.assertEqual(trace.read_text().strip(), "+++ exited with 77 +++")
+            observed = trace.read_text().splitlines()
+            self.assertFalse(any(re.match(r"^(mount|unlink|unlinkat|rename|renameat|mkdir|mkdirat|"
+                                          r"creat|truncate|ftruncate|pwrite64|fsync)\(", line)
+                                 for line in observed), observed)
+            self.assertFalse(any("open" in line and re.search(r"O_(WRONLY|RDWR|CREAT|TRUNC)", line)
+                                 for line in observed), observed)
 
     def test_real_host_refused_before_filesystem_mutations(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-bundle-guest-guard-") as directory:
@@ -119,13 +126,7 @@ class KernelBundle(unittest.TestCase):
                         "-I", str(ROOT / "userland/runtime/include"),
                         str(ROOT / "tests/host/test_kernel_bundle.c"), *map(str, sources),
                         *crypto_flags(), "-o", str(cls.binary)], check=True)
-        cls.cli = work / "kernel-bundle"
-        subprocess.run(["cc", "-std=gnu11", "-D_GNU_SOURCE", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
-                        "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-Wl,--wrap=uname",
-                        "-I", str(ROOT / "userland/runtime/include"),
-                        str(ROOT / "userland/apps/kernelbundle/main.c"),
-                        str(ROOT / "tests/host/kernel_bundle_cli_environment.c"), *map(str, sources),
-                        *crypto_flags(), "-o", str(cls.cli)], check=True)
+        cls.cli = fixtures.bundle_cli()
 
     def setUp(self):
         fixture = fixtures.ModulesStage("test_real_metadata_dependency_closure_and_stale_output")
@@ -134,12 +135,16 @@ class KernelBundle(unittest.TestCase):
         self.fixture = fixture
         fixture.stage()
         self.archive = fixture.work / "early.cpio"
-        subprocess.run([str(fixtures.KERNEL_TOOLS), "initramfs-stage", str(ROOT), str(fixture.output),
-                        str(fixtures.BUSYBOX), str(fixtures.BUSYBOX.with_name("busybox.links")), str(self.archive), "0", str(fixtures.RECOVERY)], check=True)
+        fixtures.make_initramfs(self.archive)
         self.payload = fixture.work / "payload"
-        subprocess.run([str(fixtures.KERNEL_TOOLS), "kernel-payload", str(fixture.install), str(fixture.output),
-                        str(self.archive), str(self.payload)], check=True)
+        fixtures.make_bundle(fixture, self.payload, self.archive, self.cli)
         self.prefix = "usr/lib/reliefos/kernel/" + fixtures.RELEASE + "/"
+
+    def products(self):
+        """Return the checked package products and the associated metadata files."""
+        sums = self.prefix + "SHA256SUMS"
+        names = [line[66:] for line in (self.payload / sums).read_text().splitlines()]
+        return names + [sums, "usr/lib/reliefos/kernel/current-release"]
 
     def check(self, success=True):
         result = subprocess.run([str(self.binary), "check", str(self.payload), fixtures.RELEASE],
@@ -162,62 +167,8 @@ class KernelBundle(unittest.TestCase):
         return path
 
     def installed_bundle_fixture(self):
-        """Use the real validator and initramfs entry with a disposable package."""
-        work = self.fixture.work
-        modules = work / "installed/usr/lib/modules" / fixtures.RELEASE
-        shutil.copytree(self.payload / "lib/modules" / fixtures.RELEASE, modules)
-        shutil.copyfile(self.payload / self.prefix / "kernel.sys", modules / "kernel.sys")
-        with (modules / "config").open("a") as stream:
-            stream.write("CONFIG_BLK_DEV_INITRD=y\n")
-        owned = sorted(str(path) for path in modules.rglob("*") if path.is_file())
-        manifest = work / "owned.json"
-        manifest.write_text(json.dumps(owned))
-        (modules / "unowned.ko").write_text("user module")
-        commands = work / "installed-commands"
-        commands.mkdir()
-        (commands / "reliefos-kernel-bundle").symlink_to(self.cli)
-        initramfs = commands / "reliefos-mkinitramfs"
-        shutil.copyfile(ROOT / "packages/arch/reliefos-boot/reliefos-mkinitramfs", initramfs)
-        initramfs.chmod(0o755)
-        pacman = commands / "pacman"
-        pacman.write_text('''#!/usr/bin/env python3
-import json, os, sys
-owned = json.load(open(os.environ["TEST_OWNED"]))
-if "-Qlq" in sys.argv:
-    print("\\n".join(owned))
-elif "-Qoq" in sys.argv:
-    if sys.argv[-1] not in owned:
-        sys.exit(1)
-    print(os.environ["TEST_PACKAGE"])
-elif "-Qkk" in sys.argv:
-    report = os.environ.get("TEST_PACMAN_REPORT")
-    if report:
-        print(report)
-        sys.exit(1)
-    sys.exit(int(os.environ.get("TEST_PACMAN_FAILURE", "0")))
-else:
-    sys.exit(2)
-''')
-        dracut = commands / "dracut"
-        dracut.write_text('''#!/usr/bin/env python3
-import os, shutil, sys
-from pathlib import Path
-modules = Path(sys.argv[sys.argv.index("--kmoddir") + 1])
-if modules.parts[-3:-1] != ("lib", "modules"):
-    print("dracut requires a lib/modules/<release> directory", file=sys.stderr)
-    sys.exit(2)
-if (modules / "unowned.ko").exists():
-    sys.exit(3)
-if os.environ.get("TEST_DRACUT_FAILURE"):
-    sys.exit(1)
-shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
-''')
-        pacman.chmod(0o755)
-        dracut.chmod(0o755)
-        environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}",
-                       "TEST_OWNED": str(manifest), "TEST_ARCHIVE": str(self.archive),
-                       "TEST_PACKAGE": f"reliefos-kernel-{fixtures.RELEASE}-{fixtures.ABI}"}
-        return modules, environment
+        """Create an installed kernel package with controlled host commands."""
+        return fixtures.installed_fixture(self.fixture, self.payload, self.archive, self.cli)
 
     def test_boot_update_generates_and_publishes_a_retryable_trial(self):
         modules, environment = self.installed_bundle_fixture()
@@ -447,24 +398,20 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
 
     def test_complete_bundle_corruption_and_module_order(self):
         self.check()
-        module = self.payload / f"lib/modules/{fixtures.RELEASE}/kernel/helper.ko"
+        module = self.payload / f"usr/lib/modules/{fixtures.RELEASE}/kernel/helper.ko"
         original = module.read_bytes()
         module.write_bytes(original + b"corrupt")
         self.check(False)
         module.write_bytes(original)
         self.check()
-        member = f"lib/modules/{fixtures.RELEASE}/modules.order"
+        member = f"usr/lib/modules/{fixtures.RELEASE}/modules.order"
         (self.payload / member).write_text("kernel/helper.ko\n")
         self.rehash(member)
         self.check(False)
 
     def test_merged_usr_bundle_publishes_and_restores_without_following_lib_symlink(self):
         modules = self.payload / "usr/lib/modules"
-        shutil.move(str(self.payload / "lib/modules"), str(modules))
-        (self.payload / "lib").rmdir()
         (self.payload / "lib").symlink_to("usr/lib")
-        sums = self.payload / self.prefix / "SHA256SUMS"
-        sums.write_text(sums.read_text().replace("  lib/modules/", "  usr/lib/modules/"))
 
         self.check()
         esp = self.fixture.work / "merged-usr-esp"
@@ -483,10 +430,10 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.check(False)
 
     def test_bundle_rejects_mixed_legacy_and_merged_usr_module_paths(self):
-        modules = self.payload / "usr/lib/modules"
-        shutil.copytree(self.payload / "lib/modules", modules)
+        modules = self.payload / "lib/modules"
+        shutil.copytree(self.payload / "usr/lib/modules", modules)
         sums = self.payload / self.prefix / "SHA256SUMS"
-        name = f"usr/lib/modules/{fixtures.RELEASE}/config"
+        name = f"lib/modules/{fixtures.RELEASE}/config"
         with sums.open("a") as stream:
             stream.write(hashlib.sha256((self.payload / name).read_bytes()).hexdigest() + "  " + name + "\n")
         self.check(False)
@@ -520,7 +467,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         events = log.read_text().splitlines()
         first_boot_write = next(i for i, line in enumerate(events) if line.startswith("W " + str(esp) + "/"))
-        products = json.loads((self.payload / "kernel-payload.json").read_text())["files"]
+        products = self.products()
         for name in products:
             self.assertIn("S " + str(self.payload / name), events[:first_boot_write], name)
         record = (esp / "reliefos/state/kernel-A.env").read_bytes()
@@ -529,7 +476,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.assertEqual(before, {str(path.relative_to(esp)): path.read_bytes() for path in esp.rglob("*") if path.is_file()})
         self.assertEqual(len(record), 1024)
         self.assertIn(fixtures.RELEASE, subprocess.check_output([str(self.binary), "select", str(esp)], text=True))
-        (self.payload / f"lib/modules/{fixtures.RELEASE}/kernel/helper.ko").write_bytes(b"damaged")
+        (self.payload / f"usr/lib/modules/{fixtures.RELEASE}/kernel/helper.ko").write_bytes(b"damaged")
         target = self.fixture.work / "refuse-esp"
         target.mkdir()
         result = subprocess.run([str(self.binary), "publish", str(self.payload), str(target), fixtures.RELEASE], capture_output=True)
@@ -545,14 +492,9 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         # Linux newc permits trailing zero padding. This is a different complete
         # early userspace payload with the exact same kernel/module ABI.
         self.archive.write_bytes(self.archive.read_bytes() + bytes(512))
-        metadata = self.archive.with_name(self.archive.name + ".json")
-        manifest = json.loads(metadata.read_bytes())
         digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
-        manifest["initramfs_sha256"] = digest
-        metadata.write_text(json.dumps(manifest))
         new = self.fixture.work / "new-early-userspace"
-        subprocess.run([str(fixtures.KERNEL_TOOLS), "kernel-payload", str(self.fixture.install), str(self.fixture.output),
-                        str(self.archive), str(new)], check=True)
+        fixtures.make_bundle(self.fixture, new, self.archive, self.cli)
         result = subprocess.run([str(self.binary), "publish", str(new), str(esp), fixtures.RELEASE], text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(subprocess.check_output([str(self.binary), "select", str(esp)], text=True).strip(), "B 2 " + fixtures.RELEASE)
@@ -598,14 +540,9 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
     def alternate_early_payload(self, name):
         """Build a new legitimate pair sharing the kernel release and ABI."""
         self.archive.write_bytes(self.archive.read_bytes() + bytes(512))
-        metadata = self.archive.with_name(self.archive.name + ".json")
-        manifest = json.loads(metadata.read_bytes())
         digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
-        manifest["initramfs_sha256"] = digest
-        metadata.write_text(json.dumps(manifest))
         payload = self.fixture.work / name
-        subprocess.run([str(fixtures.KERNEL_TOOLS), "kernel-payload", str(self.fixture.install), str(self.fixture.output),
-                        str(self.archive), str(payload)], check=True)
+        fixtures.make_bundle(self.fixture, payload, self.archive, self.cli)
         return payload, digest
 
     def test_trial_confirmation_binds_pair_and_preserves_last_good_slot(self):
@@ -724,7 +661,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         environment = {**os.environ, "RELIEFOS_TEST_UNAME_RELEASE": fixtures.RELEASE}
         command = [str(self.cli), "--confirm-running", str(root), str(esp)]
 
-        config = bundle / "lib/modules" / fixtures.RELEASE / "config"
+        config = bundle / "usr/lib/modules" / fixtures.RELEASE / "config"
         original = config.read_bytes()
         config.write_bytes(original + b"# changed\n")
         self.assertNotEqual(subprocess.run(command, capture_output=True, env=environment).returncode, 0)
@@ -765,7 +702,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         (state / "boot-health-v1").unlink()
         (state / "kernel-A.health").unlink()
         (state / ".update.lock").unlink()
-        slot = json.loads(subprocess.check_output([str(fixtures.KERNEL_TOOLS), "slot-select", str(esp)], text=True))
+        slot = json.loads(subprocess.check_output([str(fixtures.module_tools()[0]), "slot-select", str(esp)], text=True))
         command = [str(self.binary), "confirm", str(self.payload), str(esp), "A", "1",
                    fixtures.RELEASE, slot["initramfs_sha256"]]
         wrong = command.copy()
@@ -779,12 +716,12 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.assertEqual(subprocess.check_output([str(self.binary), "boot-status", str(esp)], text=True).strip(),
                          "PROTOCOL=0 LATEST=A/1/1/0 CONFIRMED=A/1")
 
-    def test_retained_root_package_restores_removed_apk_members_and_keeps_user_files(self):
+    def test_retained_root_package_restores_owned_members_and_keeps_user_files(self):
         command = [str(self.binary), "retain", str(self.payload), fixtures.RELEASE]
-        user_module = self.payload / f"lib/modules/{fixtures.RELEASE}/extra/local.ko"
+        user_module = self.payload / f"usr/lib/modules/{fixtures.RELEASE}/extra/local.ko"
         user_module.parent.mkdir()
         user_module.write_bytes(b"unowned external module")
-        products = json.loads((self.payload / "kernel-payload.json").read_bytes())["files"]
+        products = self.products()
         pointer_name = "usr/lib/reliefos/kernel/current-release"
         expected = {name: (self.payload / name).read_bytes() for name in products if name != pointer_name}
         subprocess.run(command, check=True)
@@ -792,7 +729,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         (self.payload / pointer_name).write_text("next-package-release\n")
         for name in expected:
             (self.payload / name).unlink()
-        # APK removes only package-owned members; recovery must not erase the
+        # Package removal affects owned members; recovery must not erase the
         # independently installed module or change unrelated user files.
         (self.payload / "user-data").write_text("keep user data\n")
         subprocess.run([str(self.binary), "restore", str(self.payload), fixtures.RELEASE], check=True)
@@ -804,54 +741,13 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.assertEqual((self.payload / pointer_name).read_text(), "next-package-release\n")
         subprocess.run([str(self.binary), "restore", str(self.payload), fixtures.RELEASE], check=True)
 
-    def test_legacy_bundle_retention_restore_and_boot_publication(self):
-        legacy = self.add_checksum_product("kerneldebug.sys", b"historical diagnostic payload\n")
-        sums = self.payload / self.prefix / "SHA256SUMS"
-        expected = {line[66:]: (self.payload / line[66:]).read_bytes()
-                    for line in sums.read_text().splitlines()}
-        expected[self.prefix + "SHA256SUMS"] = sums.read_bytes()
-        pointer = self.payload / "usr/lib/reliefos/kernel/current-release"
-        pointer_before = pointer.read_bytes()
-        result = subprocess.run([fixtures.RECOVERY, "--retain-installed", self.payload],
-                                text=True, capture_output=True, timeout=20)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.check()
-        cache = self.payload / "var/lib/reliefos/kernel-retained" / fixtures.RELEASE
-        self.assertEqual(len(list(cache.glob("*/root/" + self.prefix + "kerneldebug.sys"))), 1)
-        esp = self.fixture.work / "legacy-bundle-esp"
-        esp.mkdir()
-        result = subprocess.run([str(self.binary), "publish", self.payload, esp, fixtures.RELEASE],
-                                text=True, capture_output=True, timeout=20)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertFalse(list(esp.rglob(legacy.name)))
-        for name in expected:
-            (self.payload / name).unlink()
-        result = subprocess.run([fixtures.RECOVERY, "--restore-all", self.payload],
-                                text=True, capture_output=True, timeout=20)
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.check()
-        for name, contents in expected.items():
-            self.assertEqual((self.payload / name).read_bytes(), contents, name)
-        self.assertEqual(pointer.read_bytes(), pointer_before)
-
-    def test_legacy_product_corruption_links_and_unknown_members_are_refused(self):
-        contents = b"historical diagnostic payload\n"
-        legacy = self.add_checksum_product("kerneldebug.sys", contents)
-        legacy.write_bytes(contents + b"corrupt")
+    def test_unknown_boot_products_are_refused_without_retention(self):
+        self.add_checksum_product("kerneldebug.sys", b"retired diagnostic payload\n")
         self.check(False)
-        result = subprocess.run([fixtures.RECOVERY, "--retain-installed", self.payload],
+        result = subprocess.run([str(self.binary), "retain", self.payload, fixtures.RELEASE],
                                 text=True, capture_output=True, timeout=20)
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse((self.payload / "var/lib/reliefos/kernel-retained").exists())
-        outside = self.fixture.work / "outside-legacy-product"
-        outside.write_bytes(contents)
-        legacy.unlink()
-        legacy.symlink_to(outside)
-        self.check(False)
-        legacy.unlink()
-        legacy.write_bytes(contents)
-        self.add_checksum_product("unknown.sys", b"unrecognized boot product\n")
-        self.check(False)
 
     def test_partial_or_corrupt_retention_cannot_replace_root_products(self):
         command = [str(self.binary), "retain", str(self.payload), fixtures.RELEASE]
@@ -860,9 +756,9 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.check()
         subprocess.run(command, check=True)
         cache = self.payload / "var/lib/reliefos/kernel-retained" / fixtures.RELEASE
-        copy = next(cache.glob("*/root/lib/modules/*/kernel/helper.ko"))
+        copy = next(cache.glob("*/root/usr/lib/modules/*/kernel/helper.ko"))
         copy.write_bytes(b"corrupt retained module")
-        member = self.payload / f"lib/modules/{fixtures.RELEASE}/kernel/helper.ko"
+        member = self.payload / f"usr/lib/modules/{fixtures.RELEASE}/kernel/helper.ko"
         member.unlink()
         result = subprocess.run([str(self.binary), "restore", str(self.payload), fixtures.RELEASE], capture_output=True)
         self.assertNotEqual(result.returncode, 0)
@@ -876,7 +772,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         count = int(re.search(r"OPERATIONS=(\d+)", result.stdout)[1])
         self.assertGreater(count, 10)
-        products = json.loads((self.payload / "kernel-payload.json").read_bytes())["files"]
+        products = self.products()
         expected = {name: (self.payload / name).read_bytes() for name in products}
         for mode in ("RELIEFOS_TEST_FAIL", "RELIEFOS_TEST_CUT"):
             for operation in range(1, count + 1):
@@ -906,7 +802,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         source = self.fixture.work / "recovery-reference"
         shutil.copytree(self.payload, source)
         subprocess.run([str(self.binary), "retain", str(source), fixtures.RELEASE], check=True, capture_output=True)
-        products = json.loads((self.payload / "kernel-payload.json").read_bytes())["files"]
+        products = self.products()
         expected = {name: (self.payload / name).read_bytes() for name in products}
         for name in expected:
             if name != "usr/lib/reliefos/kernel/current-release":
@@ -950,10 +846,9 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
             self.addCleanup(other.doCleanups)
             other.stage()
             archive = other.work / "early.cpio"
-            subprocess.run([str(fixtures.KERNEL_TOOLS), "initramfs-stage", str(ROOT), str(other.output),
-                            str(fixtures.BUSYBOX), str(fixtures.BUSYBOX.with_name("busybox.links")), str(archive), "0", str(fixtures.RECOVERY)], check=True)
+            fixtures.make_initramfs(archive)
             new = other.work / "payload"
-            subprocess.run([str(fixtures.KERNEL_TOOLS), "kernel-payload", str(other.install), str(other.output), str(archive), str(new)], check=True)
+            fixtures.make_bundle(other, new, archive, self.cli)
         accepted = self.fixture.work / "accepted-update"
         shutil.copytree(old, accepted)
         command = [str(self.binary), "publish", str(new), str(accepted), release]

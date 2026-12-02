@@ -2,7 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <reliefos/auth.h>
-#include <reliefos/sudo.h>
+#include <spawn.h>
 #include <pwd.h>
 #include <signal.h>
 #include <time.h>
@@ -129,17 +129,17 @@ int reliefos_auth_create_user(const char *name, const char *password,
     if (!user || role != RELIEFOS_AUTH_ROLE_USER ||
         !reliefos_account_name_valid(name, RELIEFOS_AUTH_USERNAME_LEN) ||
         !reliefos_auth_password_valid(password, RELIEFOS_AUTH_PASSWORD_LEN)) { errno = EINVAL; return -1; }
-    char *args[] = {"/usr/sbin/useradd", "-m", "-U", "-s", "/bin/bash", "-G", "video",
+    char *args[] = {"/usr/bin/useradd", "-m", "-U", "-s", "/bin/bash", "-G", "video",
                     "-e", "1970-01-02", "--", (char *)name, NULL};
     if (account_command(args, NULL) < 0) return -1;
     char *record = NULL;
     if (asprintf(&record, "%s:%s\n", name, password) < 0) return -1;
-    char *change[] = {"/usr/sbin/chpasswd", NULL};
+    char *change[] = {"/usr/bin/chpasswd", NULL};
     int result = account_command(change, record), error = errno;
     explicit_bzero(record, strlen(record)); free(record);
     /* Keep the account expired until its password has been installed. */
     if (result < 0) { errno = error; return -1; }
-    char *enable[] = {"/usr/sbin/usermod", "-e", "", "--", (char *)name, NULL};
+    char *enable[] = {"/usr/bin/usermod", "-e", "", "--", (char *)name, NULL};
     if (account_command(enable, NULL) < 0) return -1;
     return reliefos_account_info(getpwnam(name), user);
 }
@@ -153,7 +153,7 @@ int reliefos_auth_update_user(uint32_t uid, uint32_t mask, uint32_t role, uint32
     }
     struct passwd *account = getpwuid(uid);
     if (!account) { errno = ENOENT; return -1; }
-    char *args[] = {"/usr/sbin/usermod", flags ? "-L" : "-U", "-e",
+    char *args[] = {"/usr/bin/usermod", flags ? "-L" : "-U", "-e",
                     flags ? "1970-01-02" : "", "--", account->pw_name, NULL};
     return account_command(args, NULL);
 }
@@ -161,24 +161,14 @@ int reliefos_auth_update_user(uint32_t uid, uint32_t mask, uint32_t role, uint32
 int reliefos_auth_request_power(uint32_t command)
 {
     if (command != RB_AUTOBOOT && command != RB_POWER_OFF) { errno = EINVAL; return -1; }
-    /* PID 1 is a non-exiting init task.  Signalling it directly makes the
-     * default SIGTERM action try to terminate PID 1, which the kernel
-     * correctly rejects and turns the installer reboot into a panic.  Route
-     * privileged requests through the same reboot/poweroff helper used by
-     * unprivileged callers so OpenRC can shut down first and the kernel power
-     * path performs the final transition. */
-    char *args[] = {command == RB_AUTOBOOT ? "/sbin/reboot" : "/sbin/poweroff", NULL};
-    uint32_t pid;
-    int status;
-    if (reliefos_sudo_run(NULL, NULL, args, &pid) < 0 || reliefos_sudo_wait_command(pid, &status) < 0) return -1;
-    if (!WIFEXITED(status) || WEXITSTATUS(status)) { errno = EACCES; return -1; }
+    /* systemd/login1 is responsible for authorization and orderly shutdown. */
+    char *args[] = {"/usr/bin/systemctl",
+        command == RB_AUTOBOOT ? "reboot" : "poweroff", NULL};
+    pid_t pid;
+    int status, error = posix_spawn(&pid, args[0], NULL, NULL, args, environ);
+    if (error) { errno = error; return -1; }
+    while (waitpid(pid, &status, 0) < 0)
+        if (errno != EINTR) return -1;
+    if (!WIFEXITED(status) || WEXITSTATUS(status)) { errno = EIO; return -1; }
     return 0;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_auth_create_user) leonos_auth_create_user __attribute__((alias("reliefos_auth_create_user")));
-extern __typeof__(reliefos_auth_current) leonos_auth_current __attribute__((alias("reliefos_auth_current")));
-extern __typeof__(reliefos_auth_list_users) leonos_auth_list_users __attribute__((alias("reliefos_auth_list_users")));
-extern __typeof__(reliefos_auth_request_power) leonos_auth_request_power __attribute__((alias("reliefos_auth_request_power")));
-extern __typeof__(reliefos_auth_status) leonos_auth_status __attribute__((alias("reliefos_auth_status")));
-extern __typeof__(reliefos_auth_update_user) leonos_auth_update_user __attribute__((alias("reliefos_auth_update_user")));
-extern __typeof__(reliefos_auth_users_alloc) leonos_auth_users_alloc __attribute__((alias("reliefos_auth_users_alloc")));

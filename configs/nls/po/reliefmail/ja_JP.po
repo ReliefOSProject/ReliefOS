@@ -1,14 +1,31 @@
+
 msgid ""
 msgstr ""
-"Project-Id-Version: ReliefOS\n"
+"Project-Id-Version:  ReliefOS\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:44+0800\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ReliefOS NLS\n"
-"Language-Team: Japanese\n"
 "Language: ja_JP\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: Japanese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: userland/apps/reliefmail/window_actions.cpp:387
+#, python-format
+msgid ""
+"\n"
+"Current account generation %llu\n"
+"Exact IMAP destination: %s\n"
+"Folder generation %llu · UIDVALIDITY %llu\n"
+msgstr ""
+"\n"
+"現在のアカウント世代 %llu\n"
+"正確な IMAP の保存先: %s\n"
+"フォルダー世代 %llu · UIDVALIDITY %llu\n"
 
 #: userland/apps/reliefmail/tools.cpp:397
 msgid "  (container)"
@@ -22,25 +39,34 @@ msgstr "  · 既定"
 msgid "  · Disabled"
 msgstr "  · 無効"
 
+#: userland/apps/reliefmail/tools.cpp:492
+#, python-format
+msgid ""
+"%s\n"
+"%s · generation %llu · UIDVALIDITY %llu · %u messages"
+msgstr ""
+"%s\n"
+"%s · 世代 %llu · UIDVALIDITY %llu · %u 件のメッセージ"
+
 #: userland/apps/reliefmail/reader.cpp:625
+#, python-format
 msgid "%s %u"
 msgstr "%s %u"
 
 #: userland/apps/reliefmail/reader.cpp:621
+#, python-format
 msgid "%s %u: %s (%llu bytes)"
 msgstr "%s %u: %s (%llu バイト)"
 
 #: userland/apps/reliefmail/reader.cpp:332
+#, python-format
 msgid "%s (%llu bytes)"
 msgstr "%s (%llu バイト)"
 
 #: userland/apps/reliefmail/window.cpp:727
+#, python-format
 msgid "%s · %s · %llu messages"
 msgstr "%s · %s · %llu 件のメッセージ"
-
-#: userland/apps/reliefmail/tools.cpp:492
-msgid "%s\n%s · generation %llu · UIDVALIDITY %llu · %u messages"
-msgstr "%s\n%s · 世代 %llu · UIDVALIDITY %llu · %u 件のメッセージ"
 
 #: userland/apps/reliefmail/compose_window.cpp:589
 msgid "(no subject)"
@@ -63,7 +89,9 @@ msgid "; SMTP RSET was rejected (code "
 msgstr "、SMTP RSET が拒否されました (code "
 
 #: userland/apps/reliefmail/compose_window.cpp:1144
-msgid "A new draft will be created under this sender. Current edits and attachments are copied; the original stays unchanged."
+msgid ""
+"A new draft will be created under this sender. Current edits and attachments are copied; the"
+" original stays unchanged."
 msgstr "この差出人の新しい下書きを作成します。現在の編集内容と添付ファイルはコピーされ、元の下書きは変更されません。"
 
 #: userland/apps/reliefmail/window.cpp:172
@@ -74,13 +102,23 @@ msgstr "ReliefMail について"
 msgid "Account"
 msgstr "アカウント"
 
+#: userland/apps/reliefmail/window_actions.cpp:486
+#, python-format
+msgid ""
+"Account %llu\n"
+"Server folder: %s\n"
+"Folder generation %llu · UIDVALIDITY %llu\n"
+"Deletes are targeted by exact UIDPLUS identity."
+msgstr ""
+"アカウント %llu\n"
+"サーバーフォルダー: %s\n"
+"フォルダー世代 %llu · UIDVALIDITY %llu\n"
+"削除対象は正確な UIDPLUS 識別情報で指定されます。"
+
 #: userland/apps/reliefmail/window_actions.cpp:45
+#, python-format
 msgid "Account %llu · %s · UIDVALIDITY %llu · UID %u\n"
 msgstr "アカウント %llu · %s · UIDVALIDITY %llu · UID %u\n"
-
-#: userland/apps/reliefmail/window_actions.cpp:486
-msgid "Account %llu\nServer folder: %s\nFolder generation %llu · UIDVALIDITY %llu\nDeletes are targeted by exact UIDPLUS identity."
-msgstr "アカウント %llu\nサーバーフォルダー: %s\nフォルダー世代 %llu · UIDVALIDITY %llu\n削除対象は正確な UIDPLUS 識別情報で指定されます。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:300
 msgid "Account changed, but the local view could not be refreshed."
@@ -107,7 +145,9 @@ msgid "Account save returned an invalid result"
 msgstr "アカウントの保存から無効な結果が返されました"
 
 #: userland/apps/reliefmail/window.cpp:617
-msgid "Account saved, but session credentials could not be retained; enter them again before connecting."
+msgid ""
+"Account saved, but session credentials could not be retained; enter them again before "
+"connecting."
 msgstr "アカウントは保存されましたが、セッションの認証情報を保持できませんでした。接続する前に再入力してください。"
 
 #: userland/apps/reliefmail/window.cpp:963
@@ -138,7 +178,7 @@ msgstr "メッセージを作成する前にアカウントを追加してくだ
 msgid "Add mail account"
 msgstr "メールアカウントを追加"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
@@ -150,7 +190,7 @@ msgstr "詳細設定"
 msgid "All"
 msgstr "すべて"
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
@@ -243,7 +283,9 @@ msgid "Archiving is still pending; SMTP was not retried."
 msgstr "アーカイブはまだ保留中です。SMTP は再試行していません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:952
-msgid "At least one result is uncertain. Refresh the server folder before deciding whether to act again."
+msgid ""
+"At least one result is uncertain. Refresh the server folder before deciding whether to act "
+"again."
 msgstr "少なくとも 1 件の結果が不確定です。再度操作するか判断する前に、サーバーフォルダーを更新してください。"
 
 #: userland/apps/reliefmail/compose_window.cpp:766
@@ -330,7 +372,7 @@ msgstr "箇条書き"
 msgid "Cache days"
 msgstr "キャッシュ日数"
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -359,8 +401,8 @@ msgid "Center"
 msgstr "中央揃え"
 
 #: userland/apps/reliefmail/window_accounts.cpp:467
-msgid "Certificate repair is already open in ReliefAPK."
-msgstr "ReliefAPK で証明書の修復がすでに開かれています。"
+msgid "Certificate repair is already open in ReliefPackages."
+msgstr "ReliefPackages で証明書の修復が既に開いています。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1155
 msgid "Change account"
@@ -454,7 +496,7 @@ msgstr "Cc フィールドを非表示にする前に内容を消去してくだ
 msgid "Clipboard"
 msgstr "クリップボード"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "閉じる"
 
@@ -806,7 +848,7 @@ msgstr "選択したメッセージデータを書き込めませんでした"
 msgid "Could not write the temporary export file."
 msgstr "エクスポート用の一時ファイルを書き込めませんでした。"
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "新しいフォルダーを作成"
 
@@ -842,7 +884,7 @@ msgstr "現在のフォルダー"
 msgid "Custom CA file (optional)"
 msgstr "カスタム CA ファイル（任意）"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
@@ -863,7 +905,9 @@ msgid "Date unavailable"
 msgstr "日付を取得できません"
 
 #: userland/apps/reliefmail/dialogs.cpp:503
-msgid "Dates use received time (IMAP INTERNALDATE) in UTC; both dates are inclusive, format YYYY-MM-DD."
+msgid ""
+"Dates use received time (IMAP INTERNALDATE) in UTC; both dates are inclusive, format YYYY-"
+"MM-DD."
 msgstr "日付は UTC の受信時刻（IMAP INTERNALDATE）を使用します。両端の日付を含み、形式は YYYY-MM-DD です。"
 
 #: userland/apps/reliefmail/dialogs.cpp:144
@@ -919,6 +963,7 @@ msgid "Delivery review recorded. No SMTP retry was started."
 msgstr "配信結果の確認を記録しました。SMTP の再試行は開始されていません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:52
+#, python-format
 msgid "Destination account %llu · %s · folder generation %llu · UIDVALIDITY %llu\n"
 msgstr "保存先アカウント %llu · %s · フォルダー世代 %llu · UIDVALIDITY %llu\n"
 
@@ -1146,7 +1191,7 @@ msgstr "FETCH 応答にサイズが制限されたメッセージリテラルが
 msgid "Failed before delivery"
 msgstr "配信前に失敗"
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "お気に入り"
 
@@ -1171,6 +1216,7 @@ msgid "Fetching complete message"
 msgstr "メッセージ全体を取得しています"
 
 #: userland/apps/reliefmail/dialogs.cpp:528
+#, python-format
 msgid "Field: %s · Scope: %s"
 msgstr "フィールド: %s · 範囲: %s"
 
@@ -1178,11 +1224,11 @@ msgstr "フィールド: %s · 範囲: %s"
 msgid "File"
 msgstr "ファイル"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "ファイルシステム"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "ファイル名:"
 
@@ -1247,7 +1293,9 @@ msgid "Font"
 msgstr "フォント"
 
 #: userland/apps/reliefmail/compose_window.cpp:2254
-msgid "Formatting and hyperlinks will be omitted from the outgoing message. The saved rich document remains available if you switch back before sending."
+msgid ""
+"Formatting and hyperlinks will be omitted from the outgoing message. The saved rich document"
+" remains available if you switch back before sending."
 msgstr "送信するメッセージでは書式とハイパーリンクが省略されます。送信前に戻せば、保存済みのリッチテキスト文書を引き続き利用できます。"
 
 #: userland/apps/reliefmail/window.cpp:933
@@ -1399,11 +1447,15 @@ msgid "IMAP STORE UIDVALIDITY is stale"
 msgstr "IMAP STORE の UIDVALIDITY が古くなっています"
 
 #: configs/nls/messages/reliefmail.c:469
-msgid "IMAP accepted the flag change, but the local cache could not be updated. Refresh before repeating it."
+msgid ""
+"IMAP accepted the flag change, but the local cache could not be updated. Refresh before "
+"repeating it."
 msgstr "IMAP はフラグの変更を受け付けましたが、ローカルキャッシュを更新できませんでした。繰り返す前に更新してください。"
 
 #: configs/nls/messages/reliefmail.c:470
-msgid "IMAP accepted the move, but the local cache could not be updated. Refresh before repeating it."
+msgid ""
+"IMAP accepted the move, but the local cache could not be updated. Refresh before repeating "
+"it."
 msgstr "IMAP は移動を受け付けましたが、ローカルキャッシュを更新できませんでした。繰り返す前に更新してください。"
 
 #: configs/nls/messages/reliefmail.c:101
@@ -1455,7 +1507,9 @@ msgid "IMAP full FETCH returned an invalid or header-only message"
 msgstr "IMAP の完全な FETCH が無効またはヘッダーのみのメッセージを返しました"
 
 #: userland/apps/reliefmail/dialogs.cpp:146
-msgid "IMAP is required in this build. OAuth2-only login is not available. Use your provider's application password when required."
+msgid ""
+"IMAP is required in this build. OAuth2-only login is not available. Use your provider's "
+"application password when required."
 msgstr "このビルドでは IMAP が必要です。OAuth2 のみのログインは利用できません。必要に応じてプロバイダーのアプリケーションパスワードを使用してください。"
 
 #: configs/nls/messages/reliefmail.c:112
@@ -1646,7 +1700,7 @@ msgstr "メールのナビゲーション"
 msgid "Mail tools"
 msgstr "メールツール"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
@@ -1742,12 +1796,15 @@ msgstr "移動..."
 msgid "New"
 msgstr "新規作成"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新しいフォルダーを作成しますか?"
 
 #: userland/apps/reliefmail/dialogs.cpp:239
-msgid "New accounts need both passwords. For an edit, leave a password blank only when reusing a matching session credential; a changed server or user needs a new password. Credentials stay in this session unless you explicitly save them to the encrypted vault."
+msgid ""
+"New accounts need both passwords. For an edit, leave a password blank only when reusing a "
+"matching session credential; a changed server or user needs a new password. Credentials stay"
+" in this session unless you explicitly save them to the encrypted vault."
 msgstr "新しいアカウントには両方のパスワードが必要です。編集時にパスワードを空欄にできるのは、一致するセッションの認証情報を再利用する場合のみです。サーバーまたはユーザーを変更した場合は新しいパスワードが必要です。明示的に暗号化保管庫へ保存しない限り、認証情報はこのセッション内にのみ保持されます。"
 
 #: userland/apps/reliefmail/compose_window.cpp:959
@@ -1778,7 +1835,7 @@ msgstr "受信日時の新しい順"
 msgid "Next"
 msgstr "次へ"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "いいえ"
 
@@ -1803,7 +1860,9 @@ msgid "No current IMAP credential is available to retry Sent-folder archiving."
 msgstr "送信済みフォルダーへのアーカイブを再試行するための現在の IMAP 認証情報がありません。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1535
-msgid "No current SMTP credential is available. Unlock the vault or enter the account password first."
+msgid ""
+"No current SMTP credential is available. Unlock the vault or enter the account password "
+"first."
 msgstr "現在の SMTP 認証情報がありません。先に保管庫のロックを解除するか、アカウントのパスワードを入力してください。"
 
 #: userland/apps/reliefmail/tools.cpp:475
@@ -1827,8 +1886,12 @@ msgid "No message selected"
 msgstr "メッセージが選択されていません"
 
 #: userland/apps/reliefmail/window.cpp:1335
-msgid "No messages match this view.\nSynchronize headers or change filters."
-msgstr "この表示に一致するメッセージはありません。\nヘッダーを同期するか、フィルターを変更してください。"
+msgid ""
+"No messages match this view.\n"
+"Synchronize headers or change filters."
+msgstr ""
+"この表示に一致するメッセージはありません。\n"
+"ヘッダーを同期するか、フィルターを変更してください。"
 
 #: userland/apps/reliefmail/window_query.cpp:67
 msgid "No more cached rows can be added to this view."
@@ -1878,7 +1941,7 @@ msgstr "この操作で保管庫のパスワードを保持するためのメモ
 msgid "Number"
 msgstr "数値"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
 
@@ -1938,13 +2001,37 @@ msgstr "選択したアドレスのリンク先を確認してから開く"
 msgid "Open this exact link in the system browser?"
 msgstr "このリンクをそのままシステムブラウザーで開きますか?"
 
-#: userland/apps/reliefmail/tools.cpp:514
-msgid "Operation #%llu · %s · delivery count %u\nMessage-ID: %s\nFrom: %s\nTo: %s\nArchive target: %s · account generation %llu · folder generation %llu · UIDVALIDITY %llu\n%s"
-msgstr "操作 #%llu · %s · 配信回数 %u\nMessage-ID: %s\n差出人: %s\n宛先: %s\nアーカイブ先: %s · アカウント世代 %llu · フォルダー世代 %llu · UIDVALIDITY %llu\n%s"
-
 #: userland/apps/reliefmail/window_actions.cpp:158
-msgid "Operation #%llu\nMessage-ID: %s\nStage %u · delivery count %u\nFrom: %s\nTo: "
-msgstr "操作 #%llu\nMessage-ID: %s\n段階 %u · 配信回数 %u\n差出人: %s\n宛先: "
+#, python-format
+msgid ""
+"Operation #%llu\n"
+"Message-ID: %s\n"
+"Stage %u · delivery count %u\n"
+"From: %s\n"
+"To: "
+msgstr ""
+"操作 #%llu\n"
+"Message-ID: %s\n"
+"段階 %u · 配信回数 %u\n"
+"差出人: %s\n"
+"宛先: "
+
+#: userland/apps/reliefmail/tools.cpp:514
+#, python-format
+msgid ""
+"Operation #%llu · %s · delivery count %u\n"
+"Message-ID: %s\n"
+"From: %s\n"
+"To: %s\n"
+"Archive target: %s · account generation %llu · folder generation %llu · UIDVALIDITY %llu\n"
+"%s"
+msgstr ""
+"操作 #%llu · %s · 配信回数 %u\n"
+"Message-ID: %s\n"
+"差出人: %s\n"
+"宛先: %s\n"
+"アーカイブ先: %s · アカウント世代 %llu · フォルダー世代 %llu · UIDVALIDITY %llu\n"
+"%s"
 
 #: userland/apps/reliefmail/window.cpp:972
 msgid "Operations"
@@ -2014,7 +2101,7 @@ msgstr "プレーンテキスト"
 msgid "Plain-text preview is truncated; save the original to view the complete message."
 msgstr "プレーンテキストのプレビューは途中で省略されています。メッセージ全体を見るには元データを保存してください。"
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "既存のファイルを選択してください。"
 
@@ -2026,7 +2113,7 @@ msgstr "問い合わせ間隔（分）"
 msgid "Port"
 msgstr "ポート"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -2143,7 +2230,9 @@ msgid "Received-after date must not be later than received-before."
 msgstr "受信日の開始は終了より後にできません。"
 
 #: configs/nls/messages/reliefmail.c:266
-msgid "Received-date, unread, starred, sender/subject sorting, and attachment filters are local-only."
+msgid ""
+"Received-date, unread, starred, sender/subject sorting, and attachment filters are local-"
+"only."
 msgstr "受信日、未読、スター付き、差出人 / 件名の並べ替え、添付ファイルのフィルターはローカル専用です。"
 
 #: userland/apps/reliefmail/reader.cpp:589
@@ -2178,25 +2267,31 @@ msgstr "永続的な送信履歴を読み込むには、キューを更新して
 msgid "Refresh the selected account's folder list"
 msgstr "選択したアカウントのフォルダー一覧を更新"
 
-#: userland/apps/reliefmail/window.cpp:426
-msgid "ReliefAPK closed. If certificate repair completed, test the connection again."
-msgstr "ReliefAPK を閉じました。証明書の修復が完了した場合は、接続を再テストしてください。"
-
-#: userland/apps/reliefmail/dialogs.cpp:214
-msgid "ReliefAPK downloads the signed CA package and requests administrator authentication. Test the connection again after repair."
-msgstr "ReliefAPK は署名済みの CA パッケージをダウンロードし、管理者認証を要求します。修復後に接続を再テストしてください。"
-
-#: userland/apps/reliefmail/window_accounts.cpp:471
-msgid "ReliefAPK is not installed. Install the signed ca-certificates-bundle package with your system package manager."
-msgstr "ReliefAPK がインストールされていません。システムのパッケージマネージャーで署名済みの ca-certificates-bundle パッケージをインストールしてください。"
-
 #: userland/apps/reliefmail/window.cpp:156
 msgid "ReliefMail"
 msgstr "ReliefMail"
 
 #: userland/apps/reliefmail/window.cpp:1138
-msgid "ReliefMail\nNative mail reader and account client"
-msgstr "ReliefMail\nネイティブメールリーダーとアカウントクライアント"
+msgid ""
+"ReliefMail\n"
+"Native mail reader and account client"
+msgstr ""
+"ReliefMail\n"
+"ネイティブメールリーダーとアカウントクライアント"
+
+#: userland/apps/reliefmail/window.cpp:426
+msgid "ReliefPackages closed. If certificate repair completed, test the connection again."
+msgstr "ReliefPackages が閉じました。証明書の修復が完了した場合は、接続を再テストしてください。"
+
+#: userland/apps/reliefmail/window_accounts.cpp:471
+msgid "ReliefPackages is not installed. Reinstall the official ca-certificates packages with pacman."
+msgstr "ReliefPackages がインストールされていません。pacman で公式 ca-certificates パッケージを再インストールしてください。"
+
+#: userland/apps/reliefmail/dialogs.cpp:214
+msgid ""
+"ReliefPackages reinstalls the official signed certificate packages after administrator "
+"authentication. Test the connection again after repair."
+msgstr "管理者認証後、ReliefPackages は公式の署名済み証明書パッケージを再インストールします。修復後に接続を再テストしてください。"
 
 #: userland/apps/reliefmail/compose_window.cpp:768
 msgid "Remove"
@@ -2283,8 +2378,10 @@ msgid "Review and confirm a current Sent-folder destination first."
 msgstr "先に現在の送信済みフォルダーの保存先を確認してください。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:484
-msgid "Review certificate repair in ReliefAPK. After completion, test the mail connection again."
-msgstr "ReliefAPK で証明書の修復を確認してください。完了後、メール接続を再テストしてください。"
+msgid ""
+"Review certificate repair in ReliefPackages. After completion, test the mail connection "
+"again."
+msgstr "ReliefPackages で証明書の修復を確認してください。完了後にメール接続を再テストしてください。"
 
 #: userland/apps/reliefmail/tools.cpp:137
 msgid "Review the current account generation and exact IMAP archive target"
@@ -2355,7 +2452,9 @@ msgid "SMTP delivery and Sent-folder archive completed."
 msgstr "SMTP 配信と送信済みフォルダーへのアーカイブが完了しました。"
 
 #: userland/apps/reliefmail/window_actions.cpp:406
-msgid "SMTP delivery is already accepted or explicitly reviewed. This confirmation only binds a current IMAP folder; it never resends SMTP."
+msgid ""
+"SMTP delivery is already accepted or explicitly reviewed. This confirmation only binds a "
+"current IMAP folder; it never resends SMTP."
 msgstr "SMTP 配信はすでに受け付けられたか、明示的に確認されています。この確認は現在の IMAP フォルダーを関連付けるだけで、SMTP で再送信することはありません。"
 
 #: configs/nls/messages/reliefmail.c:1202
@@ -2363,7 +2462,9 @@ msgid "SMTP delivery is already confirmed and cannot be cancelled"
 msgstr "SMTP 配信はすでに確認されており、取り消せません"
 
 #: configs/nls/messages/reliefmail.c:474
-msgid "SMTP delivery is already recorded. Review and confirm the archive destination for the current account settings; this action will not contact SMTP."
+msgid ""
+"SMTP delivery is already recorded. Review and confirm the archive destination for the "
+"current account settings; this action will not contact SMTP."
 msgstr "SMTP 配信はすでに記録されています。現在のアカウント設定のアーカイブ先を確認してください。この操作では SMTP に接続しません。"
 
 #: configs/nls/messages/reliefmail.c:1205
@@ -2379,7 +2480,9 @@ msgid "SMTP delivery is confirmed; Sent APPEND failed and can only be retried in
 msgstr "SMTP 配信は確認済みですが、Sent APPEND に失敗しました。アーカイブモードでのみ再試行できます"
 
 #: configs/nls/messages/reliefmail.c:1067
-msgid "SMTP delivery is confirmed; Sent APPEND outcome is uncertain and can only be retried in archive mode"
+msgid ""
+"SMTP delivery is confirmed; Sent APPEND outcome is uncertain and can only be retried in "
+"archive mode"
 msgstr "SMTP 配信は確認済みですが、Sent APPEND の結果が不確定です。アーカイブモードでのみ再試行できます"
 
 #: userland/apps/reliefmail/window_actions.cpp:1157
@@ -2510,7 +2613,7 @@ msgstr "安全な終了処理を完了できませんでした"
 msgid "Sans"
 msgstr "サンセリフ"
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr "保存"
 
@@ -2839,14 +2942,16 @@ msgid "Server folders"
 msgstr "サーバーフォルダー"
 
 #: userland/apps/reliefmail/dialogs.cpp:508
-msgid "Server search cannot apply local-only date, unread, starred, attachment, unified-inbox, or all-mail scope."
+msgid ""
+"Server search cannot apply local-only date, unread, starred, attachment, unified-inbox, or "
+"all-mail scope."
 msgstr "サーバー検索では、ローカル専用の日付、未読、スター付き、添付ファイル、統合受信トレイ、またはすべてのメールの範囲を適用できません。"
 
 #: configs/nls/messages/reliefmail.c:267
 msgid "Server search requires one selected folder."
 msgstr "サーバー検索には 1 つのフォルダーの選択が必要です。"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "隠しファイルを表示"
 
@@ -2862,7 +2967,7 @@ msgstr "Cc フィールドを表示または非表示にします。"
 msgid "Show preview"
 msgstr "プレビューを表示"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "表示:"
 
@@ -2875,8 +2980,12 @@ msgid "Showing the first 32 matching contact addresses."
 msgstr "一致した連絡先アドレスの先頭 32 件を表示しています。"
 
 #: userland/apps/reliefmail/reader.cpp:769
-msgid "Showing the first 64 KiB; use Save original to export the full message.\n\n"
-msgstr "先頭の 64 KiB を表示しています。メッセージ全体をエクスポートするには「元データを保存」を使用してください。\n\n"
+msgid ""
+"Showing the first 64 KiB; use Save original to export the full message.\n"
+"\n"
+msgstr ""
+"先頭の 64 KiB を表示しています。メッセージ全体をエクスポートするには「元データを保存」を使用してください。\n"
+"\n"
 
 #: userland/apps/reliefmail/compose_window.cpp:2015
 msgid "Showing the first 64 templates; manage the catalog in Tools."
@@ -3003,7 +3112,9 @@ msgid "TLS configuration failed"
 msgstr "TLS の設定に失敗しました"
 
 #: userland/apps/reliefmail/window_accounts.cpp:449
-msgid "TLS negotiation failed before verification completed. Check the port, TLS/STARTTLS setting and network connection."
+msgid ""
+"TLS negotiation failed before verification completed. Check the port, TLS/STARTTLS setting "
+"and network connection."
 msgstr "検証が完了する前に TLS ネゴシエーションが失敗しました。ポート、TLS/STARTTLS 設定、ネットワーク接続を確認してください。"
 
 #: configs/nls/messages/reliefmail.c:144
@@ -3059,7 +3170,9 @@ msgid "Text not found."
 msgstr "テキストが見つかりません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:1011
-msgid "The account changed while destination folders were being refreshed. Review the current account and select messages again."
+msgid ""
+"The account changed while destination folders were being refreshed. Review the current "
+"account and select messages again."
 msgstr "保存先フォルダーの更新中にアカウントが変更されました。現在のアカウントを確認し、メッセージを選び直してください。"
 
 #: userland/apps/reliefmail/window_actions.cpp:1059
@@ -3075,11 +3188,15 @@ msgid "The bounded original preview is not loaded. Use Save original to export t
 msgstr "サイズが制限された元データのプレビューが読み込まれていません。メッセージ全体をエクスポートするには「元データを保存」を使用してください。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:446
-msgid "The certificate does not match the server hostname. Check the IMAP/SMTP server address; updating CAs will not fix a hostname mismatch."
+msgid ""
+"The certificate does not match the server hostname. Check the IMAP/SMTP server address; "
+"updating CAs will not fix a hostname mismatch."
 msgstr "証明書がサーバーのホスト名と一致しません。IMAP/SMTP サーバーのアドレスを確認してください。CA を更新してもホスト名の不一致は解消されません。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:443
-msgid "The certificate is expired or not yet valid. Check the system date and time, then the server certificate."
+msgid ""
+"The certificate is expired or not yet valid. Check the system date and time, then the server"
+" certificate."
 msgstr "証明書の有効期限が切れているか、有効期間がまだ始まっていません。システムの日時を確認してから、サーバー証明書を確認してください。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1947
@@ -3103,15 +3220,21 @@ msgid "The copy completed, but this compose window is no longer available."
 msgstr "コピーは完了しましたが、このメッセージ作成ウィンドウは使用できなくなりました。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1815
-msgid "The copy completed, but this editor or account changed. Reopen the target account's draft list."
+msgid ""
+"The copy completed, but this editor or account changed. Reopen the target account's draft "
+"list."
 msgstr "コピーは完了しましたが、エディターまたはアカウントが変更されました。コピー先アカウントの下書き一覧を開き直してください。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1821
-msgid "The copy was saved, but could not replace this editor. The original draft remains on its account."
+msgid ""
+"The copy was saved, but could not replace this editor. The original draft remains on its "
+"account."
 msgstr "コピーは保存されましたが、このエディターを置き換えられませんでした。元の下書きは元のアカウントに残っています。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:437
-msgid "The custom CA file could not be loaded. Check its path and contents, or leave it blank to use system certificates."
+msgid ""
+"The custom CA file could not be loaded. Check its path and contents, or leave it blank to "
+"use system certificates."
 msgstr "カスタム CA ファイルを読み込めませんでした。パスと内容を確認するか、システム証明書を使うには空欄にしてください。"
 
 #: userland/apps/reliefmail/window_reader.cpp:294
@@ -3275,19 +3398,27 @@ msgid "The sending account is no longer available."
 msgstr "送信アカウントは利用できなくなりました。"
 
 #: configs/nls/messages/reliefmail.c:480
-msgid "The server accepted the folder operation, but its result could not be refreshed. Refresh before repeating it."
+msgid ""
+"The server accepted the folder operation, but its result could not be refreshed. Refresh "
+"before repeating it."
 msgstr "サーバーはフォルダー操作を受け付けましたが、結果を更新できませんでした。繰り返す前に更新してください。"
 
 #: configs/nls/messages/reliefmail.c:481
-msgid "The server accepted the targeted deletion, but the local cache could not be updated. Refresh before repeating it."
+msgid ""
+"The server accepted the targeted deletion, but the local cache could not be updated. Refresh"
+" before repeating it."
 msgstr "サーバーは対象を指定した削除を受け付けましたが、ローカルキャッシュを更新できませんでした。繰り返す前に更新してください。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:440
-msgid "The server certificate chain is not trusted. Check the server address and certificate chain; the system CA bundle may need updating."
+msgid ""
+"The server certificate chain is not trusted. Check the server address and certificate chain;"
+" the system CA bundle may need updating."
 msgstr "サーバーの証明書チェーンは信頼されていません。サーバーのアドレスと証明書チェーンを確認してください。システムの CA バンドルを更新する必要がある場合もあります。"
 
 #: configs/nls/messages/reliefmail.c:482
-msgid "The server deleted a Trash message, but its local cache could not be updated. Refresh before continuing."
+msgid ""
+"The server deleted a Trash message, but its local cache could not be updated. Refresh before"
+" continuing."
 msgstr "サーバーはゴミ箱のメッセージを削除しましたが、ローカルキャッシュを更新できませんでした。続行する前に更新してください。"
 
 #: configs/nls/messages/reliefmail.c:270
@@ -3299,7 +3430,9 @@ msgid "The source message account changed. Reload it before composing."
 msgstr "元のメッセージのアカウントが変更されました。作成する前に再読み込みしてください。"
 
 #: userland/apps/reliefmail/window_accounts.cpp:436
-msgid "The system CA certificate bundle could not be loaded. Repair the system certificates, then test again."
+msgid ""
+"The system CA certificate bundle could not be loaded. Repair the system certificates, then "
+"test again."
 msgstr "システムの CA 証明書バンドルを読み込めませんでした。システム証明書を修復してから再テストしてください。"
 
 #: userland/apps/reliefmail/window_reader.cpp:248
@@ -3335,7 +3468,9 @@ msgid "This compose action is unavailable while the profile or current operation
 msgstr "プロファイルまたは現在の操作が未完了の間は、この作成操作を利用できません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:470
-msgid "This deletes the folder on the server. The special Inbox, Sent, Drafts, Trash, Junk, and Archive mappings cannot be deleted here."
+msgid ""
+"This deletes the folder on the server. The special Inbox, Sent, Drafts, Trash, Junk, and "
+"Archive mappings cannot be deleted here."
 msgstr "サーバー上のフォルダーを削除します。受信トレイ、送信済み、下書き、ゴミ箱、迷惑メール、アーカイブの特別な割り当てはここでは削除できません。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1841
@@ -3363,19 +3498,27 @@ msgid "This message has no cached body text."
 msgstr "このメッセージにはキャッシュ済みの本文がありません。"
 
 #: userland/apps/reliefmail/reader.cpp:736
-msgid "This message is stored as headers only.\nFetch the complete message to read it."
-msgstr "このメッセージはヘッダーのみ保存されています。\n読むにはメッセージ全体を取得してください。"
+msgid ""
+"This message is stored as headers only.\n"
+"Fetch the complete message to read it."
+msgstr ""
+"このメッセージはヘッダーのみ保存されています。\n"
+"読むにはメッセージ全体を取得してください。"
 
 #: userland/apps/reliefmail/compose_window.cpp:1154
 msgid "This new draft will use the following identity."
 msgstr "この新しい下書きには次の識別情報が使用されます。"
 
 #: userland/apps/reliefmail/window_actions.cpp:491
-msgid "This permanently deletes messages in the configured Trash folder. It never issues an unrestricted EXPUNGE."
+msgid ""
+"This permanently deletes messages in the configured Trash folder. It never issues an "
+"unrestricted EXPUNGE."
 msgstr "設定済みのゴミ箱フォルダーにあるメッセージを完全に削除します。無制限の EXPUNGE は発行されません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:654
-msgid "This removes the ready operation from future SMTP submission. It does not affect a message already sent."
+msgid ""
+"This removes the ready operation from future SMTP submission. It does not affect a message "
+"already sent."
 msgstr "準備完了の操作を今後の SMTP 送信対象から外します。すでに送信されたメッセージには影響しません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:575
@@ -3391,7 +3534,9 @@ msgid "This sender cannot change while the current operation is unresolved."
 msgstr "現在の操作が未完了の間は、この差出人を変更できません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:885
-msgid "This server action applies only to the exact account, folder, UIDVALIDITY, and UIDs shown below."
+msgid ""
+"This server action applies only to the exact account, folder, UIDVALIDITY, and UIDs shown "
+"below."
 msgstr "このサーバー操作は、以下に示す正確なアカウント、フォルダー、UIDVALIDITY、UID にのみ適用されます。"
 
 #: userland/apps/reliefmail/window.cpp:775
@@ -3399,7 +3544,9 @@ msgid "This source contains headers only, not a complete original message."
 msgstr "このデータにはヘッダーしか含まれておらず、完全な元のメッセージではありません。"
 
 #: userland/apps/reliefmail/window_actions.cpp:615
-msgid "This starts a new SMTP attempt for this ready operation. Confirm the recipient and Message-ID carefully."
+msgid ""
+"This starts a new SMTP attempt for this ready operation. Confirm the recipient and Message-"
+"ID carefully."
 msgstr "準備完了のこの操作に対して新しい SMTP 送信を開始します。宛先と Message-ID を慎重に確認してください。"
 
 #: userland/apps/reliefmail/reader.cpp:597
@@ -3423,7 +3570,9 @@ msgid "Trash"
 msgstr "ゴミ箱"
 
 #: configs/nls/messages/reliefmail.c:483
-msgid "Trash clear stopped after partial server deletion. Refresh the folder before deciding whether to continue."
+msgid ""
+"Trash clear stopped after partial server deletion. Refresh the folder before deciding "
+"whether to continue."
 msgstr "サーバー上の一部を削除した後にゴミ箱の消去が停止しました。続行するか判断する前にフォルダーを更新してください。"
 
 #: configs/nls/messages/reliefmail.c:1199
@@ -3455,7 +3604,9 @@ msgid "Trash was cleared with exact UIDPLUS-targeted deletions."
 msgstr "UIDPLUS で対象を正確に指定してゴミ箱を空にしました。"
 
 #: configs/nls/messages/reliefmail.c:1198
-msgid "Trash was only partly cleared. Refresh the folder and review its current contents before another clear."
+msgid ""
+"Trash was only partly cleared. Refresh the folder and review its current contents before "
+"another clear."
 msgstr "ゴミ箱は一部のみ空になりました。再度空にする前にフォルダーを更新し、現在の内容を確認してください。"
 
 #: userland/apps/reliefmail/window_actions.cpp:494
@@ -3682,24 +3833,32 @@ msgstr "バックグラウンドで処理しています"
 msgid "XDG path must be absolute and safe"
 msgstr "MIME 出力先がありません"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
 
 #: userland/apps/reliefmail/window_actions.cpp:373
-msgid "You are recording a user decision that delivery did not succeed. This decision will not send; SMTP retry requires a second confirmation."
+msgid ""
+"You are recording a user decision that delivery did not succeed. This decision will not "
+"send; SMTP retry requires a second confirmation."
 msgstr "配信が成功しなかったというユーザーの判断を記録します。この判断では送信されません。SMTP の再試行には別途確認が必要です。"
 
 #: userland/apps/reliefmail/window_actions.cpp:372
-msgid "You are recording a user decision that delivery succeeded. This decision will not contact SMTP."
+msgid ""
+"You are recording a user decision that delivery succeeded. This decision will not contact "
+"SMTP."
 msgstr "配信が成功したというユーザーの判断を記録します。この判断では SMTP に接続しません。"
 
 #: configs/nls/messages/reliefmail.c:1196
-msgid "You reviewed this as delivered. SMTP acceptance remains unconfirmed; no SMTP retry was started."
+msgid ""
+"You reviewed this as delivered. SMTP acceptance remains unconfirmed; no SMTP retry was "
+"started."
 msgstr "配信済みと判断しました。SMTP の受け付けは未確認のままで、SMTP の再試行は開始されていません。"
 
 #: configs/nls/messages/reliefmail.c:1197
-msgid "You reviewed this as not delivered. The message is bound to the current account settings and ready only for a separately confirmed SMTP send."
+msgid ""
+"You reviewed this as not delivered. The message is bound to the current account settings and"
+" ready only for a separately confirmed SMTP send."
 msgstr "未配信と判断しました。メッセージは現在のアカウント設定に関連付けられ、別途確認された SMTP 送信にのみ使用できます。"
 
 #: configs/nls/messages/reliefmail.c:149
@@ -3731,7 +3890,9 @@ msgid "[TLS:hostname] certificate hostname does not match the configured server"
 msgstr "[TLS:hostname] 証明書のホスト名が設定されたサーバーと一致しません"
 
 #: configs/nls/messages/reliefmail.c:451
-msgid "[TLS:time] certificate is expired or not yet valid; check the system clock and server certificate"
+msgid ""
+"[TLS:time] certificate is expired or not yet valid; check the system clock and server "
+"certificate"
 msgstr "[TLS:time] 証明書の期限が切れているか、まだ有効ではありません。システムの時計とサーバー証明書を確認してください"
 
 #: configs/nls/messages/reliefmail.c:452
@@ -3741,10 +3902,6 @@ msgstr "[TLS:trust] サーバーの証明書チェーンは選択した CA バ�
 #: configs/nls/messages/reliefmail.c:453
 msgid "[TLS:trust] server certificate failed the required security checks"
 msgstr "[TLS:trust] サーバー証明書が必要なセキュリティ検証に失敗しました"
-
-#: userland/apps/reliefmail/window_actions.cpp:387
-msgid "\nCurrent account generation %llu\nExact IMAP destination: %s\nFolder generation %llu · UIDVALIDITY %llu\n"
-msgstr "\n現在のアカウント世代 %llu\n正確な IMAP の保存先: %s\nフォルダー世代 %llu · UIDVALIDITY %llu\n"
 
 #: configs/nls/messages/reliefmail.c:272
 msgid "a draft save is already in progress"
@@ -7443,7 +7600,9 @@ msgid "server search page limit is invalid"
 msgstr "サーバー検索ページの上限が無効です"
 
 #: configs/nls/messages/reliefmail.c:1151
-msgid "server search requires one folder and date order; received-date and attachment filters are local only"
+msgid ""
+"server search requires one folder and date order; received-date and attachment filters are "
+"local only"
 msgstr "サーバー検索には 1 つのフォルダーと日付順序が必要です。受信日と添付ファイルのフィルターはローカル専用です"
 
 #: configs/nls/messages/reliefmail.c:1152

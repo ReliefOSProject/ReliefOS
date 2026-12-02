@@ -11,7 +11,11 @@ from __future__ import annotations
 import argparse, array, hashlib, io, json, math, os, re, shutil, socket, struct, subprocess, time, wave
 from pathlib import Path
 
+from arch_guest import systemd_oneshot, systemd_paths
+
 ROOT = Path(__file__).resolve().parents[1]
+AUDIO_UNIT, AUDIO_LINK = systemd_paths("reliefos-audio-qa")
+STANDARD_UNIT, STANDARD_LINK = systemd_paths("reliefos-standard-qa")
 
 def digest(path: Path) -> str:
     with path.open('rb') as stream: return hashlib.file_digest(stream,'sha256').hexdigest()
@@ -40,53 +44,55 @@ def stage_probe(image: Path, out: Path, probe: Path, capture: bool, card: int,
                     if not data:raise ValueError('truncated root partition')
                     target.write(data);remaining-=len(data)
         service=out/'reliefos-audio-qa'; script=out/'audio-qa.sh'
-        service.write_text('#!/sbin/openrc-run\ndescription="ReliefOS audio QA"\n'
-            'depend() { need reliefos-runtime; before reliefos-session; }\n'
-            'start() { /bin/sh /usr/lib/reliefos/tests/audio-qa.sh > /dev/ttyS0 2>&1; }\n')
+        service.write_text(systemd_oneshot("/bin/sh /usr/lib/reliefos/tests/audio-qa.sh",
+                                            "ReliefOS audio QA", after="systemd-udevd.service"))
         commands=[['--mode','abi'],['--mode','play','--backend',pcm_backend]]
         if not legacy:
             commands.append(['--mode','timer'])
         if not legacy:commands += [['--mode','lifetime'],['--mode','controls']]
         if capture:commands.append(['--mode','capture','--frames','4096','--output','/usr/lib/reliefos/tests/audio-capture.raw'])
-        script.write_text('#!/bin/sh\nfailures=0\nprintf "[audio-qa] BEGIN normal-openrc\n"\n'
+        script.write_text('#!/bin/sh\nexec >/dev/ttyS0 2>&1\nfailures=0\nprintf "[audio-qa] BEGIN systemd\n"\n'
             + '\n'.join('/usr/lib/reliefos/tests/audio-guest --card '+str(card)+' '+' '.join(args)+' || failures=$((failures + 1))' for args in commands)
             + '\n/usr/lib/reliefos/tests/sysv-shm-native || failures=$((failures + 1))\n'
-            + '\n/bin/busybox sync || failures=$((failures + 1))\n'
+            + '\n/usr/bin/sync || failures=$((failures + 1))\n'
             + 'printf "[audio-qa] DONE failures=%s\n" "$failures"\n')
         standard_service = out/'reliefos-standard-qa'
         standard_script = out/'standard-qa.sh'
         if standard_probe:
-            standard_service.write_text('#!/sbin/openrc-run\ndescription="ReliefOS standard ALSA QA"\n'
-                'depend() { need reliefos-runtime; after reliefos-audio-qa; before reliefos-session; }\n'
-                'start() { failures=0; /bin/busybox sleep 2; /bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode abi > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                f'/bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode doom --doom-seconds {standard_doom_seconds} --load-seconds {standard_load_seconds} > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                '/bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode play > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                '/bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode capture > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                '/bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode lifetime > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                '/bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode concurrent > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                '/bin/sh /usr/lib/reliefos/tests/standard-probe.sh --mode controls > /dev/ttyS0 2>&1 || failures=$((failures + 1)); '
-                'printf "[u6-standard] DONE failures=%s\\n" "${failures:-0}"; }\n')
-            standard_script.write_text('#!/bin/sh\nexec /bin/sh /usr/lib/reliefos/tests/u6-standard-probe.sh "$@"\n')
+            standard_service.write_text(systemd_oneshot(
+                "/bin/sh /usr/lib/reliefos/tests/standard-qa-run.sh",
+                "ReliefOS standard ALSA QA", after="reliefos-audio-qa.service"))
+            standard_script.write_text(
+                '#!/bin/sh\nexec >/dev/ttyS0 2>&1\nfailures=0\n'
+                'probe=/usr/lib/reliefos/tests/u6-standard-probe.sh\n'
+                '/bin/sh "$probe" --mode abi || failures=$((failures + 1))\n'
+                f'/bin/sh "$probe" --mode doom --doom-seconds {standard_doom_seconds} '
+                f'--load-seconds {standard_load_seconds} || failures=$((failures + 1))\n'
+                'for mode in play capture lifetime concurrent controls; do\n'
+                '    /bin/sh "$probe" --mode "$mode" || failures=$((failures + 1))\n'
+                'done\n'
+                'printf "[u6-standard] DONE failures=%s\\n" "$failures"\n'
+                'exit "$((failures != 0))"\n')
         # debugfs edits the copied partition only; normal filesystem ownership,
-        # kernel, init and OpenRC binaries remain the input image's bytes.
+        # kernel and systemd retain the input image bytes.
         batch=out/'debugfs.commands'
-        ops=['mkdir /usr/lib/reliefos/tests',
+        ops=['mkdir /usr/lib/reliefos/tests', 'mkdir /etc/systemd/system/multi-user.target.wants',
              f'write "{probe}" /usr/lib/reliefos/tests/audio-guest',
              'set_inode_field /usr/lib/reliefos/tests/audio-guest mode 0100755',
              f'write "{shm_probe}" /usr/lib/reliefos/tests/sysv-shm-native',
              'set_inode_field /usr/lib/reliefos/tests/sysv-shm-native mode 0100755',
              f'write "{script}" /usr/lib/reliefos/tests/audio-qa.sh',
-             f'write "{service}" /etc/init.d/reliefos-audio-qa',
-             'set_inode_field /etc/init.d/reliefos-audio-qa mode 0100755',
-             'symlink /etc/runlevels/default/reliefos-audio-qa ../../init.d/reliefos-audio-qa']
+             f'write "{service}" {AUDIO_UNIT}',
+             f'set_inode_field {AUDIO_UNIT} mode 0100644',
+             f'symlink {AUDIO_LINK} {AUDIO_UNIT}']
         if standard_probe:
             ops += [f'write "{standard_probe}" /usr/lib/reliefos/tests/u6-standard-probe.sh',
                     'set_inode_field /usr/lib/reliefos/tests/u6-standard-probe.sh mode 0100755',
-                    f'write "{standard_script}" /usr/lib/reliefos/tests/standard-probe.sh',
-                    'set_inode_field /usr/lib/reliefos/tests/standard-probe.sh mode 0100755',
-                    f'write "{standard_service}" /etc/init.d/reliefos-standard-qa',
-                    'set_inode_field /etc/init.d/reliefos-standard-qa mode 0100755',
-                    'symlink /etc/runlevels/default/reliefos-standard-qa ../../init.d/reliefos-standard-qa']
+                    f'write "{standard_script}" /usr/lib/reliefos/tests/standard-qa-run.sh',
+                    'set_inode_field /usr/lib/reliefos/tests/standard-qa-run.sh mode 0100755',
+                    f'write "{standard_service}" {STANDARD_UNIT}',
+                    f'set_inode_field {STANDARD_UNIT} mode 0100644',
+                    f'symlink {STANDARD_LINK} {STANDARD_UNIT}']
         batch.write_text('\n'.join(ops)+'\n')
         subprocess.run(['debugfs','-w','-f',str(batch),str(root_image)],check=True,stdout=log,stderr=log)
         with raw.open('r+b') as disk, root_image.open('rb') as partition:
@@ -327,7 +333,7 @@ def main() -> int:
             'capture_syscall_verified':'PASS capture_frames=' in text,'serial':str(serial),
             'pcm_backend':pcm_backend,'capture_enabled':capture and not a.boot_only,
             'legacy_ALSA_validated':False if legacy else None,
-            'guest_probe': 'boot-only' if a.boot_only else 'normal-openrc standard-libc',
+            'guest_probe': 'boot-only' if a.boot_only else 'systemd standard-libc',
             'guest_probe_pass':'[audio-qa] DONE failures=0' in text and standard_pass,
             'shm_guest_verified':shm_checks>=82,'shm_guest_checks':shm_checks,
             'original_image_unchanged':digest(image)==original_hash}

@@ -1,19 +1,40 @@
 #!/bin/bash
 # Package targets shared by the Arch rootfs assembler and the online installer.
 
+# Read the shared package set relative to this file: the same two files are
+# used by makepkg, the build root, and the installed online installer.
+reliefos_application_packages() {
+    local selected=${1:-all} app package profile runtime extra
+    local manifest=${BASH_SOURCE[0]%/*}/arch-applications.list
+    application_packages=()
+    glibc_only_packages=()
+    while read -r app package profile runtime extra; do
+        case $app in ""|\#*) continue ;; esac
+        [[ $app =~ ^[a-z][a-z0-9-]*$ && $package =~ ^reliefos-[a-z][a-z0-9-]*$ && -z $extra ]] || return 2
+        case $profile in desktop|installer|optional) ;; *) return 2 ;; esac
+        case $runtime in ''|glibc) ;; *) return 2 ;; esac
+        if [[ $selected == all || $selected == "$profile" ]]; then
+            application_packages+=("$package")
+            if [[ $runtime == glibc ]]; then glibc_only_packages+=("$package"); fi
+        fi
+    done < "$manifest" || return 2
+    (( ${#application_packages[@]} ))
+}
+
 reliefos_guest_packages() {
     local desktop=$1 name
     local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
     case $desktop in
         icewm|xfce)
-            local_packages+=(reliefos-desktop reliefos-calc reliefos-fileman reliefos-osver reliefos-packages
-                reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo
-                reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel reliefos-reliefppt
-                reliefos-reliefword)
+            local -a application_packages glibc_only_packages
+            reliefos_application_packages desktop || return
+            local_packages+=(reliefos-desktop "${application_packages[@]}")
             ;;
         installer)
-            local_packages+=(reliefos-installer)
+            local -a application_packages glibc_only_packages
+            reliefos_application_packages installer || return
+            local_packages+=("${application_packages[@]}")
             official_packages+=(core/grub extra/xorg-server extra/xorg-xinit extra/xorg-xauth
                 extra/xf86-video-fbdev extra/xf86-input-evdev extra/ttf-dejavu)
             ;;

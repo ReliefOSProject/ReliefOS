@@ -22,11 +22,12 @@ from PIL import ImageOps
 import test_vdso_qemu as disk
 import test_xorg_vm_qemu as xorg
 from test_fltk_apps_qemu import target_compile_probe
-from run_gcc_probe_qemu import qmp_quit
+from arch_guest import systemd_oneshot, systemd_paths
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST = "/usr/lib/reliefos/tests/inotify"
-APP = "/usr/lib/reliefos/apps/fileman/fileman.elf"
+APP = "/usr/bin/fileman"
 DIRECTORY = "/home/test/inotify-ui"
 
 
@@ -63,13 +64,9 @@ sysctl -w "fs.inotify.max_user_instances=$old" || status=1
 echo "INOTIFY_RUN_DONE nonce={nonce} status=$status"
 ''')
     service = output / "service"
-    service.write_text(f'''#!/sbin/openrc-run
-description="Private inotify ABI checks"
-depend() {{ need reliefos-runtime; after localmount; before xdm reliefos-session; }}
-start() {{ /bin/sh {GUEST}/runner; return 0; }}
-''')
-    geometry = target_compile_probe(output, args.app_build / "sysroot/musl", "clang++",
-                                    "ld.lld", build_dir=args.app_build)
+    unit, link = systemd_paths("reliefos-inotify-qa")
+    service.write_text(systemd_oneshot(f"/bin/sh {GUEST}/runner", "Private inotify ABI checks"))
+    geometry = target_compile_probe(output)
     # Give the owned QA terminal a ready marker and a plain shell. A user's
     # login profile (e.g. fastfetch) must not consume the scripted input before
     # a command interpreter exists. The production image/script stays intact.
@@ -124,19 +121,16 @@ echo "INOTIFY_GUI_CHANGE step=$1 status=$?" >/dev/ttyS0
 ''')
     before = output / "before.txt"
     before.write_text("Initial Fileman listing.\n")
-    payload = [(path, "/" + path.relative_to(args.bundle / "root-payload").as_posix(),
-                path.stat().st_mode & 0o7777)
-               for path in sorted((args.bundle / "root-payload").rglob("*")) if path.is_file()]
-    payload += [(args.probe, GUEST + "/probe", 0o755),
+    payload = [(args.probe, GUEST + "/probe", 0o755),
                 (runner, GUEST + "/runner", 0o755),
                 (geometry, GUEST + "/geometry", 0o755),
-                (session, "/usr/lib/X11/xdm/Xsession", 0o755),
+                (session, "/usr/lib/reliefos/xdm-session", 0o755),
                 (terminal, GUEST + "/terminal", 0o755),
                 (shellrc, GUEST + "/shellrc", 0o644),
                 (mutations, GUEST + "/mutations", 0o755),
                 (gui, GUEST + "/gui", 0o755), (change, GUEST + "/change", 0o755),
-                (service, "/etc/init.d/reliefos-inotify-qa", 0o755),
-                (args.app_build / "userland/fileman.elf", APP, 0o755),
+                (service, unit, 0o644),
+                (args.app_build / "arch-package/kbuild/glibc/bin/fileman", APP, 0o755),
                 (before, DIRECTORY + "/before.txt", 0o644)]
     commands, made = [], set()
 
@@ -156,10 +150,10 @@ echo "INOTIFY_GUI_CHANGE step=$1 status=$?" >/dev/ttyS0
                      f'set_inode_field "{destination}" mode 0{0o100000 | mode:o}']
     commands += [f'set_inode_field {DIRECTORY} uid 1000',
                  f'set_inode_field {DIRECTORY} gid 1000']
-    link = "/etc/runlevels/default/reliefos-inotify-qa"
+    directory(str(Path(link).parent))
     if disk.debugfs_exists(filesystem, link):
         commands.append("rm " + link)
-    commands.append("symlink " + link + " /etc/init.d/reliefos-inotify-qa")
+    commands.append("symlink " + link + " " + unit)
     batch = output / "inject.commands"
     batch.write_text("\n".join(commands) + "\n")
     with (output / "inject.log").open("w") as log:
@@ -181,22 +175,11 @@ echo "INOTIFY_GUI_CHANGE step=$1 status=$?" >/dev/ttyS0
     run(["e2fsck", "-fn", filesystem], stdout=(output / "e2fsck.log").open("w"),
         stderr=subprocess.STDOUT)
     disk.put_root_back(raw, filesystem, layout)
-    image_arg = f"{raw}@@{int(esp['first']) * 512}"
-    tree = args.bundle / "esp-payload"
-    for path in sorted(tree.rglob("*")):
-        target = "::/" + path.relative_to(tree).as_posix()
-        if path.is_dir():
-            subprocess.run(["mmd", "-i", image_arg, target], capture_output=True, check=False)
-            continue
-        run(["mcopy", "-o", "-i", image_arg, path, target])
-        readback = back / ("esp-" + path.relative_to(tree).as_posix().replace("/", "_"))
-        run(["mcopy", "-i", image_arg, target, readback])
-        pins[target] = disk.file_sha256(path)
-        if disk.file_sha256(readback) != pins[target]:
-            raise RuntimeError("ESP readback differs: " + target)
+    pins["kernel"] = disk.require_disk_kernel(
+        raw, layout["esp_first"], args.app_build / "generated/system/kernel.sys", output)["source_sha256"]
     if disk.file_sha256(args.image) != source_hash:
         raise RuntimeError("source disk changed during staging")
-    release = json.loads((args.bundle / "install/install.bundle.json").read_text())["release"]
+    release = json.loads((args.app_build / "kernel-install/install.bundle.json").read_text())["release"]
     return raw, {"source": str(args.image), "source_sha256": source_hash,
                  "source_unchanged": True, "release": release, "pins": pins,
                  "nonce": nonce, "vmware_verified": False, "passed": False,
@@ -241,12 +224,11 @@ def wait_ocr(probe, process, output, geometry, tag, present, absent=()):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--image", type=Path, required=True, help="raw GPT input disk")
-    parser.add_argument("--bundle", type=Path, required=True)
     parser.add_argument("--app-build", type=Path, required=True)
     parser.add_argument("--probe", type=Path, required=True, help="static native ABI probe")
     parser.add_argument("--output", type=Path, required=True, help="new evidence directory")
     args = parser.parse_args()
-    for name in ("image", "bundle", "app_build", "probe", "output"):
+    for name in ("image", "app_build", "probe", "output"):
         setattr(args, name, getattr(args, name).resolve())
     args.output.mkdir(parents=True, exist_ok=False)
     temporary = ROOT / "out/tmp"

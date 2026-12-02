@@ -136,7 +136,7 @@ class CohortContract(unittest.TestCase):
             kernel, init = b"selected kernel", b"selected initramfs"
             ksha, isha = sha(kernel), sha(init)
             prefix = f"usr/lib/reliefos/kernel/{release}"
-            moddir = f"lib/modules/{release}"
+            moddir = f"usr/lib/modules/{release}"
             env = grub_environment({"reliefos_generation": "1", "reliefos_release": release,
                                     "reliefos_module_abi": abi, "reliefos_kernel_sha256": ksha,
                                     "reliefos_initramfs_sha256": isha})
@@ -148,13 +148,6 @@ class CohortContract(unittest.TestCase):
                            if not name.endswith("current-release")).encode()
             files[f"{prefix}/SHA256SUMS"] = sums
             for name, data in files.items(): put(root, name, data)
-            manifest = {"schema": 2, "release": release, "module_abi": abi,
-                        "kernel": f"{prefix}/kernel.sys", "initramfs": f"{prefix}/initramfs.cpio",
-                        "module_directory": moddir,
-                        "files": {name: {"sha256": sha(data), "size": len(data)} for name, data in files.items()}}
-            manifest_bytes = json.dumps(manifest).encode()
-            put(root, "kernel-payload.json", manifest_bytes)
-            put(root, f"{prefix}/bundle.json", manifest_bytes)
             version = f"reliefos/versions/{release}/{isha}"
             boot_json = {"schema": 1, "release": release, "module_abi": abi,
                          "kernel_sha256": ksha, "initramfs_sha256": isha}
@@ -166,12 +159,9 @@ class CohortContract(unittest.TestCase):
             for slot in ("A", "B"):
                 put(esp, f"reliefos/state/kernel-{slot}.env", env)
                 put(esp, f"reliefos/state/kernel-{slot}.sha256", f"{sha(env)}  kernel-{slot}.env\n".encode())
-            for brand in ("reliefos", "leonos"):
-                put(esp, f"{brand}/kernel.sys", kernel)
-                put(esp, f"{brand}/initramfs.cpio", init)
             selected = root / f"{prefix}/kernel.sys"
             self.assertEqual(module.validate_cohort(root, esp, selected)["release"], release)
-            for target in (root / f"{prefix}/bundle.json", root / f"{moddir}/modules.dep", esp / f"{version}/initramfs.cpio",
+            for target in (root / f"{prefix}/boot.env", root / f"{moddir}/modules.dep", esp / f"{version}/initramfs.cpio",
                            esp / "reliefos/state/kernel-A.env", selected):
                 original = target.read_bytes(); target.write_bytes(original + b"broken")
                 with self.subTest(target=target), self.assertRaises(ValueError):

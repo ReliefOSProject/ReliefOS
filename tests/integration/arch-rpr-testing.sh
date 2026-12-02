@@ -207,10 +207,12 @@ docker run --rm --pull=never --read-only --network none \
 # two metadata fixtures make the ordering independent of the checkout's own
 # kernel package sequence, while the newer payload is the real build output.
 history=$scratch/history
-app_packages=(reliefos-calc reliefos-fileman reliefos-osver reliefos-installer reliefos-packages
-              reliefos-imageview reliefos-minesweeper reliefos-paint reliefos-relieftodo
-              reliefos-reliefcapture reliefos-reliefclipboard reliefos-reliefexcel
-              reliefos-reliefppt reliefos-reliefword)
+# shellcheck source=/dev/null
+source "$source_root/tools/build/arch-guest-packages.sh"
+reliefos_application_packages
+app_packages=("${application_packages[@]}")
+declare -A glibc_only
+for package in "${glibc_only_packages[@]}"; do glibc_only[$package]=1; done
 mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/previous" \
     "$fixture/history-boot" "$fixture/history-incompatible-boot" \
     "$fixture/history-unconstrained-boot" "$fixture/history-wrong-arch-boot" \
@@ -225,13 +227,15 @@ for package in "${app_packages[@]}"; do
     cp -- "$output/packages/arch/$archive" "$history/packages/arch/"
     printf '%s\n' "$archive" > "$history/packages/arch/$package-current"
     mkdir -p "$fixture/history-$package"
+    dependency='libreliefos>=5.3.4-1'
+    if [[ ${glibc_only[$package]:-} == 1 ]]; then dependency=glibc; fi
     cat > "$fixture/history-$package/.PKGINFO" <<PKG
 pkgname = $package
 pkgbase = $package
 pkgver = 5.3.4-1
 arch = x86_64
 size = 0
-depend = libreliefos>=5.3.4-1
+depend = $dependency
 PKG
 done
 runtime=$(<"$output/packages/arch/libreliefos-current")

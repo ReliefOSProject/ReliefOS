@@ -12,13 +12,12 @@ RELIEFOS_NLS_FLTK_APPS := $(strip $(file <$(RELIEFOS_SRC)/configs/fltk-apps.list
 NLS_DIR := $(O_GENERATED)/nls
 NLS_MO := $(foreach lang,$(RELIEFOS_NLS_LANGS),\
     $(addsuffix .mo,$(addprefix $(NLS_DIR)/$(lang)/LC_MESSAGES/,$(RELIEFOS_NLS_DOMAINS))))
-NLS_MUSL_MO := $(addsuffix .UTF-8,$(addprefix $(O_GENERATED)/musl-locales/,$(RELIEFOS_NLS_LANGS)))
 # Shared implementations follow the same consumers as their app Kbuilds.
-RELIEFOS_NLS_SHARED_installer := userland/apps/reliefapk/process.cpp
-RELIEFOS_NLS_SHARED_fileman := userland/apps/reliefapk/process.cpp
-RELIEFOS_NLS_SHARED_reliefsettings := userland/apps/reliefapk/process.cpp
+RELIEFOS_NLS_SHARED_fileman := userland/apps/shared/process.cpp
+RELIEFOS_NLS_SHARED_reliefsettings := userland/apps/shared/process.cpp
+RELIEFOS_NLS_SHARED_service-controller := userland/apps/shared/process.cpp
+RELIEFOS_NLS_SHARED_reliefpackages := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_reliefdiagram := userland/apps/relieftodo/file_io.cpp
-RELIEFOS_NLS_SHARED_reliefmathpp := userland/apps/relieftodo/file_io.cpp
 RELIEFOS_NLS_SHARED_reliefmathpp := userland/apps/relieftodo/file_io.cpp
 RELIEFOS_NLS_SHARED_reliefmail := userland/apps/reliefword/layout.cpp userland/apps/reliefword/model.cpp
 
@@ -45,17 +44,6 @@ $(foreach domain,$(RELIEFOS_NLS_DOMAINS),$(foreach lang,$(RELIEFOS_NLS_LANGS),$(
 
 .PHONY: nls nls-update
 nls: $(NLS_MO)
-
-define reliefos-musl-locale-rule
-$(O_GENERATED)/musl-locales/$(1).UTF-8: $(RELIEFOS_SRC)/configs/locale/$(1).po $(RELIEFOS_SRC)/scripts/reliefos/Makefile.nls
-	$$(call RELIEFOS_LOG,MSGFMT,$$@)
-	$$(Q)mkdir -p $$(@D)
-	$$(Q)msgfmt --check --endianness=little -o $$@ $$<
-endef
-$(foreach lang,$(RELIEFOS_NLS_LANGS),$(eval $(call reliefos-musl-locale-rule,$(lang))))
-
-.PHONY: musl-locales
-musl-locales: $(NLS_MUSL_MO)
 
 # Explicit maintenance only. Each app can refresh its own source corpus.
 define reliefos-nls-update-rule

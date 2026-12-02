@@ -117,7 +117,3 @@ int reliefos_list_dir(const char *path, struct reliefos_dir_entry *entries,
     if (out_count) *out_count = count;
     return 0;
 }
-
-/* Keep the published libleonos.so.2 aliases in the defining translation unit. */
-extern __typeof__(reliefos_readdir) leonos_readdir __attribute__((alias("reliefos_readdir")));
-extern __typeof__(reliefos_list_dir) leonos_list_dir __attribute__((alias("reliefos_list_dir")));

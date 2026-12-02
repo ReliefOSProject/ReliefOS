@@ -1,5 +1,5 @@
 #!/bin/sh
-# Fetch and verify the downloads recorded in configs/dependencies.lock.json.
+# Fetch and verify the downloads recorded in the supplied source lock.
 #
 # This is the only regular network stage. A build never calls it: the build asks
 # for the cache to already hold the bytes (--verify-only) and stops with the

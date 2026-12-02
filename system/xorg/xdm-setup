@@ -1,5 +1,0 @@
-#!/bin/sh
-# Standard XDM setup hook, installed as /usr/lib/X11/xdm/Xsetup_0.
-# Keep the X server background unless the administrator configures this hook.
-# The greeter's colors, fonts and logo are defined by /etc/X11/xdm/Xresources.
-exit 0

@@ -41,7 +41,8 @@ args = sys.argv[1:]
 with open(os.environ["TEST_CALLS"], "a") as stream:
     stream.write(json.dumps(["pacman", *args]) + "\\n")
 if "-Qoq" in args:
-    print(os.environ.get("TEST_OWNER", os.environ["TEST_PACKAGE"]))
+    for path in args[args.index("--") + 1:]:
+        print(os.environ.get("TEST_OWNER", os.environ["TEST_PACKAGE"]))
 elif "-Qkk" in args:
     report = os.environ.get("TEST_PACMAN_REPORT")
     if report:

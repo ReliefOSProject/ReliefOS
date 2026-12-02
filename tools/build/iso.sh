@@ -2,15 +2,12 @@
 # Dual El Torito live/installer ISO; upstream tools own all disk formats.
 set -eu
 . "$(CDPATH= cd -- "$(dirname "$0")/../../scripts" && pwd)/logging.sh"
-layout=fat
-if [ "${1:-}" = --cpio ]; then layout=cpio; shift; fi
-[ "$#" = 10 ] || [ "$#" = 11 ] || {
-    echo 'usage: iso [--cpio] SRC EFI_MODULES ESP ROOT CONFIG OUTPUT EPOCH VOLUME BIOS_MODULES GRUB_MKIMAGE [INSTALLER_PAYLOAD]' >&2
+[ "$#" = 9 ] || {
+    echo 'usage: iso SRC EFI_MODULES TREE INITRAMFS CONFIG OUTPUT EPOCH BIOS_MODULES GRUB_MKIMAGE' >&2
     exit 2
 }
-src=$1 modules=$2 esp=$3 root=$4 config=$5 output=$6 epoch=$7 volume=$8
-bios=$9 mkimage=${10}
-payload=${11:-}
+src=$1 modules=$2 esp=$3 root=$4 config=$5 output=$6 epoch=$7
+bios=$8 mkimage=$9 volume=RELIEFOSINST
 export SOURCE_DATE_EPOCH=$epoch TZ=UTC LC_ALL=C
 [ ! -L "$output" ] && { [ ! -e "$output" ] || [ -f "$output" ]; } || {
     echo "refusing unsafe ISO output: $output" >&2; exit 1;
@@ -20,13 +17,6 @@ work=$(mktemp -d "$output.work.XXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 cp -a "$esp" "$work/tree"
 mkdir -p "$work/tree/install" "$work/tree/boot/grub" "$work/efi/EFI/BOOT"
-case $volume in RELIEFOSLIVE|RELIEFOSINST) ;; *) echo 'unsupported ISO identity' >&2; exit 2 ;; esac
-if [ -n "$payload" ]; then
-    [ "$layout" = fat ] && [ "$volume" = RELIEFOSINST ] && [ -s "$payload" ] || {
-        echo 'installer payload is only valid for an installer ISO and must be non-empty' >&2
-        exit 2
-    }
-fi
 marker=reliefos-$volume.marker
 sed "s/@RELIEFOS_ISO_MARKER@/$marker/g" "$src/boot/grub/installer_embedded.cfg" > "$work/embedded.cfg"
 "${GRUB_MKSTANDALONE:-grub-mkstandalone}" -d "$modules" -O x86_64-efi -o "$work/efi/EFI/BOOT/BOOTX64.EFI" \
@@ -36,12 +26,7 @@ sed "s/@RELIEFOS_ISO_MARKER@/$marker/g" "$src/boot/grub/installer_embedded.cfg" 
     -c "$work/embedded.cfg" -o "$work/tree/boot/grub/bios.img" \
     $(cat "$src/boot/grub/bios-modules.list")
 cp "$work/efi/EFI/BOOT/BOOTX64.EFI" "$work/tree/EFI/BOOT/BOOTX64.EFI"
-if [ "$layout" = cpio ]; then
-    ln "$root" "$work/tree/install/initramfs.cpio" || cp "$root" "$work/tree/install/initramfs.cpio"
-else
-    cp "$root" "$work/tree/install/root.fat"
-fi
-if [ -n "$payload" ]; then cp "$payload" "$work/tree/install/payload.squashfs"; fi
+ln "$root" "$work/tree/install/initramfs.cpio" || cp "$root" "$work/tree/install/initramfs.cpio"
 cp "$config" "$work/tree/grub/grub.cfg"
 printf 'ReliefOS %s volume\n' "$volume" > "$work/tree/$marker"
 find "$work/efi" "$work/tree" -exec touch -h -d "@$epoch" {} +

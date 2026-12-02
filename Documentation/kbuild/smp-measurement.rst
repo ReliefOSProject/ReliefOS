@@ -4,10 +4,10 @@ SMP 整机测量与输入身份
 
 ``tools/test_smp_latency_qemu.py`` 在单独复制的系统镜像中运行有限次工作负载，
 不构建内核或获取软件包。开始前需准备独立、不可变的 root ``kernel-payload``
-目录和与之匹配的 ESP ``boot-payload`` 目录，以及已安装官方 GCC、make、musl
+目录和与之匹配的 ESP ``boot-payload`` 目录，以及已安装官方 GCC、make、glibc
 开发头文件、binutils、FFmpeg（含 libx264）、Xorg 和 IceWM 的来宾磁盘。宿主机
-需要 QEMU、e2fsprogs、dosfstools、mtools、``grub-editenv``、目标 musl sysroot、正式 SDK 和
-目标 X11 开发文件。源镜像可以是 raw 或单文件 VMDK；外部 extent 和 backing
+需要 QEMU、e2fsprogs、dosfstools、mtools、``grub-editenv``、准备好的 Arch 构建根和
+它提供匹配的 glibc 和 X11 开发文件。源镜像可以是 raw 或单文件 VMDK；外部 extent 和 backing
 链无法由单个文件哈希标识，因此会被拒绝。
 源盘如果已含所选 release 的内核或模块目录，工具也会拒绝注入，避免保留
 清单之外的旧文件；请使用不含该 release 的干净用户态镜像。
@@ -20,7 +20,6 @@ SMP 整机测量与输入身份
      --image "$SOURCE_IMAGE" --source-sha256 "$SOURCE_SHA256" \
      --kernel "$COHORT_ROOT/usr/lib/reliefos/kernel/$RELEASE/kernel.sys" \
      --kernel-payload "$COHORT_ROOT" --boot-payload "$COHORT_ESP" \
-     --sysroot "$SYSROOT" --sdk "$SDK" --x11-root "$X11_DEVELOPMENT_ROOT" \
      --out "$NEW_OUTPUT_DIRECTORY" --expect-profiler both \
      --cpus 4 --repeat 3 --jobs 4 --timeout 1800 --prepare-only
 
@@ -38,8 +37,7 @@ VMware 中运行；VMware 的超时控制、串口采集与关闭由操作者负
 ``--jobs 0`` 在固定 32 个翻译单元上使用无参数 ``make -j``；其余取值是作业数。
 输出记录配置、镜像和源文件身份，保留准备日志、完整 root 和 ESP 回读、
 串口、QEMU 日志以及失败结果。内核、initramfs、模块数据库、两个启动槽、
-版本文件和清单在启动前核对；不重写 GRUB 或固件。私有副本中禁用原来的
-``smp-setup``、DHCP、NTP 和图形会话启动链接，并离线删除旧的 :0 socket、
+版本文件和清单在启动前核对；不重写 GRUB 或固件。私有副本使用 systemd 的 multi-user.target，并离线删除旧的 :0 socket、
 锁文件和 ``Xorg.0.log``；源盘不变。来宾将 gcc、make、as、ld、ffmpeg 和
 ffprobe 的完整版本输出与退出状态写入串口并保存在解析结果中，缺失或失败
 的版本记录会使测量失败。串口原始日志完整保留；解析遥测块时只跳过符合
@@ -78,18 +76,8 @@ p95、p99 和最大值。页故障样本包含探针自己的内容检查和读�
 桌面与编译优先级
 ================
 
-正常图形启动由 root 所有的 ``reliefos-xdm`` 使用现有 BusyBox ``renice``
-将自身设为 nice=-10，XDM、Xorg 的线程及 IceWM 继承这个普通调度优先级。
-不切换到实时调度。``Xsession`` 在启动 IceWM 后、启动初始终端前将自身
-恢复为 nice=0；IceWM 的菜单与快捷键终端入口同样先恢复为 nice=0。
-因此终端中执行的 shell、``make -j`` 及其编译器子进程使用正常优先级。
-无法调整优先级时仍继续启动会话，不因权限或工具不可用而中断登录。
-
-该策略优先处理繁忙时的显示与窗口事件，交互繁忙时可能让出部分编译吞吐。
-验收应在正常 XDM 登录链中只读取 ``getpriority`` 的实际值，覆盖 Xorg 的
-输入线程、IceWM 和终端；由测试脚本临时修改优先级的实验不能代替此检查。
-Fileman 导航应核对应用提交后的窗口标题和实际截图，避免仅依赖 OCR 对
-中文、路径或小字体的识别结果。
+XDM 由 systemd 启动。IceWM 启动终端时使用 util-linux 的 ``renice``，将编译等终端任务恢复到一般优先级。
+验收以实际登录会话中 Xorg、IceWM 和终端的优先级为准。
 
 诊断节点使用独立的原始 ``tsc_cycles``，各 CPU 的 TSC 不假定同步，不换算成
 用户态延迟。每次先停止采样再重新打开快照；因停止可能截断已取得锁的样本，

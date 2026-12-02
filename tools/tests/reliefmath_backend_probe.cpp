@@ -36,7 +36,7 @@ static void test_svg_limit(rm::Renderer &renderer) {
 static void test_stream_limits(const char *root,bool png) {
     char math[4096],text[4096];
     snprintf(math,sizeof math,"%s/STIXTwoMath-Regular.otf",root);
-    snprintf(text,sizeof text,"%s/simsun.ttc",root);
+    snprintf(text,sizeof text,"%s/NotoSansCJK-Regular.ttc",root);
     rm::FontBook fonts;rm::Error error;rm::Box box;
     assert(fonts.open(math,text,error));
     assert(rm::parse_latex("x",1,32,false,fonts,box,error));

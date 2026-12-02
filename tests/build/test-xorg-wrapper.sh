@@ -56,7 +56,7 @@ run_wrapper() {
     shift
     rm -f "$w/argv" "$w/fbset-argv" "$w/expected"
     rm -rf "$w/run/X11"
-    sh "$w/wrapper" "$@" || fail 'wrapper exited unsuccessfully'
+    PATH="$w/usr/sbin:/usr/bin:/bin" sh "$w/wrapper" "$@" || fail 'wrapper exited unsuccessfully'
     cmp "$src/system/xorg/xorg.conf" "$w/etc/X11/xorg.conf" || fail 'system configuration changed'
 }
 expect_argv() {

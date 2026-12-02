@@ -99,14 +99,26 @@ if [[ $operation == doctor ]]; then
     printf 'arch-root: host ready (UID:GID %s:%s, output %s)\n' "$uid" "$gid" "$output"
     exit 0
 fi
-if [[ $operation == rpr-testing || $operation == rootfs || $operation == image || $operation == installer ]] && [[ ! -f $marker ]]; then
-    fail 'this operation requires an existing Arch build output; run arch-build first'
+case $operation in
+    fetch|fetch-check|build|all|release|runtime|userland) ;;
+    rpr-testing|rootfs|image|installer|pages)
+        [[ -f $marker ]] || fail 'this operation requires an existing output; run make build first'
+        ;;
+    *) fail "unknown operation: $operation" ;;
+esac
+if [[ $operation == release ]]; then
+    sh "$source_root/tools/build/reliefnt-release-guard.sh" "$source_root" "$kernel" kernel/reliefnt
+fi
+if [[ $operation == all || $operation == release ]]; then
+    : "${RPR_GNUPGHOME:?set a dedicated signing home, or use make build for unsigned packages}"
+    : "${RPR_SIGNING_FINGERPRINT:?select an explicit full signing fingerprint}"
+    : "${RPR_SERVER_URL:?set the guest-visible repository URL for the installation media}"
 fi
 
 recipe_id=$(sha256sum "$recipe")
 image=reliefos-arch-build:${recipe_id%% *}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
-    [[ $operation == fetch ]] || fail "toolchain image is missing; run make O=$requested_output arch-fetch"
+    [[ $operation == fetch ]] || fail "toolchain image is missing; run make O=$requested_output fetch"
     # Dockerfile on stdin: no checkout, credentials, or build output in the context.
     docker build --platform=linux/amd64 --tag "$image" - < "$recipe"
 fi
@@ -120,16 +132,29 @@ check_output
 if [[ ! -f $marker ]]; then
     printf '%s\n' "$owner" > "$marker"
 fi
+sign_repository() {
+    bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$output" "$image" "$uid:$gid"
+}
+assemble_rootfs() {
+    bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"
+}
+assemble_image() {
+    bash "$source_root/tools/build/arch-image.sh" "$source_root" "$output" "$image" "$uid" "$gid"
+}
+assemble_installer() (
+    export ARCH_DESKTOP=installer
+    assemble_rootfs
+    assemble_image
+)
+assemble_pages() {
+    bash "$source_root/tools/build/site.sh" "$source_root" "$output"
+}
 case $operation in
-    rpr-testing) bash "$source_root/tools/build/arch-rpr-sign.sh" "$source_root" "$output" "$image" "$uid:$gid"; exit ;;
-    rootfs) bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"; exit ;;
-    image) bash "$source_root/tools/build/arch-image.sh" "$source_root" "$output" "$image" "$uid" "$gid"; exit ;;
-    installer)
-        export ARCH_DESKTOP=installer
-        bash "$source_root/tools/build/arch-rootfs.sh" "$source_root" "$output" "$image" "$engine"
-        bash "$source_root/tools/build/arch-image.sh" "$source_root" "$output" "$image" "$uid" "$gid"
-        exit
-        ;;
+    rpr-testing) sign_repository; exit ;;
+    rootfs) assemble_rootfs; exit ;;
+    image) assemble_image; exit ;;
+    installer) assemble_installer; exit ;;
+    pages) assemble_pages; exit ;;
 esac
 
 mounts=()
@@ -140,13 +165,14 @@ mounts+=(--mount "type=bind,src=$output,dst=$container_output,bind-recursive=dis
 
 case $operation in
     fetch) network=bridge; goal=reliefnt-fetch ;;
-    build) network=none; goal=kernel ;;
-    *) fail "unknown operation: $operation" ;;
+    fetch-check) network=bridge; goal=reliefnt-fetch-check ;;
+    build|all|release) network=none; goal=kernel ;;
+    userland|runtime) network=none; goal= ;;
 esac
 
 kernel_version_args=()
 kernel_sequence=
-if [[ $operation == build ]]; then
+if [[ $network == none ]]; then
     epoch=${SOURCE_DATE_EPOCH:-$(git -C "$source_root" show -s --format=%ct HEAD)}
     [[ $epoch =~ ^[0-9]+$ ]] || fail 'SOURCE_DATE_EPOCH must be a nonnegative integer'
     epoch=${epoch#"${epoch%%[!0]*}"}
@@ -171,30 +197,49 @@ run_in_root() {
         "${mounts[@]}" --workdir "$source_root" "$image" "$@"
 }
 
-run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
-    RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" \
-    "${kernel_version_args[@]}" "$goal"
-run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" tools
-if [[ $operation == fetch ]]; then
-    run_in_root sh "$source_root/tools/build/fetch.sh" --deps "$container_output/host/bin/reliefos-deps" \
-        --lock "$source_root/configs/dependencies.lock.json" --cache "$container_output/downloads/grub" --only grub
-else
-    # The slot verifier and regular-file BIOS embedding use the maintained
-    # GRUB adaptations, on both firmware platforms and in every build root.
+native_make() {
     run_in_root make --no-print-directory -j"$jobs" O="$container_output" ARCH=x86_64 PROFILE="$profile" \
-        RELIEFOS_CACHE="$container_output/downloads/grub" grub-host grub-efi
+        RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" \
+        "${kernel_version_args[@]}" "$@"
+}
+if [[ -n $goal ]]; then native_make "$goal"; fi
+
+if [[ $network == bridge ]]; then
+    native_make "$container_output/host/bin/reliefos-deps"
+    verify=()
+    if [[ $operation == fetch-check ]]; then verify=(--verify-only); fi
+    for inputs in grub application-sources; do
+        run_in_root sh "$source_root/tools/build/fetch.sh" --deps "$container_output/host/bin/reliefos-deps" \
+            --lock "$source_root/configs/$inputs.lock.json" --cache "$container_output/downloads/$inputs" "${verify[@]}"
+    done
+    if [[ $operation == fetch-check ]]; then exit; fi
+    for input in paru desktop; do
+        run_in_root bash "$source_root/tools/build/arch-$input.sh" fetch "$source_root" "$container_output" "$jobs"
+    done
+    exit
 fi
-run_in_root bash "$source_root/tools/build/arch-paru.sh" \
-    "$operation" "$source_root" "$container_output" "$jobs"
-run_in_root bash "$source_root/tools/build/arch-desktop.sh" \
-    "$operation" "$source_root" "$container_output" "$jobs"
-if [[ $operation == build ]]; then
-    run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" \
-        "$source_root" "$container_output" "$profile" "$jobs"
-    run_in_root bash "$source_root/tools/build/arch-apps.sh" \
-        "$source_root" "$container_output" "$profile" "$jobs"
-    run_in_root bash "$source_root/tools/build/arch-filesystem.sh" "$source_root" "$container_output"
-    run_in_root bash "$source_root/tools/build/arch-kernel.sh" "$source_root" "$container_output"
-    run_in_root bash "$source_root/tools/build/arch-boot.sh" \
-        "$source_root" "$container_output" "$profile" "$jobs"
+
+run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" "$source_root" "$container_output" "$profile" "$jobs"
+if [[ $operation == runtime ]]; then exit; fi
+native_make "$container_output/host/bin/reliefos-deps"
+run_in_root bash "$source_root/tools/build/arch-apps.sh" "$source_root" "$container_output" "$profile" "$jobs"
+if [[ $operation == userland ]]; then exit; fi
+
+# The slot verifier and regular-file BIOS embedding must use the maintained
+# GRUB adaptations on both firmware platforms.
+native_make tools grub-host grub-efi
+for input in paru desktop; do
+    run_in_root bash "$source_root/tools/build/arch-$input.sh" build "$source_root" "$container_output" "$jobs"
+done
+run_in_root bash "$source_root/tools/build/arch-filesystem.sh" "$source_root" "$container_output"
+run_in_root bash "$source_root/tools/build/arch-kernel.sh" "$source_root" "$container_output"
+run_in_root bash "$source_root/tools/build/arch-boot.sh" "$source_root" "$container_output" "$profile" "$jobs"
+if [[ $operation == all || $operation == release ]]; then
+    sign_repository
+    # Always use the just-published generation for a composite build.
+    unset RPR_SNAPSHOT
+    assemble_rootfs
+    assemble_image
+    assemble_installer
 fi
+if [[ $operation == release ]]; then assemble_pages; fi

@@ -18,6 +18,7 @@ os.chdir(W);sys.path.insert(0,str(W/'tools'))
 from test_dual_boot_qemu import boot,wait_xdm,wait_for,greeter_crop,digest,copy_disk
 from test_xorg_vm_qemu import _bright_panel_bbox,_session_st_visible
 from test_installer_accounts_qemu import USER_PASSWORD
+from arch_guest import compile_guest
 import test_fltk_apps_qemu as fltk
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--template',type=Path,required=True,help='Immutable installed QEMU fixture with root/r and alice/U!+30*u accounts')
@@ -28,23 +29,17 @@ out=args.out.resolve();out.mkdir(parents=True,exist_ok=False)
 source=args.template.resolve();build=args.build.resolve()
 assert source.is_file() and not source.is_block_device(), 'Use a regular fixture image, never a host device'
 probe_dir=out/'probe';probe_dir.mkdir()
-compiler=os.environ.get('TARGET_CC','clang')
-resource=subprocess.check_output([compiler,'-print-resource-dir'],text=True).strip()
-compile_base=[compiler,'--target=x86_64-linux-musl','-O2','-fPIE','-nostdinc','-isystem',str(build/'kernel-export/include'),'-isystem',str(build/'sysroot/musl/include'),'-isystem',resource+'/include','-isystem',str(build/'upstream/x11-development/usr/include')]
-commands=[]
-with (probe_dir/'build.log').open('w') as log:
- for name,filename,x11 in [('dm-x11-probe','diskmgr_x11_probe.c',True),('dm-block-probe','diskmgr_block_permissions.c',False)]:
-  compile_cmd=compile_base+['-c',str(W/'tools/tests'/filename),'-o',str(probe_dir/(name+'.o'))]
-  link=[os.environ.get('TARGET_LD','ld.lld'),'--gc-sections','-z','max-page-size=0x1000','-pie','--dynamic-linker','/lib/ld-musl-x86_64.so.1','-rpath','/usr/lib/reliefos:/lib:/usr/lib','-o',str(probe_dir/(name+'.elf')),str(build/'sysroot/musl/lib/Scrt1.o'),str(build/'sysroot/musl/lib/crti.o'),str(probe_dir/(name+'.o')),'-L',str(build/'sysroot/musl/lib')]+([str(build/'upstream/x11-development/usr/lib/libX11.so')] if x11 else [])+['-lc',str(build/'sysroot/musl/lib/crtn.o')]
-  for command in (compile_cmd,link):
-   commands.append(command);subprocess.run(command,check=True,stdout=log,stderr=subprocess.STDOUT)
-(probe_dir/'commands.json').write_text(json.dumps(commands,indent=2)+'\n')
+for name, filename, flags in (
+    ("dm-x11-probe", "diskmgr_x11_probe.c", ("-lX11",)),
+    ("dm-block-probe", "diskmgr_block_permissions.c", ()),
+):
+    compile_guest(probe_dir / (name + ".elf"), ["-O2", W / "tools/tests" / filename, *flags])
 system=out/'system.raw';copy_disk(source,system)
 table=json.loads(subprocess.check_output(['sfdisk','--json',system]))['partitiontable']
 part=next(p for p in table['partitions'] if p['type'].lower()=='0fc63daf-8483-4772-8e79-3d69d8477de4')
 root=out/'root.ext4'
 subprocess.run(['dd',f'if={system}',f'of={root}','bs=4M','iflag=skip_bytes,count_bytes',f"skip={part['start']*512}",f"count={part['size']*512}",'conv=sparse','status=none'],check=True)
-changes=[(probe_dir/'dm-block-probe.elf','/usr/bin/dm-block-probe',0o100755),(build/'system/lib/libreliefos.so.2','/usr/lib/reliefos/libreliefos.so.2',0o100755),(build/'userland/diskmgr.elf','/usr/lib/reliefos/apps/diskmgr/diskmgr.elf',0o100755),*fltk.locale_payload(build),(W/'userland/apps/diskmgr/diskmgr.desktop','/usr/share/applications/reliefos-diskmgr.desktop',0o100644),(probe_dir/'dm-x11-probe.elf','/usr/bin/dm-x11-probe',0o100755)]
+changes=[(probe_dir/'dm-block-probe.elf','/usr/bin/dm-block-probe',0o100755),(build/'arch-package/kbuild/glibc/lib/libreliefos.so.2','/usr/lib/libreliefos.so.2',0o100755),(build/'arch-package/kbuild/glibc/bin/diskmgr','/usr/bin/diskmgr',0o100755),*fltk.locale_payload(build),(W/'userland/apps/diskmgr/diskmgr.desktop','/usr/share/applications/reliefos-diskmgr.desktop',0o100644),(probe_dir/'dm-x11-probe.elf','/usr/bin/dm-x11-probe',0o100755)]
 with (out/'prepare.log').open('w') as log:
  for src,dest,mode in changes:
   subprocess.run(['debugfs','-w','-R',f'rm {dest}',root],stdout=log,stderr=subprocess.STDOUT)
@@ -64,8 +59,6 @@ identity={'runtime_sha256':digest(changes[1][0]),'template':str(source),'templat
 (out/'sources.json').write_text(json.dumps(identity,indent=2)+'\n')
 esp=next(p for p in table['partitions'] if p['type'].lower()=='c12a7328-f81f-11d2-ba4b-00a0c93ec93b')
 medium=str(system)+'@@'+str(esp['start']*512)
-subprocess.run(['mcopy','-o','-i',medium,str(build/'generated/system/kernel.sys'),'::/RELIEFOS/KERNEL.SYS'],check=True)
-subprocess.run(['mcopy','-o','-i',medium,str(build/'generated/system/kernel.sys'),'::/LEONOS/KERNEL.SYS'],check=True)
 identity['kernel_sha256']=digest(build/'generated/system/kernel.sys')
 (out/'sources.json').write_text(json.dumps(identity,indent=2)+'\n')
 print('PREPARED '+str(out),flush=True)

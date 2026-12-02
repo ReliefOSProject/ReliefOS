@@ -25,9 +25,9 @@ int main()
     dm::Worker worker;
     dm::Request request{};
     request.action = dm::Action::Refresh;
-    assert(worker.start(request) == 0);
+    assert(worker.start(request, false) == 0);
     assert(worker.busy());
-    assert(worker.start(request) == -EBUSY);
+    assert(worker.start(request, false) == -EBUSY);
     assert(worker.poll() == 0); // The caller stays live while child sleeps.
     int complete = 0;
     for (int i = 0; !complete && i < 500; ++i) {
@@ -39,7 +39,7 @@ int main()
     assert(worker.reply().snapshot.partition_count == 128);
     assert(!strcmp(worker.reply().snapshot.partitions[127].info.name, "中文末尾分区"));
     request.size_mib = 2;
-    assert(worker.start(request) == 0);
+    assert(worker.start(request, false) == 0);
     complete = 0;
     for (int i = 0; !complete && i < 500; ++i) {
         usleep(10000);

@@ -42,7 +42,7 @@ int installer_setup_valid(const struct installer_setup *value)
         *value->root_password && !strcmp(value->root_password, value->root_password_confirm);
 }
 
-static int abnormal_worker, update_failure, install_failure;
+static int abnormal_worker, install_failure;
 static void record_settings(void)
 {
     const char *path = getenv("INSTALLER_TEST_RESULT");
@@ -67,6 +67,7 @@ static int fixture_install(void)
     strcpy(status_text, "Copying fixture files");
     refresh_ui();
     record_settings();
+    strcpy(installer_root_uuid, "11111111-2222-3333-4444-555555555555");
     install_success = 1;
     page = INSTALLER_PAGE_FINISH;
     return 0;
@@ -108,15 +109,6 @@ int __wrap_installer_partition_select_disk(int32_t choice)
     fixture_partitions();
     return 0;
 }
-int __wrap_installer_partition_select_mode(uint8_t mode)
-{
-    if (install_mode != mode) {
-        install_mode = mode;
-        installer_partition_auto = 1;
-        fixture_partitions();
-    }
-    return 0;
-}
 int __wrap_installer_partition_changes(char *out, uint32_t capacity)
 {
     if (capacity) snprintf(out, capacity, "Pending partition plan");
@@ -145,12 +137,19 @@ static int fixture_rename(const char *name)
 }
 static int fixture_format(uint32_t filesystem, const char *name) { (void)filesystem; (void)name; return 0; }
 static struct installer_tty_context fixture_context = {
-    &setup, disks, &disk_count, partitions, &partition_count, &selected_partition,
-    &installer_root_partition, &installer_esp_partition, &installer_partition_auto,
-    &selected_disk, &install_mode, &install_success, &page, fixture_disks,
-    format_disk_line, fixture_partitions, format_partition_line, fixture_valid,
-    fixture_noop, fixture_noop, fixture_create, fixture_size, fixture_rename,
-    fixture_size, fixture_noop, fixture_format, fixture_install, installer_boot_entry_path, 0
+    .setup = &setup, .disks = disks, .disk_count = &disk_count,
+    .partitions = partitions, .partition_count = &partition_count,
+    .selected_partition = &selected_partition, .root_partition = &installer_root_partition,
+    .esp_partition = &installer_esp_partition, .partition_auto = &installer_partition_auto,
+    .selected_disk = &selected_disk, .install_success = &install_success, .page = &page,
+    .refresh_disks = fixture_disks, .format_disk_line = format_disk_line,
+    .refresh_partitions = fixture_partitions, .format_partition_line = format_partition_line,
+    .partition_plan_valid = fixture_valid, .partition_auto_layout = fixture_noop,
+    .partition_initialize = fixture_noop, .partition_create = fixture_create,
+    .partition_resize = fixture_size, .partition_rename = fixture_rename,
+    .partition_set_type = fixture_size, .partition_delete = fixture_noop,
+    .partition_format = fixture_format, .perform_install = fixture_install,
+    .boot_entry_path = installer_boot_entry_path,
 };
 
 int __real_doupdate(void);
@@ -183,38 +182,6 @@ int __wrap_doupdate(void)
     assert(!rename(temporary, path));
     return result;
 }
-int installer_update_check_target(const char *disk, const char *root, const char *esp,
-    struct installer_update_info *info, installer_update_observer observer, void *context)
-{
-    (void)root; (void)esp;
-    memset(info, 0, sizeof(*info));
-    snprintf(info->disk, sizeof(info->disk), "%s", disk);
-    strcpy(info->root_device, "/dev/fixture2");
-    strcpy(info->esp_device, "/dev/fixture1");
-    strcpy(info->installed_version, "5.3.1");
-    strcpy(info->media_version, "5.3.2");
-    strcpy(info->root_uuid, "00000000-0000-0000-0000-000000000001");
-    strcpy(info->index_sha256, "verified-fixture-index");
-    info->boot_modes = 3;
-    observer(context, 100, "Update checks completed");
-    return 0;
-}
-int installer_update_apply(const struct installer_update_info *expected, unsigned modes,
-    struct installer_update_info *result, installer_update_observer observer, void *context)
-{
-    if (strcmp(expected->index_sha256, "verified-fixture-index")) return -ESTALE;
-    *result = *expected;
-    observer(context, 50, "Applying signed system packages");
-    if (update_failure) {
-        strcpy(result->failure, "Applying signed system packages");
-        result->error_number = EPROTO;
-        return -EPROTO;
-    }
-    setup.skip_bios = !(modes & 1); setup.skip_uefi = !(modes & 2);
-    record_settings();
-    return 0;
-}
-
 /** @brief Reject an invalid snapshot without retaining a hidden operation target. */
 static void partition_snapshot_tests(void)
 {
@@ -282,19 +249,13 @@ static void screen_tests(void)
     ungetch(KEY_F(3));
     assert(tui_step(&view, "Next", 1, 1, 0) == TUI_NONE);
     assert(resizeterm(24, 80) != ERR);
-    struct tui_job job = {.kind = TUI_JOB_CHECK};
+    struct tui_job job = {.kind = TUI_JOB_INSTALL};
     fixture_disks();
-    assert(tui_run_job(&fixture_context, &job) == 0);
-    assert(!strcmp(job.info.index_sha256, "verified-fixture-index"));
-    job.kind = TUI_JOB_UPDATE;
-    assert(tui_run_job(&fixture_context, &job) == 0);
-    assert(!strcmp(status_text, "Applying signed system packages"));
-    update_failure = 1;
-    assert(tui_run_job(&fixture_context, &job) == -EPROTO);
-    assert(strstr(detail_text, strerror(EPROTO)));
-    update_failure = 0;
-    job.kind = TUI_JOB_INSTALL;
+    installer_root_uuid[0] = 0;
     assert(tui_run_job(&fixture_context, &job) == 0 && install_success);
+    assert(!installer_root_uuid[0]);
+    assert(!strcmp(job.boot_file,
+        "/EFI/ReliefOS/11111111-2222-3333-4444-555555555555/grubx64.efi"));
     install_failure = 1;
     assert(tui_run_job(&fixture_context, &job) == -EROFS && !install_success);
     assert(!strcmp(status_text, "Installation failed"));

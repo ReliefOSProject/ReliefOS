@@ -3,7 +3,7 @@
 ============================
 
 这些入口用于独占、可丢弃的 ReliefOS 来宾，不是生产启动路径。内核探针源码位于
-``kernel/reliefnt/tools/tests/``；使用正式 SDK 的 ``bin/reliefos-musl-cc`` 构建，
+``kernel/reliefnt/tools/tests/``；使用隔离 Arch 构建根的 glibc 工具链构建，
 不要在宿主上执行来宾压力探针。将构建、宿主测试和内存测量分时进行，并记录
 配置、磁盘、内核、模块、initramfs、工作负载和实际平台。单次成功只覆盖实际运行的
 配置和用例。
@@ -45,7 +45,7 @@ QEMU 编排
 =========
 
 ``tools/test_memory_qemu.py`` 消费已有标准磁盘、内核 payload/ESP cohort、所选
-``kernel.sys`` 以及由 SDK 编译好的 lifecycle、pressure 和 OOM 可执行文件。
+``kernel.sys`` 以及由 glibc 工具链编译好的 lifecycle、pressure 和 OOM 可执行文件。
 它在新输出目录内制作私有磁盘并逐项读回载荷；不改写源盘，不编译、不下载、不修改
 用户磁盘。每次准备生成随机 nonce。来宾 workload 由调用方提供，它应使用
 ``MEMORY_QA_NONCE`` 生成自己的文件名，检查每个命令的返回值并在完成或错误时处理

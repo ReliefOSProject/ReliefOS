@@ -28,6 +28,19 @@ case " $(</proc/cmdline) " in
     *' reliefos.direct_root=1 '*) ;;
     *) [[ -d /run/initramfs ]] ;;
 esac
+for path in /bin /sbin /usr/sbin /lib /lib64; do
+    [[ -L $path ]]
+done
+[[ $(readlink -f /bin) == /usr/bin && $(readlink -f /sbin) == /usr/bin ]]
+[[ $(readlink -f /usr/sbin) == /usr/bin && $(readlink -f /lib) == /usr/lib ]]
+[[ $(readlink -f /lib64) == /usr/lib ]]
+[[ $(/usr/bin/getconf GNU_LIBC_VERSION) == 'glibc '* ]]
+pacman -Q pacman glibc systemd paru reliefos-filesystem libreliefos
+pacman -Qo /usr/bin/pacman /usr/bin/paru /usr/lib/systemd/systemd /usr/lib/libreliefos.so.2
+for retired in /sbin/apk /bin/busybox /sbin/openrc /etc/inittab /etc/runlevels \
+    /etc/apk /etc/udhcpc /usr/lib/leonos /usr/include/leonos /install/root /install/root-console; do
+    [[ ! -e $retired && ! -L $retired ]]
+done
 printf '[arch-systemd] real root=%s boot=%s release=%s\n' \
     "$(findmnt -n -o SOURCE --mountpoint /)" "$(findmnt -n -o SOURCE --mountpoint /boot)" "$(uname -r)"
 
@@ -36,6 +49,11 @@ systemctl is-active multi-user.target systemd-journald.service systemd-udevd.ser
 if [[ -e /etc/systemd/system/display-manager.service ]]; then
     systemctl is-active xdm.service
     [[ -S /tmp/.X11-unix/X0 ]]
+    terminal_id=$(runuser -u nobody -- xdg-terminal-exec --print-id)
+    terminal_command=$(runuser -u nobody -- xdg-terminal-exec --print-cmd /usr/bin/true)
+    printf '[arch-systemd] default terminal=%s\n' "$terminal_id"
+    [[ $terminal_id == org.reliefos.St.desktop ]]
+    [[ $terminal_command == $'/usr/bin/st\n-e\n/usr/bin/true' ]]
 fi
 [[ $(systemctl show reliefos-boot-confirm.service -p Result --value) == success ]]
 [[ $(systemctl show reliefos-boot-confirm.service -p ExecMainStatus --value) == 0 ]]

@@ -17,8 +17,8 @@ class Worker {
 public:
     /** @brief Close only owned descriptors; callers keep the window alive while busy. */
     ~Worker();
-    /** @brief Fork one immutable request; return negative errno on startup failure. */
-    int start(const Request &request);
+    /** @brief Start one immutable request, authorizing privileged inspection and writes; return negative errno on startup failure. */
+    int start(const Request &request, bool inspect);
     /** @brief Drain nonblocking output and reap the child; return1 only for a completed job. */
     int poll();
     /** @brief Report whether an owned child still needs its completion/reap pass. */

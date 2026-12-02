@@ -1,16 +1,24 @@
+
 msgid ""
 msgstr ""
 "Project-Id-Version: ReliefOS 1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:45+0800\n"
 "PO-Revision-Date: 2026-09-21 00:00+0800\n"
 "Last-Translator: ReliefOS NLS\n"
-"Language-Team: none\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
 "Language: zh_CN\n"
+"Language-Team: none\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
 
-#: userland/apps/taskmgr/main.cpp:816
+#: userland/apps/taskmgr/main.cpp:593
+msgid "A stable handle for this process is unavailable."
+msgstr "无法获取此进程的稳定句柄。"
+
+#: userland/apps/taskmgr/main.cpp:859
 msgid "About"
 msgstr "关于"
 
@@ -26,7 +34,7 @@ msgstr "添加到收藏夹"
 msgid "Add…"
 msgstr "添加…"
 
-#: userland/apps/taskmgr/main.cpp:173
+#: userland/apps/taskmgr/main.cpp:196
 msgid "Admin"
 msgstr "管理员"
 
@@ -38,15 +46,15 @@ msgstr "所有文件 (*)"
 msgid "Browse…"
 msgstr "浏览…"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "CPU"
 msgstr "CPU"
 
-#: userland/apps/taskmgr/main.cpp:412
+#: userland/apps/taskmgr/main.cpp:442
 msgid "CPU Usage"
 msgstr "CPU 占用"
 
-#: userland/apps/taskmgr/main.cpp:607
+#: userland/apps/taskmgr/main.cpp:650
 msgid "CPU time:"
 msgstr "CPU 时间:"
 
@@ -62,7 +70,7 @@ msgstr "无法分配启动配置文件名。"
 msgid "Cannot create the personal autostart directory."
 msgstr "无法创建个人自启动目录。"
 
-#: userland/apps/taskmgr/main.cpp:562
+#: userland/apps/taskmgr/main.cpp:588
 msgid "Cannot end protected or non-user task"
 msgstr "无法结束受保护或非用户任务"
 
@@ -146,7 +154,7 @@ msgstr "描述"
 msgid "Desktop Entry Exec syntax. Quote paths with spaces using double quotes."
 msgstr "使用 Desktop Entry 的 Exec 语法。含空格的路径请加双引号。"
 
-#: userland/apps/taskmgr/main.cpp:815
+#: userland/apps/taskmgr/main.cpp:858
 msgid "Details"
 msgstr "详细信息"
 
@@ -159,7 +167,9 @@ msgid "Disabled"
 msgstr "已禁用"
 
 #: userland/apps/taskmgr/startup_page.cpp:348
-msgid "Double-click or press Enter to edit. Delete removes personal entries or restores a system default."
+msgid ""
+"Double-click or press Enter to edit. Delete removes personal entries or restores a system "
+"default."
 msgstr "双击或按 Enter 编辑。Delete 可删除个人项或恢复系统默认。"
 
 #: userland/apps/taskmgr/startup_page.cpp:93
@@ -170,7 +180,7 @@ msgstr "编辑启动程序"
 msgid "Edit…"
 msgstr "编辑…"
 
-#: userland/apps/taskmgr/main.cpp:172
+#: userland/apps/taskmgr/main.cpp:195
 msgid "Elevated"
 msgstr "已提升"
 
@@ -182,19 +192,20 @@ msgstr "启用"
 msgid "Enabled"
 msgstr "已启用"
 
-#: userland/apps/taskmgr/main.cpp:568
+#: userland/apps/taskmgr/main.cpp:607
 msgid "End Task"
 msgstr "结束任务"
 
-#: userland/apps/taskmgr/main.cpp:572
+#: userland/apps/taskmgr/main.cpp:601
 msgid "End Task failed"
 msgstr "结束任务失败"
 
-#: userland/apps/taskmgr/main.cpp:567
+#: userland/apps/taskmgr/main.cpp:606
+#, python-format
 msgid "End task %s (PID %u)?"
 msgstr "结束任务 %s（PID %u）？"
 
-#: userland/apps/taskmgr/main.cpp:837
+#: userland/apps/taskmgr/main.cpp:880
 msgid "End the selected task after confirmation."
 msgstr "确认后结束所选任务。"
 
@@ -214,7 +225,7 @@ msgstr "请输入有效的 UTF-8 名称。"
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: userland/apps/taskmgr/main.cpp:813
+#: userland/apps/taskmgr/main.cpp:856
 msgid "File"
 msgstr "文件"
 
@@ -226,15 +237,15 @@ msgstr "文件系统"
 msgid "File name:"
 msgstr "文件名："
 
-#: userland/apps/taskmgr/main.cpp:473
+#: userland/apps/taskmgr/main.cpp:499
 msgid "Free memory:"
 msgstr "可用内存:"
 
-#: userland/apps/taskmgr/main.cpp:426
+#: userland/apps/taskmgr/main.cpp:453
 msgid "GPU (est.)"
 msgstr "GPU (估算)"
 
-#: userland/apps/taskmgr/main.cpp:426
+#: userland/apps/taskmgr/main.cpp:453
 msgid "GPU (estimated)"
 msgstr "GPU (估算)"
 
@@ -242,7 +253,7 @@ msgstr "GPU (估算)"
 msgid "Input is too long"
 msgstr "输入内容过长"
 
-#: userland/apps/taskmgr/main.cpp:827
+#: userland/apps/taskmgr/main.cpp:870
 msgid "Inspect running tasks and open details or end a task."
 msgstr "查看运行中的进程、详细信息或结束任务。"
 
@@ -254,15 +265,15 @@ msgstr "配置无效"
 msgid "Invalid startup filename."
 msgstr "启动配置文件名无效。"
 
-#: userland/apps/taskmgr/main.cpp:604
+#: userland/apps/taskmgr/main.cpp:647
 msgid "Kind:"
 msgstr "类型:"
 
-#: userland/apps/taskmgr/main.cpp:853
+#: userland/apps/taskmgr/main.cpp:909
 msgid "Live CPU and memory history with per-core usage."
 msgstr "实时 CPU 和内存使用历史，以及各核心使用情况。"
 
-#: userland/apps/taskmgr/main.cpp:618
+#: userland/apps/taskmgr/main.cpp:661
 msgid "Live task and performance snapshot from the system."
 msgstr "实时显示系统任务与性能信息。"
 
@@ -270,15 +281,15 @@ msgstr "实时显示系统任务与性能信息。"
 msgid "Manage Favorites"
 msgstr "管理收藏夹"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Memory"
 msgstr "内存"
 
-#: userland/apps/taskmgr/main.cpp:419
+#: userland/apps/taskmgr/main.cpp:449
 msgid "Memory Usage"
 msgstr "内存占用"
 
-#: userland/apps/taskmgr/main.cpp:608
+#: userland/apps/taskmgr/main.cpp:651
 msgid "Memory:"
 msgstr "内存:"
 
@@ -290,7 +301,7 @@ msgstr "多参数字段代码必须单独作为一个参数。"
 msgid "Name"
 msgstr "名称"
 
-#: userland/apps/taskmgr/main.cpp:600
+#: userland/apps/taskmgr/main.cpp:643
 msgid "Name:"
 msgstr "名称:"
 
@@ -306,7 +317,7 @@ msgstr "否"
 msgid "No startup applications. Use Add to start a program at login."
 msgstr "没有启动项。点击“添加”设置登录时运行的程序。"
 
-#: userland/apps/taskmgr/main.cpp:558
+#: userland/apps/taskmgr/main.cpp:584
 msgid "No task selected"
 msgstr "未选择任务"
 
@@ -330,7 +341,7 @@ msgstr "只有 root 可以管理其他用户的启动项。"
 msgid "Optional TryExec. Start only when this executable is available."
 msgstr "可选的 TryExec，仅在指定可执行程序可用时启动。"
 
-#: userland/apps/taskmgr/main.cpp:817
+#: userland/apps/taskmgr/main.cpp:860
 msgid "Options"
 msgstr "选项"
 
@@ -338,23 +349,23 @@ msgstr "选项"
 msgid "Other desktop"
 msgstr "其他桌面专用"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "PID"
 msgstr "PID"
 
-#: userland/apps/taskmgr/main.cpp:602
+#: userland/apps/taskmgr/main.cpp:645
 msgid "Parent PID:"
 msgstr "父 PID:"
 
-#: userland/apps/taskmgr/main.cpp:435
+#: userland/apps/taskmgr/main.cpp:461
 msgid "Per-core usage"
 msgstr "每核占用"
 
-#: userland/apps/taskmgr/main.cpp:818
+#: userland/apps/taskmgr/main.cpp:861
 msgid "Performance"
 msgstr "性能"
 
-#: userland/apps/taskmgr/main.cpp:290
+#: userland/apps/taskmgr/main.cpp:321
 msgid "Performance data unavailable"
 msgstr "性能数据不可用"
 
@@ -374,19 +385,19 @@ msgstr "请选择已存在的文件！"
 msgid "Preview"
 msgstr "预览"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Privileges"
 msgstr "权限"
 
-#: userland/apps/taskmgr/main.cpp:606
+#: userland/apps/taskmgr/main.cpp:649
 msgid "Privileges:"
 msgstr "权限:"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Process"
 msgstr "进程"
 
-#: userland/apps/taskmgr/main.cpp:817
+#: userland/apps/taskmgr/main.cpp:860
 msgid "Processes"
 msgstr "进程"
 
@@ -402,19 +413,19 @@ msgstr "请用双引号括起特殊字符。"
 msgid "Reading startup settings…"
 msgstr "正在读取启动设置…"
 
-#: userland/apps/taskmgr/main.cpp:822
+#: userland/apps/taskmgr/main.cpp:865
 msgid "Ready"
 msgstr "就绪"
 
-#: userland/apps/taskmgr/main.cpp:484
+#: userland/apps/taskmgr/main.cpp:510
 msgid "Ready "
 msgstr "就绪 "
 
-#: userland/apps/taskmgr/main.cpp:813
+#: userland/apps/taskmgr/main.cpp:856
 msgid "Refresh"
 msgstr "刷新"
 
-#: userland/apps/taskmgr/main.cpp:831
+#: userland/apps/taskmgr/main.cpp:874
 msgid "Refresh task and performance data now."
 msgstr "立即刷新进程和性能数据。"
 
@@ -442,7 +453,7 @@ msgstr "恢复默认"
 msgid "Run in terminal"
 msgstr "在终端中运行"
 
-#: userland/apps/taskmgr/main.cpp:483
+#: userland/apps/taskmgr/main.cpp:509
 msgid "Running "
 msgstr "运行 "
 
@@ -450,15 +461,15 @@ msgstr "运行 "
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/taskmgr/main.cpp:863
+#: userland/apps/taskmgr/main.cpp:906
 msgid "Scroll to see per-core CPU usage and memory totals."
 msgstr "向下滚动可查看各核心使用率和内存统计。"
 
-#: userland/apps/taskmgr/main.cpp:852
+#: userland/apps/taskmgr/main.cpp:895
 msgid "Select a row; press Enter for details or Delete to end the task."
 msgstr "选择一行，按 Enter 查看详情，按 Delete 结束任务。"
 
-#: userland/apps/taskmgr/main.cpp:834
+#: userland/apps/taskmgr/main.cpp:877
 msgid "Show details for the selected task."
 msgstr "查看所选任务的详细信息。"
 
@@ -470,7 +481,7 @@ msgstr "显示隐藏文件"
 msgid "Show:"
 msgstr "显示："
 
-#: userland/apps/taskmgr/main.cpp:485
+#: userland/apps/taskmgr/main.cpp:511
 msgid "Sleeping "
 msgstr "休眠 "
 
@@ -478,7 +489,7 @@ msgstr "休眠 "
 msgid "Source"
 msgstr "来源"
 
-#: userland/apps/taskmgr/main.cpp:174
+#: userland/apps/taskmgr/main.cpp:197
 msgid "Standard"
 msgstr "标准"
 
@@ -486,7 +497,7 @@ msgstr "标准"
 msgid "Start at login"
 msgstr "登录时启动"
 
-#: userland/apps/taskmgr/main.cpp:819
+#: userland/apps/taskmgr/main.cpp:862
 msgid "Startup applications"
 msgstr "启动应用程序"
 
@@ -506,11 +517,11 @@ msgstr "启动项不是普通文件或超过 1 MiB。"
 msgid "Startup settings refreshed"
 msgstr "启动设置已刷新"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "State"
 msgstr "状态"
 
-#: userland/apps/taskmgr/main.cpp:603
+#: userland/apps/taskmgr/main.cpp:646
 msgid "State:"
 msgstr "状态:"
 
@@ -518,7 +529,7 @@ msgstr "状态:"
 msgid "Status"
 msgstr "状态"
 
-#: userland/apps/taskmgr/main.cpp:166
+#: userland/apps/taskmgr/main.cpp:189
 msgid "System"
 msgstr "系统"
 
@@ -526,27 +537,21 @@ msgstr "系统"
 msgid "System entries are changed through personal overrides. Changes apply at the next login."
 msgstr "系统启动项通过个人配置覆盖。更改将在下次登录时生效。"
 
-#: userland/apps/taskmgr/main.cpp:611
+#: userland/apps/taskmgr/main.cpp:654
 msgid "Task Details"
 msgstr "任务详细信息"
 
-#: userland/apps/taskmgr/main.cpp:617
+#: userland/apps/taskmgr/main.cpp:660
 msgid "Task Manager"
 msgstr "任务管理器"
 
-#: userland/apps/taskmgr/main.cpp:575
-msgid "Termination signal sent."
-msgstr "已发送终止信号。"
-
-msgid "A stable handle for this process is unavailable."
-msgstr "无法获取此进程的稳定句柄。"
-
-msgid "The selected process has already exited."
-msgstr "选中的进程已退出。"
-
-#: userland/apps/taskmgr/main.cpp:482
+#: userland/apps/taskmgr/main.cpp:508
 msgid "Tasks "
 msgstr "任务 "
+
+#: userland/apps/taskmgr/main.cpp:619
+msgid "Termination signal sent."
+msgstr "已发送终止信号。"
 
 #: configs/nls/messages/taskmgr.c:25
 msgid "The account has no absolute home directory."
@@ -568,6 +573,10 @@ msgstr "命令包含不支持的字段代码。"
 msgid "The selected account has no home directory."
 msgstr "所选账户没有主目录。"
 
+#: userland/apps/taskmgr/main.cpp:617
+msgid "The selected process has already exited."
+msgstr "选中的进程已退出。"
+
 #: configs/nls/messages/taskmgr.c:30
 msgid "The startup entry cannot be parsed. Remove it and add a new entry."
 msgstr "无法解析启动项。请删除后重新添加。"
@@ -580,7 +589,7 @@ msgstr "启动项已被其他操作修改。请刷新后重试。"
 msgid "Too many startup entries (maximum 2048)."
 msgstr "启动项过多（最多 2048 项）。"
 
-#: userland/apps/taskmgr/main.cpp:465
+#: userland/apps/taskmgr/main.cpp:491
 msgid "Total memory:"
 msgstr "总内存:"
 
@@ -588,11 +597,11 @@ msgstr "总内存:"
 msgid "TryExec must be an absolute path or a program name."
 msgstr "TryExec 必须是绝对路径或程序名称。"
 
-#: userland/apps/taskmgr/main.cpp:166
+#: userland/apps/taskmgr/main.cpp:189
 msgid "Unknown"
 msgstr "未知"
 
-#: userland/apps/taskmgr/main.cpp:477
+#: userland/apps/taskmgr/main.cpp:503
 msgid "Uptime:"
 msgstr "运行时间:"
 
@@ -604,23 +613,23 @@ msgstr "请使用“禁用”覆盖系统启动项。"
 msgid "Use only one file or URL field code."
 msgstr "只能使用一个文件或 URL 字段代码。"
 
-#: userland/apps/taskmgr/main.cpp:469
+#: userland/apps/taskmgr/main.cpp:495
 msgid "Used memory:"
 msgstr "已用内存:"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "User"
 msgstr "用户"
 
-#: userland/apps/taskmgr/main.cpp:605
+#: userland/apps/taskmgr/main.cpp:648
 msgid "User:"
 msgstr "用户:"
 
-#: userland/apps/taskmgr/main.cpp:845
+#: userland/apps/taskmgr/main.cpp:901
 msgid "View live CPU and memory usage."
 msgstr "查看实时 CPU 和内存使用情况。"
 
-#: userland/apps/taskmgr/main.cpp:609
+#: userland/apps/taskmgr/main.cpp:652
 msgid "Wake tick:"
 msgstr "唤醒 tick:"
 
@@ -632,51 +641,6 @@ msgstr "工作文件夹"
 msgid "Yes"
 msgstr "是"
 
-#: userland/apps/taskmgr/main.cpp:595
+#: userland/apps/taskmgr/main.cpp:638
 msgid "ticks"
 msgstr "时钟节拍"
-
-#~ msgid "The working directory must be an absolute path."
-#~ msgstr "工作文件夹必须使用绝对路径。"
-
-#~ msgid "Choose which user's startup entries to manage."
-#~ msgstr "选择要管理启动项的用户。"
-
-#~ msgid "Could not change startup app"
-#~ msgstr "无法更改启动应用"
-
-#~ msgid "Could not remove startup app"
-#~ msgstr "无法删除启动应用"
-
-#~ msgid "Enable or disable the selected startup entry."
-#~ msgstr "启用或禁用所选启动项。"
-
-#~ msgid "Manage startup entries for the selected user."
-#~ msgstr "管理所选用户的启动项。"
-
-#~ msgid "No startup app selected"
-#~ msgstr "未选择启动应用"
-
-#~ msgid "Remove Startup App"
-#~ msgstr "删除启动应用"
-
-#~ msgid "Remove the selected startup app?"
-#~ msgstr "删除选中的启动应用？"
-
-#~ msgid "Remove the selected startup entry after confirmation."
-#~ msgstr "确认后移除所选启动项。"
-
-#~ msgid "Select a startup entry before using Enable, Disable, or Remove."
-#~ msgstr "先选择启动项，再使用启用、禁用或移除。"
-
-#~ msgid "Startup app disabled"
-#~ msgstr "启动应用已禁用"
-
-#~ msgid "Startup app enabled"
-#~ msgstr "启动应用已启用"
-
-#~ msgid "Startup app removed"
-#~ msgstr "启动应用已删除"
-
-#~ msgid "Unavailable"
-#~ msgstr "不可用"

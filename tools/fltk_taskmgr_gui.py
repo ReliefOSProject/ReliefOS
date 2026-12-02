@@ -28,9 +28,9 @@ _STARTUP_USER_TOP = 66
 _STARTUP_LIST_TOP = 148
 _PROCESS_NAME_WIDTHS = (80, 64, 96, 84, 110, 90)
 _PROCESS_COLUMN_WIDTHS = (80, 64, 96, 84, 110, 90)
-# The sleep applet in this guest resolves to the BusyBox executable.
+# The test launches the packaged GNU sleep.
 # Match its real snapshot name as well as the unique serial-provided PID.
-_WORKER_NAME = "busybox"
+_WORKER_NAME = "sleep"
 _DETAILS_CHINESE_FIELDS = ("父 PID", "类型", "用户", "权限", "CPU 时间", "内存", "唤醒 tick")
 
 

@@ -9,6 +9,13 @@ import subprocess
 from test_arch_systemd_qemu import ROOT, firmware_arguments, qemu_acceleration, serial_text, wait_for
 
 
+def installer_started(serial_output):
+    """Recognize the mounted installer medium and the first graphical page."""
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", serial_output).lower()
+    return ("mounted reliefos installation medium" in text and
+            "[installer.elf] page=0" in text)
+
+
 def boot_installer(args, firmware):
     """Require systemd to mount the boot medium and launch the installer service."""
     output = args.output / firmware
@@ -27,12 +34,8 @@ def boot_installer(args, firmware):
     with (output / "qemu.log").open("w") as log:
         process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=log)
         try:
-            def installer_started():
-                started = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", serial_text(serial)).lower()
-                return ("mounted reliefos installation medium" in started and
-                        "started reliefos installer session" in started)
-
-            wait_for(process, installer_started, f"{firmware} online installer", args.timeout)
+            wait_for(process, lambda: installer_started(serial_text(serial)),
+                     f"{firmware} online installer", args.timeout)
         finally:
             if process.poll() is None:
                 process.terminate()

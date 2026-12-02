@@ -55,8 +55,8 @@ static int installed_release(const char *root, char release[32])
     return 0;
 }
 
-/** @brief Preserve the currently signed package before APK unlinks its members.
- * @param root Borrowed final root, serialized by APK's write transaction lock.
+/** @brief Preserve the currently signed package before pacman unlinks its members.
+ * @param root Borrowed final root, serialized by the pacman transaction lock.
  * @return Zero, including a pre-module installation without a release record;
  * negative errno prevents the package commit through the standard pre hook.
  */
@@ -66,7 +66,7 @@ static int retain_installed(const char *root)
     return result == -ENOENT ? 0 : result ? result : reliefos_kernel_bundle_retain(root, release);
 }
 
-/** @brief Restore every previously completed retained release after APK's commit.
+/** @brief Restore every previously completed retained release after the pacman commit.
  * @param root Borrowed final root; this never deletes user/external module files.
  * @return Zero if no cache is needed or every cached release is complete; negative errno otherwise.
  */

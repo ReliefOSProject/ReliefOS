@@ -1,4 +1,4 @@
-#include <reliefos/audio_control.h>
+#include "audio_control.h"
 #include <alsa/asoundlib.h>
 #include <assert.h>
 #include <errno.h>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run pinned-musl vDSO probes on a private copy of a ReliefOS disk image."""
+"""Run static and dynamic glibc vDSO probes on a private copy of a ReliefOS disk image."""
 from __future__ import annotations
 
 import argparse
@@ -15,31 +15,26 @@ import sys
 import tempfile
 import time
 
-from run_gcc_probe_qemu import qmp_quit
+from arch_guest import GLIBC_INTERPRETER, build_image, compile_guest, systemd_oneshot, systemd_paths
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_IMAGE = ROOT / "out/xorg-debug/images/reliefos.vmdk"
+DEFAULT_IMAGE = ROOT / "out/arch-root/x86_64/release/images/reliefos.vmdk"
 OVMF = Path("/usr/share/edk2/x64/OVMF.4m.fd")
 PROBE_SOURCE = ROOT / "kernel/reliefnt/tools/tests/vdso_guest_test.c"
-SERVICE_PATH = "/etc/init.d/reliefos-vdso-guest"
-SERVICE_LINK = "/etc/runlevels/default/reliefos-vdso-guest"
+SERVICE_PATH, SERVICE_LINK = systemd_paths("reliefos-vdso-guest")
 GUEST_TEST_DIR = "/usr/lib/reliefos/tests"
 PAGE_SIZE = 512
 
 
-SERVICE = """#!/sbin/openrc-run
-description="ReliefOS vDSO guest probe"
-# The probes use only injected binaries/libraries and the serial device. They
-# do not require reliefos-runtime's application state directories.
-depend() { after localmount; before reliefos-session; }
-start() {
-    /usr/lib/reliefos/tests/vdso-static > /dev/ttyS0 2>&1
-    static_status=$?
-    /usr/lib/reliefos/tests/vdso-dynamic > /dev/ttyS0 2>&1
-    dynamic_status=$?
-    echo "[vdso-runner] DONE static=$static_status dynamic=$dynamic_status" > /dev/ttyS0
-    return 0
-}
+SERVICE = """#!/bin/sh
+exec >/dev/ttyS0 2>&1
+/usr/lib/reliefos/tests/vdso-static "$@"
+static_status=$?
+/usr/lib/reliefos/tests/vdso-dynamic "$@"
+dynamic_status=$?
+echo "[vdso-runner] DONE static=$static_status dynamic=$dynamic_status"
+exit "$((static_status || dynamic_status))"
 """
 
 
@@ -56,61 +51,20 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def default_sysroot() -> Path:
-    explicit = ROOT / "build/musl/sysroot"
-    if (explicit / "include/time.h").is_file() and (explicit / "lib/libc.so").is_file():
-        return explicit
-    candidates = [
-        path for path in (ROOT / "out").glob("*/sysroot/musl")
-        if (path / "include/time.h").is_file() and (path / "lib/libc.so").is_file()
-    ]
-    if not candidates:
-        raise SystemExit("no pinned-musl sysroot found; pass --sysroot")
-    return max(candidates, key=lambda path: path.stat().st_mtime)
-
-
-def compile_probes(output: Path, sysroot: Path) -> tuple[Path, Path]:
+def compile_probes(output: Path) -> tuple[Path, Path]:
+    """Compile both glibc linkage modes against the guest toolchain."""
     static_probe = output / "vdso-static"
     dynamic_probe = output / "vdso-dynamic"
-    resource = subprocess.check_output(["clang", "-print-resource-dir"], text=True).strip()
-    object_file = output / "vdso_guest_test.o"
-    run([
-        "clang", "--target=x86_64-linux-musl",
-        "-nostdinc", "-isystem", sysroot / "include",
-        "-isystem", Path(resource) / "include",
-        "-D_GNU_SOURCE", "-DRELIEFOS_USE_MUSL", "-mno-avx", "-mno-avx2",
-        "-O2", "-Wall", "-Wextra", "-Werror", "-fno-stack-protector",
-        "-c", PROBE_SOURCE, "-o", object_file,
-    ])
-    run([
-        "ld.lld", "-static", "--build-id=none", "-z", "max-page-size=0x1000",
-        "--image-base=0x4000000", "-o", static_probe,
-        sysroot / "lib/crt1.o", sysroot / "lib/crti.o", object_file,
-        sysroot / "lib/mimalloc.o", "--start-group", sysroot / "lib/libc.a",
-        "--end-group", sysroot / "lib/crtn.o",
-    ])
-    run([
-        "ld.lld", "-pie", "--build-id=none", "-z", "max-page-size=0x1000",
-        "--dynamic-linker", "/lib/ld-musl-x86_64.so.1",
-        "-rpath", "/lib:/usr/lib", "-o", dynamic_probe,
-        sysroot / "lib/Scrt1.o", sysroot / "lib/crti.o", object_file,
-        "-L", sysroot / "lib", "-l:libmimalloc.so.3", "-lc",
-        sysroot / "lib/crtn.o",
-    ])
-    static_program_headers = subprocess.check_output(
-        ["readelf", "-l", static_probe], text=True)
-    dynamic_program_headers = subprocess.check_output(
-        ["readelf", "-l", dynamic_probe], text=True)
-    dynamic_entries = subprocess.check_output(
-        ["readelf", "-d", dynamic_probe], text=True)
-    if "INTERP" in static_program_headers:
-        raise RuntimeError("static pinned-musl probe unexpectedly has PT_INTERP")
-    if "/lib/ld-musl-x86_64.so.1" not in dynamic_program_headers:
-        raise RuntimeError("dynamic pinned-musl probe has the wrong PT_INTERP")
-    if "[libmimalloc.so.3]" not in dynamic_entries or "[libc.so]" not in dynamic_entries:
-        raise RuntimeError("dynamic probe is missing pinned musl or mimalloc DT_NEEDED")
-    if str(sysroot) in dynamic_entries:
-        raise RuntimeError("dynamic probe leaked the host sysroot into DT_NEEDED")
+    flags = ("-D_GNU_SOURCE", "-O2", "-Wall", "-Wextra", "-Werror", PROBE_SOURCE)
+    compile_guest(static_probe, [*flags, "-static", "-no-pie"])
+    compile_guest(dynamic_probe, [*flags, "-fPIE", "-pie"])
+    static_headers = subprocess.check_output(["readelf", "-l", static_probe], text=True)
+    dynamic_headers = subprocess.check_output(["readelf", "-l", dynamic_probe], text=True)
+    dynamic_entries = subprocess.check_output(["readelf", "-d", dynamic_probe], text=True)
+    if "INTERP" in static_headers:
+        raise RuntimeError("the static glibc probe unexpectedly has PT_INTERP")
+    if GLIBC_INTERPRETER not in dynamic_headers or "[libc.so.6]" not in dynamic_entries:
+        raise RuntimeError("the dynamic probe does not use the guest glibc ABI")
     return static_probe, dynamic_probe
 
 
@@ -196,65 +150,94 @@ def add_missing_root_directory(root_image: Path, guest_path: str,
     commands.append(f"mkdir {guest_path}")
 
 
-def inject_root(root_image: Path, output: Path, sysroot: Path,
-                static_probe: Path, dynamic_probe: Path,
-                require_hres: bool = False) -> None:
+def test_account_commands(root: Path, output: Path) -> list[str]:
+    """Prepare the ordinary user for disposable desktop regression disks."""
+    result = []
+    add_missing_root_directory(root, "/home/test", result)
+    result += ["set_inode_field /home/test uid 1000", "set_inode_field /home/test gid 1000",
+               "set_inode_field /home/test mode 040700"]
+    password = subprocess.check_output(["openssl", "passwd", "-6", "-stdin"], input="test\n", text=True).strip()
+    for name, entry in (
+        ("passwd", "test:x:1000:1000:ReliefOS QA user:/home/test:/bin/bash"),
+        ("shadow", f"test:{password}:20000:0:99999:7:::"),
+        ("group", "test:x:1000:"),
+        ("gshadow", "test:!::"),
+    ):
+        target = f"/etc/{name}"
+        scratch = output / f"qa-{name}"
+        run(["debugfs", "-R", f'dump {target} "{scratch}"', root],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        records = scratch.read_text().splitlines()
+        if name in ("passwd", "group"):
+            for record in records:
+                fields = record.split(":")
+                if fields[2] == "1000" and fields[0] != "test":
+                    raise ValueError("the source desktop image already uses test UID or GID 1000")
+        records = [record for record in records if not record.startswith("test:")]
+        if name in ("group", "gshadow"):
+            for index, record in enumerate(records):
+                fields = record.split(":")
+                if fields[0] == "tty" and "test" not in fields[-1].split(","):
+                    fields[-1] = ",".join(filter(None, (fields[-1], "test")))
+                    records[index] = ":".join(fields)
+        scratch.write_text("\n".join((*records, entry)) + "\n")
+        protected = name.endswith("shadow")
+        scratch.chmod(0o600)
+        result += [f"rm {target}", f'write "{scratch}" {target}',
+                   f"set_inode_field {target} mode {'0100600' if protected else '0100644'}"]
+    return result
+
+
+def inject_root(root_image: Path, output: Path, static_probe: Path,
+                dynamic_probe: Path, require_hres: bool = False) -> None:
+    """Install only probe files and the systemd unit into a disposable root."""
     commands_path = output / "debugfs.commands"
     commands: list[str] = []
     add_missing_root_directory(root_image, GUEST_TEST_DIR, commands)
-    for guest_path in (
-        "/lib/ld-musl-x86_64.so.1", "/lib/libc.so", "/lib/libmimalloc.so.3",
-        GUEST_TEST_DIR + "/vdso-static", GUEST_TEST_DIR + "/vdso-dynamic",
-        SERVICE_PATH, SERVICE_LINK,
-    ):
-        if debugfs_exists(root_image, guest_path):
-            commands.append(f"rm {guest_path}")
-    commands.extend([
-        f'write "{sysroot / "lib/libc.so"}" /lib/ld-musl-x86_64.so.1',
-        'set_inode_field /lib/ld-musl-x86_64.so.1 mode 0100755',
-        f'write "{sysroot / "lib/libc.so"}" /lib/libc.so',
-        'set_inode_field /lib/libc.so mode 0100755',
-        f'write "{sysroot / "lib/libmimalloc.so.3"}" /lib/libmimalloc.so.3',
-        'set_inode_field /lib/libmimalloc.so.3 mode 0100755',
-        f'write "{static_probe}" {GUEST_TEST_DIR}/vdso-static',
-        f'set_inode_field {GUEST_TEST_DIR}/vdso-static mode 0100755',
-        f'write "{dynamic_probe}" {GUEST_TEST_DIR}/vdso-dynamic',
-        f'set_inode_field {GUEST_TEST_DIR}/vdso-dynamic mode 0100755',
-    ])
-    service_file = output / "reliefos-vdso-guest"
-    service = SERVICE
+    add_missing_root_directory(root_image, str(Path(SERVICE_LINK).parent), commands)
+    script = output / "vdso-run"
+    script.write_text(SERVICE, encoding="ascii")
+    service = output / "reliefos-vdso-guest.service"
+    invocation = GUEST_TEST_DIR + "/vdso-run"
     if require_hres:
-        service = service.replace("/vdso-static >", "/vdso-static --require-hres >")
-        service = service.replace("/vdso-dynamic >", "/vdso-dynamic --require-hres >")
-    service_file.write_text(service, encoding="ascii")
-    commands.extend([
-        f'write "{service_file}" {SERVICE_PATH}',
-        f'set_inode_field {SERVICE_PATH} mode 0100755',
-        f'symlink {SERVICE_LINK} /etc/init.d/reliefos-vdso-guest',
-    ])
-    with commands_path.open("w", encoding="utf-8") as stream:
-        stream.write("\n".join(commands) + "\n")
+        invocation += " --require-hres"
+    service.write_text(systemd_oneshot(invocation, "ReliefOS vDSO guest probe"), encoding="ascii")
+    for source, target, mode in (
+        (static_probe, GUEST_TEST_DIR + "/vdso-static", "0100755"),
+        (dynamic_probe, GUEST_TEST_DIR + "/vdso-dynamic", "0100755"),
+        (script, GUEST_TEST_DIR + "/vdso-run", "0100755"),
+        (service, SERVICE_PATH, "0100644"),
+    ):
+        if debugfs_exists(root_image, target):
+            raise RuntimeError(f"guest image already contains fixture path {target}")
+        commands.extend([f'write "{source}" {target}', f"set_inode_field {target} mode {mode}"])
+    commands.append(f"symlink {SERVICE_LINK} ../{Path(SERVICE_PATH).name}")
+    commands_path.write_text("\n".join(dict.fromkeys(commands)) + "\n", encoding="utf-8")
     with (output / "debugfs.log").open("w") as log:
         run(["debugfs", "-w", "-f", commands_path, root_image],
             stdout=log, stderr=subprocess.STDOUT)
+    if any(not debugfs_exists(root_image, name) for name in (SERVICE_PATH, SERVICE_LINK, invocation.split()[0])):
+        raise RuntimeError("guest vDSO fixture was not fully installed")
 
 
-def install_private_kernel(raw: Path, esp_first: int, kernel: Path,
-                           output: Path) -> dict[str, object]:
-    offset = esp_first * PAGE_SIZE
-    image_arg = f"{raw}@@{offset}"
+def require_disk_kernel(raw: Path, esp_first: int, kernel: Path,
+                        output: Path) -> dict[str, object]:
+    """Match a clean build image to its kernel without modifying GRUB's signed cohort."""
+    image_arg = f"{raw}@@{esp_first * PAGE_SIZE}"
+    listing = subprocess.check_output(
+        ["mdir", "-b", "-s", "-i", image_arg, "::/reliefos/versions"], cwd=ROOT, text=True)
+    paths = [line.strip() for line in listing.splitlines()
+             if re.fullmatch(r"::/reliefos/versions/[A-Za-z0-9._+-]+/[a-f0-9]{64}/kernel[.]sys",
+                             line.strip(), re.IGNORECASE)]
+    if len(paths) != 1:
+        raise RuntimeError("use a freshly assembled disk with one versioned boot kernel")
+    readback = output / "readback-kernel.sys"
+    run(["mcopy", "-i", image_arg, paths[0], readback])
     source_hash = file_sha256(kernel)
-    readbacks: dict[str, str] = {}
-    for guest_path in ("::/reliefos/kernel.sys", "::/leonos/kernel.sys"):
-        run(["mcopy", "-o", "-i", image_arg, kernel, guest_path])
-        safe_name = guest_path.replace("::/", "").replace("/", "-")
-        readback = output / f"readback-{safe_name}"
-        run(["mcopy", "-i", image_arg, guest_path, readback])
-        read_hash = file_sha256(readback)
-        if read_hash != source_hash:
-            raise RuntimeError(f"kernel read-back hash mismatch for {guest_path}")
-        readbacks[guest_path] = read_hash
-    return {"source_sha256": source_hash, "readback_sha256": readbacks}
+    read_hash = file_sha256(readback)
+    if source_hash != read_hash:
+        raise RuntimeError("build kernel differs from the kernel on the input disk")
+    return {"source_sha256": source_hash, "readback_sha256": {paths[0]: read_hash}}
 
 
 def put_root_back(raw: Path, root_image: Path,
@@ -339,11 +322,9 @@ def main() -> int:
     parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE,
                         help="input VMDK; it is converted before any guest files are injected")
     parser.add_argument("--kernel", type=Path,
-                        help="optional standalone kernel.sys copied to both ESP boot paths in the private raw image")
-    parser.add_argument("--sysroot", type=Path,
-                        help="pinned musl sysroot used for both guest binaries")
+                        help="optional build kernel.sys to match against the versioned kernel on disk")
     parser.add_argument("--output", type=Path,
-                        help="new evidence directory below build/; defaults to a unique build/vdso-guest-* directory")
+                        help="new evidence directory below out/")
     parser.add_argument("--smp", type=int, choices=(1, 2), default=1,
                         help="QEMU vCPU count")
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
@@ -358,37 +339,32 @@ def main() -> int:
     args = parser.parse_args()
 
     image = args.image.resolve()
-    sysroot = (args.sysroot or default_sysroot()).resolve()
     kernel = args.kernel.resolve() if args.kernel else None
-    for path, label in ((image, "image"), (sysroot / "include/time.h", "musl headers"),
-                        (sysroot / "lib/libc.so", "pinned musl runtime"),
-                        (sysroot / "lib/libmimalloc.so.3", "pinned mimalloc runtime"),
-                        (sysroot / "lib/mimalloc.o", "pinned static mimalloc object")):
-        if not path.exists():
-            parser.error(f"missing {label}: {path}")
+    if not image.is_file():
+        parser.error(f"missing image: {image}")
     if kernel and not kernel.is_file():
         parser.error(f"missing standalone kernel: {kernel}")
     if args.output:
         output = args.output.resolve()
-        build_root = (ROOT / "build").resolve()
+        build_root = (ROOT / "out").resolve()
         if not output.is_relative_to(build_root) or output.exists():
-            parser.error("--output must be a new directory below build/")
+            parser.error("--output must be a new directory below out/")
         output.mkdir(parents=True)
     else:
-        output = Path(tempfile.mkdtemp(prefix="vdso-guest-", dir=ROOT / "build"))
+        output = Path(tempfile.mkdtemp(prefix="vdso-guest-", dir=ROOT / "out"))
     temporary_root = ROOT / "out/tmp"
     temporary_root.mkdir(parents=True, exist_ok=True)
     os.environ["TMPDIR"] = str(temporary_root)
     source_hash_before = file_sha256(image)
-    static_probe, dynamic_probe = compile_probes(output, sysroot)
+    static_probe, dynamic_probe = compile_probes(output)
     raw, layout = private_raw_image(image, output)
     root_image = extract_root(raw, layout, output)
-    inject_root(root_image, output, sysroot, static_probe, dynamic_probe,
+    inject_root(root_image, output, static_probe, dynamic_probe,
                 require_hres=args.require_hres)
     put_root_back(raw, root_image, layout)
     kernel_hashes = None
     if kernel:
-        kernel_hashes = install_private_kernel(
+        kernel_hashes = require_disk_kernel(
             raw, int(layout["esp_first"]), kernel, output)
 
     accelerator = choose_accelerator(args.accel)
@@ -400,8 +376,7 @@ def main() -> int:
         "input_image_sha256_after": None,
         "kernel": str(kernel) if kernel else None,
         "kernel_hashes": kernel_hashes,
-        "sysroot": str(sysroot),
-        "sysroot_libc_sha256": file_sha256(sysroot / "lib/libc.so"),
+        "build_image": build_image(),
         "static_probe": str(static_probe),
         "dynamic_probe": str(dynamic_probe),
         "requested_smp": args.smp,
@@ -424,7 +399,7 @@ def main() -> int:
         raise SystemExit(f"input image changed while testing: {image}")
     if args.expect_missing_vdso:
         if expected_missing_vdso(text):
-            print(f"EXPECTED RED: both pinned-musl probes fail on missing AT_SYSINFO_EHDR ({output / 'serial.log'})")
+            print(f"EXPECTED RED: both glibc probes fail on missing AT_SYSINFO_EHDR ({output / 'serial.log'})")
             return 0
         raise SystemExit(f"expected both probes to fail only on missing AT_SYSINFO_EHDR: {output / 'serial.log'}")
     if not expected_success(text):

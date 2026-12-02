@@ -129,9 +129,9 @@ App::App() {
     pages_[4]->end();
 
     pages_[5] = new Fl_Group(208, 14, 680, 490);
-    services_ = new Fl_Button(220, 64, 650, 38, T("Open OpenRC Controller"));
+    services_ = new Fl_Button(220, 64, 650, 38, T("Open Service Controller"));
     services_->callback([](Fl_Widget *, void *p) { static_cast<App *>(p)->launch(1); }, this);
-    note(126, 64, T("Inspect services, start or stop them and manage their startup runlevels."));
+    note(126, 64, T("Inspect services, start or stop them and manage whether they start at boot."));
     pages_[5]->end();
     for (unsigned i = 0; i < 6; ++i) {
         pages_[i]->resizable(nullptr);
@@ -289,7 +289,7 @@ void App::controls() {
         variant_->deactivate();
     if (access("/usr/bin/network-controller", X_OK))
         network_->deactivate();
-    if (access("/usr/bin/openrc-controller", X_OK))
+    if (access("/usr/bin/service-controller", X_OK))
         services_->deactivate();
 }
 void App::reload() {
@@ -427,15 +427,8 @@ void App::apply() {
             return;
         }
         const char *zone = zone_list_->text(selected);
-        if (geteuid() == 0) {
-            const char *argv[] = {Program, "--set-timezone", zone, nullptr};
-            started = process_.start(argv);
-        } else {
-            const char *language = setlocale(LC_MESSAGES, nullptr);
-            const char *argv[] = {Program, "--authenticate-timezone", zone,
-                                  language ? language : "C", nullptr};
-            started = process_.start(argv);
-        }
+        const char *argv[] = {"/usr/bin/timedatectl", "--", "set-timezone", zone, nullptr};
+        started = process_.start(argv, false);
         process_kind_ = Timezone;
         operation_started_ = seconds();
     } else if (page == 2 || page == 3) {
@@ -555,10 +548,7 @@ void App::pump() {
                 }
             } else
                 reload();
-            if (!ok && process_kind_ == Timezone && process_.exit_code() == 3) {
-                status(T("Time zone updated. Storage synchronization failed."));
-                show_error(process_.errors());
-            } else if (!ok) {
+            if (!ok) {
                 const char *message = !error.empty() ? error.c_str()
                                                      : (*process_.errors() ? process_.errors()
                                                                            : "The command failed.");
@@ -644,7 +634,7 @@ void App::pump() {
 void App::launch(unsigned index) {
     if (index > 1 || launched_[index] > 0)
         return;
-    const char *path = index ? "/usr/bin/openrc-controller" : "/usr/bin/network-controller";
+    const char *path = index ? "/usr/bin/service-controller" : "/usr/bin/network-controller";
     pid_t pid = fork();
     if (!pid) {
         if (display_fd() >= 0)

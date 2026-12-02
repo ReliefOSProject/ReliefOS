@@ -12,14 +12,12 @@
 #include <reliefos/syscall.h>
 #include <reliefos/system.h>
 #include "../locale_settings.h"
-#include "installer_directory.h"
 #include "installer_setup.h"
 #include "installer_partitions.h"
 #include "installer_plan.h"
 #include "installer_capacity.h"
 #include "installer_swap.h"
 #include "../../auth/standard_accounts.h"
-#include "installer_copy.h"
 #include "install_ops.h"
 #include "model.h"
 #include <errno.h>
@@ -42,7 +40,6 @@ unsigned long reliefos_uptime_ms(void);
 #define T(s) gettext(s)
 
 uint8_t page = INSTALLER_PAGE_LANGUAGE;
-uint8_t install_mode = INSTALLER_MODE_FRESH;
 struct reliefos_block_disk_info disks[RELIEFOS_BLOCK_MAX_DISKS];
 uint32_t disk_count;
 int32_t selected_disk = -1;
@@ -65,25 +62,11 @@ uint8_t install_success;
 int reboot_error;
 uint8_t install_running;
 uint8_t installer_tty_mode;
-static uint64_t copy_total;
-static uint64_t copy_done;
-static uint64_t copy_total_bytes;
-static uint64_t copy_done_bytes;
 static uint32_t tty_last_progress = 0xffffffffu;
 static char tty_last_status[128];
-static uint8_t copy_buf[COPY_BUF_SIZE];
-static uint8_t copy_defer_sync;
-static uint8_t copy_fresh_root;
 static void show_progress(uint32_t value, const char *status, const char *detail);
 static char installer_root_uuid[37], installer_esp_uuid[37];
 static uint32_t installer_root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXT4;
-
-int installer_online_media(void)
-{
-    struct stat marker;
-    return lstat("/etc/reliefos/online-installer", &marker) == 0 &&
-           S_ISREG(marker.st_mode) && marker.st_uid == 0;
-}
 
 int installer_boot_entry_path(char *path, uint32_t capacity)
 {
@@ -94,12 +77,12 @@ int installer_boot_entry_path(char *path, uint32_t capacity)
 
 static unsigned long boot_last_present;
 
-/** @brief Limit GUI redraws during long file copies while keeping event processing live. */
+/** @brief Limit GUI redraws during boot installation while keeping event processing live. */
 static void installer_boot_progress(void *context)
 {
     unsigned long *last = context;
     unsigned long now = reliefos_uptime_ms();
-    if (now - *last >= COPY_PRESENT_INTERVAL_MS) { refresh_ui(); *last = now; }
+    if (now - *last >= INSTALLER_PRESENT_INTERVAL_MS) { refresh_ui(); *last = now; }
 }
 
 /** @brief Borrow current wizard choices for the common boot-install transaction. */
@@ -155,15 +138,6 @@ static int installer_boot_disk_preflight(const struct reliefos_boot_install_opti
     return 0;
 }
 
-static const char *fresh_root_payload(void)
-{
-    switch (setup.desktop) {
-    case INSTALLER_DESKTOP_XFCE: return INSTALL_XFCE_ROOT_PAYLOAD;
-    case INSTALLER_DESKTOP_CONSOLE: return INSTALL_CONSOLE_ROOT_PAYLOAD;
-    default: return INSTALL_ROOT_PAYLOAD;
-    }
-}
-
 int text_eq(const char *a, const char *b)
 {
     if (!a || !b) {
@@ -174,11 +148,6 @@ int text_eq(const char *a, const char *b)
         ++b;
     }
     return *a == 0 && *b == 0;
-}
-
-static int name_is_dot(const char *name)
-{
-    return text_eq(name, ".") || text_eq(name, "..");
 }
 
 void copy_text(char *dst, uint32_t cap, const char *src)
@@ -282,45 +251,10 @@ void set_error_status(const char *prefix, int ret)
     copy_text(status_text, sizeof(status_text), T("Installation failed"));
 }
 
-static int path_join(char *dst, uint32_t cap, const char *base, const char *name)
-{
-    uint32_t pos = 0;
-    if (!dst || cap == 0 || !base || !name) {
-        return -1;
-    }
-    dst[0] = 0;
-    if (append_text(dst, &pos, cap, base) < 0) {
-        return -1;
-    }
-    if (pos > 0 && dst[pos - 1] != '/') {
-        if (append_char(dst, &pos, cap, '/') < 0) {
-            return -1;
-        }
-    }
-    while (*name == '/') ++name;
-    return append_text(dst, &pos, cap, name);
-}
-
-const char *mode_action_text(void)
-{
-    return install_mode == INSTALL_MODE_UPDATE ? T("Update") : T("Install");
-}
-
-const char *mode_progress_title(void)
-{
-    return install_mode == INSTALL_MODE_UPDATE ? T("Updating ReliefOS")
-                                               : T("Installing ReliefOS");
-}
-
 void set_disk_select_status(void)
 {
-    if (install_mode == INSTALL_MODE_UPDATE) {
-        set_status(T("Select the disk to update"),
-                   T("Setup will check for an existing ReliefOS system."));
-    } else {
-        set_status(T("Select the target disk"),
-                   T("Automatic mode replaces its partition table; manual mode can preserve other partitions."));
-    }
+    set_status(T("Select the target disk"),
+               T("Automatic mode replaces its partition table; manual mode can preserve other partitions."));
 }
 
 void format_disk_line(char *buf, uint32_t cap,
@@ -390,16 +324,6 @@ int installer_partition_select_disk(int32_t index)
         return partition_draft_error;
     selected_disk = index;
     installer_partition_reset();
-    return partition_draft_error;
-}
-
-int installer_partition_select_mode(uint8_t mode)
-{
-    if (mode > INSTALL_MODE_UPDATE || install_running) return -EINVAL;
-    if (mode != install_mode) {
-        install_mode = mode;
-        installer_partition_reset();
-    }
     return partition_draft_error;
 }
 
@@ -530,7 +454,7 @@ static int installer_partition_disk(void)
 static int installer_manual_partition_disk(void)
 {
     int ret = installer_partition_disk();
-    if (!ret && (install_mode != INSTALL_MODE_FRESH || install_running)) ret = -EPERM;
+    if (!ret && install_running) ret = -EPERM;
     if (!ret && !partition_draft.loaded) ret = partition_draft_error ? partition_draft_error : -ENODEV;
     if (!ret) ret = partition_draft_error;
     return ret;
@@ -662,8 +586,8 @@ void reset_confirm(void)
     "none,filetype,extents,dir_index,metadata_csum,64bit,flex_bg," \
     "has_journal,large_file,huge_file,extra_isize"
 
-/** @brief Format an unmounted ext4 partition, optionally populating an offline payload. */
-static int installer_populate_ext4(const char *device, const char *payload)
+/** @brief Format an unmounted ext4 partition for the package transaction. */
+static int installer_format_ext4(const char *device)
 {
     char *argv[] = { (char *)"mkfs.ext4", (char *)"-F",
                            (char *)"-b", (char *)"4096",
@@ -671,15 +595,9 @@ static int installer_populate_ext4(const char *device, const char *payload)
                            (char *)"-i", (char *)"16384",
                            (char *)"-O", (char *)INSTALLER_MKFS_EXT4_FEATURES,
                            (char *)"-E", (char *)"no_copy_xattrs",
-                           NULL, NULL, NULL, NULL };
-    size_t arg = sizeof(argv) / sizeof(argv[0]) - 4;
-    if (payload) {
-        argv[arg++] = (char *)"-d";
-        argv[arg++] = (char *)payload;
-    }
-    argv[arg] = (char *)device;
-    uint32_t progress = payload ? 35 : 14;
-    const char *message = payload ? T("Writing system files to disk") : T("Formatting root filesystem");
+                           (char *)device, NULL };
+    uint32_t progress = 14;
+    const char *message = T("Formatting root filesystem");
     pid_t child;
     int status;
     unsigned long start = reliefos_uptime_ms();
@@ -712,7 +630,6 @@ static int installer_populate_ext4(const char *device, const char *payload)
 /** @brief Wait for the live device filesystem to publish the reread GPT nodes. */
 static int installer_wait_partition_nodes(const char *esp, const char *root)
 {
-    if (!installer_online_media()) return 0;
     for (unsigned attempt = 0; attempt < 50; ++attempt) {
         const char *paths[] = {esp, root};
         int present = 1;
@@ -741,7 +658,6 @@ static int installer_fresh_partitions(const char *disk_path,
 {
     struct reliefos_block_partition parts[RELIEFOS_BLOCK_MAX_PARTITIONS];
     uint32_t count = 0, esp = UINT32_MAX, root = UINT32_MAX;
-    const char *payload = installer_online_media() ? NULL : fresh_root_payload();
     int ret;
     if (!disk_path || !esp_path || !root_path || !root_filesystem) return -EINVAL;
     *root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_UNKNOWN;
@@ -766,7 +682,7 @@ static int installer_fresh_partitions(const char *disk_path,
         ret = reliefos_block_format(esp_path, RELIEFOS_BLOCK_FILESYSTEM_FAT32, "RELIEFOS");
         if (ret < 0) return ret;
         *root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXT4;
-        ret = installer_populate_ext4(root_path, payload);
+        ret = installer_format_ext4(root_path);
         if (!ret) ret = reliefos_block_partition_uuid(disk_path, root, installer_root_uuid);
         if (!ret) ret = reliefos_block_partition_uuid(disk_path, esp, installer_esp_uuid);
         return ret;
@@ -827,7 +743,7 @@ static int installer_fresh_partitions(const char *disk_path,
                      ? RELIEFOS_BLOCK_FILESYSTEM_EXT3 : RELIEFOS_BLOCK_FILESYSTEM_EXT4;
     ret = *root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3
         ? reliefos_block_format(root_path, RELIEFOS_BLOCK_FILESYSTEM_EXT3, "RELIEFOS")
-        : installer_populate_ext4(root_path, payload);
+        : installer_format_ext4(root_path);
     if (!ret) ret = reliefos_block_partition_uuid(disk_path, parts[root].index,
                                                    installer_root_uuid);
     if (!ret) ret = reliefos_block_partition_uuid(disk_path, parts[esp].index,
@@ -877,8 +793,7 @@ static int installer_mount_targets(const char *disk_path,
                ret, disk_path ? disk_path : "?");
         return ret;
     }
-    show_progress(root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4 && !installer_online_media() ? 89 : 22,
-                  T("Mounting target filesystems"), T("Root and boot partitions"));
+    show_progress(22, T("Mounting target filesystems"), T("Root and boot partitions"));
     printf("[installer.elf] mount targets disk=%s root=%s esp=%s root_fs=%u\n",
            disk_path ? disk_path : "?", root_path, esp_path, root_filesystem);
     if (root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4) {
@@ -937,7 +852,7 @@ static int installer_mount_targets(const char *disk_path,
 
 int confirmation_ok(void)
 {
-    return install_mode == INSTALL_MODE_UPDATE || text_eq(confirm_text, "INSTALL");
+    return text_eq(confirm_text, "INSTALL");
 }
 
 void refresh_disks(void)
@@ -984,9 +899,8 @@ static void show_progress(uint32_t value, const char *status,
     copy_text(detail_text, sizeof(detail_text), detail);
     set_progress_text(status, detail);
     if (installer_tty_mode) {
-        /* File copying calls this for every file. Keep the CLI readable by
-         * emitting only stage changes and new percentage values. Retain the
-         * latest pathname above even when no terminal line is emitted. */
+        /* Emit stage changes and new percentage values while retaining
+         * the latest detail for the frontend. */
         if (value != tty_last_progress || !text_eq(status_text, tty_last_status)) {
             set_status(status, detail);
             printf("[%3u%%] %s\n", value, progress_text);
@@ -1000,338 +914,6 @@ static void show_progress(uint32_t value, const char *status,
     refresh_ui();
 }
 
-static uint32_t copy_progress_percent(void)
-{
-    /* A tree of small files and links can spend much of its time on metadata.
-     * Weight that work alongside bytes so either kind of progress is visible. */
-    double entries = copy_total ? (double)copy_done / copy_total : 0;
-    double bytes = copy_total_bytes ? (double)copy_done_bytes / copy_total_bytes : entries;
-    if (entries > 1) entries = 1;
-    if (bytes > 1) bytes = 1;
-    return 35 + (uint32_t)(20 * entries + 35 * bytes);
-}
-
-/** @brief Coalesce copy presentation for both GUI and TTY, leaving I/O unchanged. */
-static void show_copy_progress(const char *path)
-{
-    static unsigned long last_present_ms;
-    unsigned long now = reliefos_uptime_ms();
-    if (now - last_present_ms < COPY_PRESENT_INTERVAL_MS) return;
-    last_present_ms = now;
-    char detail[sizeof(detail_text)];
-    snprintf(detail, sizeof(detail), "%llu/%llu  %s", (unsigned long long)copy_done,
-             (unsigned long long)copy_total, path);
-    show_progress(copy_progress_percent(), T("Copying system files"), detail);
-}
-
-/* mkdir(3) follows the POSIX convention and returns -1 on failure, while
- * installer traversal needs the native negative errno values (in particular
- * -17 for an already-existing directory).  Keep this narrow compatibility
- * helper local to the installer instead of changing libc semantics for every
- * application. */
-static int installer_mkdir(const char *path)
-{
-    long ret;
-    struct stat status;
-    if (!path) {
-        return -22;
-    }
-    /* Existing mount roots need no creation, and links must not redirect
-     * installation writes outside the selected target tree. */
-    if (lstat(path, &status) == 0)
-        return S_ISDIR(status.st_mode) ? -EEXIST : -ENOTDIR;
-    if (errno != ENOENT) return -errno;
-    ret = syscall2(SYS_mkdir, (long)path, 0755);
-    if (ret == -EEXIST) {
-        if (lstat(path, &status) < 0) return -errno;
-        if (!S_ISDIR(status.st_mode)) return -ENOTDIR;
-    }
-    return ret < 0 ? (int)ret : 0;
-}
-
-static int path_has_type(const char *path, uint32_t type)
-{
-    struct reliefos_stat st;
-    int ret = reliefos_stat_legacy(path, &st);
-    if (ret < 0) {
-        return ret;
-    }
-    return st.type == type ? 0 : -20;
-}
-
-/* Defined below: final-symlink-aware helpers used by traversal. */
-static int copy_symlink_path(const char *src, const char *dst);
-static int remove_path_recursive(const char *path)
-{
-    struct stat lst;
-    struct reliefos_dir_entry *entries;
-    /* lstat is essential here: unlinking "/target/bin" must remove the
-     * usr-merge symlink itself, never recurse into /usr/bin. */
-    if (lstat(path, &lst) < 0) {
-        return errno == ENOENT ? 0 : -errno;
-    }
-    if (S_ISLNK(lst.st_mode) || !S_ISDIR(lst.st_mode)) {
-        return unlink(path);
-    }
-    entries = NULL;
-    int ret;
-    for (;;) {
-        uint32_t count = 0;
-        uint32_t removed = 0;
-        free(entries);
-        ret = installer_list_dir(path, &entries, &count);
-        if (ret < 0) {
-            goto out;
-        }
-        if (count == 0) {
-            break;
-        }
-        for (uint32_t i = 0; i < count; ++i) {
-            char child[RELIEFOS_FS_PATH_LEN];
-            if (name_is_dot(entries[i].name)) {
-                continue;
-            }
-            if (path_join(child, sizeof(child), path, entries[i].name) < 0) {
-                ret = -1;
-                goto out;
-            }
-            ret = remove_path_recursive(child);
-            if (ret < 0) {
-                goto out;
-            }
-            removed = 1;
-        }
-        if (!removed) {
-            break;
-        }
-    }
-    ret = rmdir(path);
-out:
-    free(entries);
-    return ret;
-}
-
-static int copy_dir_recursive(const char *src, const char *dst);
-static int copy_file_path(const char *src, const char *dst)
-{
-    int in_fd = open(src, RELIEFOS_O_RDONLY, 0);
-    int out_fd = -1;
-    int error = 0;
-    char temporary[RELIEFOS_FS_PATH_LEN];
-    struct stat source;
-    long got = 0;
-    uint32_t write_slice = sizeof(copy_buf);
-    /* FAT32 extends the ESP chain synchronously under the kernel lock.
-     * Bound each transaction so input and painting can run between writes. */
-    if (strncmp(dst, INSTALL_ESP_MOUNT "/", sizeof(INSTALL_ESP_MOUNT)) == 0)
-        write_slice = COPY_ESP_WRITE_SLICE;
-    if (in_fd < 0) {
-        return -errno;
-    }
-    if (fstat(in_fd, &source) < 0) { error = errno; goto done; }
-    if (!S_ISREG(source.st_mode)) { error = EINVAL; goto done; }
-    const char *slash = strrchr(dst, '/');
-    if (!slash) { error = EINVAL; goto done; }
-    int n = snprintf(temporary, sizeof(temporary), "%.*s.reliefos-copy-XXXXXX",
-                     (int)(slash - dst + 1), dst);
-    if (n < 0 || (size_t)n >= sizeof(temporary)) { error = ENAMETOOLONG; goto done; }
-    /* Publish only a complete file. In particular, native open may create an
-     * inode before a later fd-allocation failure, so never create the final
-     * filename directly. Existing files and hard-link aliases stay intact. */
-    out_fd = mkstemp(temporary);
-    if (out_fd < 0) {
-        error = errno;
-        goto done;
-    }
-    show_copy_progress(dst);
-    for (;;) {
-        got = installer_read_chunk(in_fd, copy_buf, sizeof(copy_buf));
-        if (got < 0 && errno == EINTR) continue;
-        if (got <= 0) break;
-        long written = 0;
-        while (written < got) {
-            uint32_t chunk = (uint32_t)(got - written);
-            if (chunk > write_slice) chunk = write_slice;
-            long ret = write(out_fd, copy_buf + written, chunk);
-            if (ret < 0 && errno == EINTR) continue;
-            if (ret <= 0) {
-                error = ret < 0 ? errno : EIO;
-                goto done;
-            }
-            written += ret;
-            copy_done_bytes += (uint64_t)ret;
-            show_copy_progress(dst);
-            if (written < got) (void)sched_yield();
-        }
-        /* read(2) may return a single 4 KiB slice. Sleeping after every short
-         * read turns each slice into a full PIT tick. Yield without a timed
-         * delay; progress painting remains throttled independently. */
-        (void)sched_yield();
-    }
-    if (got < 0) { error = errno; goto done; }
-    /* The newly created inode may already have the required ownership.
-     * Avoid journaling an unchanged owner; always apply the final mode after
-     * a possible chown, which can clear the source set-ID bits. */
-    struct stat destination;
-    if (fstat(out_fd, &destination) < 0 ||
-        ((destination.st_uid != source.st_uid || destination.st_gid != source.st_gid) &&
-         fchown(out_fd, source.st_uid, source.st_gid) < 0) ||
-        fchmod(out_fd, source.st_mode & 07777) < 0 ||
-        (!copy_defer_sync && fsync(out_fd) < 0)) {
-        error = errno;
-        goto done;
-    }
-    if (close(out_fd) < 0) error = errno;
-    out_fd = -1;
-    if (!error && rename(temporary, dst) < 0) error = errno;
-    if (error) unlink(temporary);
-done:
-    if (out_fd >= 0) {
-        close(out_fd);
-        unlink(temporary);
-    }
-    close(in_fd);
-    if (error) printf("[installer.elf] copy %s -> %s failed errno=%d\n", src, dst, error);
-    return -error;
-}
-
-/* Recreate a symlink with the same literal target.  The Alpine root
- * layout depends on symlinks staying symlinks across installation; copying
- * the target bytes as a directory or regular file is not equivalent. */
-static int copy_symlink_path(const char *src, const char *dst)
-{
-    char target[RELIEFOS_FS_PATH_LEN];
-    char temporary[RELIEFOS_FS_PATH_LEN];
-    struct stat status;
-    ssize_t length;
-    if (!src || !dst) return -22;
-    length = readlink(src, target, sizeof(target) - 1U);
-    if (length < 0) return -errno;
-    if (length >= (ssize_t)sizeof(target) - 1U) return -36;
-    target[length] = 0;
-    if (lstat(src, &status) < 0) return -errno;
-    const char *slash = strrchr(dst, '/');
-    if (!slash) return -EINVAL;
-    int n = snprintf(temporary, sizeof(temporary), "%.*s.reliefos-link-XXXXXX",
-                     (int)(slash - dst + 1), dst);
-    if (n < 0 || (size_t)n >= sizeof(temporary)) return -ENAMETOOLONG;
-    int fd = mkstemp(temporary);
-    if (fd < 0) return -errno;
-    int error = close(fd) < 0 ? errno : 0;
-    if (unlink(temporary) < 0 && !error) error = errno;
-    if (error) return -error;
-    if (symlink(target, temporary) < 0) return -errno;
-    if (lchown(temporary, status.st_uid, status.st_gid) < 0 ||
-        rename(temporary, dst) < 0) {
-        int error = errno;
-        unlink(temporary);
-        return -error;
-    }
-    return 0;
-}
-
-static int copy_dir_recursive(const char *src, const char *dst)
-{
-    struct reliefos_dir_entry *entries = NULL;
-    uint32_t count = 0;
-    int ret;
-    ret = installer_list_dir(src, &entries, &count);
-    if (ret < 0) {
-        printf("[installer.elf] list source dir %s ret=%d\n", src, ret);
-        goto out;
-    }
-    for (uint32_t i = 0; i < count; ++i) {
-        char src_child[RELIEFOS_FS_PATH_LEN];
-        char dst_child[RELIEFOS_FS_PATH_LEN];
-        if (name_is_dot(entries[i].name)) {
-            continue;
-        }
-        if (path_join(src_child, sizeof(src_child), src, entries[i].name) < 0 ||
-            path_join(dst_child, sizeof(dst_child), dst, entries[i].name) < 0) {
-            set_status(T("Installation failed"), T("Copy path is too long"));
-            printf("[installer.elf] copy path too long src=%s dst=%s\n", src, dst);
-            ret = -1;
-            goto out;
-        }
-        if (entries[i].type == RELIEFOS_FS_TYPE_DIR) {
-            ret = installer_mkdir(dst_child);
-            if (ret == -17) {
-                struct reliefos_stat dst_st;
-                ret = reliefos_stat_legacy(dst_child, &dst_st);
-                if (ret == 0 && dst_st.type == RELIEFOS_FS_TYPE_DIR) {
-                    ret = 0;
-                } else if (ret == 0) {
-                    ret = -20;
-                } else {
-                    printf("[installer.elf] stat existing dir %s ret=%d\n", dst_child, ret);
-                }
-            }
-            if (ret < 0) {
-                printf("[installer.elf] mkdir %s ret=%d\n", dst_child, ret);
-                goto out;
-            }
-            ret = copy_dir_recursive(src_child, dst_child);
-            if (ret < 0) {
-                printf("[installer.elf] recurse copy %s -> %s ret=%d\n",
-                       src_child, dst_child, ret);
-                goto out;
-            }
-        } else if (entries[i].type == RELIEFOS_FS_TYPE_FILE) {
-            ret = copy_file_path(src_child, dst_child);
-            if (ret < 0) {
-                printf("[installer.elf] copy %s -> %s ret=%d\n", src_child, dst_child, ret);
-                goto out;
-            }
-        } else if (entries[i].type == RELIEFOS_FS_TYPE_SYMLINK) {
-            ret = copy_symlink_path(src_child, dst_child);
-            if (ret < 0) {
-                printf("[installer.elf] symlink %s -> %s ret=%d\n", src_child, dst_child, ret);
-                goto out;
-            }
-        }
-        if (entries[i].type != RELIEFOS_FS_TYPE_DIR) {
-            ++copy_done;
-            show_copy_progress(dst_child);
-        }
-    }
-    struct stat directory_mode;
-    if (stat(src, &directory_mode) < 0) { ret = -errno; goto out; }
-    int set_owner = 1, set_mode = 1;
-    if (copy_fresh_root) {
-        struct stat destination;
-        if (lstat(dst, &destination) < 0) { ret = -errno; goto out; }
-        if (!S_ISDIR(destination.st_mode)) { ret = -ENOTDIR; goto out; }
-        set_owner = destination.st_uid != directory_mode.st_uid ||
-                    destination.st_gid != directory_mode.st_gid;
-        /* An ownership change can clear set-ID bits even if the old mode
-         * matched. Restore the requested mode after every actual chown. */
-        set_mode = set_owner ||
-                   (destination.st_mode & 07777) != (directory_mode.st_mode & 07777);
-    }
-    if ((set_owner && chown(dst, directory_mode.st_uid, directory_mode.st_gid) < 0) ||
-        (set_mode && chmod(dst, directory_mode.st_mode & 07777) < 0)) {
-        ret = -errno;
-    } else {
-        ++copy_done;
-        show_copy_progress(dst);
-        ret = 0;
-    }
-out:
-    free(entries);
-    return ret;
-}
-/** @brief Scope batching to one exclusively owned newly formatted root copy. */
-static int copy_root_payload(const char *source, const char *target, int fresh)
-{
-    uint8_t saved_defer = copy_defer_sync;
-    uint8_t saved_fresh = copy_fresh_root;
-    copy_defer_sync = fresh != 0;
-    copy_fresh_root = fresh != 0;
-    int result = copy_dir_recursive(source, target);
-    copy_fresh_root = saved_fresh;
-    copy_defer_sync = saved_defer;
-    return result;
-}
 /**
  * @brief Complete the Linux filesystem durability barrier on an owned root fd.
  * The borrowed path is the already-mounted fresh target. syncfs flushes all
@@ -1347,16 +929,18 @@ static int sync_target_root(const char *root)
     return result;
 }
 
-/** @brief Publish loaders only after the newly copied root is durably synchronized. */
+/** @brief Synchronize the installed root before publishing boot files. */
 static int install_boot_after_root_sync(const char *root,
-                                       const struct reliefos_boot_install_options *boot)
+    const struct reliefos_boot_install_options *boot, const char *bundle,
+    const char *release, const char **failure)
 {
+    *failure = T("Could not synchronize target filesystem");
     show_progress(95, T("Synchronizing target filesystem"), root);
     int result = sync_target_root(root);
     if (result) return result;
-    fprintf(stderr, "[installer.elf] root filesystem synchronized before boot publication\n");
+    *failure = T("Boot installation checks failed");
     show_progress(96, T("Installing bootloaders"), INSTALL_ESP_MOUNT);
-    return reliefos_boot_install_instance_at_root(boot, root, INSTALL_ESP_VOLUME);
+    return reliefos_boot_install_instance_release(boot, bundle, INSTALL_ESP_VOLUME, release);
 }
 
 /** @brief Keep the existing worker responsive while allocating the swapfile.
@@ -1366,200 +950,9 @@ static int install_boot_after_root_sync(const char *root,
 static void installer_swap_progress(uint64_t done,uint64_t total,void *context)
 {
     unsigned long *last=context,now=reliefos_uptime_ms();
-    if (now-*last<COPY_PRESENT_INTERVAL_MS && done<total) return;
+    if (now-*last<INSTALLER_PRESENT_INTERVAL_MS && done<total) return;
     *last=now;
     show_progress(91 + (uint32_t)(done * 3u / total), T("Creating swapfile"), T("Writing allocated space"));
-}
-
-/** @brief Complete the new root, synchronize it, then publish selected loaders. */
-static int finish_payload_ordered(void)
-{
-    const char *root = fresh_root_payload();
-    int ret = 0;
-    /* The formatter has already populated ext4. The native ext3 formatter
-     * creates an empty filesystem and still needs the mounted copy. */
-    if (installer_root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3) {
-        show_progress(35, T("Copying system files"), INSTALL_ROOT_MOUNT);
-        ret = copy_root_payload(root, INSTALL_ROOT_MOUNT, 1);
-    }
-    if (!ret) {
-        show_progress(90, T("Configuring installed system"), INSTALL_ROOT_MOUNT);
-        if (installer_setup_write(&setup, INSTALL_ROOT_MOUNT) < 0) {
-            ret = -errno;
-            set_status(T("Account setup failed"), strerror(errno));
-        }
-    }
-    if (!ret) {
-        unsigned long last = 0;
-        if (setup.swap_enabled) show_progress(91, T("Creating swapfile"), INSTALL_ROOT_MOUNT);
-        ret = installer_swap_prepare_fs(INSTALL_ROOT_MOUNT,installer_root_uuid,installer_esp_uuid,
-                                      installer_root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3 ? "ext3" : "ext4",
-                                      setup.swap_enabled ? setup.swap_size_mib : 0,
-                                      installer_swap_progress,&last);
-    }
-    if (ret < 0) {
-        printf("[installer.elf] root payload copy failed src=%s dst=%s ret=%d\n",
-               root, INSTALL_ROOT_MOUNT, ret);
-        return ret;
-    }
-    struct reliefos_boot_install_options boot = installer_boot_options();
-    ret = install_boot_after_root_sync(INSTALL_ROOT_MOUNT, &boot);
-    if (ret < 0) {
-        printf("[installer.elf] ESP payload copy failed src=%s dst=%s ret=%d\n",
-               INSTALL_ESP_PAYLOAD, INSTALL_ESP_MOUNT, ret);
-        return ret;
-    }
-
-    /* The root payload normally creates this empty directory.  Verify it
-     * explicitly and make the operation idempotent for filesystems that keep
-     * an end-marker or directory cache across the preceding copy. */
-    {
-        const char *state_path = TARGET_VAR_LIB_RELIEFOS;
-        struct reliefos_stat state_st;
-        ret = reliefos_stat_legacy(state_path, &state_st);
-        if (ret == 0) {
-            if (state_st.type == RELIEFOS_FS_TYPE_DIR) {
-                return 0;
-            }
-            printf("[installer.elf] target state has wrong type=%u path=%s\n",
-                   state_st.type, state_path);
-            ret = remove_path_recursive(state_path);
-            if (ret < 0) {
-                printf("[installer.elf] remove wrong target state %s ret=%d\n",
-                       state_path, ret);
-                return ret;
-            }
-        } else if (ret != -2) {
-            printf("[installer.elf] stat target state %s ret=%d\n", state_path, ret);
-            return ret;
-        }
-        ret = installer_mkdir(state_path);
-        if (ret == -17) {
-            ret = reliefos_stat_legacy(state_path, &state_st);
-            if (ret == 0 && state_st.type == RELIEFOS_FS_TYPE_DIR) {
-                return 0;
-            }
-            printf("[installer.elf] verify existing target state %s ret=%d type=%u\n",
-                   state_path, ret, ret == 0 ? state_st.type : 0u);
-            return ret < 0 ? ret : -20;
-        }
-        if (ret < 0) {
-            printf("[installer.elf] mkdir target state %s ret=%d\n", state_path, ret);
-        }
-        return ret;
-    }
-}
-
-/* Return the exact installed profile; the marker is data, never shell code. */
-static int desktop_profile(const char *root)
-{
-    char path[RELIEFOS_FS_PATH_LEN], text[16];
-    if (path_join(path, sizeof(path), root, "/etc/reliefos/desktop-backend") < 0)
-        return -ENAMETOOLONG;
-    FILE *stream = fopen(path, "r");
-    if (!stream) return -errno;
-    size_t length = fread(text, 1, sizeof(text) - 1, stream);
-    int error = ferror(stream);
-    fclose(stream);
-    if (error) return -EIO;
-    text[length] = 0;
-    if ((length == 5 && !memcmp(text, "xorg\n", 5)) ||
-        (length == 4 && !memcmp(text, "xorg", 4))) return 0;
-    if ((length == 8 && !memcmp(text, "console\n", 8)) ||
-        (length == 7 && !memcmp(text, "console", 7))) return 1;
-    return -EINVAL;
-}
-
-static int check_payload_paths(const char *root, const char *const *paths,
-                               uint32_t count, int type)
-{
-    for (uint32_t i = 0; i < count; ++i) {
-        char path[RELIEFOS_FS_PATH_LEN];
-        int ret = path_join(path, sizeof(path), root, paths[i]);
-        if (ret >= 0) ret = path_has_type(path, type);
-        if (ret < 0) {
-            set_status(T("Installation media is incomplete"), ret == -ENAMETOOLONG ? root : path);
-            return ret;
-        }
-    }
-    return 0;
-}
-
-static int check_payload_required(const char *root)
-{
-    static const char *const root_dirs[] = {
-        RELIEFOS_LAYOUT_ETC_RELIEFOS, RELIEFOS_LAYOUT_VAR_LIB_RELIEFOS,
-        RELIEFOS_LAYOUT_USR_LIB, RELIEFOS_LAYOUT_RELIEFOS_LIB,
-        RELIEFOS_LAYOUT_RELIEFOS_APPS, RELIEFOS_LAYOUT_RELIEFOS_DOC,
-        RELIEFOS_LAYOUT_RELIEFOS_FONTS, RELIEFOS_LAYOUT_RELIEFOS_RESOURCES,
-        RELIEFOS_LAYOUT_LICENSES, RELIEFOS_LAYOUT_ETC_SSL_CERTS,
-    };
-    static const char *const root_files[] = {
-        RELIEFOS_LAYOUT_LIB "/ld-musl-x86_64.so.1",
-        RELIEFOS_LAYOUT_LIB "/libc.so", RELIEFOS_LAYOUT_LIB "/libmimalloc.so.3",
-        RELIEFOS_PATH_LIBRELIEFOS, "/usr/lib/leonos/libleonos.so.2",
-    };
-    static const char *const boot_dirs[] = {"/grub", "/reliefos", "/leonos"};
-    static const char *const boot_files[] = {
-        "/reliefos/kernel.sys", "/leonos/kernel.sys", "/grub/grub.cfg",
-    };
-    int ret = check_payload_paths(root, root_dirs,
-        sizeof(root_dirs) / sizeof(root_dirs[0]), RELIEFOS_FS_TYPE_DIR);
-    if (!ret) ret = check_payload_paths(root, root_files,
-        sizeof(root_files) / sizeof(root_files[0]), RELIEFOS_FS_TYPE_FILE);
-    if (!ret) ret = check_payload_paths(INSTALL_ESP_PAYLOAD, boot_dirs,
-        sizeof(boot_dirs) / sizeof(boot_dirs[0]), RELIEFOS_FS_TYPE_DIR);
-    if (!ret) ret = check_payload_paths(INSTALL_ESP_PAYLOAD, boot_files,
-        sizeof(boot_files) / sizeof(boot_files[0]), RELIEFOS_FS_TYPE_FILE);
-    if (!ret && !setup.skip_uefi) {
-        const char *const efi[] = {"/EFI/BOOT/BOOTX64.EFI"};
-        ret = check_payload_paths(INSTALL_ESP_PAYLOAD, efi, 1, RELIEFOS_FS_TYPE_FILE);
-    }
-    return ret;
-}
-
-static int check_profile_payload_required(const char *root, int console)
-{
-    static const char *const package_files[] = {
-        "/lib/apk/db/installed", "/etc/apk/world",
-        "/usr/share/reliefos/apk/repository/packages.adb",
-    };
-    int ret = check_payload_required(root);
-    if (!ret) ret = check_payload_paths(root, package_files,
-        sizeof(package_files) / sizeof(package_files[0]), RELIEFOS_FS_TYPE_FILE);
-    if (!ret && desktop_profile(root) != (console ? 1 : 0)) {
-        set_status(T("Installation media is incomplete"), root);
-        ret = -EINVAL;
-    }
-    return ret;
-}
-
-static int check_install_payload_required(void)
-{
-    const char *root = fresh_root_payload();
-    int ret = check_profile_payload_required(root, setup.desktop == INSTALLER_DESKTOP_CONSOLE);
-    if (!ret && setup.desktop == INSTALLER_DESKTOP_XFCE) {
-        static const char *const files[] = {
-            "/usr/bin/startxfce4", "/usr/bin/xfce4-session", "/usr/bin/xfce4-terminal",
-            "/usr/bin/dbus-run-session", "/etc/X11/Xsession",
-        };
-        ret = check_payload_paths(root, files, sizeof(files) / sizeof(files[0]), RELIEFOS_FS_TYPE_FILE);
-    }
-    return ret;
-}
-static int write_target_locale(void)
-{
-    return write_locale_setting(TARGET_ETC_RELIEFOS "/locale.conf", language_selection()) == 0
-        ? 0 : -errno;
-}
-
-/* Console colors come from the boot payload; setup selects only the locale. */
-static int write_target_preferences(void)
-{
-    if (install_mode == INSTALL_MODE_FRESH) {
-        return write_target_locale();
-    }
-    return 0;
 }
 
 static void finish_install(int ret,
@@ -1573,16 +966,12 @@ static void finish_install(int ret,
         set_error_status(prefix, ret);
         progress_value = 0;
     } else {
-        fprintf(stderr, "[installer.elf] %s completed successfully\n",
-               install_mode == INSTALL_MODE_UPDATE ? "update" : "installation");
-        printf("[installer.elf] %s completed successfully\n",
-               install_mode == INSTALL_MODE_UPDATE ? "update" : "installation");
+        fprintf(stderr, "[installer.elf] installation completed successfully\n");
+        printf("[installer.elf] installation completed successfully\n");
         fflush(stdout);
         install_success = 1;
         progress_value = 100;
-        set_status(install_mode == INSTALL_MODE_UPDATE
-                       ? T("Update completed successfully")
-                       : T("Installation completed successfully"),
+        set_status(T("Installation completed successfully"),
                    T("Press Restart to boot from the installed disk."));
     }
     if (installer_tty_mode) {
@@ -1741,9 +1130,6 @@ static int installer_online_transaction(const char *work, const char **failure)
 
     *failure = T("Account setup failed");
     if (installer_setup_write(&setup, INSTALL_ROOT_MOUNT) < 0) return -errno;
-    *failure = T("Could not save installed preferences");
-    result = write_target_preferences();
-    if (result) return result;
     if (setup.swap_enabled) {
         *failure = T("Selected system does not support swap");
         result = installer_swap_bundle_supported(bundle);
@@ -1756,13 +1142,7 @@ static int installer_online_transaction(const char *work, const char **failure)
         setup.swap_enabled ? setup.swap_size_mib : 0, installer_swap_progress, &last);
     if (result) return result;
 
-    *failure = T("Could not synchronize target filesystem");
-    show_progress(95, T("Synchronizing target filesystem"), INSTALL_ROOT_MOUNT);
-    result = sync_target_root(INSTALL_ROOT_MOUNT);
-    if (result) return result;
-    *failure = T("Boot installation checks failed");
-    show_progress(96, T("Installing bootloaders"), INSTALL_ESP_MOUNT);
-    return reliefos_boot_install_instance_release(&boot, bundle, INSTALL_ESP_VOLUME, release);
+    return install_boot_after_root_sync(INSTALL_ROOT_MOUNT, &boot, bundle, release, failure);
 }
 
 /** @brief Hold the live-media install lock for all checks and disk changes. */
@@ -1800,7 +1180,7 @@ static int perform_online_install(const char **failure)
 int perform_install(void)
 {
     int ret;
-    if (install_mode != INSTALL_MODE_FRESH || !confirmation_ok()) {
+    if (!confirmation_ok()) {
         finish_install(-EPERM, T("Installation has not been confirmed"));
         return -EPERM;
     }
@@ -1824,99 +1204,12 @@ int perform_install(void)
     install_running = 1;
     install_success = 0;
     page = PAGE_PROGRESS;
-    copy_total = 0;
-    copy_done = 0;
-    copy_total_bytes = 0;
-    copy_done_bytes = 0;
-
-    if (installer_online_media()) {
-        const char *failure;
-        ret = perform_online_install(&failure);
-        explicit_bzero(setup.password, sizeof(setup.password));
-        explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
-        explicit_bzero(setup.root_password, sizeof(setup.root_password));
-        explicit_bzero(setup.root_password_confirm, sizeof(setup.root_password_confirm));
-        finish_install(ret, failure);
-        return ret;
-    }
-
-    /* Validate the chosen root before mounting/formatting the destination. A
-     * missing optional payload must never erase a disk or silently install Xorg. */
-    ret = check_install_payload_required();
-    if (ret < 0) {
-        finish_install(ret, T("Payload check failed"));
-        return ret;
-    }
-    if (reliefos_account_seed_check(fresh_root_payload(), setup.username) < 0) {
-        ret = -errno;
-        finish_install(ret, ret == -EEXIST ? T("User name or ID conflicts with a system account")
-                                         : T("Account setup failed"));
-        return ret;
-    }
-
-    if (setup.swap_enabled) {
-        if (!installer_swap_size_valid(setup.swap_size_mib)) {
-            finish_install(-EINVAL,T("Invalid swap size"));return -EINVAL;
-        }
-        ret=installer_swap_bundle_supported(fresh_root_payload());
-        if (ret) {finish_install(ret,T("Selected system does not support swap"));return ret;}
-        ret=installer_swap_storage_supported(disks[selected_disk].path);
-        if (ret) {finish_install(ret,T("Swap requires an AHCI disk"));return ret;}
-    }
-
-    struct reliefos_boot_install_options boot = installer_boot_options();
-    ret = reliefos_boot_validate_payload(&boot);
-    if (!ret) ret = installer_boot_disk_preflight(&boot);
-    if (ret < 0) { finish_install(ret, T("Boot installation checks failed")); return ret; }
-
-    show_progress(2, T("Scanning installation payload"), T("Root and boot partitions"));
-    struct installer_capacity capacity;
-    ret = installer_capacity_measure(fresh_root_payload(), INSTALL_ESP_PAYLOAD,
-                                     !setup.skip_bios, !setup.skip_uefi, &capacity);
-    if (ret < 0) {
-        finish_install(ret, T("Payload scan failed"));
-        return ret;
-    }
-    copy_total = capacity.root_inodes;
-    copy_total_bytes = capacity.root_data_bytes;
-    if (setup.swap_enabled) ret = installer_capacity_add_swap(&capacity, setup.swap_size_mib);
-    if (ret < 0) {
-        finish_install(ret, T("Invalid swap size"));
-        return ret;
-    }
-
-    show_progress(10, T("Preparing target disk"), disks[selected_disk].path);
-    ret = installer_mount_targets(disks[selected_disk].path, &capacity);
-    if (ret < 0) {
-        finish_install(ret, T("Could not prepare target filesystems"));
-        return ret;
-    }
-
-    ret = reliefos_boot_validate_target(&boot);
-    if (ret < 0) { finish_install(ret, T("Boot installation checks failed")); return ret; }
-
-    ret = finish_payload_ordered();
-    if (ret < 0) {
-        finish_install(ret, T("Copy failed"));
-        return ret;
-    }
-
+    const char *failure;
+    ret = perform_online_install(&failure);
     explicit_bzero(setup.password, sizeof(setup.password));
     explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
     explicit_bzero(setup.root_password, sizeof(setup.root_password));
     explicit_bzero(setup.root_password_confirm, sizeof(setup.root_password_confirm));
-    show_progress(98, T("Saving installed preferences"), INSTALL_ROOT_MOUNT);
-    ret = write_target_preferences();
-    if (!ret) {
-        show_progress(99, T("Synchronizing target filesystem"), INSTALL_ROOT_MOUNT);
-        ret = sync_target_root(INSTALL_ROOT_MOUNT);
-    }
-    if (ret < 0) {
-        finish_install(ret, T("Could not save installed preferences"));
-        return ret;
-    }
-
-    show_progress(100, T("Installation completed successfully"), T("Target disk is ready."));
-    finish_install(0, "");
-    return 0;
+    finish_install(ret, failure);
+    return ret;
 }

@@ -25,7 +25,7 @@ import uuid
 
 from test_installer_accounts_qemu import (
     ROOT_PASSWORD, USER_PASSWORD, assert_desktop_profile, boot,
-    debugfs_output, next_page, previous_page, select_installation_mode,
+    debugfs_output, next_page, previous_page,
     wait_install, wait_log, xorg_checkbox_checked,
 )
 
@@ -446,7 +446,6 @@ def review_manual(probe, serial, process, scratch, timeout, *, small_window=Fals
     probe.click(*probe.footer_point())
     assert probe.visible_page(probe.frame("license-unaccepted")) == 1
     next_page(probe, 3)
-    select_installation_mode(probe, update=False)
     next_page(probe, 4)
     probe.click(*probe.footer_point())
     assert probe.visible_page(probe.frame("disk-not-selected")) == 4
@@ -652,8 +651,9 @@ def execute(args):
             probe, serial, process = session
             review_manual(*session, scratch, args.timeout)
             set_field(probe, probe.confirm_field_point(), "INSTALL")
+            start_offset = serial.stat().st_size
             next_page(probe, 9)
-            wait_install(probe, serial, process, timeout=args.install_timeout)
+            wait_install(probe, serial, process, start_offset=start_offset, timeout=args.install_timeout)
             poweroff(probe, process)
         results["install"] = inspect_install(scratch)
         firmwares = ("bios", "uefi") if args.boot_firmware == "both" else (args.boot_firmware or args.firmware,)
@@ -670,7 +670,7 @@ def self_test():
     from PIL import Image, ImageDraw
     from test_installer_responsiveness import (
         CONTENT_BACKGROUND, InstallerProbe, SIDEBAR_ACTIVE, SIDEBAR_BLUE,
-        SIDEBAR_PAGES, UPDATE_SIDEBAR_PAGES,
+        SIDEBAR_PAGES,
     )
     # Partition names themselves must never satisfy an assigned-role check.
     for marker in ("root", "ESP"):
@@ -688,117 +688,115 @@ def self_test():
     assert normalized.getpixel((10, 5)) == (0, 0, 0)
     # Include the minimum client inside a real 800x600 framebuffer, alongside
     # larger desktop cases. Long labels must not break current-row detection.
-    for update, pages in ((False, SIDEBAR_PAGES), (True, UPDATE_SIDEBAR_PAGES)):
-        for width, height, screen_width, screen_height in (
-                (768, 540, 800, 600), (800, 540, 1920, 1080), (1024, 700, 1920, 1080)):
-            for selected, expected in enumerate(pages):
-                frame = Image.new("RGB", (screen_width, screen_height), "black")
-                draw = ImageDraw.Draw(frame)
-                draw.rectangle((6, 26, 6 + width - 1, 26 + height - 1), fill=CONTENT_BACKGROUND)
-                draw.rectangle((6, 26, 193, 26 + height - 1), fill=SIDEBAR_BLUE)
-                for row in range(len(pages)):
-                    y = 126 + row * 34
-                    if row == selected:
-                        draw.rectangle((18, y, 181, y + 29), fill=SIDEBAR_ACTIVE)
-                    # The label reaches the right sampling columns. Its glyphs
-                    # must not hide the active row's background color.
-                    draw.rectangle((158, y + 8, 181, y + 22), fill=(34, 36, 46))
-                probe = InstallerProbe.__new__(InstallerProbe)
-                probe._reset_installer_geometry()
-                probe.width, probe.height = frame.size
-                probe.installer_update_mode = update
-                assert probe.visible_page(frame) == expected, (update, selected, expected)
-                assert probe.content_width == width - 212 - 24
-                assert probe.window_right == 6 + width
-                assert probe.body_viewport_height() == height - 80
-                assert probe.footer_point() == (6 + 366 + 74, 26 + height - 56 + 19)
-                assert probe.footer_point(previous=True) == (6 + 212 + 68, 26 + height - 56 + 19)
-                assert probe.account_field_point(0) == (6 + 212 + probe.content_width // 2, 26 + 117)
-                assert probe.desktop_option_point()[1] == 26 + 169
-                assert probe.license_indicator_point() == (6 + 212 + 8, 26 + height - 80 - 31)
-                assert probe.confirm_field_point() == (6 + 212 + probe.content_width // 4,
-                                                       26 + height - 80 - 32)
-                assert probe.body_point(0, 0) == (probe.content_left, probe.sidebar_top)
-                for invalid in ((-1, 0), (probe.content_width, 0), (0, height - 80)):
-                    try:
-                        probe.body_point(*invalid)
-                    except AssertionError:
-                        pass
-                    else:
-                        raise AssertionError(f"An off-page input coordinate was accepted: {invalid}")
-                # Match stationary foreground. Moving the page must fail even
-                # though most pixels are unchanged background.
-                body = Image.new("RGB", (probe.content_width, 900), CONTENT_BACKGROUND)
-                painter = ImageDraw.Draw(body)
-                for y in range(0, 900, 31):
-                    painter.rectangle((8, y, body.width - 9, y + 7), fill=(40 + y % 120, 80, 130))
-                before, after = frame.copy(), frame.copy()
-                viewport = probe.body_viewport_height()
-                before.paste(body.crop((0, 0, body.width, viewport)), (probe.content_left, 26))
-                after.paste(body.crop((0, 100, body.width, 100 + viewport)), (probe.content_left, 26))
-                probe._assert_body_stationary(before, before)
+    for width, height, screen_width, screen_height in (
+            (768, 540, 800, 600), (800, 540, 1920, 1080), (1024, 700, 1920, 1080)):
+        for selected, expected in enumerate(SIDEBAR_PAGES):
+            frame = Image.new("RGB", (screen_width, screen_height), "black")
+            draw = ImageDraw.Draw(frame)
+            draw.rectangle((6, 26, 6 + width - 1, 26 + height - 1), fill=CONTENT_BACKGROUND)
+            draw.rectangle((6, 26, 193, 26 + height - 1), fill=SIDEBAR_BLUE)
+            for row in range(len(SIDEBAR_PAGES)):
+                y = 126 + row * 34
+                if row == selected:
+                    draw.rectangle((18, y, 181, y + 29), fill=SIDEBAR_ACTIVE)
+                # The label reaches the right sampling columns. Its glyphs
+                # must not hide the active row's background color.
+                draw.rectangle((158, y + 8, 181, y + 22), fill=(34, 36, 46))
+            probe = InstallerProbe.__new__(InstallerProbe)
+            probe._reset_installer_geometry()
+            probe.width, probe.height = frame.size
+            assert probe.visible_page(frame) == expected, (selected, expected)
+            assert probe.content_width == width - 212 - 24
+            assert probe.window_right == 6 + width
+            assert probe.body_viewport_height() == height - 80
+            assert probe.footer_point() == (6 + 366 + 74, 26 + height - 56 + 19)
+            assert probe.footer_point(previous=True) == (6 + 212 + 68, 26 + height - 56 + 19)
+            assert probe.account_field_point(0) == (6 + 212 + probe.content_width // 2, 26 + 117)
+            assert probe.desktop_option_point()[1] == 26 + 169
+            assert probe.license_indicator_point() == (6 + 212 + 8, 26 + height - 80 - 31)
+            assert probe.confirm_field_point() == (6 + 212 + probe.content_width // 4,
+                                                   26 + height - 80 - 32)
+            assert probe.body_point(0, 0) == (probe.content_left, probe.sidebar_top)
+            for invalid in ((-1, 0), (probe.content_width, 0), (0, height - 80)):
                 try:
-                    probe._assert_body_stationary(before, after)
+                    probe.body_point(*invalid)
                 except AssertionError:
                     pass
                 else:
-                    raise AssertionError("Page movement bypassed the fixed-page check")
-                # A native child may receive a gutter wheel event through
-                # Fl_Group fallback. Its text/list scrolling is legal, while
-                # a moved acceptance/confirmation field or toolbar is not.
-                if expected in (1, 4, 6, 8) and not (expected == 8 and update):
-                    for manual in ((True, False) if expected == 6 else (True,)):
-                        nested_top, nested_bottom = {
-                            1: (104, viewport - 64),
-                            4: (154, viewport - (216 if update else 94)),
-                            6: (164, viewport - (212 if manual else 100)),
-                            8: (284, viewport - 100),
-                        }[expected]
-                        fixed = frame.copy()
-                        painter = ImageDraw.Draw(fixed)
-                        left, top = probe.content_left, probe.sidebar_top
-                        painter.text((left + 8, top + 28), "Fixed page heading", fill="black")
-                        nested_box = (left, top + nested_top,
-                                      left + probe.content_width, top + nested_bottom)
-                        painter.rectangle((nested_box[0], nested_box[1],
-                                           nested_box[2] - 1, nested_box[3] - 1), fill="white")
-                        for row in range(nested_top + 4, nested_bottom - 8, 20):
-                            painter.text((left + 12, top + row), "Scrollable document or list row",
-                                         fill="black")
-                        control_y = (viewport - 48 if expected in (1, 8) else
-                                     viewport - (180 if update else 80) if expected == 4 else
-                                     viewport - (204 if manual else 56))
-                        control_box = (left, top + control_y, left + 260, top + control_y + 30)
-                        painter.rectangle((control_box[0], control_box[1],
-                                           control_box[2] - 1, control_box[3] - 1),
-                                          fill="white", outline="black", width=2)
-                        painter.text((left + 8, top + control_y + 8),
-                                     "Accept terms / INSTALL / fixed settings", fill="black")
-                        scrolled = fixed.copy()
-                        scrolled.paste(Image.new("RGB", (probe.content_width,
-                                                        nested_bottom - nested_top), "white"),
-                                       (left, top + nested_top))
-                        painter = ImageDraw.Draw(scrolled)
-                        for row in range(nested_top + 4, nested_bottom - 8, 20):
-                            painter.text((left + 12, top + row), "Different internally scrolled row",
-                                         fill="black")
-                        assert probe._body_fixed_bands(fixed) == [
-                            (0, nested_top), (nested_bottom, viewport)]
-                        probe._assert_body_stationary(fixed, scrolled)
-                        moved_control = scrolled.copy()
-                        painter = ImageDraw.Draw(moved_control)
-                        painter.rectangle((control_box[0], control_box[1],
-                                           control_box[2] - 1, control_box[3] - 1),
-                                          fill=CONTENT_BACKGROUND)
-                        moved_control.paste(fixed.crop(control_box),
-                                            (control_box[0], control_box[1] + 4))
-                        try:
-                            probe._assert_body_stationary(fixed, moved_control)
-                        except AssertionError:
-                            pass
-                        else:
-                            raise AssertionError(
-                                f"Page {expected} moved fixed control bypassed nested-scroll exclusion")
+                    raise AssertionError(f"An off-page input coordinate was accepted: {invalid}")
+            # Match stationary foreground. Moving the page must fail even
+            # though most pixels are unchanged background.
+            body = Image.new("RGB", (probe.content_width, 900), CONTENT_BACKGROUND)
+            painter = ImageDraw.Draw(body)
+            for y in range(0, 900, 31):
+                painter.rectangle((8, y, body.width - 9, y + 7), fill=(40 + y % 120, 80, 130))
+            before, after = frame.copy(), frame.copy()
+            viewport = probe.body_viewport_height()
+            before.paste(body.crop((0, 0, body.width, viewport)), (probe.content_left, 26))
+            after.paste(body.crop((0, 100, body.width, 100 + viewport)), (probe.content_left, 26))
+            probe._assert_body_stationary(before, before)
+            try:
+                probe._assert_body_stationary(before, after)
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError("Page movement bypassed the fixed-page check")
+            # A native child may receive a gutter wheel event through
+            # Fl_Group fallback. Its text/list scrolling is legal, while
+            # a moved acceptance/confirmation field or toolbar is not.
+            if expected in (1, 4, 6, 8):
+                for manual in ((True, False) if expected == 6 else (True,)):
+                    nested_top, nested_bottom = {
+                        1: (104, viewport - 64),
+                        4: (154, viewport - 94),
+                        6: (164, viewport - (212 if manual else 100)),
+                        8: (284, viewport - 100),
+                    }[expected]
+                    fixed = frame.copy()
+                    painter = ImageDraw.Draw(fixed)
+                    left, top = probe.content_left, probe.sidebar_top
+                    painter.text((left + 8, top + 28), "Fixed page heading", fill="black")
+                    nested_box = (left, top + nested_top,
+                                  left + probe.content_width, top + nested_bottom)
+                    painter.rectangle((nested_box[0], nested_box[1],
+                                       nested_box[2] - 1, nested_box[3] - 1), fill="white")
+                    for row in range(nested_top + 4, nested_bottom - 8, 20):
+                        painter.text((left + 12, top + row), "Scrollable document or list row",
+                                     fill="black")
+                    control_y = (viewport - 48 if expected in (1, 8) else
+                                 viewport - 80 if expected == 4 else
+                                 viewport - (204 if manual else 56))
+                    control_box = (left, top + control_y, left + 260, top + control_y + 30)
+                    painter.rectangle((control_box[0], control_box[1],
+                                       control_box[2] - 1, control_box[3] - 1),
+                                      fill="white", outline="black", width=2)
+                    painter.text((left + 8, top + control_y + 8),
+                                 "Accept terms / INSTALL / fixed settings", fill="black")
+                    scrolled = fixed.copy()
+                    scrolled.paste(Image.new("RGB", (probe.content_width,
+                                                    nested_bottom - nested_top), "white"),
+                                   (left, top + nested_top))
+                    painter = ImageDraw.Draw(scrolled)
+                    for row in range(nested_top + 4, nested_bottom - 8, 20):
+                        painter.text((left + 12, top + row), "Different internally scrolled row",
+                                     fill="black")
+                    assert probe._body_fixed_bands(fixed) == [
+                        (0, nested_top), (nested_bottom, viewport)]
+                    probe._assert_body_stationary(fixed, scrolled)
+                    moved_control = scrolled.copy()
+                    painter = ImageDraw.Draw(moved_control)
+                    painter.rectangle((control_box[0], control_box[1],
+                                       control_box[2] - 1, control_box[3] - 1),
+                                      fill=CONTENT_BACKGROUND)
+                    moved_control.paste(fixed.crop(control_box),
+                                        (control_box[0], control_box[1] + 4))
+                    try:
+                        probe._assert_body_stationary(fixed, moved_control)
+                    except AssertionError:
+                        pass
+                    else:
+                        raise AssertionError(
+                            f"Page {expected} moved fixed control bypassed nested-scroll exclusion")
     with tempfile.TemporaryDirectory(prefix="installer-gui-flow-") as directory:
         from test_installer_window_qemu import firmware_arguments
         code, variables = Path(directory) / "OVMF_CODE_4M.fd", Path(directory) / "OVMF_VARS_4M.fd"

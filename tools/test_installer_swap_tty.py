@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run real ncurses navigation and fresh/update wizard regressions on a PTY."""
+"""Run real ncurses navigation and online installation wizard regressions on a PTY."""
 import argparse
 import fcntl
 import os
@@ -20,11 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def compile_fixture(binary):
     sources = ["installer_tui.c", "installer_tui_job.c", "installer_job.c", "installer_tui_partitions.c", "installer_tty.c", "model.c",
-               "installer_capacity.c", "installer_partitions.c", "installer_update_progress.c", "apache_license.S"]
+               "installer_capacity.c", "installer_partitions.c", "apache_license.S"]
     subprocess.run([
         "cc", "-std=gnu11", "-D_GNU_SOURCE", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
         "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
-        "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections,--wrap=open,--wrap=doupdate,--wrap=installer_partition_reset,--wrap=installer_partition_select_disk,--wrap=installer_partition_select_mode,--wrap=installer_partition_changes,--wrap=installer_partition_error,--wrap=installer_partition_disk_error",
+        "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections,--wrap=open,--wrap=doupdate,--wrap=installer_partition_reset,--wrap=installer_partition_select_disk,--wrap=installer_partition_changes,--wrap=installer_partition_error,--wrap=installer_partition_disk_error",
         *INSTALLER_HOST_INCLUDES, "tools/tests/installer_tty_input_test.c",
         *[f"userland/apps/installer/{name}" for name in sources],
         f'-DINSTALLER_LICENSE_PATH="{ROOT / "LICENSE"}"', "-lncursesw", "-o", str(binary),
@@ -103,7 +103,7 @@ class Session:
 def wizard_tests(binary, output):
     fresh = Session(binary, output, "fresh")
     try:
-        for _ in range(5):  # language, license, mode, disk, bootloaders
+        for _ in range(5):  # language, license, welcome, disk, bootloaders
             fresh.next()
         fresh.next()  # automatic plan -> system options
         fresh.key(b"\t\t ")  # select the third desktop option: console-only
@@ -124,6 +124,7 @@ def wizard_tests(binary, output):
         fresh.next()
         fresh.drain(0.5)
         assert fresh.result.read_text() == "user=alice xorg=0 bios=1 uefi=1 swap=1 size=2049\n"
+        assert "11111111-2222-3333-4444-555555555555" in fresh.screen.read_text()
         assert b"user-secret" not in fresh.data and b"root-secret" not in fresh.data
         assert "user-secret" not in fresh.log.read_text() and "root-secret" not in fresh.log.read_text()
         fresh.next()  # exit completion page
@@ -132,29 +133,7 @@ def wizard_tests(binary, output):
     finally:
         fresh.close()
 
-    update = Session(binary, output, "update")
-    try:
-        for _ in range(2):
-            update.next()
-        update.key(b"\t ")
-        update.next()  # update mode -> disk
-        update.next()  # inspect, then edit firmware on the target page
-        update.drain(0.4)
-        assert not update.result.exists()
-        update.key(b"\t\t\t\t ")  # disk, refresh, root, ESP, BIOS; disable BIOS
-        update.next()  # read-only review
-        update.back()  # preserve checked target and edited firmware
-        assert "Check system" not in update.screen.read_text()
-        update.next()
-        update.next()
-        update.drain(0.4)
-        assert "bios=0 uefi=1" in update.result.read_text()
-        update.next()
-        update.process.wait(timeout=10)
-        assert update.process.returncode == 0
-    finally:
-        update.close()
-    print("PASS PTY fresh install/update, confirmation, Back, desktop/swap/firmware choices and terminal restoration")
+    print("PASS PTY online installation, confirmation, Back, desktop/swap/firmware choices and terminal restoration")
 
 
 def failed_install_test(binary, output):

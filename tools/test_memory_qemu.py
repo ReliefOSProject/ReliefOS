@@ -21,12 +21,12 @@ import uuid
 
 import test_smp_latency_qemu as cohort
 import test_vdso_qemu as disk
+from arch_guest import systemd_oneshot, systemd_paths
 from test_dual_boot_qemu import boot_evidence
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST = "/usr/lib/reliefos/tests/memory"
-SERVICE = "/etc/init.d/reliefos-memory-qa"
-SERVICE_LINK = "/etc/runlevels/default/reliefos-memory-qa"
+SERVICE, SERVICE_LINK = systemd_paths("reliefos-memory-qa")
 FATAL = re.compile(r"(?i)kernel panic|\[panic\]|bugcheck")
 
 
@@ -81,24 +81,18 @@ echo "MEMORY_RUN_DONE nonce={nonce} status=$rc"
 exit "$rc"
 ''')
     service = output / "service"
-    service.write_text('#!/sbin/openrc-run\ndescription="Private memory QA"\n'
-                       'depend() { after localmount; before xdm reliefos-session; }\n'
-                       f'start() {{ /bin/sh {GUEST}/guest.sh; }}\n')
+    service.write_text(systemd_oneshot(f"/bin/sh {GUEST}/guest.sh", "Private memory QA"))
     payload = [(args.root_payload / name, "/" + name, 0o644)
                for name in selected["manifest"]["files"]]
-    bundle = f'usr/lib/reliefos/kernel/{selected["release"]}/bundle.json'
-    payload += [(args.root_payload / bundle, "/" + bundle, 0o644),
-                (script, GUEST + "/guest.sh", 0o755),
-                (service, SERVICE, 0o755),
+    payload += [(script, GUEST + "/guest.sh", 0o755),
+                (service, SERVICE, 0o644),
                 (args.workload, GUEST + "/workload.sh", 0o755),
                 (args.lifecycle, GUEST + "/lifecycle", 0o755),
                 (args.pressure, GUEST + "/pressure", 0o755),
                 (args.oom, GUEST + "/oom", 0o755)]
     payload_sha = [cohort.sha256(origin) for origin, _, _ in payload]
-    disabled = ("/etc/runlevels/default/smp-setup", "/etc/runlevels/default/smp-measure",
-                "/etc/runlevels/default/memory-layout-qa",
-                "/etc/runlevels/default/reliefos-dhcp", "/etc/runlevels/default/reliefos-ntp",
-                "/etc/runlevels/default/xdm", "/etc/runlevels/default/reliefos-session")
+    default_target = "/etc/systemd/system/default.target"
+    disabled = (default_target,)
     raw = output / "prepared.raw"
     with (output / "prepare.log").open("w") as log:
         info = json.loads(subprocess.check_output(["qemu-img", "info", "--output=json", str(source)], text=True))
@@ -130,6 +124,8 @@ exit "$rc"
                          f"set_inode_field {destination} mode 010{mode:04o}"]
         for stale in (*disabled, SERVICE_LINK):
             if disk.debugfs_exists(fs, stale): commands.append("rm " + stale)
+        disk.add_missing_root_directory(fs, str(Path(SERVICE_LINK).parent), commands)
+        commands.append(f"symlink {default_target} /usr/lib/systemd/system/multi-user.target")
         commands.append(f"symlink {SERVICE_LINK} {SERVICE}")
         batch = output / "debugfs.commands"
         batch.write_text("\n".join(dict.fromkeys(commands)) + "\n")
@@ -141,7 +137,7 @@ exit "$rc"
             if cohort.sha256(back) != payload_sha[i]:
                 raise ValueError(f"root readback mismatch: {destination}")
             readback.append({"path": destination, "sha256": payload_sha[i]})
-        if any(disk.debugfs_exists(fs, stale) for stale in disabled) or not disk.debugfs_exists(fs, SERVICE_LINK):
+        if not disk.debugfs_exists(fs, SERVICE_LINK):
             raise ValueError("private runlevel setup failed")
         run(["e2fsck", "-fn", fs], log)
         disk.put_root_back(raw, fs, layout)

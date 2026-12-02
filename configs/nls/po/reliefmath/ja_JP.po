@@ -3593,3 +3593,7 @@ msgstr "ワーカーエラー"
 #: configs/nls/messages/reliefmath.c
 msgid "Cannot construct formula layout"
 msgstr "数式のレイアウトを構築できません"
+
+#: userland/apps/reliefmath/window.cpp
+msgid "Clipboard image is unavailable"
+msgstr "クリップボード画像を利用できません"

@@ -14,7 +14,7 @@ from test_xorg_vm_qemu import boot, login, IMAGE, OUTPUT  # noqa: E402
 from test_installer_accounts_qemu import Probe  # noqa: E402
 from test_installer_window_qemu import wait_log  # noqa: E402
 from test_vt_qemu import wait_text, ocr  # noqa: E402
-from run_gcc_probe_qemu import qmp_quit  # noqa: E402
+from qemu_control import qmp_quit  # noqa: E402
 
 
 def run(probe, serial, process, tag, command):
@@ -52,7 +52,7 @@ def main() -> int:
                              ("XSESSION-LOG", "cat /var/log/xorg-session.log"),
                              ("AUTHDIR", "ls -la /var/lib/xdm/authdir/authfiles"),
                              ("MKTEMP-TEST",
-                              "busybox mktemp /var/lib/xdm/authdir/authfiles/A:0-XXXXXX; "
+                              "mktemp /var/lib/xdm/authdir/authfiles/A:0-XXXXXX; "
                               "echo mktemp-exit=$?; "
                               "touch /var/lib/xdm/authdir/authfiles/A:0-TEST; echo touch-exit=$?")):
             print(f"===== {tag} =====", flush=True)

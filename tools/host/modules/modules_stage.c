@@ -74,17 +74,16 @@ static int builtins(struct module_graph *graph, const struct kernel_bundle *bund
     return result;
 }
 
-static char *field(const char *modinfo, bool multicall, const char *install,
+static char *field(const char *modinfo, const char *install,
                    const char *root_prefix, const char *path, const char *key)
 {
     size_t length = strlen(install) + strlen(root_prefix) + strlen(path) + 2;
     char *full = malloc(length);
     if (!full) return NULL;
     snprintf(full, length, "%s/%s%s", install, root_prefix, path);
-    char *busybox_arguments[] = {(char *)modinfo, "modinfo", "-F", (char *)key, full, NULL};
-    char *native_arguments[] = {(char *)modinfo, "-F", (char *)key, full, NULL};
+    char *arguments[] = {(char *)modinfo, "-F", (char *)key, full, NULL};
     struct byte_buffer bytes = {0};
-    int result = kernel_stage_run(multicall ? busybox_arguments : native_arguments, &bytes);
+    int result = kernel_stage_run(arguments, &bytes);
     free(full);
     if (result || memchr(bytes.data, 0, bytes.len)) { buffer_destroy(&bytes); return NULL; }
     char *first = (char *)bytes.data;
@@ -104,7 +103,7 @@ static int compare_modules(const void *a, const void *b)
 
 static int read_graph(struct module_graph *graph, const struct kernel_bundle *bundle,
                       const char *install, int root_fd, const char *root_prefix,
-                      const char *modinfo, bool multicall)
+                      const char *modinfo)
 {
     if (builtins(graph, bundle, root_fd, root_prefix)) return -1;
     graph->modules = calloc(bundle->module_count ? bundle->module_count : 1, sizeof(*graph->modules));
@@ -114,19 +113,19 @@ static int read_graph(struct module_graph *graph, const struct kernel_bundle *bu
     for (size_t i = 0; i < names->child_count; ++i) {
         struct module_record *record = &graph->modules[graph->count++];
         record->path = json_text(&names->children[i]);
-        record->name = field(modinfo, multicall, install, root_prefix, record->path, "name");
+        record->name = field(modinfo, install, root_prefix, record->path, "name");
         char *expected = filename_name(record->path);
         if (!module_name(record->name) || !expected || strcmp(expected, record->name) || is_builtin(graph, record->name)) {
             free(expected); fputs("kernel-tools: ambiguous module name\n", stderr); return -1;
         }
         free(expected);
         char magic[160]; snprintf(magic, sizeof(magic), "%s ReliefNT-1 %s", bundle->release, bundle->abi);
-        char *actual = field(modinfo, multicall, install, root_prefix, record->path, "vermagic");
+        char *actual = field(modinfo, install, root_prefix, record->path, "vermagic");
         if (!actual || strcmp(actual, magic)) { free(actual); fputs("kernel-tools: module ABI mismatch\n", stderr); return -1; }
         free(actual);
-        record->phase = field(modinfo, multicall, install, root_prefix, record->path, "reliefnt_phase");
-        record->autoload = field(modinfo, multicall, install, root_prefix, record->path, "reliefnt_autoload");
-        char *dependencies = field(modinfo, multicall, install, root_prefix, record->path, "depends");
+        record->phase = field(modinfo, install, root_prefix, record->path, "reliefnt_phase");
+        record->autoload = field(modinfo, install, root_prefix, record->path, "reliefnt_autoload");
+        char *dependencies = field(modinfo, install, root_prefix, record->path, "depends");
         if (!dependencies || !record->phase || !record->autoload ||
             (*record->phase && strcmp(record->phase, "block") && strcmp(record->phase, "filesystem")) ||
             (*record->autoload && strcmp(record->autoload, "platform"))) {
@@ -199,99 +198,6 @@ static void graph_free(struct module_graph *graph)
     free(graph->builtins); free(graph->modules); free(graph->order);
 }
 
-static int names_json(FILE *stream, const struct module_graph *graph, const char *which)
-{
-    fputc('[', stream); bool first = true;
-    size_t count = !strcmp(which, "early") ? graph->order_count : graph->count;
-    unsigned phases = !strcmp(which, "boot") ? 2 : 1;
-    for (unsigned phase = 0; phase < phases; ++phase) for (size_t i = 0; i < count; ++i) {
-        const struct module_record *record = &graph->modules[!strcmp(which, "early") ? graph->order[i] : i];
-        if (!strcmp(which, "boot") && strcmp(record->phase, phase ? "filesystem" : "block")) continue;
-        if (!strcmp(which, "platform") && strcmp(record->autoload, "platform")) continue;
-        if (!first) fputc(',', stream);
-        first = false;
-        if (kernel_stage_quote(stream, record->name)) return -1;
-    }
-    return fputc(']', stream) == EOF ? -1 : 0;
-}
-
-static int manifest(struct kernel_stage *stage, const struct kernel_bundle *bundle, const struct module_graph *graph)
-{
-    struct kernel_stage_inventory files = {0};
-    if (kernel_stage_inventory(stage->root_fd, &files)) { kernel_stage_inventory_free(&files); return -1; }
-    char *encoded = NULL; size_t size = 0;
-    FILE *stream = open_memstream(&encoded, &size);
-    if (!stream) { kernel_stage_inventory_free(&files); return -1; }
-    fprintf(stream, "{\"schema\":1,\"release\":\"%s\",\"module_abi\":\"%s\",\"kernel_sha256\":\"%s\",\"boot_modules\":",
-            bundle->release, bundle->abi, kernel_bundle_find(bundle, "kernel.sys")->sha256);
-    int result = names_json(stream, graph, "boot");
-    fputs(",\"early_modules\":", stream); result |= names_json(stream, graph, "early");
-    fputs(",\"platform_modules\":", stream); result |= names_json(stream, graph, "platform");
-    fputs(",\"metadata\":{", stream);
-    for (size_t i = 0; i < graph->count; ++i) {
-        const struct module_record *record = &graph->modules[i];
-        if (i) fputc(',', stream);
-        result |= kernel_stage_quote(stream, record->name); fputs(":{\"path\":", stream);
-        result |= kernel_stage_quote(stream, record->path); fputs(",\"phase\":", stream);
-        result |= kernel_stage_quote(stream, record->phase); fputs(",\"autoload\":", stream);
-        result |= kernel_stage_quote(stream, record->autoload); fputs(",\"depends\":[", stream);
-        for (size_t j = 0; j < record->dependency_count; ++j) {
-            if (j) fputc(',', stream);
-            result |= kernel_stage_quote(stream, record->dependencies[j]);
-        }
-        fputs("]}", stream);
-    }
-    fputs("},\"files\":", stream); result |= kernel_stage_files_json(stream, &files);
-    fputs("}\n", stream);
-    if (ferror(stream)) result = -1;
-    if (fclose(stream)) result = -1;
-    if (!result) result = kernel_stage_write(stage->root_fd, "modules-stage.json", encoded, size, 0644);
-    free(encoded); kernel_stage_inventory_free(&files);
-    return result;
-}
-
-int kernel_modules_stage(int argc, char **argv)
-{
-    if (argc < 3) return 2;
-    struct kernel_bundle bundle = {.root_fd = -1};
-    struct kernel_stage stage = {.root_fd = -1, .parent_fd = -1};
-    struct module_graph graph = {0};
-    int result = kernel_bundle_open(&bundle, argv[0], (size_t)(argc - 3), (const char *const *)(argv + 3));
-    if (result) { fprintf(stderr, "kernel-tools: %s\n", bundle.error); goto out; }
-    result = read_graph(&graph, &bundle, argv[0], bundle.root_fd, "", argv[1], true);
-    if (result) goto out;
-    for (size_t i = 0; i < graph.count; ++i) if (visit(&graph, i)) { result = -1; goto out; }
-    for (size_t i = 0; i < graph.count; ++i) graph.modules[i].state = 0;
-    graph.order_count = 0;
-    for (unsigned phase = 0; phase < 2; ++phase) for (size_t i = 0; i < graph.count; ++i)
-        if (!strcmp(graph.modules[i].phase, phase ? "filesystem" : "block") && visit(&graph, i)) { result = -1; goto out; }
-    if (kernel_stage_begin(&stage, argv[2])) { result = -1; goto out; }
-    for (size_t i = 0; i < bundle.file_count; ++i) {
-        const struct kernel_bundle_file *file = &bundle.files[i];
-        if (strncmp(file->name, bundle.prefix, strlen(bundle.prefix))) continue;
-        if (kernel_stage_copy(bundle.root_fd, file->name, stage.root_fd, file->name, file->sha256, 0644)) { result = -1; goto out; }
-    }
-    char *arguments[] = {argv[1], "depmod", "-b", stage.path, (char *)bundle.release, NULL};
-    if (kernel_stage_run(arguments, NULL)) { result = -1; goto out; }
-    char *platform = NULL; size_t platform_size = 0;
-    FILE *stream = open_memstream(&platform, &platform_size);
-    if (!stream) { result = -1; goto out; }
-    for (size_t i = 0; i < graph.count; ++i)
-        if (!strcmp(graph.modules[i].autoload, "platform")) fprintf(stream, "%s\n", graph.modules[i].name);
-    result = ferror(stream) ? -1 : 0;
-    if (fclose(stream)) result = -1;
-    char platform_path[128];
-    snprintf(platform_path, sizeof(platform_path), "%smodules-load.d/reliefnt-platform.conf", bundle.prefix);
-    if (!result) result = kernel_stage_write(stage.root_fd, platform_path, platform, platform_size, 0644);
-    free(platform);
-    if (!result) result = manifest(&stage, &bundle, &graph);
-    if (!result) result = kernel_stage_publish(&stage, "modules-stage.json");
-out:
-    if (result) fprintf(stderr, "kernel-tools: module stage failed: %s\n", strerror(errno));
-    graph_free(&graph); kernel_stage_end(&stage); kernel_bundle_close(&bundle);
-    return result ? 1 : 0;
-}
-
 /**
  * @brief Validate staged modules and generate kmod indexes in a private merged-usr tree.
  * @param bundle Verified installation bundle and module identity.
@@ -304,7 +210,7 @@ int kernel_arch_module_indexes(const struct kernel_bundle *bundle, struct kernel
                                const char *modinfo, const char *depmod)
 {
     struct module_graph graph = {0};
-    int result = read_graph(&graph, bundle, stage->path, stage->root_fd, "usr/", modinfo, false);
+    int result = read_graph(&graph, bundle, stage->path, stage->root_fd, "usr/", modinfo);
     if (result) goto out;
     for (size_t i = 0; i < graph.count; ++i) {
         if (visit(&graph, i)) { result = -1; goto out; }

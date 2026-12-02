@@ -28,7 +28,7 @@
 | 子模块、提交、CI、版本与 Release | [Git 与发布](.agents/git-and-release.md) |
 | ReliefNT 内核开发 | [内核仓规则](kernel/reliefnt/AGENT.md) |
 
-## 迁移分支
+## 产品体系
 
-`rewrite/new-os` 正在迁移到 glibc、pacman/AUR/paru、systemd、类 Arch merged-usr
-及在线 RPR 滚动更新。旧构建路径按迁移阶段处理，功能完成状态以实际代码和验证为准。
+ReliefOS 使用 glibc、pacman/AUR/paru、systemd、Arch 风格 merged-usr 和在线
+RPR 滚动更新。以 `rewrite/new-os` 的源码、构建产物和运行验证判断迁移状态。

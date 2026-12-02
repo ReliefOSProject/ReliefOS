@@ -15,25 +15,13 @@ case $desktop in
     xfce|console|installer) archive_name=reliefos-systemd-rootfs-$desktop.tar.zst ;;
     *) fail 'ARCH_DESKTOP must be icewm, xfce, console or installer' ;;
 esac
-fingerprint=${RPR_SIGNING_FINGERPRINT:-}
-fingerprint=${fingerprint^^}
-[[ $fingerprint =~ ^[0-9A-F]{40}$ ]] || fail 'set the pinned RPR_SIGNING_FINGERPRINT (40 hex digits)'
-requested=${RPR_SNAPSHOT:?set the path to one signed testing snapshot in this O}
-snapshot=$(realpath -e -- "$requested") || fail "snapshot does not exist: $requested"
-[[ $snapshot == "$output/rpr-testing/${snapshot##*/}" && ${snapshot##*/} =~ ^[a-f0-9]{64}$ && -d $snapshot ]] ||
-    fail 'expected a snapshot below rpr-testing in this Arch output'
-for member in "$repo.gpg" "$repo.db" "$repo.db.sig"; do
-    [[ -s $snapshot/$member && ! -L $snapshot/$member ]] || fail "missing regular snapshot file: $member"
-done
+# shellcheck source=/dev/null
+source "$source_root/tools/build/arch-rpr-selection.sh"
+reliefos_rpr_selection "$output" || fail 'select a signed snapshot and its pinned fingerprint'
 repository_url=${RPR_SERVER_URL:-}
-if [[ -z $repository_url ]]; then
-    config=$(sh "$source_root/tools/build/rpr-config.sh" "$output/.config") || fail 'cannot read CONFIG_RPR_BASE_URL'
-    repository_url=${config%%$'\n'*}
-    repository_url=${repository_url#RPR_BASE_URL=}
-fi
 case $repository_url in
     http://?*|https://?*) ;;
-    *) fail 'RPR_SERVER_URL must be an HTTP or HTTPS repository URL' ;;
+    *) fail 'set RPR_SERVER_URL to the guest-visible HTTP or HTTPS repository directory' ;;
 esac
 case $repository_url in
     *[[:space:]\\\"\'\#]*) fail 'RPR_SERVER_URL contains invalid characters' ;;
@@ -44,7 +32,7 @@ artifacts=$output/arch-rootfs
 [[ ! -L $artifacts ]] || fail 'refusing a symlinked rootfs output directory'
 mkdir -p -- "$artifacts"
 pending=$(mktemp "$artifacts/.rootfs.XXXXXXXX")
-trap 'rm -f -- "$pending"' EXIT
+trap 'rm -f -- "$pending" "$pending.snapshot"' EXIT
 
 # Mounting private proc/sysfs/tmpfs requires SYS_ADMIN. An active Docker
 # AppArmor default profile denies these mounts even with the capability.
@@ -60,11 +48,14 @@ docker run --rm --pull=never --log-driver=none --platform=linux/amd64 --read-onl
     --mount "type=bind,src=$snapshot,dst=/rpr,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-guest-packages.sh,dst=/guest-packages.sh,readonly" \
+    --mount "type=bind,src=$source_root/tools/build/arch-applications.list,dst=/arch-applications.list,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-systemd-stamps.sh,dst=/systemd-stamps.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-rootfs-install.sh,dst=/rootfs-install.sh,readonly" \
     "$image" bash /rootfs-install.sh "$fingerprint" "$desktop" "$repository_url" > "$pending"
 [[ -s $pending ]] || fail 'assembler produced an empty archive'
 archive=$artifacts/$archive_name
 chmod 644 -- "$pending"
+printf '%s\n' "${snapshot##*/}" > "$pending.snapshot"
 mv -fT -- "$pending" "$archive"
+mv -fT -- "$pending.snapshot" "$archive.rpr-snapshot"
 printf 'arch-rootfs: %s\n' "$archive"

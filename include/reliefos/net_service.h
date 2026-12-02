@@ -3,9 +3,8 @@
 
 /* Versioned ReliefOS network service SDK.
  *
- * Consumers talk to the kernel query adapter and authenticated OpenRC commands
- * through this library; /dev/net0 and the fd 3 network channel are gone.
- * Data traffic uses standard AF_INET sockets.
+ * The library exposes ReliefNT diagnostics and standard socket operations.
+ * Interface configuration is owned by systemd-networkd and systemd-resolved.
  */
 #include <reliefos/net.h>
 #include <stdint.h>
@@ -13,8 +12,6 @@
 #define NET_SERVICE_ABI_VERSION 1U
 
 typedef struct reliefos_net_config net_service_config_t;
-typedef struct reliefos_net_dns_policy net_service_dns_policy_t;
-typedef struct reliefos_net_dhcp net_service_dhcp_t;
 typedef struct reliefos_net_ping net_service_ping_t;
 typedef struct reliefos_net_dns net_service_dns_t;
 typedef struct reliefos_net_http_get net_service_http_get_t;
@@ -52,11 +49,6 @@ typedef struct reliefos_net_connection_list net_service_connection_list_t;
 #define NET_SERVICE_STATUS_PROTOCOL_UNSUPPORTED RELIEFOS_NET_STATUS_PROTOCOL_UNSUPPORTED
 #define NET_SERVICE_STATUS_TLS_FAILED RELIEFOS_NET_STATUS_TLS_FAILED
 
-#define NET_SERVICE_DNS_MODE_QUERY RELIEFOS_NET_DNS_MODE_QUERY
-#define NET_SERVICE_DNS_MODE_CLOUDFLARE RELIEFOS_NET_DNS_MODE_CLOUDFLARE
-#define NET_SERVICE_DNS_MODE_DHCP RELIEFOS_NET_DNS_MODE_DHCP
-#define NET_SERVICE_DNS_MODE_CUSTOM RELIEFOS_NET_DNS_MODE_CUSTOM
-#define NET_SERVICE_CLOUDFLARE_DNS_IP RELIEFOS_NET_CLOUDFLARE_DNS_IP
 
 #define NET_SERVICE_TCP_SYN_SENT RELIEFOS_NET_TCP_SYN_SENT
 #define NET_SERVICE_TCP_ESTABLISHED RELIEFOS_NET_TCP_ESTABLISHED
@@ -74,10 +66,6 @@ typedef struct reliefos_net_connection_list net_service_connection_list_t;
 #define NET_SERVICE_SOCKET_MAX RELIEFOS_NET_SOCKET_MAX
 
 int net_service_config(net_service_config_t *config);
-int net_service_get_dns_policy(net_service_dns_policy_t *result);
-int net_service_set_dns_policy(uint32_t mode, uint32_t custom_dns_ip,
-                               net_service_dns_policy_t *result);
-int net_service_dhcp_renew(uint32_t timeout_ms, net_service_dhcp_t *result);
 int net_service_ping(uint32_t target_ip, uint32_t timeout_ms,
                      net_service_ping_t *result);
 int net_service_dns_resolve(const char *name, uint32_t timeout_ms,

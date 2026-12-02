@@ -114,6 +114,3 @@ void reliefos_png_free(uint32_t *pixels)
 {
     free(pixels);
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_png_decode_file) leonos_png_decode_file __attribute__((alias("reliefos_png_decode_file")));
-extern __typeof__(reliefos_png_free) leonos_png_free __attribute__((alias("reliefos_png_free")));

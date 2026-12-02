@@ -1,4 +1,4 @@
-# Make output trees (default out/<arch>/<profile>, custom O=out/<name>).
+# Make output trees (default products in out/arch-root/<arch>/<profile>).
 # Keep these anchored: Documentation/, tests/build/ and tools/build/ are source.
 /out/
 # Shared verified downloads, intentionally retained by make distclean.
@@ -10,7 +10,6 @@
 /.config.old
 /include/generated/build_info.h
 /build-summary.md
-/leonos-deps-contract.*/
 __pycache__/
 *.egg-info/
 *.log

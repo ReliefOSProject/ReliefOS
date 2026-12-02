@@ -26,9 +26,6 @@ for name in fcntl mman signal termios; do
 done
 for source in "$kernel_include"/reliefos/*.h "$source_root"/include/reliefos/*.{h,inc} \
               "$source_root"/userland/runtime/include/reliefos/*.h; do
-    case ${source##*/} in
-        audio_control.h|audio_test.h) continue ;; # separately built audio component
-    esac
     stage_header "$source" "reliefos/${source##*/}"
 done
 sort -u "$manifest" > "$manifest.sorted"

@@ -16,7 +16,6 @@ int reliefos_auth_list_users(struct reliefos_user_info *users, uint32_t capacity
                            uint32_t include_disabled, uint32_t *out_count);
 int reliefos_auth_users_alloc(struct reliefos_user_info **users, uint32_t include_disabled,
                             uint32_t *out_count);
-int reliefos_auth_logout(void);
 int reliefos_auth_create_user(const char *username, const char *password,
                             uint32_t role, struct reliefos_user_info *user);
 int reliefos_auth_update_user(uint32_t uid, uint32_t mask, uint32_t role,

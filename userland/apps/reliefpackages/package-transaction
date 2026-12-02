@@ -17,6 +17,16 @@ case $1 in
         (( $# == 1 )) || exit 2
         args=(-Syu)
         ;;
+    repair-ca)
+        (( $# == 1 )) || exit 2
+        # Reinstall only the official CA inputs. Do not refresh the database
+        # here or import arbitrary trust; a full refresh belongs to -Syu.
+        args=(-S -- core/ca-certificates-utils core/ca-certificates-mozilla)
+        # Restore generated TLS files from installed anchors before a download.
+        if ! /usr/bin/openssl x509 -in /etc/ssl/certs/ca-certificates.crt -noout 2>/dev/null; then
+            /usr/bin/update-ca-trust extract
+        fi
+        ;;
     *) exit 2 ;;
 esac
 
@@ -29,4 +39,8 @@ if grep -q '^error:' "$work/transaction"; then
 fi
 if grep -Eq '^warning: .+\.pac(new|save)' "$work/transaction"; then
     exit 21
+fi
+
+if [[ $1 == repair-ca ]]; then
+    /usr/bin/openssl x509 -in /etc/ssl/certs/ca-certificates.crt -noout
 fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and run the native musl ABI probes on the pinned Linux 6.12 kernel."""
+"""Build and run the the glibc ABI probe on the pinned Linux 6.12 kernel."""
 import argparse
 import hashlib
 import re
@@ -10,7 +10,11 @@ import subprocess
 import tempfile
 import time
 
-from build_musl_ltp import ROOT, SOURCES
+from arch_guest import ROOT, compile_guest
+
+LINUX_ARCHIVE = "linux-6.12.tar.xz"
+LINUX_URL = "https://cdn.kernel.org/pub/linux/kernel/v6.x/" + LINUX_ARCHIVE
+LINUX_SHA256 = "b1a2562be56e42afb3f8489d4c2a7ac472ac23098f1ef1c1e40da601f54625eb"
 
 
 def run(command, **kwargs):
@@ -22,24 +26,22 @@ def main():
     parser.add_argument("--proxy", help="override the proxy from the environment (optional)")
     parser.add_argument("--timeout", type=float, default=120)
     parser.add_argument("--jobs", type=int, default=8)
-    parser.add_argument("--probe-source", type=Path, default=ROOT / "kernel/reliefnt/tools/tests/musl_guest_test.c")
+    parser.add_argument("--probe-source", type=Path, default=ROOT / "kernel/reliefnt/tools/tests/glibc_runtime_probe.c")
     parser.add_argument("--probe-binary", type=Path)
     parser.add_argument("--file", nargs=2, action="append", default=[], metavar=("SOURCE", "GUEST_PATH"))
-    parser.add_argument("--case", help="Run only the named probe case")
-    parser.add_argument("--log", type=Path, default=ROOT / "build/musl/linux-reference-serial.log")
+    parser.add_argument("--case", default="glibc", help="probe case passed to the guest")
+    parser.add_argument("--log", type=Path, default=ROOT / "out/linux-reference/serial.log")
     args = parser.parse_args()
-    cache = ROOT / "build"
-    source = cache / "linux-reference-source"
-    output = cache / "linux-reference"
-    sdk = cache / "musl/sdk"
+    cache = ROOT / "out/linux-reference"
+    source = cache / "src"
+    output = cache / "build"
     output.mkdir(parents=True, exist_ok=True)
-    filename, url, digest, _ = next(item for item in SOURCES if item[0] == "linux-6.12.tar.xz")
-    archive = cache / filename
+    archive = cache / LINUX_ARCHIVE
     if not archive.exists():
         run(["curl", "--fail", "--location",
-             *(["--proxy", args.proxy] if args.proxy is not None else []), url, "-o", archive])
+             *(["--proxy", args.proxy] if args.proxy is not None else []), LINUX_URL, "-o", archive])
     with archive.open("rb") as stream:
-        if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != LINUX_SHA256:
             raise SystemExit("Linux source archive checksum mismatch")
     if not source.exists():
         source.mkdir()
@@ -61,15 +63,23 @@ def main():
         run([*make, "olddefconfig"], stdout=log, stderr=subprocess.STDOUT)
         run([*make, f"-j{args.jobs}", "bzImage", "headers_install", f"INSTALL_HDR_PATH={output / 'headers'}"],
             stdout=log, stderr=subprocess.STDOUT)
-    compiler = sdk / "bin/reliefos-musl-cc"
-    run([compiler, "-static", "-O2", *([f'-DREFERENCE_CASE="{args.case}"'] if args.case else []),
-         ROOT / "kernel/reliefnt/tools/tests/linux_reference_init.c", "-o", output / "reference-init"])
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.case):
+        parser.error("invalid reference case")
+    compile_guest(output / "reference-init", ["-static", "-no-pie", "-O2",
+                  f'-DREFERENCE_CASE="{args.case}"',
+                  ROOT / "kernel/reliefnt/tools/tests/linux_reference_init.c"])
     if args.probe_binary:
         shutil.copy2(args.probe_binary.resolve(), output / "probe")
     else:
-        run([compiler, "-static", "-O2", "-pthread", '-DPROBE_KIND="static"',
-             "-I", output / "headers/include", args.probe_source.resolve(), "-o", output / "probe"])
-    archive_list = (ROOT / "tools/tests/linux-reference-initramfs.list").read_text()
+        compile_guest(output / "probe", ["-static", "-no-pie", "-O2", "-pthread",
+                      args.probe_source.resolve(strict=True)],
+                      read_only=(args.probe_source.resolve().parent,))
+    archive_list = (
+        "dir /dev 0755 0 0\nnod /dev/console 0600 0 0 c 5 1\n"
+        "dir /proc 0555 0 0\ndir /sys 0555 0 0\ndir /tmp 1777 0 0\n"
+        f"file /init {output / 'reference-init'} 0755 0 0\n"
+        f"file /probe {output / 'probe'} 0755 0 0\n"
+    )
     directories = {line.split()[1] for line in archive_list.splitlines() if line.startswith("dir ")}
     for original, guest in args.file:
         original = Path(original).resolve()
@@ -87,9 +97,10 @@ def main():
     serial = args.log.resolve()
     serial.parent.mkdir(parents=True, exist_ok=True)
     serial.write_text("")
-    with tempfile.TemporaryDirectory(prefix="reliefos-linux-reference-") as directory:
+    with tempfile.TemporaryDirectory(prefix="reliefos-linux-reference-", dir=cache) as directory:
         qmp = Path(directory) / "qmp.sock"
-        command = ["qemu-system-x86_64", "-enable-kvm", "-cpu", "host", "-machine", "q35",
+        accelerator = ["-enable-kvm", "-cpu", "host"] if Path("/dev/kvm").exists() else ["-cpu", "max"]
+        command = ["qemu-system-x86_64", *accelerator, "-machine", "q35",
                    "-m", "512", "-smp", "2", "-kernel", str(output / "arch/x86/boot/bzImage"),
                    "-initrd", str(output / "tests.cpio"), "-append",
                    "console=ttyS0 rdinit=/init panic=-1 random.trust_cpu=on", "-display", "none",

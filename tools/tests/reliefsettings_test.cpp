@@ -131,28 +131,5 @@ int main(int argc, char **argv) {
     assert(!store.read("desktop.conf", after, error));
     assert(!store.read("../victim", after, error));
     assert(!store.save("../victim", before, content, error));
-    snprintf(path, sizeof(path), "%s/etc", argv[1]);
-    assert(mkdir(path, 0700) == 0);
-    Text etc;
-    assert(etc.set(path));
-    snprintf(path, sizeof(path), "%s/zones", argv[1]);
-    assert(mkdir(path, 0700) == 0);
-    Text zones;
-    assert(zones.set(path));
-    snprintf(path, sizeof(path), "%s/zones/UTC", argv[1]);
-    int fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0600);
-    assert(fd >= 0 && write(fd, "TZif", 4) == 4 && close(fd) == 0);
-    assert(set_timezone("UTC", error, etc.c_str(), zones.c_str()));
-    snprintf(path, sizeof(path), "%s/etc/localtime", argv[1]);
-    char target[4096]{};
-    assert(readlink(path, target, sizeof(target) - 1) > 0);
-    Text want;
-    assert(want.set(zones.c_str()) && append(want, "/UTC"));
-    assert(!strcmp(target, want.c_str()));
-    assert(!set_timezone("../desktop.conf", error, etc.c_str(), zones.c_str()));
-    fail_directory_sync = true;
-    published = false;
-    assert(!set_timezone("UTC", error, etc.c_str(), zones.c_str(), &published) && published);
-    fail_directory_sync = false;
     puts("ReliefSettings configuration and X11 data tests passed");
 }

@@ -83,7 +83,7 @@ def login_vt(probe,process,vt,*,fresh=False):
         if not fresh:return
         probe.text("exit");probe.key("ret")
         current=wait(probe,process,lambda:state() if state() in ("login","password") else None,f"tty{vt}-logout")
-    # BusyBox init can print respawn notices below a prompt on /dev/console.
+    # The init system can print service notices below a prompt on /dev/console.
     # Match the latest login/password prompt, not the last nonblank screen row.
     for attempt in range(3):
         if current!="password":

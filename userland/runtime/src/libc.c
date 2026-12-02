@@ -1,19 +1,12 @@
-#include <reliefos/device.h>
-#include <reliefos/environment.h>
-#include <reliefos/driver.h>
-#include <reliefos/auth.h>
 #include <reliefos/auth.h>
 #include <reliefos/audio.h>
 #include <reliefos/fs.h>
 #include <reliefos/system.h>
 #include <reliefos/http.h>
-#include <reliefos/inputm.h>
 #include <reliefos/net.h>
 #include <reliefos/pty.h>
 #include <reliefos/stdio.h>
-#include <reliefos/system.h>
 #include <reliefos/syscall.h>
-#include <reliefos/system.h>
 #include <reliefos/text.h>
 #include <reliefos/tls.h>
 #include <errno.h>
@@ -1636,18 +1629,3 @@ int reliefos_system_shutdown(void)
 {
     return reliefos_auth_request_power(RB_POWER_OFF);
 }
-
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_fs_acl_get) leonos_fs_acl_get __attribute__((alias("reliefos_fs_acl_get")));
-extern __typeof__(reliefos_fs_acl_repair) leonos_fs_acl_repair __attribute__((alias("reliefos_fs_acl_repair")));
-extern __typeof__(reliefos_fs_acl_set) leonos_fs_acl_set __attribute__((alias("reliefos_fs_acl_set")));
-extern __typeof__(reliefos_fs_acl_take_ownership) leonos_fs_acl_take_ownership __attribute__((alias("reliefos_fs_acl_take_ownership")));
-extern __typeof__(reliefos_fstat_legacy) leonos_fstat_legacy __attribute__((alias("reliefos_fstat_legacy")));
-extern __typeof__(reliefos_http_download) leonos_http_download __attribute__((alias("reliefos_http_download")));
-extern __typeof__(reliefos_http_get) leonos_http_get __attribute__((alias("reliefos_http_get")));
-extern __typeof__(reliefos_http_request) leonos_http_request __attribute__((alias("reliefos_http_request")));
-extern __typeof__(reliefos_http_resolve_url) leonos_http_resolve_url __attribute__((alias("reliefos_http_resolve_url")));
-extern __typeof__(reliefos_stat_legacy) leonos_stat_legacy __attribute__((alias("reliefos_stat_legacy")));
-extern __typeof__(reliefos_system_reboot) leonos_system_reboot __attribute__((alias("reliefos_system_reboot")));
-extern __typeof__(reliefos_system_shutdown) leonos_system_shutdown __attribute__((alias("reliefos_system_shutdown")));
-extern __typeof__(reliefos_text_layout_utf8) leonos_text_layout_utf8 __attribute__((alias("reliefos_text_layout_utf8")));

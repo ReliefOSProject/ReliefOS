@@ -132,5 +132,3 @@ int reliefos_locale_parse(const char *text, size_t length,
     }
     return count;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_locale_parse) leonos_locale_parse __attribute__((alias("reliefos_locale_parse")));

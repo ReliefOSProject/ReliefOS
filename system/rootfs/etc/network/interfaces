@@ -1,4 +1,0 @@
-# The OpenRC reliefos-dhcp service is the sole DHCP process owner.
-auto lo
-iface lo inet loopback
-iface eth0 inet manual

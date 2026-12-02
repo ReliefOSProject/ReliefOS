@@ -35,7 +35,7 @@ int reliefos_boot_validate_target(const struct reliefos_boot_install_options *op
 int reliefos_boot_validate_root(const struct reliefos_boot_install_options *options, const char *root);
 /** @brief Publish the matching root package, resources, loaders and finally the menu.
  * @param options Borrowed firmware settings; caller serializes firmware installation.
- * @param root Absolute final installed root, already durably copied or APK-upgraded.
+ * @param root Absolute final installed root, with signed packages already installed.
  * @return Zero after the checked publication and selected loader stages; negative
  * errno on failure. Completed firmware stages cannot be rolled back atomically.
  * Existing boot slots and versioned payloads are never copied from the media.

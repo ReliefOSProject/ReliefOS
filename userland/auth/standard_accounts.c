@@ -45,38 +45,6 @@ int reliefos_account_info(const struct passwd *account, struct reliefos_user_inf
     return 0;
 }
 
-int reliefos_account_legacy_check(const char *target)
-{
-    char *path = NULL;
-    if (asprintf(&path, "%s/var/lib/reliefos/accounts.db", target) < 0) return -1;
-    int old = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    free(path); path = NULL;
-    if (old >= 0) {
-        struct stat st;
-        int result = fstat(old, &st), error = errno;
-        close(old);
-        if (result < 0) { errno = error; return -1; }
-        if (!S_ISREG(st.st_mode) || st.st_size) { errno = ENOTSUP; return -1; }
-    } else if (errno != ENOENT) return -1;
-    if (asprintf(&path, "%s/var/lib/reliefos/users.db", target) < 0) return -1;
-    int fd = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-    free(path);
-    if (fd < 0) return errno == ENOENT ? 0 : -1;
-    struct stat st;
-    if (fstat(fd, &st) < 0) { int error = errno; close(fd); errno = error; return -1; }
-    if (!S_ISREG(st.st_mode) || st.st_size != 8) { close(fd); errno = ENOTSUP; return -1; }
-    uint32_t header[2];
-    ssize_t size = read(fd, header, sizeof(header));
-    int error = errno;
-    close(fd);
-    if (size < 0) { errno = error; return -1; }
-    if (size != sizeof(header) || header[0] != 0x41555332u || header[1]) {
-        errno = ENOTSUP;
-        return -1;
-    }
-    return 0;
-}
-
 static char *password_hash(const char *password)
 {
     if (!reliefos_auth_password_valid(password, RELIEFOS_AUTH_PASSWORD_LEN)) { errno = EINVAL; return NULL; }
@@ -129,8 +97,8 @@ static int write_root_login(FILE *output, enum seed_file kind, const char *hash,
     return fprintf(output, "%s\n", seed_defaults[0].row[SEED_PASSWD]);
 }
 
-/* Preserve packaged entries verbatim, including shadow and gshadow records
- * that musl does not expose through one common parsing API. Read only the
+/* Preserve packaged entries verbatim, including shadow and gshadow records.
+ * Read only the
  * fields needed to detect collisions or extend wheel/video membership. */
 static int merge_seed_file(int directory, enum seed_file kind, const char *name,
                            const char *root_hash, const char *user_hash, long day, FILE *output)
@@ -263,7 +231,6 @@ int reliefos_account_seed(const char *target, const char *name,
                         const char *password, const char *root_password)
 {
     if (!reliefos_account_name_valid(name, RELIEFOS_AUTH_USERNAME_LEN)) { errno = EINVAL; return -1; }
-    if (reliefos_account_legacy_check(target) < 0) return -1;
     int fd = open_account_etc(target), result = -1;
     char *contents[SEED_FILES] = {0}, *hash = NULL, *root_hash = NULL;
     if (fd < 0 || reliefos_account_store_recover(fd) < 0) goto out;
@@ -290,8 +257,3 @@ out:;
     errno = error;
     return result;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_account_info) leonos_account_info __attribute__((alias("reliefos_account_info")));
-extern __typeof__(reliefos_account_legacy_check) leonos_account_legacy_check __attribute__((alias("reliefos_account_legacy_check")));
-extern __typeof__(reliefos_account_name_valid) leonos_account_name_valid __attribute__((alias("reliefos_account_name_valid")));
-extern __typeof__(reliefos_account_seed) leonos_account_seed __attribute__((alias("reliefos_account_seed")));

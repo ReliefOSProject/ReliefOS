@@ -20,7 +20,13 @@ case $desktop in
 esac
 archive=$output/arch-rootfs/$name
 [[ -d $output/arch-rootfs && ! -L $output/arch-rootfs && -s $archive && -f $archive && ! -L $archive ]] ||
-    fail "missing rootfs archive; run make O=$output arch-rootfs"
+    fail "missing rootfs archive; run make O=$output rootfs"
+if [[ $desktop == installer ]]; then
+    [[ -f $archive.rpr-snapshot && ! -L $archive.rpr-snapshot ]] ||
+        fail 'missing installer rootfs snapshot record; reassemble the installer'
+    snapshot=$(<"$archive.rpr-snapshot")
+    [[ $snapshot =~ ^[a-f0-9]{64}$ ]] || fail 'invalid installer rootfs snapshot record'
+fi
 epoch=${SOURCE_DATE_EPOCH:-$(git -C "$source_root" show -s --format=%ct HEAD)}
 [[ $epoch =~ ^[0-9]+$ ]] || fail 'SOURCE_DATE_EPOCH must be a nonnegative integer'
 epoch=${epoch#"${epoch%%[!0]*}"}
@@ -35,3 +41,9 @@ docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
     --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \
     --mount "type=bind,src=$output,dst=/reliefos-build,bind-recursive=disabled" \
     "$image" bash "/source/tools/build/$assembler" /source /reliefos-build "$uid" "$gid"
+if [[ $desktop == installer ]]; then
+    record=$(mktemp "$output/images/.installer-snapshot.XXXXXXXX")
+    trap 'rm -f -- "$record"' EXIT
+    printf '%s\n' "$snapshot" > "$record"
+    mv -fT -- "$record" "$output/images/reliefos-installer.iso.rpr-snapshot"
+fi

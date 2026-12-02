@@ -15,7 +15,7 @@ from test_reliefexcel_qemu import Session as BaseSession
 from test_installer_window_qemu import wait_log
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'out/xorg-debug'
+OUT=ROOT/'out/arch-root/x86_64/release'
 
 
 def prepare(image,kernel,output):
@@ -29,7 +29,7 @@ def prepare(image,kernel,output):
                         '-I'+str(ROOT/'userland/apps/reliefword'),str(ROOT/'tools/tests/reliefword_guest_verify.cpp'),
                         *map(str,core),'-lm','-o',str(output/'guest-verify')],cwd=ROOT,env=task_env,stdout=log,stderr=log,check=True)
     subprocess.run([str(output/'guest-verify'),'prepare',str(fixtures)],cwd=ROOT,env=task_env,check=True)
-    probe=fltk.target_compile_probe(output,OUT/'sysroot/musl','clang++','ld.lld')
+    probe=fltk.target_compile_probe(output)
     template=json.loads((output/'probe-build.command.json').read_text())
     for name,source in [('clipboard','reliefexcel_clipboard.cpp'),('icon-probe','x11_app_icon_probe.cpp')]:
         commands={key:list(value) for key,value in template.items()}
@@ -45,7 +45,7 @@ export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 /usr/lib/reliefos/tests/reliefword-clipboard >/dev/ttyS0 2>&1 &
 clipboard_pid=$!
 sleep 1
-/usr/lib/reliefos/apps/reliefword/reliefword.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefword "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RW_START pid=$pid" >/dev/ttyS0
 crash_pid=
@@ -64,12 +64,12 @@ if [ -n "$crash_pid" ]; then kill "$crash_pid" 2>/dev/null; fi
 echo "RW_EXIT status=$status" >/dev/ttyS0
 ''')
     entry=output/'reliefword-entry'
-    entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/reliefword/reliefword.elf "$@"\n')
+    entry.write_text('#!/bin/sh\nexec /usr/bin/reliefword "$@"\n')
     for app in ('reliefword','fileman'):
-        fltk.validate_target_elf(OUT/f'userland/{app}.elf',sysroot=OUT/'sysroot/musl',required_needed=('libfltk.so.1.3',))
+        fltk.validate_target_elf(OUT / f'arch-package/kbuild/glibc/bin/{app}',required_needed=('libfltk.so.',))
     payload=[
-        (OUT/'userland/reliefword.elf','/usr/lib/reliefos/apps/reliefword/reliefword.elf',0o100755),
-        (OUT/'userland/fileman.elf','/usr/lib/reliefos/apps/fileman/fileman.elf',0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/reliefword','/usr/bin/reliefword',0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/fileman','/usr/bin/fileman',0o100755),
         *fltk.locale_payload(OUT),
         (ROOT/'userland/apps/reliefword/reliefword.desktop','/usr/share/applications/reliefword.desktop',0o100644),
         (ROOT/'resources/build-art/app-icons/reliefword.bmp','/usr/lib/reliefos/apps/reliefword/reliefword.bmp',0o100644),
@@ -313,8 +313,8 @@ def main():
     subprocess.run(['debugfs','-R',f'dump /home/test/import-source.html {fltk.debugfs_quote(original)}',str(root)],check=True)
     if fltk.sha256(original)!=fltk.sha256(output/'fixtures/import-source.html'): raise AssertionError('HTML import source was overwritten')
     if fltk.sha256(args.image)!=metadata['source_image_sha256_before']: raise AssertionError('Source image changed')
-    payload=next(row for row in metadata['injected_files'] if row['guest_path']=='/usr/lib/reliefos/apps/reliefword/reliefword.elf')
-    if fltk.sha256(OUT/'userland/reliefword.elf')!=payload['sha256']: raise AssertionError('Target ELF changed during validation')
+    payload=next(row for row in metadata['injected_files'] if row['guest_path']=='/usr/bin/reliefword')
+    if fltk.sha256(OUT / 'arch-package/kbuild/glibc/bin/reliefword')!=payload['sha256']: raise AssertionError('Target ELF changed during validation')
     result={'passed':True,'verified':expected,'source_image_unchanged':True,'html_source_unchanged':True,'vmware_verified':False,
             'target_elf_sha256':payload['sha256']}
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')

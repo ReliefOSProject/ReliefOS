@@ -962,14 +962,3 @@ int reliefos_tar_list(const char *tar_path, char *output, uint32_t capacity)
     close(tar_fd);
     return 1;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_tar_create) leonos_tar_create __attribute__((alias("reliefos_tar_create")));
-extern __typeof__(reliefos_tar_extract_all) leonos_tar_extract_all __attribute__((alias("reliefos_tar_extract_all")));
-extern __typeof__(reliefos_tar_extract_all_with_progress) leonos_tar_extract_all_with_progress __attribute__((alias("reliefos_tar_extract_all_with_progress")));
-extern __typeof__(reliefos_tar_extract_file) leonos_tar_extract_file __attribute__((alias("reliefos_tar_extract_file")));
-extern __typeof__(reliefos_tar_finalize) leonos_tar_finalize __attribute__((alias("reliefos_tar_finalize")));
-extern __typeof__(reliefos_tar_list) leonos_tar_list __attribute__((alias("reliefos_tar_list")));
-extern __typeof__(reliefos_tar_pack_dir) leonos_tar_pack_dir __attribute__((alias("reliefos_tar_pack_dir")));
-extern __typeof__(reliefos_tar_pack_dir_append) leonos_tar_pack_dir_append __attribute__((alias("reliefos_tar_pack_dir_append")));
-extern __typeof__(reliefos_tar_pack_file) leonos_tar_pack_file __attribute__((alias("reliefos_tar_pack_file")));
-extern __typeof__(reliefos_tar_pack_file_append) leonos_tar_pack_file_append __attribute__((alias("reliefos_tar_pack_file_append")));

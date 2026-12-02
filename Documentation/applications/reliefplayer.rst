@@ -50,10 +50,7 @@ HEVC 视频及 AAC、MP3 音轨；音频最多 8 声道，转换为 48 kHz 立�
 （竖屏时可交换边长）。不含硬件加速、HDR 色调映射、字幕或多音轨选择；
 高分辨率视频的流畅程度取决于虚拟机性能。
 
-``make fetch`` 下载锁定源码，``upstream-ffmpeg`` 离线构建五个解码共享库。
-播放器启用时，运行库及 LGPL 许可证随 ``reliefos-media-codecs`` APK 一起进入镜像；
-开发头文件留在独立构建目录。库名及 SONAME 带有 ``-reliefplayer`` 后缀，
-可以与 Alpine 的完整 FFmpeg/VLC 依赖共存。FFmpeg 不构建命令行程序、网络协议或外部编码器。
+播放器通过 pacman 依赖 Arch 官方 FFmpeg 软件包。FFmpeg 的共享库和许可证由该软件包交付。
 
 解码、文件读取和音频写入由独立子进程执行，GUI 通过非阻塞管道控制。
 视频通过有界共享内存发布 RGB 快照，GUI 保存自己的画面副本；双方只尝试获取

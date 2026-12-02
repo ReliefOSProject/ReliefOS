@@ -102,7 +102,7 @@ int fake_mkdir(const char *path, mode_t mode) { return 0; }
 int fake_lstat(const char *path, struct stat *st)
 {
     memset(st, 0, sizeof(*st));
-    st->st_mode = S_IFDIR | 0755;
+    st->st_mode = !strncmp(path, "/dev/", 5) ? S_IFBLK | 0600 : S_IFDIR | 0755;
     return 0;
 }
 int fake_umount2(const char *path, int flags)
@@ -199,7 +199,7 @@ int reliefos_block_list_partitions(const char *path, struct reliefos_block_parti
 /* The fresh path must hand mkfs.ext4 an explicit ext4 profile: an inherited
  * default can degrade to revision 0 (ext2) whenever uname() reports a release
  * the tool considers pre-2.2, which is exactly the mount EINVAL this guards. */
-static void assert_format_args(const char *payload)
+static void assert_format_args(void)
 {
     assert(!strcmp(spawn_file, "mkfs.ext4"));
     int seen_f = 0, seen_b = 0, seen_i = 0, seen_o = 0, seen_d = 0;
@@ -207,10 +207,8 @@ static void assert_format_args(const char *payload)
         if (!strcmp(spawn_args[i], "-F")) seen_f = 1;
         else if (!strcmp(spawn_args[i], "-b")) { seen_b = 1; assert(!strcmp(spawn_args[i + 1], "4096")); }
         else if (!strcmp(spawn_args[i], "-I")) { seen_i = 1; assert(!strcmp(spawn_args[i + 1], "256")); }
-        else if (!strcmp(spawn_args[i], "-d")) {
-            seen_d = 1;
-            assert(!strcmp(spawn_args[i + 1], payload));
-        } else if (!strcmp(spawn_args[i], "-O")) {
+        else if (!strcmp(spawn_args[i], "-d")) seen_d = 1;
+        else if (!strcmp(spawn_args[i], "-O")) {
             seen_o = 1;
             const char *features = spawn_args[i + 1];
             assert(strstr(features, "extents"));
@@ -219,7 +217,7 @@ static void assert_format_args(const char *payload)
             assert(strstr(features, "has_journal"));
         }
     }
-    assert(seen_f && seen_b && seen_i && seen_o && seen_d);
+    assert(seen_f && seen_b && seen_i && seen_o && !seen_d);
     /* The device is the last argument. Check it is a partition of the target
      * disk rather than pinning this test to the stub's naming scheme. */
     assert(!strncmp(spawn_args[spawn_argc - 1], "/dev/sda", 8));
@@ -241,7 +239,7 @@ int main(void)
     assert(prepare_target() == 0);
     assert(root_mounted && esp_mounted && mutations == 1);
     assert(spawn_calls == 1);
-    assert_format_args(INSTALL_ROOT_PAYLOAD);
+    assert_format_args();
     busy_esp = 1;
     assert(prepare_target() == -EBUSY);
     assert(root_mounted && esp_mounted && mutations == 1);
@@ -258,7 +256,7 @@ int main(void)
     installer_esp_partition = 3;
     setup.desktop = INSTALLER_DESKTOP_XFCE;
     assert(prepare_target() == 0);
-    assert_format_args(INSTALL_XFCE_ROOT_PAYLOAD);
+    assert_format_args();
     assert(!strcmp(spawn_args[spawn_argc - 1], "/dev/sda9"));
     assert(mutations == 2); /* A manual install never replaces the GPT. */
     manual_ext3 = 1;

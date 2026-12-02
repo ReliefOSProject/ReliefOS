@@ -3,7 +3,7 @@ RELIEFOS_WORKER_CXX_OBJECTS := $(RELIEFOS_WORKER_OBJECTS)
 ifneq ($(RELIEFOS_CAPTURE_WORKER_KBUILD),1)
 obj-y := $(RELIEFOS_WORKER_OBJECTS)
 cxxflags-y += $(RELIEFMATH_WORKER_FLAGS) -include $(AUTOCONF_H)
-$(addprefix $(obj)/,$(RELIEFOS_WORKER_CXX_OBJECTS)): $(AUTOCONF_H) $(MUSL_STAMP) $(HEADER_EXPORT_MANIFEST) $(RELIEFMATH_DEV_PRODUCTS) $(RELIEFOS_CXX_ID)
+$(addprefix $(obj)/,$(RELIEFOS_WORKER_CXX_OBJECTS)): $(AUTOCONF_H) $(RUNTIME_HEADERS) $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CXX_ID)
 include $(srctree)/scripts/Makefile.cxx
 $(obj)/model.o: $(srctree)/userland/apps/reliefmath/model.cpp FORCE
 	$(call if_changed_dep,cxx_o_cpp)

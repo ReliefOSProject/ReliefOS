@@ -1,0 +1,171 @@
+
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS Service Controller\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:45+0800\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: Automatically generated\n"
+"Language: ja\n"
+"Language-Team: none\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr "お気に入りに追加"
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr "すべてのファイル (*)"
+
+#: userland/apps/service-controller/main.cpp:190
+msgid "Apply this change to the selected system service?"
+msgstr "この変更を選択したシステムサービスに適用しますか？"
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr "閉じる"
+
+#: userland/apps/service-controller/main.cpp:189
+msgid "Continue"
+msgstr "続行"
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr "画像をデコードできません"
+
+#: userland/apps/service-controller/main.cpp:72
+msgid "Could not start the systemd command."
+msgstr "systemd コマンドを起動できませんでした。"
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr "新しいフォルダーを作成"
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr "カスタムフィルター"
+
+#: userland/apps/service-controller/main.cpp:209
+msgid "Details"
+msgstr "詳細"
+
+#: userland/apps/service-controller/main.cpp:215
+msgid "Disable"
+msgstr "無効にする"
+
+#: userland/apps/service-controller/main.cpp:214
+msgid "Enable"
+msgstr "有効にする"
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr "お気に入り"
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr "ファイルシステム"
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr "ファイル名:"
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr "入力が長すぎます"
+
+#: userland/apps/service-controller/main.cpp:210
+msgid "Journal"
+msgstr "ジャーナル"
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr "お気に入りの管理"
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr "新しいフォルダーを作成しますか?"
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr "いいえ"
+
+#: userland/apps/service-controller/main.cpp:92
+msgid "No services found."
+msgstr "サービスが見つかりません。"
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr "OK"
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr "既存のファイルを選択してください。"
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr "プレビュー"
+
+#: userland/apps/service-controller/main.cpp:208
+msgid "Reload"
+msgstr "再読み込み"
+
+#: userland/apps/service-controller/main.cpp:213
+msgid "Restart"
+msgstr "再起動"
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr "保存"
+
+#: userland/apps/service-controller/main.cpp:206
+msgid "Service / startup state / active state"
+msgstr "サービス / 自動起動の状態 / 実行状態"
+
+#: userland/apps/service-controller/main.cpp:138
+msgid "Service information loaded."
+msgstr "サービス情報を読み込みました。"
+
+#: userland/apps/service-controller/main.cpp:123
+msgid "Service operation completed."
+msgstr "サービスの操作が完了しました。"
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr "隠しファイルを表示"
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr "表示:"
+
+#: userland/apps/service-controller/main.cpp:211
+msgid "Start"
+msgstr "開始"
+
+#: userland/apps/service-controller/main.cpp:212
+msgid "Stop"
+msgstr "停止"
+
+#: userland/apps/service-controller/main.cpp:92
+msgid "System services loaded."
+msgstr "システムサービスを読み込みました。"
+
+#: userland/apps/service-controller/main.cpp:144
+msgid "The systemd command failed. See the output below."
+msgstr "systemd コマンドが失敗しました。以下の出力を確認してください。"
+
+#: userland/apps/service-controller/main.cpp:76
+msgid "Working…"
+msgstr "処理中…"
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr "はい"

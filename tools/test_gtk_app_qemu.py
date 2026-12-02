@@ -18,7 +18,7 @@ import time
 from test_xorg_vm_qemu import boot, collect, greeter_login, wait_session, st_marker
 from test_installer_window_qemu import wait_log
 from test_installer_accounts_qemu import Probe
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = Path(os.environ.get("XORG_IMAGE",

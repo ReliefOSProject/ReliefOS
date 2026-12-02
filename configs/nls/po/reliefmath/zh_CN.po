@@ -3622,3 +3622,7 @@ msgstr "工作进程错误"
 #: configs/nls/messages/reliefmath.c
 msgid "Cannot construct formula layout"
 msgstr "无法构建公式布局"
+
+#: userland/apps/reliefmath/window.cpp
+msgid "Clipboard image is unavailable"
+msgstr "无法使用剪贴板图像"

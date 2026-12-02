@@ -1,19 +1,22 @@
 pkgname=reliefos-desktop
 pkgver=5.3.4
-pkgrel=2
+pkgrel=5
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
-depends=('systemd' 'dbus' 'polkit' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
+depends=('systemd' 'dbus' 'polkit' 'polkit-gnome' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
          'xorg-xrdb' 'xorg-fonts-misc' 'xf86-video-fbdev' 'xf86-input-evdev'
-         'icewm' 'reliefos-st' 'dex' 'xdg-user-dirs' 'ttf-dejavu' 'noto-fonts-cjk')
-optdepends=('xfce4-session: experimental Xfce session')
+         'icewm' 'reliefos-st' 'dex' 'xdg-terminal-exec' 'xdg-user-dirs' 'ttf-dejavu' 'noto-fonts-cjk')
+optdepends=('xfce4-session: experimental Xfce session'
+            'fcitx5-chinese-addons: Chinese input method'
+            'fcitx5-gtk: Fcitx5 support for GTK applications'
+            'fcitx5-qt: Fcitx5 support for Qt applications')
 backup=('etc/reliefos/desktop-session' 'etc/reliefos/xdm/xdm-config'
         'etc/reliefos/xdm/Xservers' 'etc/reliefos/xdm/Xresources'
         'etc/X11/xorg.conf' 'etc/icewm/preferences' 'etc/icewm/theme'
         'etc/icewm/menu' 'etc/icewm/toolbar' 'etc/icewm/keys' 'etc/icewm/winoptions'
-        'etc/icewm/startup')
+        'etc/icewm/startup' 'etc/xdg/xdg-terminals.list')
 options=('!debug')
 
 package() {
@@ -36,6 +39,8 @@ package() {
     install -Dm644 "$xorg/xorg.conf" "$pkgdir/etc/X11/xorg.conf"
     install -Dm755 -t "$pkgdir/usr/lib/reliefos" "$xorg/xorg-tty-wrapper" "$policy/xdm-session"
     install -Dm755 "$policy/icewm-startup" "$pkgdir/etc/icewm/startup"
+    install -Dm644 "$policy/org.reliefos.St.desktop" "$pkgdir/usr/share/applications/org.reliefos.St.desktop"
+    install -Dm644 "$policy/xdg-terminals.list" "$pkgdir/etc/xdg/xdg-terminals.list"
     install -Dm644 -t "$pkgdir/etc/icewm" "$xorg/icewm/"{theme,menu,toolbar,keys,winoptions}
     sed 's/SimSun/Noto Sans CJK SC/g' "$xorg/icewm/preferences" > "$pkgdir/etc/icewm/preferences"
     install -Dm755 "$xorg/icewm/menu-pinned.sh" "$pkgdir/etc/icewm/menu-pinned.sh"

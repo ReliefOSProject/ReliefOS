@@ -5,7 +5,6 @@
 #include <sys/types.h>
 
 namespace rs {
-constexpr const char *Program = "/usr/lib/reliefos/apps/reliefsettings/reliefsettings.elf";
 double seconds();
 bool command(const char *const argv[], Text &output, Text &error);
 bool apply_mode(const DisplaySetting &, Text &error);

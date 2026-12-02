@@ -44,13 +44,7 @@ int main() {
          "version=1\nmode=static\naddress=10.0.2.15\nprefix=24\ngateway=10.0.2."
          "2\ndns_mode=custom\ndns_servers=1.1.1.1 8.8.8.8\n");
   Config decoded;
-  Config legacy;
-  assert(parse_config(text("dns_mode=dhcp\n"), legacy, error) &&
-         legacy.legacy && legacy.mode == Mode::Dhcp &&
-         legacy.dns == Dns::Automatic);
-  assert(parse_config(text("dns_mode=custom\ndns_custom=9.9.9.9\n"), legacy,
-                      error) &&
-         legacy.dns == Dns::Custom && legacy.servers[0] == 0x09090909);
+  assert(!parse_config(text("mode=dhcp\n"), decoded, error));
   assert(parse_config(encoded, decoded, error));
   assert(decoded.address == 0x0a00020f && decoded.server_count == 2);
   assert(!parse_config(text("version=1\nmode=static\n"), decoded, error));
@@ -79,9 +73,12 @@ int main() {
   r.op = Op::Apply;
   Array<Text> apply_args;
   assert(command(r, apply_args, error));
-  assert(apply_args.size() == 3 &&
-         apply_args[0] == "/usr/lib/reliefos/network-profile" &&
-         apply_args[1] == "apply" && apply_args[2] == "eth1");
+  assert(apply_args.size() == 2 &&
+         apply_args[0] == "/usr/bin/networkctl" && apply_args[1] == "reload");
+  r.op = Op::Renew;
+  assert(command(r, apply_args, error));
+  assert(apply_args.size() == 4 && apply_args[0] == "/usr/bin/networkctl" &&
+         apply_args[1] == "renew" && apply_args[2] == "--" && apply_args[3] == "eth1");
   r = Request{};
   r.op = Op::Ping;
   r.a = text("-f");
@@ -89,7 +86,7 @@ int main() {
   r.a = text("10.0.2.2");
   Array<Text> args;
   assert(command(r, args, error));
-  assert(args.size() == 7 && args[0] == "/bin/busybox" && args[1] == "ping" &&
+  assert(args.size() == 7 && args[0] == "/usr/bin/ping" && args[5] == "--" &&
          args[6] == "10.0.2.2");
   r.op = Op::Tcp;
   r.b = text("65536");
@@ -104,16 +101,16 @@ int main() {
   r.a = text("example.com");
   r.b = text("1.1.1.1");
   assert(command(r, args, error));
-  assert(args.size() == 4 && args[1] == "nslookup" && args[3] == "1.1.1.1");
+  assert(args.size() == 5 && args[0] == "/usr/bin/dig" && args[3] == "@1.1.1.1");
   Text body, frame, input;
   assert(encode_request(r, body));
   Request roundtrip;
   assert(decode_request(body, roundtrip) && roundtrip.a == "example.com");
   Text profile, original;
   bool exists;
-  assert(encode_profile(true, text("dns_mode=dhcp\n"), decoded, profile));
+  assert(encode_profile(true, encoded, decoded, profile));
   assert(decode_profile(profile, exists, original, decoded) && exists &&
-         original == "dns_mode=dhcp\n" && decoded.dns == Dns::Custom);
+         original == encoded && decoded.dns == Dns::Custom);
   Packet p;
   p.id = 42;
   p.body = body;

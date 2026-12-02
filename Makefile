@@ -17,18 +17,30 @@ $(error GNU Make >= 4.3 is required, this is $(MAKE_VERSION))
 endif
 
 RELIEFOS_SRC := $(patsubst %/,%,$(dir $(realpath $(firstword $(MAKEFILE_LIST)))))
+.DEFAULT_GOAL := help
 
 # --- user-facing variables --------------------------------------------------
-reliefos_arch_goals := arch-doctor arch-fetch arch-build arch-rpr-testing arch-rootfs arch-image arch-installer
-reliefos_arch_goal := $(filter $(reliefos_arch_goals),$(MAKECMDGOALS))
-ifneq ($(reliefos_arch_goal),)
-ifneq ($(words $(MAKECMDGOALS)),1)
-$(error run each Arch build-root target in its own make invocation)
+reliefos_arch_goals := doctor fetch fetch-check build all release userland runtime sdk \
+	rootfs image image-vmdk iso image-iso installer rpr-testing pages \
+	arch-doctor arch-fetch arch-build arch-rpr-testing arch-rootfs arch-image arch-installer
+reliefos_run_goals := run run-debug run-only run-iso run-iso-only run-installer run-installer-only
+reliefos_arch_goal := $(filter $(reliefos_arch_goals) $(reliefos_run_goals),$(MAKECMDGOALS))
+# Serialise product stages sharing O; their container Kbuilds remain parallel.
+# Native and product builds use separate ownership markers and output layouts.
+ifneq ($(strip $(reliefos_arch_goal)),)
+ifneq ($(filter-out help $(reliefos_arch_goals) $(reliefos_run_goals),$(MAKECMDGOALS)),)
+$(error use a separate make invocation for native, documentation or cleanup targets)
+endif
+.NOTPARALLEL:
+endif
+ifneq ($(filter clean distclean,$(MAKECMDGOALS)),)
+ifneq ($(filter-out help clean distclean,$(MAKECMDGOALS)),)
+$(error use a separate make invocation for cleanup)
 endif
 endif
 ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 ifneq ($(words $(MAKECMDGOALS)),1)
-$(error build each glibc target on its own, using a separate O from the legacy runtime)
+$(error build each internal glibc target in its own make invocation)
 endif
 endif
 # ARCH, PROFILE and O may come from the command line or from these defaults
@@ -41,7 +53,7 @@ ifneq ($(origin PROFILE),command line)
 override PROFILE := release
 endif
 ifneq ($(origin O),command line)
-override O := $(RELIEFOS_SRC)/out/$(if $(reliefos_arch_goal),arch-root/)$(ARCH)/$(PROFILE)
+override O := $(RELIEFOS_SRC)/out/$(if $(or $(reliefos_arch_goal),$(filter help clean distclean,$(MAKECMDGOALS)),$(if $(MAKECMDGOALS),,1)),arch-root/)$(ARCH)/$(PROFILE)
 endif
 
 V ?= 0
@@ -90,7 +102,7 @@ endif
 # been restricted to a safe character set above, so quoting here cannot be escaped.
 reliefos_O_absolute := $(shell realpath -m -- '$(O)' 2>/dev/null || printf '%s' '$(O)')
 # Resolve child overrides before the native Kbuild instance changes into O.
-reliefos_kernel_path_keys := RELIEFNT_DIR NTCLKS_DIR RELIEFNT_O NTCLKS_O
+reliefos_kernel_path_keys := RELIEFNT_DIR RELIEFNT_O
 reliefos_kernel_path_unsafe := $(foreach key,$(reliefos_kernel_path_keys),$(call strip_allowed,$($(key)),$(RELIEFOS_ALLOWED_CHARS)))
 ifneq ($(strip $(reliefos_kernel_path_unsafe)),)
 $(error kernel checkout/output paths accept only A-Z a-z 0-9 . _ / -)
@@ -112,55 +124,15 @@ $(error unsupported PROFILE '$(PROFILE)'; use PROFILE=debug or PROFILE=release)
 endif
 
 # Reject misspelled configuration overrides before any output is created.
-reliefos_config_symbols := $(shell awk '$$1 == "config" || $$1 == "menuconfig" { print "CONFIG_" $$2 }' $(RELIEFOS_SRC)/Kconfig $(RELIEFOS_SRC)/Kconfig.components)
+reliefos_config_symbols := $(shell awk '$$1 == "config" || $$1 == "menuconfig" { print "CONFIG_" $$2 }' $(RELIEFOS_SRC)/Kconfig)
 reliefos_config_cli := $(foreach key,$(filter CONFIG_%,$(.VARIABLES)),$(if $(filter command line,$(origin $(key))),$(key)))
 reliefos_config_unknown := $(filter-out CONFIG_SHELL $(reliefos_config_symbols),$(reliefos_config_cli))
 ifneq ($(strip $(reliefos_config_unknown)),)
 $(error unknown configuration override: $(reliefos_config_unknown))
 endif
 
-# --- output layout ----------------------------------------------------------
-O_HOST      := $(O)/host
-O_GENERATED := $(O)/generated
-O_INCLUDE   := $(O)/include
-O_CONFIG    := $(O)/config
-O_SYSROOT   := $(O)/sysroot
-O_STAGE     := $(O)/stage
-O_PACKAGES  := $(O)/packages
-O_IMAGES    := $(O)/images
-O_LOGS      := $(O)/logs
-O_META      := $(O)/meta
-# Third-party build directories stay separate from source-relative native
-# Kbuild objects under tools/ and userland/.
-O_THIRD_PARTY := $(O)/third-party
-# Staged root filesystem fragment for the upstream authentication libraries
-# (Linux-PAM, libxcrypt, ...). Same status as third-party: a layout extension,
-# because these packages install into their own DESTDIR rather than a flat
-# object tree.
-O_AUTH := $(O)/auth
-
-# Shared download cache: deliberately outside O because it is profile
-# independent and `distclean` must not throw it away.
-RELIEFOS_CACHE ?= $(if $(strip $(LEONOS_CACHE)),$(LEONOS_CACHE),$(RELIEFOS_SRC)/cache/downloads)
-
-# Written when an output tree is created and re-checked before anything is
-# deleted, so `clean` can never operate on a directory it does not own.
+# A document or native Kbuild output has a checkout-specific ownership marker.
 RELIEFOS_O_MARKER := $(O)/.reliefos-out
-
-# Read-only public input aliases are also available to help/doctor callers.
-include $(RELIEFOS_SRC)/scripts/reliefos/Makefile.host
-RELIEFOS_LOCK ?= $(if $(strip $(LEONOS_LOCK)),$(LEONOS_LOCK),$(RELIEFOS_SRC)/configs/dependencies.lock.json)
-RELIEFOS_FETCH_SCRIPT ?= $(if $(strip $(LEONOS_FETCH_SCRIPT)),$(LEONOS_FETCH_SCRIPT),$(RELIEFOS_SRC)/tools/build/fetch.sh)
-RELIEFOS_QEMU_IDE ?= $(LEONOS_QEMU_IDE)
-RELIEFOS_QEMU_NVME ?= $(LEONOS_QEMU_NVME)
-
-# Older wrappers may still pass the lock ownership token under its former
-# name. The ReliefOS spelling wins whenever both are supplied.
-ifeq ($(origin RELIEFOS_BUILD_OWNER),undefined)
-ifneq ($(strip $(LEONOS_BUILD_OWNER)),)
-RELIEFOS_BUILD_OWNER := $(LEONOS_BUILD_OWNER)
-endif
-endif
 export RELIEFOS_BUILD_OWNER
 
 # --- same-output-directory mutual exclusion ---------------------------------
@@ -181,14 +153,17 @@ export RELIEFOS_BUILD_OWNER
 # while a build is running elsewhere, and must not create the output tree.
 # Arch entry points do not delegate to host Kbuild or take its PID-based lock.
 # Only the container can run native Kbuild in an owned Arch output directory.
-ifneq ($(filter-out help doctor $(reliefos_arch_goals),$(MAKECMDGOALS)),)
+ifneq ($(filter-out help clean distclean $(reliefos_arch_goals) $(reliefos_run_goals),$(MAKECMDGOALS)),)
+ifneq ($(abspath $(O)),$(reliefos_O_absolute))
+$(error refusing a symlink in the native output path '$(O)')
+endif
 ifneq ($(wildcard $(reliefos_O_absolute)/.reliefos-arch-root),)
 ifneq ($(reliefos_O_absolute),/reliefos-build)
 $(error '$(O)' is an Arch build output; use the arch targets or choose another O)
 endif
 endif
 endif
-reliefos_read_only_goals := help doctor $(reliefos_arch_goals)
+reliefos_read_only_goals := help clean distclean $(reliefos_arch_goals) $(reliefos_run_goals)
 reliefos_lock_not_needed :=
 ifeq ($(MAKECMDGOALS),)
 reliefos_lock_not_needed := 1
@@ -209,41 +184,21 @@ endif
 export RELIEFOS_BUILD_OWNER
 endif
 
-# The source entry only validates and delegates. All production rules are Kbuild.
-.DEFAULT_GOAL := help
+# The source entry validates inputs and delegates compilation to Kbuild.
 ifeq ($(V),1)
 Q :=
 else
 Q := @
 endif
-ifneq ($(filter doctor,$(MAKECMDGOALS)),)
-include $(RELIEFOS_SRC)/scripts/reliefos/Makefile.toolchain
-endif
-.PHONY: help doctor clean distclean htmldocs gettext gettext-check __kbuild
+include $(RELIEFOS_SRC)/scripts/reliefos/Makefile.product
+
+.PHONY: help clean distclean htmldocs gettext gettext-check __kbuild
 help:
-	@V='$(V)' O='$(O)' ARCH='$(ARCH)' PROFILE='$(PROFILE)' CPUS='$(CPUS)' \
-	TOOLCHAIN='$(TOOLCHAIN)' SRC='$(RELIEFOS_SRC)' CACHE='$(RELIEFOS_CACHE)' \
-	LOCK='$(RELIEFOS_LOCK)' sh $(RELIEFOS_SRC)/scripts/help.sh
+	@O='$(O)' ARCH='$(ARCH)' PROFILE='$(PROFILE)' sh $(RELIEFOS_SRC)/scripts/help.sh
 
-doctor:
-	@SRC='$(RELIEFOS_SRC)' O='$(O)' ARCH='$(ARCH)' PROFILE='$(PROFILE)' \
-	TOOLCHAIN='$(TOOLCHAIN)' HOSTCC='$(HOSTCC)' \
-	TARGET_CC='$(TARGET_CC)' TARGET_LD='$(TARGET_LD)' TARGET_AR='$(TARGET_AR)' \
-	TARGET_OBJCOPY='$(TARGET_OBJCOPY)' TARGET_STRIP='$(TARGET_STRIP)' \
-	TARGET_TRIPLE_KERNEL='$(TRIPLE_KERNEL)' \
-	TARGET_TRIPLE_USER='$(TRIPLE_USER)' \
-	DEPS='$(RELIEFOS_DEPS_TOOL)' LOCK='$(RELIEFOS_LOCK)' CACHE='$(RELIEFOS_CACHE)' \
-	sh $(RELIEFOS_SRC)/scripts/doctor.sh
-
-.PHONY: $(reliefos_arch_goals)
-$(reliefos_arch_goals):
-	@SOURCE_DATE_EPOCH='$(SOURCE_DATE_EPOCH)' bash '$(RELIEFOS_SRC)/tools/build/arch-root.sh' '$(@:arch-%=%)' '$(RELIEFOS_SRC)' '$(O)' '$(PROFILE)'
-
-clean:
-	@O='$(reliefos_O_absolute)' SRC='$(RELIEFOS_SRC)' KEEP_CONFIG=1 sh $(RELIEFOS_SRC)/scripts/clean.sh
-
-distclean:
-	@O='$(reliefos_O_absolute)' SRC='$(RELIEFOS_SRC)' KEEP_CONFIG=0 sh $(RELIEFOS_SRC)/scripts/clean.sh
+clean distclean:
+	@O='$(abspath $(O))' SRC='$(RELIEFOS_SRC)' KEEP_CONFIG=$(if $(filter clean,$@),1,0) \
+	    sh $(RELIEFOS_SRC)/scripts/clean.sh
 
 SPHINXBUILD ?= sphinx-build
 SPHINXOPTS ?=
@@ -265,35 +220,18 @@ gettext gettext-check: $(RELIEFOS_O_MARKER) $(RELIEFOS_DOCS_I18N_INPUTS)
 	    sh $(RELIEFOS_SRC)/scripts/docs-python.sh $(RELIEFOS_SRC)/scripts/update-doc-translations.py \
 	    --output $(O)/Documentation/gettext $(if $(filter gettext-check,$@),--check)
 
-reliefos_run_only_goals := run-only run-installer-only run-iso-only
-reliefos_goals := $(filter-out help doctor clean distclean htmldocs gettext gettext-check $(reliefos_arch_goals),$(MAKECMDGOALS))
+reliefos_goals := $(filter-out help clean distclean htmldocs gettext gettext-check $(reliefos_arch_goals) $(reliefos_run_goals),$(MAKECMDGOALS))
 reliefos_kbuild_goals := $(patsubst $(reliefos_O_absolute)/%,%,$(patsubst $(O)/%,%,$(reliefos_goals)))
 ifneq ($(strip $(reliefos_goals)),)
 .PHONY: $(reliefos_goals)
 $(reliefos_goals): __kbuild ;
 endif
 
-# Inspection never creates O. Configuration-independent goals may inspect an
-# existing host-only tree without creating a .config as a side effect.
-reliefos_config_free_goals := tools fetch fetch-check reliefnt-fetch ntclks-fetch reliefnt-fetch-check ntclks-fetch-check headers_install defconfig olddefconfig menuconfig kernel-menuconfig kernel-olddefconfig kernel-allmodconfig migrate-config regen-component-kconfig $(reliefos_run_only_goals)
-ifneq ($(strip $(reliefos_lock_skip)),)
+# Inspection never creates O or configures a tree.
+ifneq ($(strip $(reliefos_lock_skip)$(findstring t,$(firstword -$(MAKEFLAGS)))),)
 ifneq ($(strip $(reliefos_goals)),)
 ifeq ($(wildcard $(reliefos_O_absolute)),)
 $(error initialize this output with make O=$(O) defconfig before -n/-q)
-endif
-ifneq ($(strip $(filter-out $(reliefos_config_free_goals),$(reliefos_goals))),)
-ifeq ($(wildcard $(reliefos_O_absolute)/.config),)
-$(error initialize this output with make O=$(O) defconfig before -n/-q)
-endif
-reliefos_component_goals := all userland sdk apk-repo rootfs rootfs-raw image-vmdk iso installer \
-	image-iso release test-smoke run run-debug run-iso run-installer rpr-apps rpr-pages
-reliefos_selection_goals := $(filter $(reliefos_component_goals),$(reliefos_goals)) \
-	$(filter app-% userland/apps/%,$(reliefos_goals))
-ifneq ($(strip $(reliefos_selection_goals)),)
-ifeq ($(wildcard $(reliefos_O_absolute)/config/components.mk),)
-$(error configuration selection is incomplete at '$(reliefos_O_absolute)/config/components.mk'; run 'make O=$(O) config-sync' before -n/-q)
-endif
-endif
 endif
 endif
 endif
@@ -317,7 +255,7 @@ reliefos_hostcc_fingerprint = $(shell sh $(RELIEFOS_SRC)/scripts/reliefos/hostcc
 reliefos_native_hostcc = env RELIEFOS_HOST_COMPILER_ID=$(reliefos_hostcc_fingerprint) $(reliefos_hostcc_command)
 
 __kbuild:
-ifneq ($(strip $(filter-out $(reliefos_run_only_goals),$(reliefos_kbuild_goals))),)
+ifneq ($(strip $(reliefos_kbuild_goals)),)
 	$(Q)mkdir -p '$(reliefos_O_absolute)'
 	$(Q)test -f '$(RELIEFOS_O_MARKER)' || printf 'reliefos-build-out version=1 root=%s\n' '$(RELIEFOS_SRC)' > '$(RELIEFOS_O_MARKER)'
 	+$(Q)CONFIG_SHELL=/bin/sh AWK=awk srctree='$(RELIEFOS_SRC)' objtree=. VPATH='$(RELIEFOS_SRC)' \

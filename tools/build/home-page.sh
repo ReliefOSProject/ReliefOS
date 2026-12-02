@@ -27,7 +27,7 @@ for language in zh-CN en ja; do
 <h2>$(site_text get_started)</h2>
 <p>
 <a class="button" href="$(site_ui_href download/index.html)">$(site_text download)</a>
-<a class="button" href="$(site_ui_href rpr/packages/index.html)">$(site_text packages)</a>
+<a class="button" href="$(site_ui_href rpr/index.html)">$(site_text packages)</a>
 </p>
 <ul>
 <li><a href="$(site_ui_href rpr/index.html)">RPR</a> &mdash; $(site_text rpr_summary)</li>

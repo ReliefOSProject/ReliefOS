@@ -103,11 +103,12 @@ if (( persist )); then
     [[ $device == "$root_device" ]] || fail 'persistent bundle target is on another filesystem'
     reliefos-kernel-bundle --inspect "$target" "$release" > "$pending/stored-identity" || \
         fail 'existing persistent bundle failed validation'
-    cmp -s -- "$pending/identity" "$pending/stored-identity" && \
+    if ! { cmp -s -- "$pending/identity" "$pending/stored-identity" && \
         cmp -s -- "$pending/SHA256SUMS" "$target/$version/SHA256SUMS" && \
         [[ -f $target/usr/lib/reliefos/kernel/current-release && ! -L $target/usr/lib/reliefos/kernel/current-release ]] && \
-        cmp -s -- "$pending/current-release" "$target/usr/lib/reliefos/kernel/current-release" || \
+        cmp -s -- "$pending/current-release" "$target/usr/lib/reliefos/kernel/current-release"; }; then
         fail 'persistent bundle conflicts with generated bundle'
+    fi
     sync -f -- "$directory" || fail 'cannot synchronize persistent bundle publication'
 else
     mv -nT -- "$root" "$target" || fail 'cannot publish bundle'

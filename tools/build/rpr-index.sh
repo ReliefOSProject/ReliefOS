@@ -1,0 +1,22 @@
+#!/bin/sh
+# Render human entry points next to the unchanged pacman repository URLs.
+set -eu
+output=$1 fingerprint=$2
+# shellcheck source=/dev/null
+. "$(dirname "$0")/site-common.sh"
+for language in zh-CN en ja; do
+    site_use_language "$language"
+    page=$output/$(site_page_path "$language" rpr/index.html)
+    mkdir -p "$(dirname "$page")"
+    {
+        site_page_begin rpr/index.html RPR "ReliefOS Package Repository"
+        printf '<p>%s</p>\n' "$(site_text rpr_summary)"
+        printf '<p>OpenPGP: <code>%s</code></p>\n' "$fingerprint"
+        printf '<ul>\n'
+        for member in rpr.gpg rpr.db rpr.db.sig rpr.files rpr.files.sig SHA256SUMS; do
+            printf '<li><a href="%s">%s</a></li>\n' "$(site_href "rpr/$member")" "$member"
+        done
+        printf '</ul><p><code>pacman -Syu</code></p>\n'
+        site_page_end
+    } > "$page"
+done

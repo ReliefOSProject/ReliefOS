@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Name[ja]=端末
+Name[zh_CN]=终端
+Exec=/usr/bin/st
+TryExec=/usr/bin/st
+Icon=utilities-terminal
+Categories=System;TerminalEmulator;
+Terminal=false
+X-TerminalArgExec=-e

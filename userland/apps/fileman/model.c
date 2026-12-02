@@ -433,9 +433,6 @@ const char *entry_type_name(const struct reliefos_dir_entry *entry)
     if (fileman_entry_device(entry)) {
         return "DEV ";
     }
-    if (ends_with(entry->name, ".elf")) {
-        return "ELF ";
-    }
     if (entry->type == RELIEFOS_FS_TYPE_SYMLINK || ends_with(entry->name, ".desktop")) {
         return "LINK";
     }

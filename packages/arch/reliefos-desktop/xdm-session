@@ -15,11 +15,43 @@ esac
 export XDG_CURRENT_DESKTOP
 export XDG_SESSION_TYPE=x11 XDG_SESSION_DESKTOP="$desktop" DESKTOP_SESSION="$desktop"
 
+# Import only the locale keys emitted by the settings parser. Nothing from
+# the user's file is evaluated as shell code.
+if [ -x /usr/bin/reliefsettings ]; then
+    if locale_settings=$(/usr/bin/reliefsettings --session-environment); then
+        while IFS= read -r setting; do
+            case $setting in
+                LANG=*) unset LC_ALL LANGUAGE ;;
+            esac
+            case $setting in
+                LANG=*|LC_ALL=*|LC_CTYPE=*|LC_NUMERIC=*|LC_TIME=*|LC_COLLATE=*|LC_MONETARY=*|LC_MESSAGES=*)
+                    export "$setting" ;;
+            esac
+        done <<LOCALE
+$locale_settings
+LOCALE
+    fi
+fi
+
+# Optional Fcitx5 is launched by its standard XDG autostart entry. Honor a
+# different input method explicitly configured by the user.
+if [ -x /usr/bin/fcitx5 ] && { [ "${XMODIFIERS:-}" = @im=fcitx ] ||
+    { [ -z "${XMODIFIERS:-}" ] && [ -z "${GTK_IM_MODULE:-}" ] && [ -z "${QT_IM_MODULE:-}" ]; }; }; then
+    export XMODIFIERS=${XMODIFIERS:-@im=fcitx}
+    export GTK_IM_MODULE=${GTK_IM_MODULE:-fcitx}
+    export QT_IM_MODULE=${QT_IM_MODULE:-fcitx}
+fi
+
 if [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/bus" ]; then
     export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
     /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd \
         DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP DESKTOP_SESSION ||
         printf 'xdm-session: could not update D-Bus activation environment\n' >&2
+    if [ "${XMODIFIERS:-}" = @im=fcitx ] && [ -n "${GTK_IM_MODULE:-}" ] && [ -n "${QT_IM_MODULE:-}" ]; then
+        /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd \
+            XMODIFIERS GTK_IM_MODULE QT_IM_MODULE ||
+            printf 'xdm-session: could not update input method environment\n' >&2
+    fi
 fi
 /usr/bin/xdg-user-dirs-update
 if [ -r "$HOME/.Xresources" ]; then
@@ -32,6 +64,10 @@ if [ -x "$HOME/.xsession" ]; then
     exec "$HOME/.xsession"
 fi
 case $desktop in
-    icewm) exec /usr/bin/icewm-session ;;
+    icewm)
+        if [ -x /usr/bin/reliefsettings ]; then /usr/bin/reliefsettings --apply-session || :; fi
+        exec /usr/bin/icewm-session ;;
+    # Arch xfce4-session already installs its own polkit agent autostart.
+    # Apply display/keyboard overrides after Xfce initializes its defaults.
     xfce) exec /usr/bin/startxfce4 ;;
 esac

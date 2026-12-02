@@ -9,7 +9,7 @@ import subprocess
 import time
 
 from qmp_terminal_smoke import text_keys
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 from test_installer_responsiveness import InstallerProbe
 
 ROOT = Path(__file__).resolve().parents[1]

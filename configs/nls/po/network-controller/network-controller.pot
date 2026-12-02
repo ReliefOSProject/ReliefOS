@@ -10,7 +10,7 @@ msgstr ""
 msgid "Adapter counters are not exported by this kernel. Address, gateway, DNS and connection diagnostics remain available."
 msgstr ""
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr ""
 
@@ -18,19 +18,15 @@ msgstr ""
 msgid "Address mode"
 msgstr ""
 
-#: userland/apps/network-controller/dialogs.cpp:46
-msgid "Administrator permission is required to manage network settings."
-msgstr ""
-
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:756
+#: userland/apps/network-controller/window.cpp:753
 msgid "Apply"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:767
+#: userland/apps/network-controller/window.cpp:764
 msgid "Apply Ethernet configuration"
 msgstr ""
 
@@ -38,20 +34,8 @@ msgstr ""
 msgid "Applying the network failed. Saved settings remain on disk. Check the output and restore or correct the configuration."
 msgstr ""
 
-#: userland/apps/network-controller/dialogs.cpp:48
-msgid "Authenticate with"
-msgstr ""
-
 #: configs/nls/messages/network-controller.c:5
 msgid "Authenticating"
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:115
-msgid "Authenticating…"
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:84
-msgid "Authentication failed. Check the password or choose another method."
 msgstr ""
 
 #: userland/apps/network-controller/window.cpp:171
@@ -62,7 +46,7 @@ msgstr ""
 msgid "Automatic (DHCP)"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:845
+#: userland/apps/network-controller/window.cpp:842
 msgid "Broadcast"
 msgstr ""
 
@@ -70,7 +54,7 @@ msgstr ""
 msgid "Calculate"
 msgstr ""
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr ""
 
@@ -78,11 +62,11 @@ msgstr ""
 msgid "Cancel operation"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:820
+#: userland/apps/network-controller/window.cpp:817
 msgid "Cancel the running operation and close? Configuration changes already saved remain on disk."
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:888
+#: userland/apps/network-controller/window.cpp:885
 msgid "Cancellation requested; waiting for the running command."
 msgstr ""
 
@@ -98,7 +82,7 @@ msgstr ""
 msgid "Cannot create network configuration temporary file"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:808
+#: userland/apps/network-controller/window.cpp:805
 msgid "Cannot export the diagnostic output."
 msgstr ""
 
@@ -126,14 +110,6 @@ msgstr ""
 msgid "Cannot send the network operation."
 msgstr ""
 
-#: userland/apps/network-controller/dialogs.cpp:101
-msgid "Cannot start the authentication program."
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:29
-msgid "Cannot start the network worker."
-msgstr ""
-
 #: configs/nls/messages/network-controller.c:21
 msgid "Cannot synchronize network configuration directory"
 msgstr ""
@@ -146,7 +122,7 @@ msgstr ""
 msgid "Clear output"
 msgstr ""
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr ""
 
@@ -178,15 +154,19 @@ msgstr ""
 msgid "Copy output"
 msgstr ""
 
+#: userland/apps/network-controller/dialogs.cpp:15
+msgid "Could not authorize network management."
+msgstr ""
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr ""
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr ""
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr ""
 
@@ -254,15 +234,15 @@ msgstr ""
 msgid "Discard unsaved changes and select another adapter?"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:910
+#: userland/apps/network-controller/window.cpp:907
 msgid "Discard unsaved edits and reload the network profile?"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:816
+#: userland/apps/network-controller/window.cpp:813
 msgid "Discard unsaved network settings and close?"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:219
+#: userland/apps/network-controller/model.cpp:210
 msgid "Duplicate network profile field."
 msgstr ""
 
@@ -278,11 +258,11 @@ msgstr ""
 msgid "Enter a usable static IPv4 address and prefix."
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:946
+#: userland/apps/network-controller/window.cpp:943
 msgid "Enter a valid host, IPv4 DNS server and TCP port (1–65535)."
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:835
+#: userland/apps/network-controller/window.cpp:832
 msgid "Enter an IPv4 address and a prefix from 0 to 32."
 msgstr ""
 
@@ -290,11 +270,7 @@ msgstr ""
 msgid "Enter one to three IPv4 DNS servers."
 msgstr ""
 
-#: userland/apps/network-controller/dialogs.cpp:94
-msgid "Enter your password to continue authentication."
-msgstr ""
-
-#: userland/apps/network-controller/window.cpp:788
+#: userland/apps/network-controller/window.cpp:785
 msgid "Export network diagnostics"
 msgstr ""
 
@@ -306,7 +282,7 @@ msgstr ""
 msgid "Export output…"
 msgstr ""
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr ""
 
@@ -314,11 +290,11 @@ msgstr ""
 msgid "File"
 msgstr ""
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr ""
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr ""
 
@@ -338,7 +314,7 @@ msgstr ""
 msgid "Host or IPv4"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:846
+#: userland/apps/network-controller/window.cpp:843
 msgid "Host range"
 msgstr ""
 
@@ -350,7 +326,7 @@ msgstr ""
 msgid "IPv4 subnet calculator"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:226
+#: userland/apps/network-controller/model.cpp:216
 msgid "Incomplete network profile."
 msgstr ""
 
@@ -358,11 +334,11 @@ msgstr ""
 msgid "Input is too long"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:194
+#: userland/apps/network-controller/model.cpp:190
 msgid "Invalid DNS policy."
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:198
+#: userland/apps/network-controller/model.cpp:200
 msgid "Invalid DNS server."
 msgstr ""
 
@@ -370,15 +346,15 @@ msgstr ""
 msgid "Invalid Ethernet interface"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:173
+#: userland/apps/network-controller/model.cpp:172
 msgid "Invalid IPv4 address."
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:181
+#: userland/apps/network-controller/model.cpp:180
 msgid "Invalid IPv4 gateway."
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:177
+#: userland/apps/network-controller/model.cpp:176
 msgid "Invalid IPv4 prefix."
 msgstr ""
 
@@ -386,20 +362,16 @@ msgstr ""
 msgid "Invalid network profile."
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:271
+#: userland/apps/network-controller/model.cpp:258
 msgid "Invalid network request."
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:314
+#: userland/apps/network-controller/model.cpp:301
 msgid "Invalid or unsupported network request."
 msgstr ""
 
-#: userland/apps/network-controller/dialogs.cpp:106
-msgid "Invalid password input."
-msgstr ""
-
 #: userland/apps/network-controller/window.cpp:191
-msgid "Live interface data. Configuration is managed by OpenRC; diagnostics report actual results."
+msgid "Live interface data. Configuration is managed by systemd-networkd; diagnostics report actual results."
 msgstr ""
 
 #: userland/apps/network-controller/window.cpp:182
@@ -414,7 +386,7 @@ msgstr ""
 msgid "Malformed interface response.\n"
 msgstr ""
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr ""
 
@@ -430,16 +402,12 @@ msgstr ""
 msgid "Network Controller diagnostics\n\nAdapters (live ioctl and counters):\n"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:866
+#: userland/apps/network-controller/window.cpp:863
 msgid "Network Controller\nIPv4 Ethernet configuration and network diagnostics for ReliefOS.\nC++ / FLTK"
 msgstr ""
 
 #: userland/apps/network-controller/window.cpp:173
 msgid "Network adapters"
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:42
-msgid "Network authentication"
 msgstr ""
 
 #: configs/nls/messages/network-controller.c:28
@@ -450,7 +418,7 @@ msgstr ""
 msgid "Network configuration saved. Apply it to update the running network.\n"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:970
+#: userland/apps/network-controller/window.cpp:967
 msgid "Network information"
 msgstr ""
 
@@ -462,11 +430,11 @@ msgstr ""
 msgid "Network worker disconnected. Reopen the application to authenticate."
 msgstr ""
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr ""
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr ""
 
@@ -478,7 +446,7 @@ msgstr ""
 msgid "Not available.\n"
 msgstr ""
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr ""
 
@@ -498,7 +466,7 @@ msgstr ""
 msgid "Output"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:810
+#: userland/apps/network-controller/window.cpp:807
 msgid "Output exported."
 msgstr ""
 
@@ -510,15 +478,11 @@ msgstr ""
 msgid "Packets / errors"
 msgstr ""
 
-#: userland/apps/network-controller/dialogs.cpp:52
-msgid "Password"
-msgstr ""
-
 #: userland/apps/network-controller/window.cpp:233
 msgid "Ping"
 msgstr ""
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr ""
 
@@ -530,7 +494,7 @@ msgstr ""
 msgid "Prefix length (0–32)"
 msgstr ""
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr ""
 
@@ -570,11 +534,11 @@ msgstr ""
 msgid "Renew DHCP"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:793
+#: userland/apps/network-controller/window.cpp:790
 msgid "Replace"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:794
+#: userland/apps/network-controller/window.cpp:791
 msgid "Replace the existing file?"
 msgstr ""
 
@@ -582,7 +546,7 @@ msgstr ""
 msgid "Requested network information is absent or cannot be read.\n"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:773
+#: userland/apps/network-controller/window.cpp:770
 msgid "Restore and apply"
 msgstr ""
 
@@ -594,19 +558,15 @@ msgstr ""
 msgid "Restore previous…"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:774
+#: userland/apps/network-controller/window.cpp:771
 msgid "Restore the previous profile and apply it? The current network connection may be interrupted."
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:83
-msgid "Retry"
 msgstr ""
 
 #: userland/apps/network-controller/window.cpp:153
 msgid "Routing table"
 msgstr ""
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr ""
 
@@ -614,11 +574,11 @@ msgstr ""
 msgid "Save and apply"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:749
+#: userland/apps/network-controller/window.cpp:746
 msgid "Save and apply this Ethernet configuration?"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:765
+#: userland/apps/network-controller/window.cpp:762
 msgid "Save network configuration"
 msgstr ""
 
@@ -626,7 +586,7 @@ msgstr ""
 msgid "Save only"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:695
+#: userland/apps/network-controller/window.cpp:692
 msgid "Saving keeps a backup and detects external changes. Applying may interrupt this adapter. Static mode requires explicit DNS."
 msgstr ""
 
@@ -634,8 +594,8 @@ msgstr ""
 msgid "Select an Ethernet adapter to edit its configuration."
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:872
-msgid "Select an adapter to inspect and configure its live state. Configure Ethernet with DHCP, static IPv4 or disabled mode. Save and apply uses the existing OpenRC network service.\n\nStatic mode requires custom or Cloudflare DNS. Use spaces between custom DNS addresses. Saving detects external changes and keeps the previous configuration.\n\nDiagnostics use real network operations. TCP success confirms a connection, not TLS or application health. Wi-Fi, IPv6, VPN and changing the kernel's fixed MTU are not supported."
+#: userland/apps/network-controller/window.cpp:869
+msgid "Select an adapter to inspect and configure its live state. Configure Ethernet with DHCP, static IPv4 or disabled mode. Save and apply uses systemd-networkd.\n\nStatic mode requires custom or Cloudflare DNS. Use spaces between custom DNS addresses. Saving detects external changes and keeps the previous configuration.\n\nDiagnostics use real network operations. TCP success confirms a connection, not TLS or application health. Manual IPv6, Wi-Fi, VPN and changing the kernel's fixed MTU are not supported."
 msgstr ""
 
 #: userland/apps/network-controller/window.cpp:183
@@ -650,11 +610,11 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr ""
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr ""
 
@@ -682,7 +642,7 @@ msgstr ""
 msgid "TCP port"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:953
+#: userland/apps/network-controller/window.cpp:950
 msgid "TCP port test"
 msgstr ""
 
@@ -690,7 +650,7 @@ msgstr ""
 msgid "Test TCP port"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:755
+#: userland/apps/network-controller/window.cpp:752
 msgid "The current network connection may be interrupted."
 msgstr ""
 
@@ -702,7 +662,7 @@ msgstr ""
 msgid "The selected Ethernet interface is no longer present.\n"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:333
+#: userland/apps/network-controller/model.cpp:340
 msgid "This operation does not execute a command."
 msgstr ""
 
@@ -714,12 +674,8 @@ msgstr ""
 msgid "Tools"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:217
+#: userland/apps/network-controller/model.cpp:208
 msgid "Unknown network profile field."
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:58
-msgid "Unlock"
 msgstr ""
 
 #: configs/nls/messages/network-controller.c:34
@@ -734,7 +690,7 @@ msgstr ""
 msgid "Unsaved configuration changes"
 msgstr ""
 
-#: userland/apps/network-controller/model.cpp:159
+#: userland/apps/network-controller/model.cpp:158
 msgid "Unsupported network profile version."
 msgstr ""
 
@@ -746,7 +702,7 @@ msgstr ""
 msgid "Up, carrier not reported"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:846
+#: userland/apps/network-controller/window.cpp:843
 msgid "Usable addresses"
 msgstr ""
 
@@ -754,11 +710,11 @@ msgstr ""
 msgid "Usage and limitations"
 msgstr ""
 
-#: userland/apps/network-controller/window.cpp:892
+#: userland/apps/network-controller/window.cpp:889
 msgid "Wait for the current operation or cancel it."
 msgstr ""
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr ""
 
@@ -768,12 +724,4 @@ msgstr ""
 
 #: configs/nls/messages/network-controller.c:12
 msgid "\nOperation timed out. Check service state before retrying.\n"
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:50
-msgid "root account password"
-msgstr ""
-
-#: userland/apps/network-controller/dialogs.cpp:49
-msgid "sudo: current user password"
 msgstr ""

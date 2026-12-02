@@ -5,8 +5,12 @@ exec > /dev/console 2>&1
 trap 'printf "[arch-test] failed line=%s status=%s\n" "$LINENO" "$?"' ERR
 
 if [[ ${1-} != copied ]]; then
-    systemctl start graphical.target
-    systemctl is-active graphical.target
+    target=multi-user.target
+    if [[ -L /etc/systemd/system/display-manager.service ]]; then
+        target=graphical.target
+    fi
+    systemctl start "$target"
+    systemctl is-active "$target"
     mkdir -p /run/arch-fixture
     cp -a /run/archcheck/. /run/arch-fixture/
     exec bash /run/arch-fixture/entry.sh copied
@@ -21,7 +25,14 @@ for argument in $(</proc/cmdline); do
     esac
 done
 case $action in
-    systemd) exec bash /run/arch-fixture/check.sh ;;
+    systemd)
+        bash /run/arch-fixture/check.sh
+        if [[ -f /run/arch-fixture/extra.sh ]]; then
+            cd /run/arch-fixture
+            bash ./extra.sh
+            printf '[arch-test] custom checks complete\n'
+        fi
+        ;;
     upgrade|new|previous|unconfirmed|fallback)
         exec bash /run/arch-fixture/upgrade.sh "$action" ;;
     *) printf '[arch-test] failed unknown action=%s\n' "$action"; exit 1 ;;

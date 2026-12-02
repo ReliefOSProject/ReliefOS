@@ -36,7 +36,7 @@ sh "$source_root/tools/build/boot-stage.sh" "$source_root" "$efi" "$bios" \
 # resources belong in the installer's target boot source.
 mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
 install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
-install -m644 -- "$root/install/esp/grub/fonts/leonos-unicode.pf2" "$work/tree/grub/fonts/"
+install -m644 -- "$root/install/esp/grub/fonts/unicode.pf2" "$work/tree/grub/fonts/"
 printf 'ReliefOS online installer v1\n' > "$work/tree/reliefos.id"
 # The already checked generic dracut archive can boot a fresh target with the
 # same kernel and early userspace. Move it before removing bundle staging.
@@ -48,8 +48,6 @@ printf '%s\n' "$release" > "$cache/release"
 pacman --root "$root" -Q glibc systemd systemd-libs dracut kmod reliefos-boot > "$cache/runtime"
 (cd -- "$cache" && sha256sum -- initramfs.cpio > SHA256SUMS)
 rm -rf -- "$root/.reliefos/kernel-bundles" "$root/install/esp/reliefos/"{versions,state}
-rm -f -- "$root/install/esp/reliefos/"{kernel.sys,initramfs.cpio,boot.json} \
-    "$root/install/esp/leonos/"{kernel.sys,initramfs.cpio}
 install -Dm644 /dev/null "$root/etc/reliefos/online-installer"
 install -m644 /etc/pacman.d/mirrorlist "$root/etc/pacman.d/mirrorlist"
 # The live session only verifies downloads. Seal the public verification
@@ -79,7 +77,7 @@ done
 find "$root" -exec touch -h -d "@$epoch" {} +
 (cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) > "$work/initramfs.cpio"
 
-sh "$source_root/tools/build/iso.sh" --cpio "$source_root" "$efi" "$work/tree" \
+sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \
     "$work/initramfs.cpio" "$source_root/boot/grub/arch-installer.cfg" \
-    "$artifacts/reliefos-installer.iso" "$epoch" RELIEFOSINST "$bios" "$output/grub-host/bin/grub-mkimage"
+    "$artifacts/reliefos-installer.iso" "$epoch" "$bios" "$output/grub-host/bin/grub-mkimage"
 chown -- "$uid:$gid" "$artifacts/reliefos-installer.iso" "$artifacts/reliefos-installer.xorriso.log"

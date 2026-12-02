@@ -1,3 +1,0 @@
-Debian netbase v6.4: https://salsa.debian.org/md/netbase/-/tree/v6.4
-/etc/protocols and /etc/services are unmodified upstream files.
-Selected by Alpine baselayout 3.7.2; their upstream SHA-512 digests were checked at import.

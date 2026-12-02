@@ -18,7 +18,7 @@ from test_reliefmath_qemu import Session, filename
 from qmp_terminal_smoke import text_keys
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 
 
 def prepare(image, kernel, output):
@@ -33,11 +33,11 @@ def prepare(image, kernel, output):
                '-lm', '-o', str(output / 'guest-verify')]
     subprocess.run(command, check=True)
     subprocess.run([str(output / 'guest-verify'), 'prepare', str(fixtures)], check=True)
-    probe = fltk.target_compile_probe(output, OUT / 'sysroot/musl', 'clang++', 'ld.lld')
+    probe = fltk.target_compile_probe(output)
     runner = output / 'rd-runner'
     runner.write_text('''#!/bin/sh
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
-/usr/lib/reliefos/apps/reliefdiagram/reliefdiagram.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefdiagram "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RD_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window-focus "$pid" >/dev/ttyS0 2>&1 &
@@ -48,14 +48,14 @@ kill "$watcher" 2>/dev/null
 echo "RD_EXIT status=$status" >/dev/ttyS0
 ''')
     entry = output / 'entry'
-    entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/reliefdiagram/reliefdiagram.elf "$@"\n')
-    elf = OUT / 'userland/reliefdiagram.elf'
-    fltk.validate_target_elf(elf, sysroot=OUT / 'sysroot/musl', required_needed=('libfltk.so.1.3',))
-    payload = [(elf, '/usr/lib/reliefos/apps/reliefdiagram/reliefdiagram.elf', 0o100755),
+    entry.write_text('#!/bin/sh\nexec /usr/bin/reliefdiagram "$@"\n')
+    elf = OUT / 'arch-package/kbuild/glibc/bin/reliefdiagram'
+    fltk.validate_target_elf(elf, required_needed=('libfltk.so.',))
+    payload = [(elf, '/usr/bin/reliefdiagram', 0o100755),
                (ROOT / 'resources/build-art/app-icons/reliefdiagram.bmp', '/usr/lib/reliefos/apps/reliefdiagram/reliefdiagram.bmp', 0o100644),
                *fltk.locale_payload(OUT),
                (ROOT / 'userland/apps/reliefdiagram/reliefdiagram.desktop', '/usr/share/applications/reliefos-reliefdiagram.desktop', 0o100644),
-               (ROOT / 'system/rootfs/usr/share/mime/packages/reliefdiagram.xml', '/usr/share/mime/packages/reliefdiagram.xml', 0o100644),
+               (ROOT / 'userland/apps/reliefdiagram/reliefdiagram.xml', '/usr/share/mime/packages/reliefdiagram.xml', 0o100644),
                (probe, fltk.PROBE_GUEST, 0o100755), (runner, '/usr/bin/rdtest', 0o100755),
                (entry, '/usr/bin/reliefdiagram', 0o100755),
                (fixtures / 'invalid.rdiagram', '/home/test/invalid.rdiagram', 0o100644)]

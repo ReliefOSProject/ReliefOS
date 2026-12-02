@@ -2,31 +2,8 @@
 从源码构建
 ==========
 
-宿主条件
-========
-
-以下宿主依赖用于仍共存的 musl/APK 原生构建路径。
-该路径使用 Linux/WSL、GNU Make 4.3+ 和仓库指定的 Clang/LLVM 工具链。
-Clang 必须包含 x86_64 compiler-rt builtins。典型 Debian/Ubuntu 依赖为::
-
-    sudo apt install build-essential clang lld llvm libclang-rt-dev \
-        autoconf automake libtool libtool-bin pkg-config bison flex gperf gettext \
-        texinfo libncurses-dev grub-common grub-efi-amd64-bin grub-pc-bin \
-        xorriso mtools dosfstools e2fsprogs squashfs-tools libext2fs-dev fakeroot fdisk \
-        qemu-utils qemu-system-x86 ovmf zip curl xz-utils patch git
-
-HTML 文档另需 Sphinx，见 :doc:`../process/documentation`。Sphinx 仅服务文档；
-内核和用户态生产编译不因此改用 Python、Meson 或 Ninja。
-
-``make test-build`` 中的播放器宿主检查另需 ``ffmpeg``、``libavformat-dev``、
-``libavcodec-dev``、``libavutil-dev``、``libswresample-dev`` 和 ``libswscale-dev``。
-这些是宿主检查依赖；生产播放器使用锁定源码构建的 musl 库。
-自启动的宿主检查另需 ``libglib2.0-dev``；生产程序使用锁定 APK 提供的目标 GIO 库和头文件。
-可通过 ``PLAYER_TARGET_BUILD=/绝对路径/out/x86_64/release sh tests/build/test-reliefplayer-mp4.sh``
-在 Linux 宿主上同时运行实际精简库和 musl 版本的解码/控制检查；这不等于来宾播放验证。
-
-迁移分支：隔离的 Arch 构建根
-============================
+宿主与隔离构建根
+================
 
 在 x86_64 Linux 上可以通过本地 Docker 构建，无需在宿主安装 pacman、Arch 包或
 编译器。宿主需要 Bash、Git 2.31+、GNU Make 4.3+、coreutils、awk、sed 和
@@ -39,31 +16,30 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 在仓库根目录依次运行::
 
     git submodule update --init --recursive
-    make arch-doctor
-    make arch-fetch
-    make arch-build ARCH_JOBS=8
+    make doctor
+    make fetch
+    make build ARCH_JOBS=8
 
-``arch-doctor`` 只检查宿主条件，不下载、不创建输出；``make -n`` 可预览入口。
-``arch-fetch`` 使用摘要固定的官方 Arch 基础镜像和 pacman 签名验证准备工具链，
+``doctor`` 只检查宿主条件，不下载、不创建输出；``make -n`` 可预览入口。
+``fetch`` 使用摘要固定的官方 Arch 基础镜像和 pacman 签名验证准备工具链，
 并下载校验 ReliefNT、paru 和 st 锁定的源码与依赖。Arch 软件仓库滚动更新；固定的是基础镜像，
 不是每次初次获取时的软件仓库快照。同一配方复用本地镜像。
-``arch-build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
+``build`` 不拉镜像、不联网，先运行根 Makefile 的 ``kernel`` 目标，
 再用 ``makepkg`` 构建 glibc 版 ``libreliefos``、``paru``、``reliefos-filesystem``、
-``reliefos-st``、``reliefos-desktop`` 和版本化内核包。
+``reliefos-st``、``reliefos-desktop``、应用包和版本化内核包。
 容器内使用调用者的 UID/GID，
 源码、Git 元数据和容器根均为只读；下载缓存保存在 ``O/downloads/``。
 默认 ``O=out/arch-root/x86_64/release``，也可为这三个命令指定同一个新目录。
-不要与原生 Kbuild 共享 ``O``。
+隔离构建和原生 Kbuild 使用各自的 ``O``。
 
-``SOURCE_DATE_EPOCH`` 默认取 ReliefOS 提交时间，也可在 ``arch-build`` 时显式
+``SOURCE_DATE_EPOCH`` 默认取 ReliefOS 提交时间，也可在 ``build`` 时显式
 指定。它传入隔离构建根并计入 ReliefNT 的模块身份，时间变化会产生新的内核
 release；相同构建输入和时间可重现相同身份。
 
 输出包括 ``O/generated/system/kernel.sys``、``kernel.debug``、
 ``O/kernel-install/install.bundle.json`` 和
 ``O/packages/arch/`` 下的 Arch 包。构建检查运行库的 merged-usr 路径、ELF 依赖和
-使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。开发包未签名；
-``arch-build`` 不装配来宾根文件系统或 ISO，以下原生入口仍负责现有产品和启动验证。
+使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。开发包在下一阶段签名，再用于装配系统。
 
 内核包的开发工具可通过 ``O/host/bin/reliefos-kernel-tools arch-kernel-stage
 INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。工具验证
@@ -75,7 +51,7 @@ INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。
 加载策略和依赖关系，并生成 ``modules.dep``、``modules.alias``、``modules.symbols``
 及其二进制索引。平台加载清单位于该 release 目录的
 ``modules-load.d/reliefnt-platform.conf``，清单和索引均计入校验清单。索引生成失败时
-保留上一次发布的暂存树。``arch-build`` 在隔离构建根中使用此模式。
+保留上一次发布的暂存树。``build`` 在隔离构建根中使用此模式。
 
 ``reliefos-boot`` 安装官方 ``systemd-modules-load.service`` 的 drop-in，在标准扫描前
 通过 ``%v`` 读取运行内核的 release，将对应平台清单链接到
@@ -84,7 +60,7 @@ INSTALL OUTPUT`` 生成 merged-usr 暂存树，输出路径须为绝对路径。
 ``/run/modules-load.d``、``/usr/local/lib/modules-load.d`` 或 ``/usr/lib/modules-load.d``
 中存在时优先，包含 ``/dev/null`` 屏蔽链接。准备步骤支持重复执行，失败会使服务报告失败。
 
-``arch-build`` 将经过验证的内核文件打包到 ``/usr/lib/modules/<release>/``，包名包含
+``build`` 将经过验证的内核文件打包到 ``/usr/lib/modules/<release>/``，包名包含
 release 和完整模块 ABI。不同身份的内核包可并存。包文件保存在 ``O/packages/arch/``，
 ``reliefos-kernel-current`` 依次记录版本化内核包和固定名称 ``reliefos-kernel`` 更新包的
 文件名。更新包精确依赖本次构建的内核包，升级时已安装的旧内核包保留。默认更新包版本
@@ -96,7 +72,7 @@ release 和完整模块 ABI。不同身份的内核包可并存。包文件保�
 该更新包所依赖内核的 release，供启动载荷生成使用。升级更新包会替换此记录，
 已安装的版本化内核包继续保留。
 
-``arch-build`` 还构建 ``reliefos-boot``，并以 ``reliefos-boot-current`` 记录当前包名。
+``build`` 还构建 ``reliefos-boot``，并以 ``reliefos-boot-current`` 记录当前包名。
 该包的版本使用上述构建序号，testing RPR 签名发布后由 pacman 安装和更新。发布时拒绝
 相同版本不同内容或低于当前快照的版本。根文件系统装配会安装该包并验证一次真实的
 initramfs 生成，临时验证产物不进入归档。
@@ -161,15 +137,15 @@ pacman 安装钩子可以重新生成模块索引。载荷使用包拥有的模�
 签名 testing RPR
 ----------------
 
-运行 ``make arch-build`` 后，用同一个 ``O`` 生成 testing pacman 仓库。宿主需要
+运行 ``make build`` 后，用同一个 ``O`` 生成 testing pacman 仓库。宿主需要
 ``gpg`` 和 ``gpgv``。使用源码树和输出目录之外、由当前用户持有的 0700 GnuPG
 目录，以及预先选定的签名主密钥完整指纹::
 
-    RPR_GNUPGHOME=/path/to/signing-home RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make arch-rpr-testing
+    RPR_GNUPGHOME=/path/to/signing-home RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' make rpr-testing
 
 签名在宿主完成，私钥不进入构建容器。命令将包、数据库、分离签名、公开密钥和
 校验和写到 ``O/rpr-testing/<snapshot>/``；签名验证通过后才发布完整的本地快照，
-不上传，也不改变现有 APK 仓库。为上线而复制快照时，应完整上传后再切换客户端
+本地构建不会上传快照。上线时先完整上传快照，再切换客户端
 使用的 URL，不能逐件覆盖正在服务的快照。
 
 testing RPR 收录当前版本化内核包、固定名称的更新包，以及 ``reliefos-desktop``、
@@ -203,9 +179,9 @@ paru 从上游固定提交构建，依赖使用上游 ``Cargo.lock``；不从 AU
 
 用同一个 ``O`` 下已签名的 testing 快照和独立核验的签名主密钥指纹运行::
 
-    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output arch-rootfs
+    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output rootfs
 
-开发用 ``arch-rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
+开发用 ``rootfs`` 显式联网，在独立的 Arch 容器中从空包数据库安装官方 ``base``、
 systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reliefos-kernel``
 及其精确依赖的版本化内核包。官方安装钩子在容器内运行，任一事务或钩子失败都会阻止发布。
 
@@ -227,8 +203,7 @@ ReliefOS 的 XDM 覆盖配置、会话选择和 IceWM 自启动规则见 :doc:`.
 已校验的持久内核载荷进入归档，供离线磁盘装配和安装后的启动更新使用。
 载荷发布锁文件在归档前删除。
 
-``RPR_SERVER_URL`` 指定目标系统使用的在线仓库地址，省略时使用配置中的
-``CONFIG_RPR_BASE_URL``。开发测试应明确指定测试服务器。目标系统的
+必须用 ``RPR_SERVER_URL`` 指定目标系统使用的在线仓库地址。开发测试应指定测试服务器。目标系统的
 ``/etc/pacman.d/reliefos-rpr.conf`` 将该地址配置为 ``[rpr]``，包和数据库均须通过
 可信签名验证。首次启动时 ``reliefos-pacman-init.service`` 使用已安装的 Arch 和
 ReliefOS 公钥初始化独立的 pacman 信任目录，后续密钥包升级会更新 ReliefOS 信任数据。
@@ -253,17 +228,14 @@ ReliefOS 公钥初始化独立的 pacman 信任目录，后续密钥包升级会
 完整 ``--with-rootfs`` 验证还检查服务启用链接与 resolver 链接。轻量入口仅使用已有镜像。
 filesystem 新归档通过原子重命名发布后，清理该包的旧归档及签名。打包或重命名失败时保留旧产物。
 
-这是供后续镜像装配与安装集成使用的开发根文件系统归档。
-Arch/systemd 的 QEMU/KVM BIOS 路径已验证普通用户 XDM/IceWM 登录、
-注销、再次登录和重启后返回 XDM，详见 :doc:`../admin-guide/desktop`。
-Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
+桌面和会话设置见 :doc:`../admin-guide/desktop`。
 
 装配 Arch BIOS/UEFI 磁盘
 ------------------------
 
-完成同一 ``O`` 的 ``arch-build``、签名 testing RPR 和 ``arch-rootfs`` 后运行::
+完成同一 ``O`` 的 ``build``、签名 testing RPR 和 ``rootfs`` 后运行::
 
-    make O=out/arch-root/verify arch-image
+    make O=out/arch-root/verify image-vmdk
 
 该入口在离线 Arch 容器内将 rootfs 解包到私有目录，保留数字 UID/GID、权限、ACL、
 扩展属性和包文件时间。装配前核对唯一持久内核载荷的 release 与 SHA256 清单，
@@ -275,7 +247,7 @@ Xfce、迁移后 UEFI 和 VMware 验证尚未完成。
 事务是否已生成动态链接器缓存、系统用户、日志目录和硬件数据库。仅当所需钩子、生成文件和本地 hwdb 检查全部通过时，才调用官方
 ``systemd-update-done`` 写入更新标记。证据不足时保留正常首启处理，之后的更新仍可触发对应服务。
 
-``arch-fetch`` 下载并校验锁定的 GRUB 源码；``arch-build`` 在隔离构建根中通过
+``fetch`` 下载并校验锁定的 GRUB 源码；``build`` 在隔离构建根中通过
 根 Makefile 编译 BIOS/UEFI GRUB，应用项目维护的原始磁盘嵌入及显式摘要校验补丁。
 
 ``ARCH_DESKTOP=xfce`` 或 ``ARCH_DESKTOP=console`` 选择同名 rootfs 归档，默认使用 IceWM。
@@ -313,7 +285,7 @@ mtools、dosfstools、Pillow 与 Tesseract。
 
 用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质::
 
-    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output arch-installer
+    RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output installer
 
 输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。
 安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。
@@ -327,29 +299,6 @@ pacman 缓存。事务开始写入后由安装器报告错误。
 glibc 版本与 locale 配置匹配时复用介质的三语 locale 数据。内核 ABI 和早期用户态版本匹配时
 复用已经校验的通用 dracut 归档，并仍在目标根生成模块索引、校验软件包和发布启动载荷。
 版本发生变化时在目标系统重新生成对应产物。
-
-旧 musl/APK 产品构建顺序
-========================
-
-在 ReliefOS 仓库根目录执行::
-
-    git submodule update --init --recursive
-    make help
-    make doctor
-    make fetch
-    make -C kernel/reliefnt fetch
-    make defconfig
-    make -j8 all
-
-根 Makefile 是受支持入口。fetch 是显式联网阶段，按锁文件校验摘要；
-内核缓存独立。普通构建缺缓存应报错，不暗中下载。第三方保留自己的上游构建系统。
-源码与公开头从各自所有者导出，不从历史 build 目录补齐。
-
-``make installer`` 使用 ``mksquashfs`` 生成 ``O/images/installer-payload.squashfs``，
-以 gzip 压缩并与可写的 ``installer-root.ext4`` 一起打入原路径的
-``O/images/reliefos-installer.iso``。此目标要求 ReliefNT 配置中保留默认的
-``CONFIG_SQUASHFS=y``。``CONFIG_INSTALLER_ROOT_SIZE_MIB`` 仅设置运行时 ext4 的容量
-下限，默认 32 MiB；构建仍根据运行时文件及预留空间自动增大该镜像。
 
 配置内核
 ========
@@ -373,8 +322,8 @@ QEMU 选项继续在 OS 菜单中配置。仅已完成运行时边界的部件�
 ==========
 
 用 ``V=1`` 查看命令，``make --trace`` 查看依赖，``make -n`` 预览。
-首次预览产品前先执行 defconfig、config-sync。同一 O 互斥，不伪造内部锁 token；
-不同 O 可并行。原版 Kbuild 的 .cmd 与 fixdep 跟踪命令、源码和头文件依赖。
+产品锁覆盖隔离容器的整个调用。不同输出目录可并行。
+原版 Kbuild 的 .cmd 与 fixdep 跟踪命令、源码和头文件依赖。
 
 clean 保留配置；distclean 同时清配置。它们只清有所有权标记的输出树，
 不删除共享下载缓存或用户旧镜像。

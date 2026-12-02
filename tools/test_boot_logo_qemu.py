@@ -12,8 +12,8 @@ import subprocess
 import time
 
 from PIL import Image
-from run_gcc_probe_qemu import qmp_quit
-from test_vdso_qemu import gpt_partitions
+from qemu_control import qmp_quit
+from test_vdso_qemu import gpt_partitions, require_disk_kernel
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,12 +86,7 @@ def main():
     run(['cp','--reflink=auto','--sparse=always',source,raw])
     partitions=gpt_partitions(raw)
     esp=next(part for part in partitions if part['name']=='RELIEFOS_ESP')
-    image_spec=f'{raw}@@{int(esp["first"])*512}'
-    run(['mcopy','-o','-i',image_spec,kernel,'::/reliefos/kernel.sys'])
-    readback=output/'shipped-kernel.sys'
-    run(['mcopy','-i',image_spec,'::/reliefos/kernel.sys',readback])
-    if digest(readback)!=metadata['kernel_sha256']:
-        raise AssertionError('private guest did not receive the current kernel')
+    require_disk_kernel(raw, int(esp["first"]), kernel, output)
     metadata['private_image_kernel_verified']=True
     serial,qmp,gdb=output/'serial.log',output/'qmp.sock',output/'gdb.sock'
     command=['qemu-system-x86_64','-enable-kvm','-cpu','host','-machine','q35',

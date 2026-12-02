@@ -4,7 +4,6 @@
 #include <stddef.h>
 #include <signal.h>
 #include "installer_tty.h"
-#include "installer_update.h"
 #include "installer_tui_partitions.h"
 
 #ifdef __cplusplus
@@ -32,6 +31,11 @@ struct tui_view {
 extern volatile sig_atomic_t installer_tui_signal;
 int tui_open(void);
 void tui_close(void);
+/** @brief Report an installation transaction to the service's original stderr.
+ * @param result Backend result, zero on success.
+ * @param success Nonzero when the installation completed successfully.
+ */
+void tui_report_install_result(int result, int success);
 void tui_begin(struct tui_view *view, const char *title);
 void tui_text(struct tui_view *view, const char *text);
 void tui_document(struct tui_view *view, const char *text);
@@ -63,15 +67,14 @@ void tui_read_log(const char *path, char *text, size_t capacity);
 int tui_edit_value(char *value, size_t capacity, int *cursor, unsigned key, int special, int secret);
 
 enum tui_job_kind {
-    TUI_JOB_INSTALL, TUI_JOB_CHECK, TUI_JOB_UPDATE, TUI_JOB_AUTO, TUI_JOB_INIT,
+    TUI_JOB_INSTALL, TUI_JOB_AUTO, TUI_JOB_INIT,
     TUI_JOB_CREATE, TUI_JOB_RESIZE, TUI_JOB_RENAME, TUI_JOB_FORMAT, TUI_JOB_DELETE,
     TUI_JOB_ROLE
 };
 struct tui_job {
     enum tui_job_kind kind;
     unsigned filesystem, size, role;
-    char name[128], root_uuid[37], esp_uuid[37];
-    struct installer_update_info info;
+    char name[128], boot_file[128];
 };
 int tui_run_job(const struct installer_tty_context *context, struct tui_job *job);
 void installer_tui_publish_progress(void);

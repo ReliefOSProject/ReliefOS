@@ -115,7 +115,7 @@ int reliefos_boot_validate_assets(const struct reliefos_boot_install_options *op
     if (root < 0) return root;
     close(root);
     const char *const common[] = {"grub/grub.cfg", "grub/kernel-slots.cfg", "grub/other-systems.cfg",
-        "grub/fonts/leonos-unicode.pf2", "grub/theme/theme.txt"};
+        "grub/fonts/unicode.pf2", "grub/theme/theme.txt"};
     for (unsigned i = 0; i < sizeof(common) / sizeof(common[0]); ++i) {
         int result = payload_file(options, common[i]);
         if (result) return result;
@@ -537,8 +537,7 @@ static int install_at_root(const struct reliefos_boot_install_options *options,
         int n = snprintf(record, sizeof(record), "version=1\nbios=%u\nuefi=%u\n", modes & 1u, (modes >> 1) & 1u);
         result = boot_publish_record(options, root, "reliefos/config/bootloaders.conf", record, (size_t)n);
     }
-    if (!result) result = boot_publish_file(options, root, "grub/grub.cfg", 0);
-    if (!result) result = boot_retire_legacy(root);
+    if (!result) result = boot_publish_file(options, root, "grub/grub.cfg");
     close(root);
     return result;
 }

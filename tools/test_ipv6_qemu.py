@@ -17,7 +17,8 @@ import time
 import uuid
 
 import test_vdso_qemu as disk
-from run_gcc_probe_qemu import qmp_quit
+from arch_guest import systemd_oneshot, systemd_paths
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
 PEER = 'fd42:7265:6c69:6566::1'
@@ -29,13 +30,10 @@ def run(command, **kwargs):
     return subprocess.run(list(map(str, command)), cwd=ROOT, check=True, **kwargs)
 
 
-def prepare(build, output):
+def prepare(build, output, probe):
     source = build / 'images/reliefos.vmdk'
     evidence = {'source': str(source), 'source_sha256': disk.file_sha256(source),
                 'vmware_verified': False, 'hardware_verified': False}
-    run([build / 'sdk/reliefos-musl-sdk/bin/reliefos-musl-cc', '-std=c11', '-O2',
-         '-Wall', '-Wextra', '-Werror', '-Wno-sign-compare', '-static',
-         ROOT / 'kernel/reliefnt/tools/tests/ipv6_guest.c', '-o', output / 'probe'])
     raw, layout = disk.private_raw_image(source, output)
     filesystem = disk.extract_root(raw, layout, output)
     nonce = uuid.uuid4().hex
@@ -47,7 +45,7 @@ status=0
 {GUEST}/probe --loopback || status=$?
     count=0
     while test "$count" -lt 30; do
-        grep -q '^nameserver {PEER}$' /etc/resolv.conf && break
+        resolvectl dns eth0 | grep -Fq "{PEER}" && break
         sleep 1; count=$((count + 1))
     done
     echo IPV6_CONFIG
@@ -58,20 +56,18 @@ status=0
     ip -6 addr del fd42:7265:6c69:7777::123/64 dev eth0 || status=$?
     ip -6 route add fd42:7265:6c69:8888::/64 dev eth0 || status=$?
     ip -6 route del fd42:7265:6c69:8888::/64 dev eth0 || status=$?
-    grep -q '^nameserver {PEER}$' /etc/resolv.conf || status=1
-    ping6 -c 2 -W 3 {PEER} || status=$?
+    resolvectl dns eth0 | grep -Fq "{PEER}" || status=1
+    ping -6 -c 2 -W 3 {PEER} || status=$?
     IPV6_GUEST_TEST_DNS=1 {GUEST}/probe --network {PEER} {PORT} || status=$?
     ping -c 2 -W 3 10.0.2.2 || status=$?
-    cat /var/log/rdnssd.log /var/log/udhcpc.log 2>/dev/null
+    journalctl -b -u systemd-networkd -u systemd-resolved --no-pager
 echo "IPV6_RUN_DONE nonce={nonce} status=$status"
 exit "$status"
 ''')
     service = output / 'service'
-    service.write_text(f'''#!/sbin/openrc-run
-description="Private IPv6 interoperability probe"
-depend() {{ need reliefos-runtime; after reliefos-dhcp reliefos-rdnss; before xdm reliefos-session; }}
-start() {{ /bin/sh {GUEST}/runner; return 0; }}
-''')
+    unit, unit_link = systemd_paths("reliefos-ipv6-qa")
+    service.write_text(systemd_oneshot(f"/bin/sh {GUEST}/runner", "Private IPv6 interoperability probe",
+                                       after="systemd-networkd.service systemd-resolved.service"))
     commands, directories = [], set()
 
     def directory(path):
@@ -81,38 +77,34 @@ start() {{ /bin/sh {GUEST}/runner; return 0; }}
         commands.append('mkdir ' + path)
         directories.add(path)
 
-    payload = [(output / 'probe', GUEST + '/probe', '0100755'),
+    payload = [(probe, GUEST + '/probe', '0100755'),
                (runner, GUEST + '/runner', '0100755'),
-               (service, '/etc/init.d/reliefos-ipv6-qa', '0100755')]
+               (service, unit, '0100644')]
     for origin, target, mode in payload:
         directory(str(Path(target).parent))
         if disk.debugfs_exists(filesystem, target):
             commands.append('rm ' + target)
         commands += [f'write "{origin}" {target}', f'set_inode_field {target} mode {mode}']
-    for link in ('/etc/runlevels/default/xdm', '/etc/runlevels/default/reliefos-session',
-                 '/etc/runlevels/default/reliefos-ntp', '/etc/runlevels/default/reliefos-ipv6-qa'):
+    directory(str(Path(unit_link).parent))
+    default_target = "/etc/systemd/system/default.target"
+    for link in (default_target, unit_link):
         if disk.debugfs_exists(filesystem, link):
-            commands.append('rm ' + link)
-    commands.append('symlink /etc/runlevels/default/reliefos-ipv6-qa /etc/init.d/reliefos-ipv6-qa')
+            commands.append("rm " + link)
+    commands.extend([f"symlink {default_target} /usr/lib/systemd/system/multi-user.target",
+                     f"symlink {unit_link} {unit}"])
     batch = output / 'inject.commands'
     batch.write_text('\n'.join(commands) + '\n')
     with (output / 'inject.log').open('w') as log:
         run(['debugfs', '-w', '-f', batch, filesystem], stdout=log, stderr=log)
     pins = {}
-    for target, origin in [('/usr/lib/reliefos/apps/rdnssd/rdnssd.elf', build / 'userland/rdnssd.elf'),
-                           ('/usr/lib/reliefos/publish-resolver', ROOT / 'system/rootfs/usr/lib/reliefos/publish-resolver'),
-                           *[(target, origin) for origin, target, _ in payload]]:
+    for origin, target, _ in payload:
         back = output / ('readback-' + Path(target).name)
         run(['debugfs', '-R', f'dump {target} "{back}"', filesystem], capture_output=True)
         if disk.file_sha256(back) != disk.file_sha256(origin):
             raise RuntimeError('root payload readback differs: ' + target)
         pins[target] = disk.file_sha256(back)
-    back = output / 'readback-kernel.sys'
-    run(['mcopy', '-i', f'{raw}@@{int(layout["esp_first"]) * 512}',
-         '::/reliefos/kernel.sys', back], capture_output=True)
-    if disk.file_sha256(back) != disk.file_sha256(build / 'generated/system/kernel.sys'):
-        raise RuntimeError('image has a stale kernel')
-    pins['kernel'] = disk.file_sha256(back)
+    kernel = build / 'generated/system/kernel.sys'
+    pins['kernel'] = disk.require_disk_kernel(raw, int(layout["esp_first"]), kernel, output)["source_sha256"]
     run(['e2fsck', '-fn', filesystem], capture_output=True)
     disk.put_root_back(raw, filesystem, layout)
     evidence.update(nonce=nonce, pins=pins, layout=layout)
@@ -160,8 +152,9 @@ def echoes(stop, counters, servers):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--probe', required=True, type=Path, help="statically linked glibc ipv6_guest.c")
     parser.add_argument('--output', type=Path, required=True)
-    parser.add_argument('--build-dir', type=Path, default=ROOT / 'out/x86_64/release')
+    parser.add_argument('--build-dir', type=Path, default=ROOT / 'out/arch-root/x86_64/release')
     args = parser.parse_args()
     output = args.output.resolve()
     if not output.is_relative_to(ROOT / 'out') or output.exists():
@@ -177,7 +170,7 @@ def main():
     finally:
         os.close(namespace)
     output.mkdir(parents=True)
-    raw, evidence = prepare(args.build_dir.resolve(), output)
+    raw, evidence = prepare(args.build_dir.resolve(), output, args.probe.resolve(strict=True))
     for command in (['ip', 'link', 'set', 'lo', 'up'],
                     ['ip', 'tuntap', 'add', 'dev', 'ipv6qa', 'mode', 'tap'],
                     ['ip', 'addr', 'add', '10.0.2.2/24', 'dev', 'ipv6qa'],

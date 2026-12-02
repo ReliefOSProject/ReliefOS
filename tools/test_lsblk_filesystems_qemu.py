@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import time
 
+from arch_guest import compile_guest
 from test_installer_accounts_qemu import boot
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,9 +56,8 @@ def main():
     expected = [filesystem(esp), filesystem(root)]
 
     binary = output / "block-metadata.elf"
-    run("clang", "--target=x86_64-linux-musl",
-        f"--sysroot={ROOT / 'out/x86_64/release/sysroot/musl'}", "-fuse-ld=lld", "-static",
-        "-O2", "-Wall", "-Wextra", ROOT / "tools/tests/block_metadata_guest.c", "-o", binary)
+    compile_guest(binary, ["-static", "-no-pie", "-O2", "-Wall", "-Wextra",
+                          ROOT / "tools/tests/block_metadata_guest.c"])
     script = output / "verify.sh"
     script.write_text("""#!/bin/sh
 exec >/root/lsblk-verify.log 2>&1
@@ -117,7 +117,7 @@ printf '[lsblk-probe] DONE\\n' >/dev/serial0
         assert device["partuuid"].lower() == partitions[i]["uuid"].lower(), device
         assert device["mountpoints"] == [["/boot", "/"][i]], device
         assert device["fsavail"] and device["fsuse%"].endswith("%"), device
-    version = " (empty FSVER permitted for the official APK)" if args.allow_empty_fsver else ""
+    version = " (empty FSVER permitted for the official util-linux package)" if args.allow_empty_fsver else ""
     print(f"PASS QEMU {args.smp} CPU: real filesystem metadata, usage and block-read DAC{version}")
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regressions for skipped gates, cross-commit artifacts, and publication scope."""
+"""Regressions for skipped gates, cross-commit artifacts, and scoped checks."""
 import copy
 import importlib.util
 import json
@@ -18,11 +18,11 @@ SHA = "a" * 40
 
 class ScopeTests(unittest.TestCase):
     def select(self, paths, **kwargs):
-        return ci.select_checks(paths, event="pull_request", ref="refs/pull/1/merge", **kwargs)
+        return ci.select_checks(paths, event="pull_request", **kwargs)
 
     def test_documentation_only_skips_product_build(self):
         self.assertEqual(self.select(["Documentation/index.rst", "Documentation/locale/en/index.po"]),
-                         dict(build=False, docs=True, publish=False, arch_root=False))
+                         dict(build=False, docs=True))
 
     def test_unknown_and_removed_source_paths_require_a_build(self):
         for path in ("userland/new.cpp", "old-source.c", "tools/ci.py", "scripts/ci/smoke.sh"):
@@ -32,32 +32,16 @@ class ScopeTests(unittest.TestCase):
     def test_shared_inputs_verify_both_consumers(self):
         for path in ("kernel/reliefnt", "Makefile", "configs/build-version", ".github/workflows/ci.yml"):
             with self.subTest(path=path):
-                self.assertEqual(self.select([path]), dict(build=True, docs=True, publish=False, arch_root=False))
+                self.assertEqual(self.select([path]), dict(build=True, docs=True))
 
     def test_mixed_source_and_docs_changes_run_both(self):
         self.assertEqual(self.select(["Documentation/index.rst", "userland/app.c"]),
-                         dict(build=True, docs=True, publish=False, arch_root=False))
+                         dict(build=True, docs=True))
 
-    def test_pr_never_publishes_even_with_main_ref(self):
-        result = ci.select_checks(["main.c"], event="pull_request", ref="refs/heads/main")
-        self.assertFalse(result["publish"])
-
-    def test_main_push_runs_all_checks_and_publishes(self):
-        self.assertEqual(ci.select_checks([], event="push", ref="refs/heads/main"),
-                         dict(build=True, docs=True, publish=True, arch_root=False))
-
-    def test_migration_build_requires_arch_matrix_but_never_publishes(self):
-        ref = "refs/heads/rewrite/new-os"
+    def test_push_and_manual_dispatch_require_all_checks(self):
         for event in ("push", "workflow_dispatch"):
             with self.subTest(event=event):
-                self.assertEqual(ci.select_checks([], event=event, ref=ref),
-                                 dict(build=True, docs=True, publish=False, arch_root=True))
-
-    def test_manual_run_requires_explicit_deployment(self):
-        self.assertFalse(ci.select_checks([], event="workflow_dispatch", ref="refs/heads/main")["publish"])
-        self.assertTrue(ci.select_checks([], event="workflow_dispatch", ref="refs/heads/main", deploy=True)["publish"])
-        with self.assertRaises(ValueError):
-            ci.select_checks([], event="workflow_dispatch", ref="refs/heads/feature", deploy=True)
+                self.assertEqual(ci.select_checks([], event=event), dict(build=True, docs=True))
 
     def test_changes_cli_reads_deleted_and_renamed_paths_from_git(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -90,13 +74,13 @@ class ScopeTests(unittest.TestCase):
                                         GITHUB_SHA=git("rev-parse", "HEAD"), GITHUB_OUTPUT=str(output)))
                 return dict(line.split("=", 1) for line in output.read_text().splitlines())
 
-            self.assertEqual(selected(), dict(build="false", docs="true", publish="false", arch_root="false"))
+            self.assertEqual(selected(), dict(build="false", docs="true"))
             # Renaming source into the manuals must still select a build. The
             # newline also exercises Git's NUL-separated pathname transport.
             (root / "old-source.c").rename(root / "Documentation/renamed\nsource.rst")
             git("add", "-A", "--", "old-source.c", "Documentation")
             git("commit", "-q", "-m", "rename source")
-            self.assertEqual(selected(), dict(build="true", docs="true", publish="false", arch_root="true"))
+            self.assertEqual(selected(), dict(build="true", docs="true"))
 
 
 class ArtifactTests(unittest.TestCase):
@@ -109,14 +93,11 @@ class ArtifactTests(unittest.TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(name.encode())
         (self.root / "kernel-install/install.bundle.json").write_text(json.dumps({"release": "5.3.3-test"}))
-        self.pages = Path(self.work.name) / "pages"
-        (self.pages / "download").mkdir(parents=True)
-        (self.pages / "download/reliefos-installer.iso").write_bytes(b"images/reliefos-installer.iso")
 
-    def test_round_trip_includes_hidden_config_and_boot_identity(self):
-        expected = ci.write_manifest(self.root, SHA, self.pages)
+    def test_round_trip_binds_images_to_kernel_identity(self):
+        expected = ci.write_manifest(self.root, SHA)
         self.assertEqual(ci.verify_manifest(self.root, SHA), expected)
-        self.assertEqual(json.loads((self.pages / "build-manifest.json").read_text()), expected)
+        self.assertEqual(expected["kernel_release"], "5.3.3-test")
 
     def test_different_commit_is_rejected(self):
         ci.write_manifest(self.root, SHA)
@@ -124,7 +105,7 @@ class ArtifactTests(unittest.TestCase):
             ci.verify_manifest(self.root, "b" * 40)
 
     def test_missing_empty_and_modified_images_are_rejected(self):
-        image = self.root / "images/reliefos-live.iso"
+        image = self.root / "images/reliefos-installer.iso"
         original = image.read_bytes()
         ci.write_manifest(self.root, SHA)
         for content in (None, b"", b"modified image"):
@@ -141,9 +122,9 @@ class ArtifactTests(unittest.TestCase):
         for added in (False, True):
             manifest = copy.deepcopy(original)
             if added:
-                manifest["files"]["../../private-key"] = manifest["files"][".config"]
+                manifest["files"]["../../private-key"] = manifest["files"]["images/reliefos.vmdk"]
             else:
-                del manifest["files"][".config"]
+                del manifest["files"]["images/reliefos.vmdk"]
             (self.root / ci.MANIFEST).write_text(json.dumps(manifest))
             with self.assertRaisesRegex(ValueError, "complete product set"):
                 ci.verify_manifest(self.root, SHA)
@@ -158,21 +139,14 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Symlinked artifact"):
             ci.verify_manifest(self.root, SHA)
 
-    def test_pages_must_contain_the_same_installer(self):
-        (self.pages / "download/reliefos-installer.iso").write_bytes(b"another installer")
-        with self.assertRaisesRegex(ValueError, "Pages installer differs"):
-            ci.write_manifest(self.root, SHA, self.pages)
 
 
 class GateTests(unittest.TestCase):
-    def needs(self, build=True, docs=True, arch_root=False):
+    def needs(self, build=True, docs=True):
         result = {name: {"result": "success"} for name in ci.STAGES}
-        result["changes"]["outputs"] = {"build": str(build).lower(), "docs": str(docs).lower(),
-                                        "publish": "false", "arch_root": str(arch_root).lower()}
-        if not arch_root:
-            result["arch_root"]["result"] = "skipped"
+        result["changes"]["outputs"] = {"build": str(build).lower(), "docs": str(docs).lower()}
         if not build:
-            for name in ("build", "regressions", "smoke"):
+            for name in ("arch_root", "regressions", "smoke"):
                 result[name]["result"] = "skipped"
         if not docs:
             result["documentation"]["result"] = "skipped"
@@ -186,12 +160,12 @@ class GateTests(unittest.TestCase):
         for stage in ci.STAGES:
             for result in ("failure", "cancelled", "skipped"):
                 with self.subTest(stage=stage, result=result):
-                    needs = self.needs(arch_root=True)
+                    needs = self.needs()
                     needs[stage]["result"] = result
                     self.assertFalse(ci.summary(needs)[0])
 
-    def test_required_arch_matrix_cannot_be_substituted_by_legacy_build(self):
-        needs = self.needs(arch_root=True)
+    def test_required_cross_distribution_build_cannot_be_skipped(self):
+        needs = self.needs()
         self.assertTrue(ci.summary(needs)[0])
         for result in ("failure", "cancelled", "skipped", "missing"):
             with self.subTest(result=result):
@@ -199,7 +173,7 @@ class GateTests(unittest.TestCase):
 
     def test_missing_job_or_invalid_scope_fails_gate(self):
         needs = self.needs()
-        del needs["build"]
+        del needs["arch_root"]
         self.assertFalse(ci.summary(needs)[0])
         needs = self.needs()
         needs["changes"]["outputs"]["build"] = ""
@@ -214,12 +188,6 @@ class GateTests(unittest.TestCase):
                 else:
                     needs["regressions"]["result"] = result
                 self.assertFalse(ci.summary(needs)[0])
-
-    def test_publication_cannot_skip_product_or_documentation_checks(self):
-        for build, docs in ((False, True), (True, False), (False, False)):
-            needs = self.needs(build, docs)
-            needs["changes"]["outputs"]["publish"] = "true"
-            self.assertFalse(ci.summary(needs)[0])
 
 
 class BuildHarnessTests(unittest.TestCase):
@@ -237,12 +205,14 @@ class BuildHarnessTests(unittest.TestCase):
                 f"RELIEFOS_SRC := {source}\nO := {root}/out\nO_HOST := $(O)/host\n"
                 "RELIEFOS_LOG_SHELL = :\n"
                 f"include {source}/scripts/reliefos/Makefile.tests\n"
-                f"RELIEFOS_LONG_TESTS := {script}\n"
-                "grub-host grub-efi: ;\n")
+                f"RELIEFOS_BUILD_TESTS := {script}\n"
+                ".PHONY: contract-harness\n"
+                "contract-harness:\n"
+                "\t+@$(call RELIEFOS_RUN_CONTRACT_TESTS,$(RELIEFOS_BUILD_TESTS))\n")
 
             def run(*arguments, check=True):
                 return subprocess.run(["make", "--no-print-directory", "-f", str(makefile),
-                                       "-j2", *arguments, "test-long"], cwd=root,
+                                       "-j2", *arguments, "contract-harness"], cwd=root,
                                       env={key: value for key, value in os.environ.items()
                                            if key not in {"MAKEFLAGS", "MFLAGS", "MAKELEVEL", "MAKEOVERRIDES"}},
                                       capture_output=True, text=True, check=check)

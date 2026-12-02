@@ -21,10 +21,10 @@ class ArchRootTests(unittest.TestCase):
         self.source = self.work / "source"
         # The workflow orchestration job does not clone the real submodules.
         # Use the actual Make entry and script with a small initialized checkout.
-        for name in ("Makefile", "Kconfig", "Kconfig.components", "scripts/reliefos/Makefile.host",
+        for name in ("Makefile", "Kconfig", "scripts/reliefos/Makefile.product",
                      "tools/build/arch-root.Dockerfile", "tools/build/arch-root.sh",
                      "tools/build/arch-image.sh", "tools/build/arch-rootfs.sh",
-                     "tools/build/rpr-config.sh"):
+                     "tools/build/arch-rpr-selection.sh"):
             path = self.source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, path)
@@ -61,7 +61,8 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         docker.chmod(0o755)
         self.env = {**os.environ, "PATH": f"{self.work}:{os.environ['PATH']}",
                     "TEST_DOCKER_LOG": str(self.calls)}
-        for name in ("DOCKER_HOST", "DOCKER_CONTEXT", "MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS"):
+        for name in ("DOCKER_HOST", "DOCKER_CONTEXT", "MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS",
+                     "RPR_SIGNING_FINGERPRINT", "RPR_SNAPSHOT", "RPR_SERVER_URL", "ARCH_DESKTOP"):
             self.env.pop(name, None)
 
     def make(self, *args, **environment):
@@ -78,36 +79,36 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
                         "--allow-empty", "-m", message], check=True)
 
     def test_doctor_and_dry_run_do_not_create_or_download(self):
-        result, calls = self.make("arch-doctor")
+        result, calls = self.make("doctor")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual({call[0] for call in calls}, {"context", "info"})
-        result, calls = self.make("-n", "arch-fetch")
+        result, calls = self.make("-n", "fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, [])
         self.assertFalse(self.output.exists())
 
     def test_fetch_then_build_uses_a_read_only_source_and_offline_nonroot_build(self):
-        result, calls = self.make("arch-build")
+        result, calls = self.make("build")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("arch-fetch", result.stderr)
+        self.assertIn("fetch", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
         self.assertFalse(self.output.exists())
-        result, calls = self.make("arch-fetch")
+        result, calls = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("build", [call[0] for call in calls])
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 5)
-        kernel_fetch, tools_fetch, grub_fetch, paru_fetch, desktop_fetch = runs
-        self.assertIn("tools", tools_fetch)
-        self.assertIn("--only", grub_fetch)
-        self.assertEqual(grub_fetch[-1], "grub")
+        self.assertEqual(len(runs), 6)
+        kernel_fetch, tools_fetch, grub_fetch, source_fetch, paru_fetch, desktop_fetch = runs
+        self.assertIn("/reliefos-build/host/bin/reliefos-deps", tools_fetch)
+        self.assertIn(str(self.source / "configs/grub.lock.json"), grub_fetch)
+        self.assertIn(str(self.source / "configs/application-sources.lock.json"), source_fetch)
         self.assertIn("reliefnt-fetch", kernel_fetch)
         self.assertEqual(paru_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-paru.sh"), "fetch"])
         self.assertEqual(desktop_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-desktop.sh"), "fetch"])
-        for run in (kernel_fetch, tools_fetch, grub_fetch, paru_fetch, desktop_fetch):
+        for run in runs:
             self.assertEqual(run[run.index("--network") + 1], "bridge")
             self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
-        result, calls = self.make("arch-build", "ARCH_JOBS=2")
+        result, calls = self.make("build", "ARCH_JOBS=2")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         runs = [call for call in calls if call[0] == "run"]
@@ -119,12 +120,12 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
             self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
             self.assertIn("--read-only", run)
             self.assertIn("--pull=never", run)
-        kernel, tools, grub, paru, desktop, runtime, apps, filesystem, kernel_package, boot_package = runs
+        kernel, runtime, deps, apps, grub, paru, desktop, filesystem, kernel_package, boot_package = runs
+        self.assertIn("/reliefos-build/host/bin/reliefos-deps", deps)
         self.assertIn("grub-host", grub)
         self.assertIn("grub-efi", grub)
-        self.assertIn("RELIEFOS_CACHE=/reliefos-build/downloads/grub", grub)
         self.assertIn("kernel", kernel)
-        self.assertIn("tools", tools)
+        self.assertIn("tools", grub)
         self.assertIn("RELIEFNT_CACHE=/reliefos-build/downloads/reliefnt", kernel)
         self.assertIn("-j2", kernel)
         self.assertEqual(paru[-6:], ["bash", str(self.source / "tools/build/arch-paru.sh"), "build",
@@ -146,50 +147,50 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         target = self.work / "other"
         target.mkdir()
         self.output.symlink_to(target, target_is_directory=True)
-        result, calls = self.make("arch-fetch")
+        result, calls = self.make("fetch")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("symlink", result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         self.assertEqual(list(target.iterdir()), [])
 
     def test_kernel_release_tracks_reproducible_build_epoch(self):
-        result, _ = self.make("arch-fetch")
+        result, _ = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
-        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="1795933709")
+        result, calls = self.make("build", SOURCE_DATE_EPOCH="1795933709")
         self.assertEqual(result.returncode, 0, result.stderr)
         kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
         self.assertIn("SOURCE_DATE_EPOCH=1795933709", kernel)
 
-        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="1795933710")
+        result, calls = self.make("build", SOURCE_DATE_EPOCH="1795933710")
         self.assertEqual(result.returncode, 0, result.stderr)
         kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
         self.assertIn("SOURCE_DATE_EPOCH=1795933710", kernel)
 
-        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="0001795933710")
+        result, calls = self.make("build", SOURCE_DATE_EPOCH="0001795933710")
         self.assertEqual(result.returncode, 0, result.stderr)
         kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
         self.assertIn("SOURCE_DATE_EPOCH=1795933710", kernel)
 
-        result, calls = self.make("arch-build", SOURCE_DATE_EPOCH="invalid")
+        result, calls = self.make("build", SOURCE_DATE_EPOCH="invalid")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SOURCE_DATE_EPOCH", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
 
     def test_kernel_update_sequence_advances_with_first_parent_history(self):
-        result, _ = self.make("arch-fetch")
+        result, _ = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
-        result, calls = self.make("arch-build")
+        result, calls = self.make("build")
         self.assertEqual(result.returncode, 0, result.stderr)
         package = next(call for call in calls if call[-4:-2] == ["bash", str(self.source / "tools/build/arch-kernel.sh")])
         self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE=1", package)
 
         self.commit("next")
-        result, calls = self.make("arch-build")
+        result, calls = self.make("build")
         self.assertEqual(result.returncode, 0, result.stderr)
         package = next(call for call in calls if call[-4:-2] == ["bash", str(self.source / "tools/build/arch-kernel.sh")])
         self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE=2", package)
 
-        result, calls = self.make("arch-build", RELIEFOS_KERNEL_PACKAGE_SEQUENCE="0")
+        result, calls = self.make("build", RELIEFOS_KERNEL_PACKAGE_SEQUENCE="0")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
@@ -198,35 +199,35 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         for environment, expected in (({"TEST_DOCKER_ENDPOINT": "tcp://example.invalid:2376"}, "local"),
                                       ({"TEST_DOCKER_SECURITY": "name=rootless"}, "UID")):
             with self.subTest(environment=environment):
-                result, calls = self.make("arch-doctor", **environment)
+                result, calls = self.make("doctor", **environment)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(expected, result.stderr)
                 self.assertNotIn("run", [call[0] for call in calls])
         self.output.mkdir()
         marker = self.output / ".reliefos-out"
         marker.write_text("native output\n")
-        result, calls = self.make("arch-fetch")
+        result, calls = self.make("fetch")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("output", result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         self.assertEqual(marker.read_text(), "native output\n")
 
     def test_image_entry_requires_an_archive_and_runs_offline_with_private_metadata(self):
-        result, calls = self.make("arch-image")
+        result, calls = self.make("image-vmdk")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("arch-build", result.stderr)
+        self.assertIn("build", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
-        result, _ = self.make("arch-fetch")
+        result, _ = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
-        result, calls = self.make("arch-image")
+        result, calls = self.make("image-vmdk")
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("arch-rootfs", result.stderr)
+        self.assertIn("rootfs", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
 
         archive = self.output / "arch-rootfs/reliefos-systemd-rootfs.tar.zst"
         archive.parent.mkdir()
         archive.write_bytes(b"checked rootfs archive")
-        result, calls = self.make("arch-image")
+        result, calls = self.make("image-vmdk")
         self.assertEqual(result.returncode, 0, result.stderr)
         run, = [call for call in calls if call[0] == "run"]
         self.assertEqual(run[run.index("--network") + 1], "none")
@@ -240,26 +241,25 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.assertEqual(run[-2:], [str(os.getuid()), str(os.getgid())])
 
     def test_rootfs_records_selected_online_rpr_and_rejects_invalid_url(self):
-        result, _ = self.make("arch-fetch")
+        result, _ = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
-        (self.output / ".config").write_text('CONFIG_RPR_BASE_URL="https://default.example/rpr"\n')
         snapshot = self.output / "rpr-testing" / ("a" * 64)
         snapshot.mkdir(parents=True)
-        for name in ("rpr.gpg", "rpr.db", "rpr.db.sig"):
+        for name in ("rpr.gpg", "rpr.db", "rpr.db.sig", "rpr.files", "rpr.files.sig", "SHA256SUMS"):
             (snapshot / name).write_text("fixture")
         options = {"RPR_SIGNING_FINGERPRINT": "A" * 40, "RPR_SNAPSHOT": str(snapshot)}
-        result, calls = self.make("arch-rootfs", **options,
+        result, calls = self.make("rootfs", **options,
                                   RPR_SERVER_URL="https://testing.example/rpr")
         self.assertEqual(result.returncode, 0, result.stderr)
         run, = [call for call in calls if call[0] == "run"]
         self.assertEqual(run[-3:], ["A" * 40, "icewm", "https://testing.example/rpr"])
 
-        result, calls = self.make("arch-rootfs", **options)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        run, = [call for call in calls if call[0] == "run"]
-        self.assertEqual(run[-1], "https://default.example/rpr")
+        result, calls = self.make("rootfs", **options)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("RPR_SERVER_URL", result.stderr)
+        self.assertNotIn("run", [call[0] for call in calls])
 
-        result, calls = self.make("arch-rootfs", **options,
+        result, calls = self.make("rootfs", **options,
                                   RPR_SERVER_URL="https://testing.example/rpr\n[extra]")
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("run", [call[0] for call in calls])

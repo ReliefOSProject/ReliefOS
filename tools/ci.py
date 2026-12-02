@@ -12,20 +12,17 @@ import sys
 
 ARTIFACTS = (
     "images/reliefos.vmdk",
-    "images/reliefos-live.iso",
     "images/reliefos-installer.iso",
-    ".config",
     "kernel-install/install.bundle.json",
 )
 MANIFEST = "ci/manifest.json"
 DOC_INPUTS = (
     "Documentation/", "kernel/reliefnt", "Makefile", "configs/build-version",
     "scripts/build-docs.sh", "scripts/docs-python.sh", "scripts/update-doc-translations.py",
-    "scripts/reliefos/Makefile.site", "tools/build/docs-page.sh", "tools/test_documentation.py",
+    "tools/build/docs-page.sh", "tools/test_documentation.py",
     ".github/workflows/check-docs.yml", ".github/workflows/ci.yml", ".github/actions/",
 )
-STAGES = ("changes", "checks", "documentation", "build", "regressions", "smoke", "arch_root")
-MIGRATION_BRANCH = "rewrite/new-os"
+STAGES = ("changes", "checks", "documentation", "regressions", "arch_root", "smoke")
 
 
 def matches(path, patterns):
@@ -33,14 +30,10 @@ def matches(path, patterns):
                for pattern in patterns)
 
 
-def select_checks(paths, *, event, ref, base_ref=None, deploy=False):
-    """Only PRs may skip product builds; main and manual runs verify everything."""
-    if deploy and (event != "workflow_dispatch" or ref != "refs/heads/main"):
-        raise ValueError("Manual Pages deployment requires the main branch")
-    publish = ref == "refs/heads/main" and (event == "push" or deploy)
+def select_checks(paths, *, event):
+    """Only documentation-only PRs can skip product and regression checks."""
     if event != "pull_request":
-        return dict(build=True, docs=True, publish=publish,
-                    arch_root=ref == f"refs/heads/{MIGRATION_BRANCH}")
+        return dict(build=True, docs=True)
     build = docs = False
     for path in paths:
         docs = docs or matches(path, DOC_INPUTS)
@@ -51,7 +44,7 @@ def select_checks(paths, *, event, ref, base_ref=None, deploy=False):
                          ".github/workflows/sourcehut-sync.yml"}):
             continue
         build = True
-    return dict(build=build, docs=docs, publish=False, arch_root=build and base_ref == MIGRATION_BRANCH)
+    return dict(build=build, docs=docs)
 
 
 def commit_sha(value):
@@ -67,16 +60,15 @@ def current_commit():
 
 def changes():
     event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    kind, ref = os.environ["GITHUB_EVENT_NAME"], os.environ["GITHUB_REF"]
-    paths, base_ref = [], None
+    kind = os.environ["GITHUB_EVENT_NAME"]
+    paths = []
     if kind == "pull_request":
         pr_base = event["pull_request"]["base"]
-        base, base_ref = commit_sha(pr_base["sha"]), pr_base["ref"]
+        base = commit_sha(pr_base["sha"])
         changed = subprocess.check_output([
             "git", "diff", "--name-only", "--no-renames", "-z", base, current_commit(), "--"])
         paths = [os.fsdecode(path) for path in changed.split(b"\0") if path]
-    deploy = event.get("inputs", {}).get("deploy_pages", False) in (True, "true")
-    selected = select_checks(paths, event=kind, ref=ref, base_ref=base_ref, deploy=deploy)
+    selected = select_checks(paths, event=kind)
     output = "".join(f"{key}={str(value).lower()}\n" for key, value in selected.items())
     print(output, end="")
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as stream:
@@ -110,18 +102,12 @@ def kernel_release(root):
     return release
 
 
-def write_manifest(root, commit, pages=None):
+def write_manifest(root, commit):
     manifest = {"schema": 1, "commit": commit_sha(commit), "kernel_release": kernel_release(root),
                 "files": {name: identity(regular_file(root, name)) for name in ARTIFACTS}}
-    if pages is not None:
-        published = identity(regular_file(pages, "download/reliefos-installer.iso"))
-        if published != manifest["files"]["images/reliefos-installer.iso"]:
-            raise ValueError("Pages installer differs from the boot-test artifact")
     text = json.dumps(manifest, indent=2, sort_keys=True) + "\n"
     (root / MANIFEST).parent.mkdir(parents=True, exist_ok=True)
     (root / MANIFEST).write_text(text)
-    if pages is not None:
-        (pages / "build-manifest.json").write_text(text)
     return manifest
 
 
@@ -142,18 +128,14 @@ def verify_manifest(root, commit):
 def summary(needs):
     """A skipped required job is a failure, even if GitHub reports no failed jobs."""
     outputs = needs.get("changes", {}).get("outputs", {})
-    valid_scope = all(outputs.get(key) in {"true", "false"} for key in ("build", "docs", "publish", "arch_root"))
-    if outputs.get("arch_root") == "true":
-        valid_scope = valid_scope and outputs.get("build") == "true"
-    if outputs.get("publish") == "true":
-        valid_scope = valid_scope and outputs.get("build") == outputs.get("docs") == "true"
+    valid_scope = set(outputs) == {"build", "docs"} and all(
+        value in {"true", "false"} for value in outputs.values()
+    )
     required = {"changes", "checks"}
     if outputs.get("docs") == "true":
         required.add("documentation")
     if outputs.get("build") == "true":
-        required.update(("build", "regressions", "smoke"))
-    if outputs.get("arch_root") == "true":
-        required.add("arch_root")
+        required.update(("regressions", "arch_root", "smoke"))
     passed = valid_scope and set(needs) == set(STAGES)
     lines = ["## ReliefOS CI", "", "| Stage | Required | Result |", "| --- | --- | --- |"]
     for name in STAGES:
@@ -173,8 +155,6 @@ def main():
         command = commands.add_parser(name)
         command.add_argument("--root", type=Path, required=True)
         command.add_argument("--commit")
-        if name == "manifest":
-            command.add_argument("--pages", type=Path)
     args = parser.parse_args()
     if args.command == "changes":
         changes()
@@ -187,7 +167,7 @@ def main():
         return 0 if passed else 1
     else:
         commit = args.commit or current_commit()
-        manifest = (write_manifest(args.root, commit, args.pages) if args.command == "manifest"
+        manifest = (write_manifest(args.root, commit) if args.command == "manifest"
                     else verify_manifest(args.root, commit))
         print(f"Verified {len(manifest['files'])} products for {manifest['commit']}")
         if args.command == "manifest" and os.environ.get("GITHUB_STEP_SUMMARY"):

@@ -464,11 +464,11 @@ void MailWindow::account_test_failed(const PendingUiRequest &pending, const Text
 void MailWindow::repair_system_certificates() {
     if (closing_ || close_complete_) return;
     if (certificate_repair_pid_ > 0) {
-        set_status(T("Certificate repair is already open in ReliefAPK."));
+        set_status(T("Certificate repair is already open in ReliefPackages."));
         return;
     }
-    if (access("/usr/bin/reliefapk", X_OK) != 0) {
-        fl_alert("%s", T("ReliefAPK is not installed. Install the signed ca-certificates-bundle package with your system package manager."));
+    if (access("/usr/bin/reliefpackages", X_OK) != 0) {
+        fl_alert("%s", T("ReliefPackages is not installed. Reinstall the official ca-certificates packages with pacman."));
         return;
     }
     const pid_t pid = fork();
@@ -477,11 +477,11 @@ void MailWindow::repair_system_certificates() {
         return;
     }
     if (pid == 0) {
-        execl("/usr/bin/reliefapk", "reliefapk", "--repair-ca", static_cast<char *>(nullptr));
+        execl("/usr/bin/reliefpackages", "reliefpackages", "--repair-ca", static_cast<char *>(nullptr));
         _exit(127);
     }
     certificate_repair_pid_ = static_cast<long>(pid);
-    set_status(T("Review certificate repair in ReliefAPK. After completion, test the mail connection again."));
+    set_status(T("Review certificate repair in ReliefPackages. After completion, test the mail connection again."));
 }
 
 void MailWindow::start_account_save(AccountSetupDialog &dialog) {

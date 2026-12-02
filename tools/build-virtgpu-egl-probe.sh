@@ -12,10 +12,10 @@ output=$2
 headers=${3:-/usr/include}
 temporary=$(mktemp -d)
 trap 'rm -rf "$temporary"' EXIT HUP INT TERM
-# Copy only graphics API declarations so musl never consumes host glibc headers.
+# Copy only graphics API declarations independently of the compiler's libc headers.
 cp -R "$headers/EGL" "$headers/GLES2" "$headers/GLES3" "$headers/KHR" "$headers/gbm.h" "$temporary/"
 mkdir -p "$(dirname "$output")"
-"${CC:-musl-gcc}" -std=c11 -O2 -Wall -Wextra -Werror -I"$temporary" \
+"${CC:-cc}" -std=c11 -O2 -Wall -Wextra -Werror -I"$temporary" \
     -I"$src/kernel/reliefnt/include/uapi" \
     "$src/tools/tests/virtgpu_egl_probe.c" \
     -Wl,-rpath-link,"$runtime/usr/lib" -Wl,-rpath-link,"$runtime/lib" \

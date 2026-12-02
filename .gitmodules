@@ -1,21 +1,6 @@
-[submodule "third_party/busybox"]
-	path = third_party/busybox
-	url = https://github.com/mirror/busybox.git
 [submodule "third_party/pl_editor"]
 	path = third_party/pl_editor
 	url = https://github.com/Leonmmcoset/pl_editor.git
-[submodule "third_party/stardustui"]
-	path = third_party/stardustui
-	url = https://github.com/xingji-studio/StardustUI.git
-[submodule "third_party/portablegl"]
-	path = third_party/portablegl
-	url = https://github.com/rswinkle/PortableGL.git
-[submodule "third_party/musl"]
-	path = third_party/musl
-	url = https://git.musl-libc.org/git/musl
-[submodule "third_party/mimalloc"]
-	path = third_party/mimalloc
-	url = https://github.com/microsoft/mimalloc.git
 [submodule "kernel/ntclks"]
 	path = kernel/reliefnt
 	url = https://github.com/ReliefOSProject/ReliefNT.git

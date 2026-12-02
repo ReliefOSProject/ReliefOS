@@ -180,42 +180,4 @@ bool Store::save(const char *name, const Snapshot &expected, const Text &bytes, 
     close(directory);
     return ok;
 }
-bool set_timezone(const char *zone, Text &error, const char *etc, const char *zoneinfo,
-                  bool *published) {
-    if (published)
-        *published = false;
-    if (!valid_zone(zone))
-        return problem(error, "Invalid time zone.");
-    Text target;
-    if (!target.set(zoneinfo) || !append(target, "/") || !append(target, zone))
-        return problem(error, "Out of memory.");
-    int file = open(target.c_str(), O_RDONLY | O_CLOEXEC);
-    char magic[4];
-    struct stat st{};
-    bool valid = file >= 0 && fstat(file, &st) == 0 && S_ISREG(st.st_mode) &&
-                 read(file, magic, 4) == 4 && !memcmp(magic, "TZif", 4);
-    if (file >= 0)
-        close(file);
-    if (!valid)
-        return problem(error, "The selected IANA time zone is not installed.");
-    int directory = open(etc, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-    if (directory < 0)
-        return problem(error);
-    char name[80];
-    snprintf(name, sizeof(name), ".reliefsettings-localtime-%ld", static_cast<long>(getpid()));
-    bool created = symlinkat(target.c_str(), directory, name) == 0;
-    bool ok = created;
-    if (ok)
-        ok = renameat(directory, name, directory, "localtime") == 0;
-    if (ok && published)
-        *published = true;
-    if (!ok)
-        problem(error);
-    if (created)
-        unlinkat(directory, name, 0);
-    if (ok && fsync(directory) < 0)
-        ok = problem(error);
-    close(directory);
-    return ok;
-}
 } // namespace rs

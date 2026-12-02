@@ -16,7 +16,5 @@ class Store {
     bool save(const char *name, const Snapshot &, const Text &, Text &, bool *published = nullptr);
     int lock_desktop(Text &);
 };
-bool set_timezone(const char *zone, Text &error, const char *etc = "/etc",
-                  const char *zoneinfo = "/usr/share/zoneinfo", bool *published = nullptr);
 } // namespace rs
 #endif

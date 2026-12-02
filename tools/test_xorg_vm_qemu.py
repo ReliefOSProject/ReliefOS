@@ -18,7 +18,7 @@ from PIL import Image, ImageChops, ImageDraw
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
 from test_vt_qemu import ocr, wait_text
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = Path(os.environ.get("XORG_IMAGE",
@@ -60,7 +60,7 @@ def login(probe, process, name, user, password, prompt_needle):
     probe.text(password)
     probe.key("ret")
     # Login now selects Bash where available. Check the account prompt and
-    # execute a fresh command rather than require BusyBox's startup banner.
+    # execute a fresh command rather than require a specific shell startup banner.
     wait_text(probe, process, f"{name}-shell", f"{user}@")
     marker = f"XORG-LOGIN-{time.monotonic_ns():x}"
     serial_run(probe, probe.output / "serial.log", process,
@@ -382,7 +382,7 @@ def collect(probe, serial, process, tag, path=None, command=None, timeout=20):
     body = command or f"cat {path}"
     # Keep the injected shell syntax within the Probe key map: braces and
     # printf's percent sign are layout-sensitive, while echo and semicolons
-    # are stable on the guest's busybox shell.
+    # are stable on the guest's shell.
     probe.text(f"echo '{begin}' >/dev/ttyS0; {body} >/dev/ttyS0; echo '{end}' >/dev/ttyS0")
     probe.key("ret")
     wait_serial_after(serial, end, process, 0, timeout=timeout)

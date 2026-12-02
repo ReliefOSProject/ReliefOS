@@ -11,9 +11,9 @@
 #include <unistd.h>
 
 static const char *names[] = {"passwd", "shadow", "group", "gshadow"};
-static const char prepared[] = ".leonos-account-prepared";
-static const char committed[] = ".leonos-account-committed";
-static const char garbage[] = ".leonos-account-cleanup";
+static const char prepared[] = ".reliefos-account-prepared";
+static const char committed[] = ".reliefos-account-committed";
+static const char garbage[] = ".reliefos-account-cleanup";
 static pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 
 static int trusted(int fd, int directory)
@@ -100,7 +100,7 @@ static int recover_locked(int directory)
     }
     for (unsigned i = 0; i < 4; ++i) {
         char temporary[64];
-        snprintf(temporary, sizeof(temporary), ".leonos-account-%s", names[i]);
+        snprintf(temporary, sizeof(temporary), ".reliefos-account-%s", names[i]);
         if (unlinkat(directory, temporary, 0) < 0 && errno != ENOENT) goto out;
         if (linkat(stage, names[i], directory, temporary, 0) < 0 ||
             renameat(directory, temporary, directory, names[i]) < 0) goto out;
@@ -176,6 +176,3 @@ int reliefos_account_store_recover(int directory)
 {
     return operate(directory, NULL, 0);
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_account_store_commit) leonos_account_store_commit __attribute__((alias("reliefos_account_store_commit")));
-extern __typeof__(reliefos_account_store_recover) leonos_account_store_recover __attribute__((alias("reliefos_account_store_recover")));

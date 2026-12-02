@@ -3,7 +3,9 @@ set -eu
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 if [ "$#" -eq 0 ]; then
-    set -- "$repo_root/resources/reliefmath/STIXTwoMath-Regular.otf" "$repo_root/system/fonts/simsun.ttc"
+    . "$repo_root/tests/build/reliefmath-font.sh"
+    text_font=$(reliefmath_text_font)
+    set -- "$repo_root/resources/reliefmath/STIXTwoMath-Regular.otf" "$text_font"
 elif [ "$#" -ne 2 ]; then
     echo "usage: sh tests/build/test-reliefmath-layout.sh [MATH_FONT TEXT_FONT]" >&2
     exit 2

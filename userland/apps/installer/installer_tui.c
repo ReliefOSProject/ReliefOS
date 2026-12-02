@@ -105,6 +105,16 @@ void tui_close(void)
     if (terminal_input) { fclose(terminal_input); terminal_input = NULL; }
 }
 
+/** @brief Report the final transaction result without overwriting the TUI.
+ * @param result Backend result, zero on success.
+ * @param success Nonzero when the installation completed successfully.
+ */
+void tui_report_install_result(int result, int success)
+{
+    if (saved_error >= 0 && !isatty(saved_error))
+        dprintf(saved_error, "[installer] transaction result=%d success=%d\n", result, !!success);
+}
+
 void tui_begin(struct tui_view *view, const char *title)
 {
     view->count = 0;

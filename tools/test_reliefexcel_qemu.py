@@ -14,10 +14,10 @@ import test_xorg_vm_qemu as xorg
 from test_installer_accounts_qemu import Probe as AccountsProbe
 from test_installer_window_qemu import wait_log
 from qmp_terminal_smoke import text_keys
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 
 
 class Probe(AccountsProbe):
@@ -44,7 +44,7 @@ def prepare(image: Path, kernel: Path, output: Path):
                             *map(str,core),'-lm','-o',str(output/binary)],cwd=ROOT,env=task_env,stdout=log,stderr=log,check=True)
     with (output/'host-scale.log').open('w') as log:
         subprocess.run([str(output/'scale-benchmark'),str(fixtures)],env=task_env,stdout=log,stderr=log,check=True)
-    probe = fltk.target_compile_probe(output, OUT / 'sysroot/musl', 'clang++', 'ld.lld')
+    probe = fltk.target_compile_probe(output)
     commands=json.loads((output/'probe-build.command.json').read_text())
     commands['compile'][-3]=str(ROOT/'tools/tests/reliefexcel_clipboard.cpp')
     commands['compile'][-1]=str(output/'clipboard.o')
@@ -58,7 +58,7 @@ export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 /usr/lib/reliefos/tests/reliefexcel-clipboard >/dev/ttyS0 2>&1 &
 clipboard_pid=$!
 sleep 1
-/usr/lib/reliefos/apps/reliefexcel/reliefexcel.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefexcel "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RX_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window "$pid" >/dev/ttyS0 2>&1 &
@@ -68,12 +68,12 @@ kill "$clipboard_pid"
 echo "RX_EXIT status=$status" >/dev/ttyS0
 ''')
     entry=output/'reliefexcel-entry'
-    entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/reliefexcel/reliefexcel.elf "$@"\n')
+    entry.write_text('#!/bin/sh\nexec /usr/bin/reliefexcel "$@"\n')
     for app in ('reliefexcel','fileman'):
-        fltk.validate_target_elf(OUT/f'userland/{app}.elf',sysroot=OUT/'sysroot/musl',required_needed=('libfltk.so.1.3',))
+        fltk.validate_target_elf(OUT / f'arch-package/kbuild/glibc/bin/{app}',required_needed=('libfltk.so.',))
     payload = [
-        (OUT/'userland/reliefexcel.elf','/usr/lib/reliefos/apps/reliefexcel/reliefexcel.elf',0o100755),
-        (OUT/'userland/fileman.elf','/usr/lib/reliefos/apps/fileman/fileman.elf',0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/reliefexcel','/usr/bin/reliefexcel',0o100755),
+        (OUT / 'arch-package/kbuild/glibc/bin/fileman','/usr/bin/fileman',0o100755),
         *fltk.locale_payload(OUT),
         (ROOT/'userland/apps/reliefexcel/reliefexcel.desktop','/usr/share/applications/reliefexcel.desktop',0o100644),
         (ROOT/'resources/build-art/app-icons/reliefexcel.bmp','/usr/lib/reliefos/apps/reliefexcel/reliefexcel.bmp',0o100644),

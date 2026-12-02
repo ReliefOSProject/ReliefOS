@@ -1,87 +1,54 @@
 #!/bin/sh
-# Remove regenerable build products from the selected output directory.
-#
-# Safety rules from the migration plan section 6.3: never `rm -rf $(O)` blindly,
-# require an ownership marker, refuse the source root and the filesystem root,
-# and keep the shared download cache in every mode.
-set -u
-
-target=${O:-}
-src=${SRC:-}
+# Remove only known, regenerable build products from an owned output.
+set -eu
+target=${O:?missing output directory}
+src=${SRC:?missing source directory}
 keep=${KEEP_CONFIG:-1}
+refuse() { printf 'clean: %s\n' "$*" >&2; exit 1; }
 
-refuse() {
-    printf 'clean: refusing to clean: %s\n' "$1" >&2
-    exit 1
-}
+resolved=$(realpath -ms -- "$target") || refuse 'cannot resolve O'
+[ "$(realpath -m -- "$target")" = "$resolved" ] || refuse 'O contains a symlink'
+case $src/ in "$resolved/"*|"$resolved"/*) refuse 'O contains the checkout' ;; esac
+[ "$resolved" != / ] || refuse 'O is the filesystem root'
+[ -e "$resolved" ] || exit 0
+[ -d "$resolved" ] || refuse 'O is not a directory'
+exec 9< "$resolved"
+flock -n 9 || refuse 'O is in use by the Arch build'
 
-case "$target" in
-    /*) ;;
-    *)  case "$target" in
-            "") refuse 'O is empty' ;;
-            *)  target="$PWD/$target" ;;
-        esac ;;
-esac
-
-[ "$target" = "/" ] && refuse 'O is the filesystem root'
-[ -n "$src" ] && [ "$target" = "$src" ] && refuse "O is the source root ($src)"
-
-# Resolve all components before reading the marker or removing products.
-resolved=$(realpath -ms -- "$target" 2>/dev/null) || refuse 'cannot resolve O'
-physical=$(realpath -m -- "$target" 2>/dev/null) || refuse 'cannot resolve O'
-[ "$physical" = "$resolved" ] || refuse 'O contains a symlink component'
-[ "$resolved" != / ] || refuse 'resolved O is the filesystem root'
-if [ -n "$src" ]; then
-    source_root=$(realpath -m -- "$src") || refuse 'cannot resolve source root'
-    [ "$resolved" != "$source_root" ] || refuse 'resolved O is the source root'
-fi
-target=$resolved
-marker_root=''
-marker_found=0
-for marker_name in .reliefos-out .leonos-out; do
-    marker="$target/$marker_name"
-    [ ! -L "$marker" ] || refuse "ownership marker $marker_name is a symlink"
-    if [ -e "$marker" ]; then
-        [ -f "$marker" ] || refuse "ownership marker $marker_name is not a regular file"
-        this_root=$(sed -n \
-            -e 's/^reliefos-build-out version=1 root=//p' \
-            -e 's/^leonos4-build-out version=1 root=//p' "$marker" | head -n1)
-        [ -n "$this_root" ] || refuse "ownership marker in $target is not a recognised build output marker"
-        if [ -n "$marker_root" ] && [ "$marker_root" != "$this_root" ]; then
-            refuse 'ownership markers name different source roots'
-        fi
-        marker_root=$this_root
-        marker_found=1
-    fi
+arch="$resolved/.reliefos-arch-root"
+native="$resolved/.reliefos-out"
+found=0
+for marker in "$arch" "$native"; do
+    [ ! -L "$marker" ] || refuse 'symlinked ownership marker'
+    [ -e "$marker" ] || continue
+    [ -f "$marker" ] || refuse 'invalid ownership marker'
+    case $marker in
+        "$arch") expected="reliefos-arch-root version=1 root=$src" ;;
+        "$native") expected="reliefos-build-out version=1 root=$src" ;;
+    esac
+    # Native Kbuild inside this owned Arch root sees the same source bind path
+    # as the host, and records the same checkout in its marker.
+    [ "$(cat "$marker")" = "$expected" ] || refuse 'O belongs to another checkout'
+    found=1
 done
-[ "$marker_found" = 1 ] || refuse "no ownership marker in $target (not a build output directory created by this Makefile)"
-if [ -n "$src" ] && [ -n "$marker_root" ] && [ "$marker_root" != "$src" ]; then
-    refuse "output directory belongs to a different source root ($marker_root)"
+[ "$found" = 1 ] || refuse 'O has no ReliefOS ownership marker'
+if [ -f "$native" ]; then
+    RELIEFOS_BUILD_OWNER= sh "$src/scripts/build-lock.sh" acquire "$resolved/.build-lock" "$resolved" >/dev/null ||
+        refuse 'O is in use by a native build'
 fi
 
-# Explicit list rather than a glob: an unknown entry in the tree is not ours to
-# delete, and this is what makes `clean` auditable.
-# third-party holds upstream build directories this configuration owns (see scripts/reliefos/Makefile.third-party).
-# ntclks is the kernel checkout's own sub-build output directory (scripts/reliefos/Makefile.kernel).
-products="scripts tools userland userland-installer userland-installer-policy upstream grub-host grub-efi rootfs resources rpr-apps rpr-pages pages Documentation obj generated host include auth pam system musl installer sdk sysroot stage packages images logs meta third-party kernel-export kernel-install reliefnt ntclks"
+# Preserve downloads, signed RPR generations (including their package archives),
+# and unfamiliar files. Do not remove the ownership or lock infrastructure.
+products='arch-boot arch-desktop arch-filesystem arch-kernel arch-package arch-paru arch-rootfs
+Documentation generated glibc grub-efi grub-host host images include kernel-export kernel-install
+kernel-tests logs meta pages scripts tests third-party tools userland'
 if [ "$keep" = 0 ]; then
-    products="$products config"
+    products="$products reliefnt config .config .config.old"
 fi
-
 printf 'clean: %s (keep config=%s)\n' "$resolved" "$keep"
 for entry in $products; do
     if [ -e "$resolved/$entry" ] || [ -L "$resolved/$entry" ]; then
-        printf '  remove %s\n' "$entry"
-        rm -rf -- "$resolved/$entry" || exit 1
+        rm -rf -- "$resolved/$entry"
     fi
 done
-if [ "$keep" = 0 ]; then
-    rm -f -- "$resolved/.config" "$resolved/.config.old"
-    for marker_name in .reliefos-out .leonos-out; do
-        if [ -e "$resolved/$marker_name" ]; then
-            printf '  remove %s\n' "$marker_name"
-            rm -f -- "$resolved/$marker_name"
-        fi
-    done
-fi
-printf 'clean: the shared download cache under cache/downloads was not touched\n'
+printf '%s\n' 'clean: downloads, packages and signed RPR snapshots were preserved'

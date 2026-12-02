@@ -256,7 +256,7 @@ void MathWindow::export_action(Command command){
     ExportOptions options;options.directory.set(directory.value());options.pattern.set(pattern.value());options.scale=scale.value();options.dpi=uint32_t(dpi.value());options.overwrite=overwrite.value()!=0;options.format=format.value()==0?ExportFormat::Svg:format.value()==1?ExportFormat::Png:ExportFormat::Latex;
     Array<FormulaId> ids;if(scope.value()==0)ids.push(active_);else if(scope.value()==1)for(int n=1;n<=list_->size();n++)if(list_->selected(n))ids.push(visible_ids_[size_t(n-1)]);
     if(scope.value()!=2&&ids.empty()){update_status(T("Select at least one formula"));return;}
-    Error e;if(!exports_->start("/usr/lib/reliefos/apps/reliefmath/reliefmath-render.elf",document,ids.data(),ids.size(),session_,options,e)){update_status(ui_error(e.message.c_str()));return;}
+    Error e;if(!exports_->start("/usr/libexec/reliefos/reliefmath-render",document,ids.data(),ids.size(),session_,options,e)){update_status(ui_error(e.message.c_str()));return;}
     files_->export_directory=options.directory;files_->export_finished=false;
     if(!files_->progress){
         files_->progress=new Fl_Double_Window(780,428,T("Export results"));files_->progress_label=new Fl_Box(16,10,748,30);files_->progress_label->align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE);

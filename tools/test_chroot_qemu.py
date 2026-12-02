@@ -1,59 +1,40 @@
 #!/usr/bin/env python3
-"""Run the same chroot probe on Linux and ReliefOS, including dynamic exec."""
+"""Run the native chroot probe, including glibc dynamic exec, in a disposable guest."""
+
+import argparse
 from pathlib import Path
-import shutil
-import subprocess
-import tempfile
 
-import test_apk_qemu as runner
-from make_ext2_root import write_ext2_root
-from make_live_root import make_live_tree
-
-ROOT = Path(__file__).resolve().parents[1]
-WORK = ROOT / "build/chroot-qemu"
-
-
-def fixture(path, dynamic):
-    for name in ("bin", "lib", "nested"):
-        (path / name).mkdir(parents=True, exist_ok=True)
-    (path / "marker").write_text("inside")
-    (path / "absolute").symlink_to("/marker")
-    (path / "relative").symlink_to("../../marker")
-    shutil.copy2(dynamic, path / "bin/probe")
-    shutil.copy2(ROOT / "build/musl/sysroot/lib/libc.so", path / "lib/ld-musl-x86_64.so.1")
-    shutil.copy2(ROOT / "build/musl/sdk/lib/libmimalloc.so.3", path / "lib/libmimalloc.so.3")
+from arch_guest import ROOT, compile_guest, run_guest
 
 
 def main():
-    WORK.mkdir(parents=True, exist_ok=True)
-    compiler = ROOT / "build/musl/sdk/bin/reliefos-musl-cc"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--disk", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    output = args.output.resolve()
+    output.mkdir(parents=True, exist_ok=False)
     source = ROOT / "kernel/reliefnt/tools/tests/chroot_runtime_probe.c"
-    for name, flags in (("static", ["-static"]), ("dynamic", ["-Wl,--as-needed"])):
-        subprocess.run([str(compiler), "-O2", *flags, str(source), "-o", str(WORK / name)], check=True)
-    with tempfile.TemporaryDirectory(prefix="reference-", dir=WORK) as tmp:
-        fixture(Path(tmp), WORK / "dynamic")
-        subprocess.run(["unshare", "-Ur", str(WORK / "static"), tmp], check=True)
-    with tempfile.TemporaryDirectory(prefix="stage-", dir=WORK) as tmp:
-        stage = Path(tmp) / "root"
-        make_live_tree(ROOT / "build/apk/root", stage)
-        fixture(stage / "tmp/chroot-fixture", WORK / "dynamic")
-        tests = stage / "usr/lib/reliefos/tests"
-        tests.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(WORK / "static", tests / "chroot-probe")
-        launcher = WORK / "launcher.c"
-        launcher.write_text('#include <unistd.h>\nint main(void) {\n'
-                            'execl("/usr/lib/reliefos/tests/chroot-probe", "probe", '
-                            '"/tmp/chroot-fixture", (char *)0); return 1; }\n')
-        subprocess.run([str(compiler), "-static", str(launcher), "-o",
-                        str(tests / "linux-inventory.elf")], check=True)
-        write_ext2_root(stage, WORK / "root.ext2", minimum_mib=512)
-    iso = runner.iso_tools
-    iso.GRUB_TEMPLATE = iso.GRUB_TEMPLATE.replace(
-        "autospawn=ioctlcloexec autospawn=python315", "autospawn=inventory").replace(
-        "syscall-trace=/opt/python/", "").replace("set timeout=5", "set timeout=0")
-    iso.build_iso(WORK / "root.ext2", WORK / "reliefos-apk.iso", WORK / "grub.cfg", WORK)
-    runner.WORK = WORK
-    runner.guest(180)
+    runner, target = output / "chroot-runner", output / "chroot-target"
+    compile_guest(runner, ["-static", "-no-pie", "-O2", source])
+    compile_guest(target, ["-fPIE", "-pie", "-O2", source])
+    check = output / "chroot-check.sh"
+    check.write_text("""set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p "$work/bin" "$work/lib64" "$work/lib" "$work/nested"
+printf inside > "$work/marker"
+ln -s /marker "$work/absolute"
+ln -s ../../marker "$work/relative"
+install -m755 ./chroot-target "$work/bin/probe"
+for member in libc.so.6 ld-linux-x86-64.so.2; do
+    install -m755 "/usr/lib/$member" "$work/lib/$member"
+done
+ln -s ../lib/ld-linux-x86-64.so.2 "$work/lib64/ld-linux-x86-64.so.2"
+chmod 0755 ./chroot-runner
+./chroot-runner "$work"
+""")
+    run_guest(args.disk, output / "guest", check, runner, target)
 
 
 if __name__ == "__main__":

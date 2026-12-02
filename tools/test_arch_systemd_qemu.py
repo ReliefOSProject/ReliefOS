@@ -72,7 +72,7 @@ def create_overlay(backing, overlay, *, backing_format=None):
         info = json.loads(subprocess.check_output(
             ["qemu-img", "info", "--output=json", str(backing)], cwd=ROOT, text=True))
         backing_format = info.get("format")
-        if backing_format not in ("raw", "qcow2"):
+        if backing_format not in ("raw", "qcow2", "vmdk"):
             raise ValueError(f"Unsupported test disk format: {backing_format} ({backing})")
     subprocess.run(["qemu-img", "create", "-q", "-f", "qcow2", "-F", backing_format,
                     "-b", str(backing), str(overlay)], cwd=ROOT, check=True)
@@ -92,17 +92,35 @@ def boot(args, firmware, output, fixture, *, overlay=None):
         raise ValueError("Choose an available short RELIEFOS_QMP_DIR on the project filesystem")
     serial = output / "serial.log"
     command = [os.environ.get("QEMU", "qemu-system-x86_64"), *qemu_acceleration(args.accel),
-               "-machine", "q35", "-m", "4096", "-smp", "2",
+               "-machine", "q35", "-m", str(getattr(args, "memory", 4096)),
+               "-smp", str(getattr(args, "cpus", 2)),
                *firmware_arguments(firmware, args.firmware_image),
                "-display", "none", "-serial", f"file:{serial}",
                "-qmp", f"unix:{qmp},server=on,wait=off",
                "-device", "VGA,xres=1280,yres=800",
                "-drive", f"file={overlay},format=qcow2,if=none,id=root",
-               "-device", "ide-hd,drive=root,bus=ide.0,bootindex=1",
                "-drive", f"file={fixture},format=raw,if=none,id=checks,readonly=on",
                "-device", "virtio-blk-pci,drive=checks",
-               "-netdev", "user,id=net0,ipv4=on,ipv6=on", "-device", "e1000,netdev=net0",
                "-no-reboot", "-no-shutdown"]
+    if getattr(args, "root_bus", "ahci") == "virtio":
+        command += ["-device", "virtio-blk-pci,drive=root,bootindex=1"]
+    else:
+        command += ["-device", "ide-hd,drive=root,bus=ide.0,bootindex=1"]
+    for index, (bus, image) in enumerate(getattr(args, "data_disk", ())):
+        drive = f"scratch{index}"
+        command += ["-drive", f"file={image},format=raw,if=none,id={drive}"]
+        if bus == "nvme":
+            command += ["-device", f"nvme,drive={drive},serial={drive}"]
+        elif bus == "ahci":
+            command += ["-device", f"ich9-ahci,id={drive}-controller",
+                        "-device", f"ide-hd,drive={drive},bus={drive}-controller.0"]
+        else:
+            command += ["-device", f"virtio-blk-pci,drive={drive}"]
+    devices = getattr(args, "network_device", ()) or ("e1000",)
+    for index, model in enumerate(devices):
+        network = (f"user,id=net{index},net=10.0.{index + 2}.0/24,"
+                   f"dhcpstart=10.0.{index + 2}.15,ipv6-prefix=fec{index}::")
+        command += ["-netdev", network, "-device", f"{model},netdev=net{index},id=nic{index},mac=52:54:00:a1:00:{index:02x}"]
     (output / "command.json").write_text(json.dumps(command, indent=2) + "\n")
     probe = None
     with (output / "qemu.log").open("w") as log:
@@ -178,7 +196,7 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
     root_source = "direct ext4" if direct_root else "initramfs"
     assert re.search(rf"\[boot\] selecting root source={root_source}(?:\s|$)", text), "Unexpected initial root"
     wait_for(process, lambda: re.search(
-            r"Startup finished in|Reached target .*Graphical Interface|Failed to mount",
+            r"Startup finished in|Reached target .*(Graphical Interface|Multi-User System)|Failed to mount",
             serial_text(serial)),
                  "systemd startup", args.timeout)
     if "Failed to mount" in serial_text(serial):
@@ -192,7 +210,17 @@ def launch_system(args, firmware, probe, serial, process, *, previous=False,
 def verify(args, firmware, output, fixture):
     with boot(args, firmware, output, fixture) as (probe, serial, process):
         launch_system(args, firmware, probe, serial, process, direct_root=args.direct_root)
-        wait_for(process, lambda: "[arch-systemd] report complete failures=0" in serial_text(serial)
+        if getattr(args, "cycle_link", None) is not None:
+            wait_for(process, lambda: "[ethernet-qa] ready for link down" in serial_text(serial),
+                     "Ethernet link-down request", args.timeout)
+            name = f"nic{args.cycle_link}"
+            probe.command("set_link", {"name": name, "up": False})
+            wait_for(process, lambda: "[ethernet-qa] link down" in serial_text(serial),
+                     "guest observed carrier loss", args.timeout)
+            probe.command("set_link", {"name": name, "up": True})
+        marker = ("[arch-test] custom checks complete" if getattr(args, "guest_check", None)
+                  else "[arch-systemd] report complete failures=0")
+        wait_for(process, lambda: marker in serial_text(serial)
                  or "[arch-systemd] failed line=" in serial_text(serial)
                  or "[arch-test] failed" in serial_text(serial),
                  "real ext4/systemd checks", args.timeout)
@@ -214,8 +242,49 @@ def main():
     parser.add_argument("--direct-root", action="store_true",
                         help="require the GRUB direct ext4 boot path")
     parser.add_argument("--timeout", type=int, default=180)
+    parser.add_argument("--cpus", type=int, default=2)
+    parser.add_argument("--memory", type=int, default=4096, help="guest memory in MiB")
+    parser.add_argument("--network-device", action="append",
+                        choices=("e1000", "e1000e", "rtl8139", "vmxnet3"), default=[])
+    parser.add_argument("--root-bus", choices=("ahci", "virtio"), default="ahci")
+    parser.add_argument("--data-disk", nargs=2, action="append", default=[],
+                        metavar=("BUS", "SCRATCH_RAW"))
+    parser.add_argument("--cycle-link", type=int,
+                        help="toggle this fixture NIC when the guest requests a carrier test")
+    parser.add_argument("--guest-check", type=Path,
+                        help="run a trusted shell fixture after the normal boot checks")
+    parser.add_argument("--guest-file", action="append", type=Path, default=[],
+                        help="copy a probe or fixture into the guest's temporary fixture directory")
     args = parser.parse_args()
     args.disk = args.disk.resolve(strict=True)
+    if args.cpus < 1 or args.memory < 128 or len(args.network_device) > 8:
+        parser.error("invalid guest resources or too many network devices")
+    if args.cycle_link is not None and (not args.guest_check or
+                                        not 0 <= args.cycle_link < len(args.network_device)):
+        parser.error("--cycle-link requires a guest check and an explicit NIC")
+    scratch_disks = set()
+    for index, (bus, image) in enumerate(args.data_disk):
+        image = Path(image).resolve(strict=True)
+        if (bus not in ("ahci", "nvme", "virtio") or not image.is_file() or
+                image.samefile(args.disk) or image.stat().st_nlink != 1 or "," in str(image) or image in scratch_disks or
+                ROOT / "out" not in image.parents):
+            parser.error("--data-disk requires a distinct scratch raw image under out/")
+        scratch_disks.add(image)
+        args.data_disk[index] = (bus, image)
+    if args.guest_file and not args.guest_check:
+        parser.error("--guest-file requires --guest-check")
+    names = {"entry.sh", "check.sh", "extra.sh"}
+    files = []
+    for source in args.guest_file:
+        name = source.name
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", name) or name.lower() in names:
+            parser.error(f"invalid or duplicate fixture name: {name}")
+        names.add(name.lower())
+        files.append((source.resolve(strict=True), name))
+    if args.guest_check:
+        files.append((args.guest_check.resolve(strict=True), "extra.sh"))
+    if any(not source.is_file() for source, _ in files):
+        parser.error("guest fixtures must be regular files")
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     if args.screenshot:
@@ -236,6 +305,9 @@ def main():
         subprocess.run(["mcopy", "-i", str(fixture),
                         str(ROOT / "tests/integration/arch-systemd-entry.sh"), "::/entry.sh"],
                        cwd=ROOT, check=True)
+        for source, name in files:
+            subprocess.run(["mcopy", "-i", str(fixture), str(source), "::/" + name],
+                           cwd=ROOT, check=True)
         for firmware in firmwares:
             record = {"firmware": firmware, "passed": False}
             try:

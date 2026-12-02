@@ -10,6 +10,7 @@
 #include <FL/fl_ask.H>
 #include <alpm.h>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -208,8 +209,7 @@ public:
         add_->callback(change, this);
         remove_->callback(change, this);
         upgrade_->callback([](Fl_Widget *, void *data) {
-            static_cast<PackageWindow *>(data)->run("upgrade", "",
-                T("Synchronize repositories and apply a full system upgrade?"));
+            static_cast<PackageWindow *>(data)->upgrade();
         }, this);
         window_.callback([](Fl_Widget *widget, void *data) {
             if (!static_cast<PackageWindow *>(data)->transaction_.running()) widget->hide();
@@ -218,13 +218,24 @@ public:
 
     /** @brief Open the package manager as the logged-in desktop user. */
     void show() { load(true); window_.show(); }
+    void upgrade() {
+        run("upgrade", "", T("Synchronize repositories and apply a full system upgrade?"));
+    }
+    void repair_ca() {
+        run("repair-ca", "", T("Reinstall the official system certificate packages?"));
+    }
 };
 }
 
-int main()
+int main(int argc, char **argv)
 {
+    const bool upgrade = argc == 2 && !std::strcmp(argv[1], "--upgrade");
+    const bool repair_ca = argc == 2 && !std::strcmp(argv[1], "--repair-ca");
+    if (argc != 1 && !upgrade && !repair_ca) return 2;
     reliefos_fltk::init("reliefpackages");
     PackageWindow window;
     window.show();
+    if (upgrade) Fl::add_timeout(0, [](void *data) { static_cast<PackageWindow *>(data)->upgrade(); }, &window);
+    if (repair_ca) Fl::add_timeout(0, [](void *data) { static_cast<PackageWindow *>(data)->repair_ca(); }, &window);
     return Fl::run();
 }

@@ -1,5 +1,0 @@
-#!/bin/sh
-# Compatibility name; all validation/publication uses the native installer.
-# The old ESP-only copy interface cannot identify a root safely.
-set -eu
-exec /usr/sbin/reliefos-boot-install --bios=no --uefi=yes --update "$@"

@@ -13,7 +13,7 @@
 Arch/systemd 区域配置
 =====================
 
-``make arch-rootfs`` 在目标根的 ``/etc/locale.gen`` 中启用
+``make rootfs`` 在目标根的 ``/etc/locale.gen`` 中启用
 ``en_US.UTF-8 UTF-8``、``zh_CN.UTF-8 UTF-8`` 和 ``ja_JP.UTF-8 UTF-8``，
 运行目标系统的 ``locale-gen`` 生成 glibc 区域数据，并用 ``locale -a`` 检查三种区域。
 该步骤用于 IceWM、实验性 Xfce 和 console 三种装配选项。
@@ -30,14 +30,13 @@ Arch/systemd 桌面依赖官方 ``noto-fonts-cjk`` 提供中日文字体。
 域名与应用源码目录名一致。``configs/nls/DOMAINS`` 登记翻译域，
 ``configs/nls/LINGUAS`` 登记随系统构建的语言。
 
-现有应用提供 ``zh_CN`` 和 ``ja_JP`` 翻译。旧 musl/APK 产品中，用户可在安装器选择日本語，
+现有应用提供 ``zh_CN`` 和 ``ja_JP`` 翻译。用户可在安装器选择日本語，
 或在 ReliefSettings 中保存 ``ja_JP.UTF-8`` 并重新登录。
 日语翻译包括界面、公共对话框和各应用的错误提示。
 第三方应用使用各自的上游翻译资源。
 
-旧 musl/APK 原生构建中，Fileman 的模板位于 ``configs/nls/po/fileman/fileman.pot``，中文译文位于
-``configs/nls/po/fileman/zh_CN.po``。``make nls`` 将其编译为
-``O/generated/nls/zh_CN/LC_MESSAGES/fileman.mo``，镜像安装到
+Fileman 的模板位于 ``configs/nls/po/fileman/fileman.pot``，中文译文位于
+``configs/nls/po/fileman/zh_CN.po``。打包时使用 msgfmt 编译，并安装到
 ``/usr/share/locale/zh_CN/LC_MESSAGES/fileman.mo``。Taskmgr 使用独立的
 ``taskmgr`` 翻译域和对应目录。FLTK 公共按钮与文件选择器文案收录在各自应用的目录中。
 
@@ -49,19 +48,8 @@ Arch/systemd 桌面依赖官方 ``noto-fonts-cjk`` 提供中日文字体。
 常规构建只生成所选输出树中的资源，翻译源文件由显式维护目标更新。
 系统更新时，应用二进制与对应翻译资源一起更新。
 
-旧 musl/APK 区域配置
-====================
-
-旧 musl/APK 产品的区域配置位于 ``/etc/reliefos/locale.conf``。
-日语目录位于各应用的 ``ja_JP.po``，生成和安装目录中的语言名为
-``ja_JP``。该路径的区域数据位于 ``configs/locale/ja_JP.po``，由
-``make musl-locales`` 生成 ``ja_JP.UTF-8`` 并安装到
-``/usr/share/musl/locales/``，供 musl 的日期、星期和上午／下午格式使用。
-``MUSL_LOCPATH`` 指向该目录，应用仍使用标准的 ``setlocale`` 与 gettext。
 显示语言不会自动改变键盘布局，布局由 ReliefSettings 的键盘页单独设置。
 
-自研控制台工具也使用各自的翻译域，包括 driverinfo、soundctl、wavplay、
-rprfetch、登录与 Shell 包装程序、rcctl、Snake、Matrix 和登录系统信息。
 IceWM 的窗口标题、任务栏和应用菜单通过原生 Xft 字体设置使用 CJK 字体。
 应用桌面入口通过标准 ``Name[ja]``、``GenericName[ja]`` 与 ``Comment[ja]``
 字段提供日语名称和说明。

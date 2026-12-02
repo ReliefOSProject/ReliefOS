@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Restore ReliefOS desktop settings
+Name[ja]=ReliefOS のデスクトップ設定を復元
+Name[zh_CN]=恢复 ReliefOS 桌面设置
+OnlyShowIn=XFCE;
+Exec=/usr/bin/reliefsettings --apply-session
+TryExec=/usr/bin/reliefsettings
+Terminal=false

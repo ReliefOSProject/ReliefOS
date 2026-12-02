@@ -211,7 +211,7 @@ AccountSetupDialog::AccountSetupDialog(const Account *account,
     repair_ca->callback(action_cb,
         reinterpret_cast<void *>(static_cast<intptr_t>(AccountDialogAction::RepairCertificates) + 1));
     Fl_Box *repair_note = new Fl_Box(204, 280, 564, 50,
-        T("ReliefAPK downloads the signed CA package and requests administrator authentication. Test the connection again after repair."));
+        T("ReliefPackages reinstalls the official signed certificate packages after administrator authentication. Test the connection again after repair."));
     repair_note->labelsize(12);
     repair_note->align(FL_ALIGN_LEFT | FL_ALIGN_TOP | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
 

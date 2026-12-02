@@ -212,22 +212,10 @@ static int publish(const struct reliefos_boot_install_options *options, int root
     return result;
 }
 
-/** @brief Publish one regular media file, preserving an existing rollback when requested. */
+/** @brief Publish one regular loader resource from verified installation media. */
 int boot_publish_file(const struct reliefos_boot_install_options *options, int root,
-                      const char *relative, int only_missing)
+                      const char *relative)
 {
-    if (only_missing) {
-        char leaf[256];
-        int parent = boot_open_parent(root, relative, 0, leaf);
-        if (parent >= 0) {
-            struct stat st;
-            int found = fstatat(parent, leaf, &st, AT_SYMLINK_NOFOLLOW);
-            int error = errno;
-            close(parent);
-            if (!found) return S_ISREG(st.st_mode) ? 0 : -ELOOP;
-            if (error != ENOENT) return -error;
-        } else if (parent != -ENOENT) return parent;
-    }
     char path[BOOT_PATH_MAX];
     int result = boot_join(path, options->source, relative);
     if (result) return result;
@@ -254,23 +242,6 @@ int boot_publish_descriptor(const struct reliefos_boot_install_options *options,
     return publish(options, root, relative, source, NULL, 0);
 }
 
-/** @brief Retire old loader files without following their names outside the boot tree. */
-int boot_retire_legacy(int root)
-{
-    const char *const files[] = {"loader.elf", "reliefos/loader.elf", "leonos/loader.elf"};
-    for (unsigned i = 0; i < 3; ++i) {
-        char leaf[256];
-        int parent = boot_open_parent(root, files[i], 0, leaf);
-        if (parent == -ENOENT) continue;
-        if (parent < 0) return parent;
-        int result = unlinkat(parent, leaf, 0) < 0 && errno != ENOENT ? -errno : 0;
-        if (!result && fsync(parent) < 0) result = -errno;
-        close(parent);
-        if (result) return result;
-    }
-    return 0;
-}
-
 /** @brief Traverse only selected media subtrees with bounded depth and no links. */
 static int walk(const struct reliefos_boot_install_options *options, int root,
                  const char *relative, unsigned depth, int publish_files)
@@ -282,8 +253,7 @@ static int walk(const struct reliefos_boot_install_options *options, int root,
      * files. Copying a media's A/B state would erase the installed generation. */
     if (!strcmp(relative, "reliefos/state") || !strcmp(relative, "reliefos/versions") ||
         !strcmp(relative, "reliefos/kernel.sys") || !strcmp(relative, "reliefos/initramfs.cpio") ||
-        !strcmp(relative, "reliefos/boot.json") || !strcmp(relative, "leonos/kernel.sys") ||
-        !strcmp(relative, "leonos/initramfs.cpio")) return 0;
+        !strcmp(relative, "reliefos/boot.json")) return 0;
     if (!strcmp(relative, "grub/i386-pc") && !options->install_bios) return 0;
     char path[BOOT_PATH_MAX];
     int result = boot_join(path, options->source, relative);
@@ -297,8 +267,7 @@ static int walk(const struct reliefos_boot_install_options *options, int root,
     }
     if (S_ISREG(st.st_mode)) {
         if (!publish_files || !strcmp(relative, "grub/grub.cfg")) return 0;
-        return boot_publish_file(options, root, relative,
-            options->preserve_rollback && !strcmp(relative, "leonos/kernel.sys"));
+        return boot_publish_file(options, root, relative);
     }
     /* Upstream grub-install owns the selected BIOS platform publication. */
     if (publish_files && !strcmp(relative, "grub/i386-pc")) return 0;
@@ -322,7 +291,7 @@ static int walk(const struct reliefos_boot_install_options *options, int root,
 /** @brief Use one subtree policy for source preflight, target preflight and publication. */
 int boot_walk_payload(const struct reliefos_boot_install_options *options, int root, int publish_files)
 {
-    const char *const trees[] = {"reliefos", "leonos", "grub", "EFI"};
+    const char *const trees[] = {"reliefos", "grub", "EFI"};
     int preserve_efi = 0;
     if (publish_files && options->install_uefi) {
         int marker = boot_open_file(root, "reliefos-instance.id");
@@ -333,12 +302,12 @@ int boot_walk_payload(const struct reliefos_boot_install_options *options, int r
             if (existing >= 0) {
                 close(existing);
                 preserve_efi = 1;
-                fprintf(stderr, "[boot-install] preserving unverified legacy EFI executable and sibling configuration\n");
+                fprintf(stderr, "[boot-install] preserving an unverified EFI executable and sibling configuration\n");
             } else if (existing != -ENOENT) return existing;
         }
     }
-    for (unsigned i = 0; i < 4; ++i) {
-        if (i == 3 && (!options->install_uefi || preserve_efi)) continue;
+    for (size_t i = 0; i < sizeof(trees) / sizeof(trees[0]); ++i) {
+        if (!strcmp(trees[i], "EFI") && (!options->install_uefi || preserve_efi)) continue;
         int result = walk(options, root, trees[i], 0, publish_files);
         if (result) return result;
     }

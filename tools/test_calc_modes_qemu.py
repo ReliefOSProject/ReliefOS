@@ -20,11 +20,11 @@ from test_reliefmath_qemu import Session as CommonSession, resize, wait_focus
 from qmp_terminal_smoke import text_keys
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'out/xorg-debug'
+OUT=ROOT/'out/arch-root/x86_64/release'
 
 def prepare(image,kernel,output):
     output.mkdir(parents=True,exist_ok=False)
-    probe=fltk.target_compile_probe(output,OUT/'sysroot/musl','clang++','ld.lld')
+    probe=fltk.target_compile_probe(output)
     template=json.loads((output/'probe-build.command.json').read_text())
     command=list(template['compile']); command[-3]=str(ROOT/'tools/tests/calc_clipboard.cpp'); command[-1]=str(output/'clipboard.o')
     subprocess.run(command,cwd=ROOT,check=True,capture_output=True)
@@ -55,7 +55,7 @@ echo CALC_CORE_PASS >/dev/ttyS0
 /usr/lib/reliefos/tests/calc-clipboard >/dev/ttyS0 2>&1 &
 clipboard=$!
 sleep 1
-/usr/lib/reliefos/apps/calc/calc.elf >/dev/ttyS0 2>&1 &
+/usr/bin/calc >/dev/ttyS0 2>&1 &
 pid=$!
 echo "CALC_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window-focus "$pid" >/dev/ttyS0 2>&1 &
@@ -66,9 +66,9 @@ kill "$watcher" 2>/dev/null
 kill "$clipboard" 2>/dev/null
 echo "CALC_EXIT status=$status" >/dev/ttyS0
 ''')
-    elf=OUT/'userland/calc.elf'
-    fltk.validate_target_elf(elf,sysroot=OUT/'sysroot/musl',required_needed=('libfltk.so.1.3',))
-    payload=[(elf,'/usr/lib/reliefos/apps/calc/calc.elf',0o100755),
+    elf=OUT / 'arch-package/kbuild/glibc/bin/calc'
+    fltk.validate_target_elf(elf,required_needed=('libfltk.so.',))
+    payload=[(elf,'/usr/bin/calc',0o100755),
              *fltk.locale_payload(OUT),
              (OUT/'system/lib/libreliefos.so.2','/usr/lib/reliefos/libreliefos.so.2',0o100755),
              (runner,'/usr/bin/calctest',0o100755),(probe,fltk.PROBE_GUEST,0o100755),

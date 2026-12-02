@@ -17,7 +17,8 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from run_gcc_probe_qemu import qmp_quit
+from arch_guest import ARCH_RECIPE, GLIBC_INTERPRETER, compile_guest, systemd_oneshot, systemd_paths
+from qemu_control import qmp_quit
 import test_vdso_qemu as disk
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,8 +26,7 @@ NATIVE_SOURCE = ROOT / "kernel/reliefnt/tools/tests/smp_latency_probe.c"
 X11_SOURCE = ROOT / "tools/tests/smp_x11_latency_probe.c"
 GUEST_SOURCE = ROOT / "tools/tests/smp_latency_guest.sh"
 GUEST_DIR = "/usr/lib/reliefos/tests/smp-latency"
-SERVICE = "/etc/init.d/reliefos-smp-latency"
-SERVICE_LINK = "/etc/runlevels/default/reliefos-smp-latency"
+SERVICE, SERVICE_LINK = systemd_paths("reliefos-smp-latency")
 
 
 def stop_owned(process, socket_path: Path) -> None:
@@ -173,65 +173,45 @@ def environment_values(env: bytes) -> dict[str, str]:
 
 def validate_cohort(root: Path, esp: Path, selected_kernel: Path) -> dict:
     try:
-        manifest_path = checked_member(root, "kernel-payload.json")
-        manifest_bytes = manifest_path.read_bytes()
-        manifest = json.loads(manifest_bytes)
-        release, abi = manifest["release"], manifest["module_abi"]
-        if manifest["schema"] != 2 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{11,30}", release) or \
-                not re.fullmatch(r"[a-f0-9]{64}", abi) or release[-12:] != abi[:12]:
-            raise ValueError("invalid cohort identity")
+        current = "usr/lib/reliefos/kernel/current-release"
+        release = checked_member(root, current).read_text().strip()
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{11,30}", release):
+            raise ValueError("invalid cohort release")
         prefix = f"usr/lib/reliefos/kernel/{release}"
-        moddir = f"lib/modules/{release}"
-        if (manifest["kernel"], manifest["initramfs"], manifest["module_directory"]) != \
-                (f"{prefix}/kernel.sys", f"{prefix}/initramfs.cpio", moddir):
-            raise ValueError("inconsistent cohort paths")
-        members = manifest["files"]
-        essential = {manifest["kernel"], manifest["initramfs"], f"{prefix}/boot.env",
-                     f"{prefix}/SHA256SUMS", f"{moddir}/module.abi", f"{moddir}/modules.dep",
-                     "usr/lib/reliefos/kernel/current-release"}
-        if not isinstance(members, dict) or not essential <= members.keys():
-            raise ValueError("incomplete root payload")
-        isha = members[manifest["initramfs"]]["sha256"]
-        if not re.fullmatch(r"[a-f0-9]{64}", isha):
-            raise ValueError("invalid initramfs digest")
-        version = f"reliefos/versions/{release}/{isha}"
-        pin_esp = [f"{version}/{name}" for name in ("kernel.sys", "initramfs.cpio", "boot.env", "boot.json", "SHA256SUMS")]
-        pin_esp += [f"reliefos/state/kernel-{slot}.{suffix}" for slot in ("A", "B") for suffix in ("env", "sha256")]
-        pin_esp += [f"{brand}/{name}" for brand in ("reliefos", "leonos") for name in ("kernel.sys", "initramfs.cpio")]
-        paths = [checked_member(root, name) for name in members]
-        paths += [checked_member(root, "kernel-payload.json"), checked_member(root, f"{prefix}/bundle.json")]
-        paths += [checked_member(esp, name) for name in pin_esp] + [selected_kernel]
-        pins = {str(path.absolute()): pin_member(path) for path in paths}
-        if pins[str(manifest_path.absolute())]["sha256"] != hashlib.sha256(manifest_bytes).hexdigest():
-            raise ValueError("manifest changed while reading")
+        moddir = f"usr/lib/modules/{release}"
+        kernel_name = f"{prefix}/kernel.sys"
+        initramfs_name = f"{prefix}/initramfs.cpio"
+        sum_name = f"{prefix}/SHA256SUMS"
+        abi = checked_member(root, f"{moddir}/module.abi").read_text().strip()
+        if not re.fullmatch(r"[a-f0-9]{64}", abi) or release[-12:] != abi[:12]:
+            raise ValueError("invalid cohort ABI")
+        root_files = sums(checked_member(root, sum_name))
+        mandatory = {kernel_name, initramfs_name, f"{prefix}/boot.env",
+                     f"{moddir}/module.abi", f"{moddir}/modules.dep"}
+        if not mandatory <= root_files.keys():
+            raise ValueError("incomplete root bundle")
         for tree in (prefix, moddir):
             actual = {path.relative_to(root).as_posix() for path in (root / tree).rglob("*")
                       if path.is_file() or path.is_symlink()}
-            listed = {name for name in members if name.startswith(tree + "/")}
-            if tree == prefix: listed.add(f"{prefix}/bundle.json")
-            if actual != listed:
+            expected = {name for name in root_files if name.startswith(tree + "/")}
+            if tree == prefix:
+                expected.add(sum_name)
+            if actual != expected:
                 raise ValueError(f"unlisted or missing cohort files in {tree}")
-        if checked_member(root, f"{prefix}/bundle.json").read_bytes() != checked_member(root, "kernel-payload.json").read_bytes():
-            raise ValueError("root bundle manifest mismatch")
-        for name, record in members.items():
-            if not (name.startswith(prefix + "/") or name.startswith(moddir + "/") or
-                    name == "usr/lib/reliefos/kernel/current-release"):
-                raise ValueError("root payload member outside cohort")
-            path = checked_member(root, name)
-            if path.stat().st_size != record["size"] or sha256(path) != record["sha256"]:
-                raise ValueError(f"root payload mismatch: {name}")
-        if checked_member(root, f"{moddir}/module.abi").read_text().strip() != abi or \
-                checked_member(root, "usr/lib/reliefos/kernel/current-release").read_text().strip() != release:
-            raise ValueError("root module or release identity mismatch")
-        if sha256(selected_kernel) != members[manifest["kernel"]]["sha256"]:
-            raise ValueError("selected kernel does not match payload")
-        listed = sums(checked_member(root, f"{prefix}/SHA256SUMS"))
-        expected = {name: record["sha256"] for name, record in members.items()
-                    if name not in {f"{prefix}/SHA256SUMS", "usr/lib/reliefos/kernel/current-release"}}
-        if listed != expected:
-            raise ValueError("root checksum manifest mismatch")
-        ksha = members[manifest["kernel"]]["sha256"]
-        isha = members[manifest["initramfs"]]["sha256"]
+        if any(not name.startswith((prefix + "/", moddir + "/")) for name in root_files):
+            raise ValueError("root bundle member outside cohort")
+        root_paths = {name: checked_member(root, name) for name in (*root_files, sum_name, current)}
+        root_pins = {str(path.absolute()): pin_member(path) for path in root_paths.values()}
+        members = {name: {"sha256": root_pins[str(path.absolute())]["sha256"],
+                          "size": path.stat().st_size} for name, path in root_paths.items()}
+        if any(members[name]["sha256"] != digest for name, digest in root_files.items()):
+            raise ValueError("root bundle checksum mismatch")
+        ksha = root_files[kernel_name]
+        isha = root_files[initramfs_name]
+        if sha256(selected_kernel) != ksha:
+            raise ValueError("selected kernel does not match bundle")
+        manifest = {"release": release, "module_abi": abi, "kernel": kernel_name,
+                    "initramfs": initramfs_name, "module_directory": moddir, "files": members}
         version = f"reliefos/versions/{release}/{isha}"
         boot = json.loads(checked_member(esp, f"{version}/boot.json").read_text())
         if any(boot.get(key) != value for key, value in {"schema": 1, "release": release,
@@ -264,12 +244,11 @@ def validate_cohort(root: Path, esp: Path, selected_kernel: Path) -> dict:
                     sums(sum_path) != {name: hashlib.sha256(slot_env).hexdigest()}):
                 raise ValueError("ESP slot mismatch")
             esp_files += [f"reliefos/state/{name}", f"reliefos/state/kernel-{slot}.sha256"]
-        for brand in ("reliefos", "leonos"):
-            for name, digest in (("kernel.sys", ksha), ("initramfs.cpio", isha)):
-                member = f"{brand}/{name}"
-                if sha256(checked_member(esp, member)) != digest:
-                    raise ValueError("ESP alias mismatch")
-                esp_files.append(member)
+        pins = root_pins
+        for name in esp_files:
+            path = checked_member(esp, name)
+            pins[str(path.absolute())] = pin_member(path)
+        pins[str(selected_kernel.absolute())] = pin_member(selected_kernel)
         result = {"release": release, "module_abi": abi, "kernel_sha256": ksha,
                   "initramfs_sha256": isha, "manifest": manifest, "esp_files": esp_files, "pins": pins}
         verify_cohort_pins(result)
@@ -519,19 +498,14 @@ def run(command, **kwargs):
     return subprocess.run([str(part) for part in command], cwd=ROOT, env=env, check=True, **kwargs)
 
 
-def compile_probes(out: Path, sysroot: Path, sdk: Path, x11: Path, log) -> tuple[Path, Path]:
-    compiler = sdk / "bin/reliefos-musl-cc"
-    for member in ("lib/libc.a", "include/stdio.h", "include/pthread.h"):
-        if sha256(sdk / member) != sha256(sysroot / member):
-            raise ValueError(f"SDK and selected sysroot differ: {member}")
+def compile_probes(out: Path) -> tuple[Path, Path]:
     native, gui = out / "smp-native", out / "smp-x11"
-    run([compiler, "-static", "-pthread", "-O2", "-Wall", "-Wextra", "-Werror",
-         NATIVE_SOURCE, "-o", native], stdout=log, stderr=log)
-    run([compiler, "-O2", "-Wall", "-Wextra", "-Werror", "-isystem", x11 / "usr/include",
-         X11_SOURCE, "-L" + str(x11 / "usr/lib"), "-lX11", "-o", gui], stdout=log, stderr=log)
-    native_headers = subprocess.check_output(["readelf", "-l", str(native)], text=True)
-    gui_headers = subprocess.check_output(["readelf", "-l", str(gui)], text=True)
-    if "INTERP" in native_headers or "/lib/ld-musl-x86_64.so.1" not in gui_headers:
+    common = ["-O2", "-Wall", "-Wextra", "-Werror"]
+    compile_guest(native, [*common, "-static", "-no-pie", "-pthread", NATIVE_SOURCE])
+    compile_guest(gui, [*common, X11_SOURCE, "-lX11"])
+    native_headers = subprocess.check_output(["readelf", "-l", native], text=True)
+    gui_headers = subprocess.check_output(["readelf", "-l", gui], text=True)
+    if "INTERP" in native_headers or GLIBC_INTERPRETER not in gui_headers:
         raise ValueError("probe linked against an unexpected runtime")
     return native, gui
 
@@ -605,9 +579,7 @@ def remove_stale_x_artifacts(fs: Path, log=None) -> None:
 
 
 def prepare(args, out: Path, nonce: str) -> dict:
-    sources = (NATIVE_SOURCE, X11_SOURCE, GUEST_SOURCE, Path(__file__).resolve(),
-               args.sdk / "bin/reliefos-musl-cc", args.sysroot / "lib/libc.a",
-               args.x11_root / "usr/include/X11/Xlib.h", args.x11_root / "usr/lib/libX11.so")
+    sources = (NATIVE_SOURCE, X11_SOURCE, GUEST_SOURCE, Path(__file__).resolve(), ARCH_RECIPE)
     source_hashes = {str(path): sha256(path) for path in sources}
     cohort = validate_cohort(args.kernel_payload, args.boot_payload, args.kernel)
     before = sha256(args.image)
@@ -639,7 +611,7 @@ def prepare(args, out: Path, nonce: str) -> dict:
                          "/usr/lib/reliefos/kernel/" + cohort["release"]):
             if disk.debugfs_exists(fs, existing):
                 raise ValueError(f"source already contains selected release tree: {existing}")
-        native, gui = compile_probes(out, args.sysroot, args.sdk, args.x11_root, log)
+        native, gui = compile_probes(out)
         fixtures = generate_fixture(out / "fixture")
         guest = GUEST_SOURCE.read_text()
         for key, value in {"NONCE": nonce, "RELEASE": cohort["release"],
@@ -651,17 +623,12 @@ def prepare(args, out: Path, nonce: str) -> dict:
         script = out / "guest.sh"; script.write_text(guest)
         run(["sh", "-n", script], stdout=log, stderr=log)
         service = out / "service"
-        service.write_text("#!/sbin/openrc-run\ndescription=\"SMP private measurement\"\n"
-                           "depend() { after localmount; before xdm reliefos-session; }\n"
-                           f"start() {{ /bin/sh {GUEST_DIR}/guest.sh; }}\n")
+        service.write_text(systemd_oneshot(f"/bin/sh {GUEST_DIR}/guest.sh", "SMP private measurement"))
         payload = [(args.kernel_payload / name, "/" + name, 0o644)
                    for name in cohort["manifest"]["files"]]
-        bundle = f'usr/lib/reliefos/kernel/{cohort["release"]}/bundle.json'
-        payload.append((args.kernel_payload / bundle, "/" + bundle, 0o644))
-        payload += [(args.kernel_payload / "kernel-payload.json", GUEST_DIR + "/kernel-payload.json", 0o644),
-                    (native, GUEST_DIR + "/smp-native", 0o755),
+        payload += [(native, GUEST_DIR + "/smp-native", 0o755),
                     (gui, GUEST_DIR + "/smp-x11", 0o755),
-                    (script, GUEST_DIR + "/guest.sh", 0o755), (service, SERVICE, 0o755)]
+                    (script, GUEST_DIR + "/guest.sh", 0o755), (service, SERVICE, 0o644)]
         payload += [(fixture, GUEST_DIR + "/fixture/" + fixture.name, 0o644) for fixture in fixtures]
         verify_cohort_pins(cohort)
         payload_digests = [cohort["pins"].get(str(origin.absolute()), {}).get("sha256") or sha256(origin)
@@ -673,12 +640,13 @@ def prepare(args, out: Path, nonce: str) -> dict:
                 commands.append("rm " + destination)
             commands += [f"write {quote_debugfs(origin)} {destination}",
                          f"set_inode_field {destination} mode 010{mode:04o}"]
-        disabled_links = ("/etc/runlevels/default/smp-setup", "/etc/runlevels/default/reliefos-dhcp",
-                          "/etc/runlevels/default/reliefos-ntp", "/etc/runlevels/default/xdm",
-                          "/etc/runlevels/default/reliefos-session")
-        for stale in (*disabled_links, SERVICE_LINK):
-            if disk.debugfs_exists(fs, stale): commands.append("rm " + stale)
-        commands.append(f"symlink {SERVICE_LINK} {SERVICE}")
+        default_target = "/etc/systemd/system/default.target"
+        for stale in (default_target, SERVICE_LINK):
+            if disk.debugfs_exists(fs, stale):
+                commands.append("rm " + stale)
+        disk.add_missing_root_directory(fs, str(Path(SERVICE_LINK).parent), commands)
+        commands += [f"symlink {default_target} /usr/lib/systemd/system/multi-user.target",
+                     f"symlink {SERVICE_LINK} {SERVICE}"]
         batch = out / "debugfs.commands"; batch.write_text("\n".join(dict.fromkeys(commands)) + "\n")
         run(["debugfs", "-w", "-f", batch, fs], stdout=log, stderr=log)
         readbacks = []
@@ -689,7 +657,7 @@ def prepare(args, out: Path, nonce: str) -> dict:
             if sha256(back) != digest:
                 raise ValueError(f"root readback mismatch: {destination}")
             readbacks.append({"path": destination, "sha256": digest})
-        if any(disk.debugfs_exists(fs, stale) for stale in disabled_links) or not disk.debugfs_exists(fs, SERVICE_LINK):
+        if not disk.debugfs_exists(fs, SERVICE_LINK):
             raise ValueError("private service installation failed")
         run(["e2fsck", "-fn", fs], stdout=log, stderr=log)
         disk.put_root_back(raw, fs, layout)
@@ -851,9 +819,6 @@ def main() -> int:
     parser.add_argument("--kernel", type=Path, help="selected kernel.sys")
     parser.add_argument("--kernel-payload", type=Path, help="controller-built root kernel-payload directory")
     parser.add_argument("--boot-payload", type=Path, help="matching controller-built ESP directory")
-    parser.add_argument("--sysroot", type=Path)
-    parser.add_argument("--sdk", type=Path, default=ROOT / "out/x86_64/release/sdk/reliefos-musl-sdk")
-    parser.add_argument("--x11-root", type=Path, default=ROOT / "out/x86_64/release/upstream/x11-development")
     parser.add_argument("--out", type=Path, help="new output directory")
     parser.add_argument("--prepare-only", action="store_true", help="prepare image for QEMU or VMware without starting a VM")
     parser.add_argument("--expect-profiler", choices=("on", "off", "both", "absent"), required=True)
@@ -878,10 +843,10 @@ def main() -> int:
         print(json.dumps(result, sort_keys=True))
         return 0
     required = (args.image, args.source_sha256, args.kernel, args.kernel_payload,
-                args.boot_payload, args.sysroot, args.out)
+                args.boot_payload, args.out)
     if any(value is None for value in required) or not re.fullmatch(r"[a-f0-9]{64}", args.source_sha256 or ""):
-        parser.error("measurement requires --image, --source-sha256, --kernel, --kernel-payload, --boot-payload, --sysroot and --out")
-    for name in ("image", "kernel", "kernel_payload", "boot_payload", "sysroot", "sdk", "x11_root", "out"):
+        parser.error("measurement requires --image, --source-sha256, --kernel, --kernel-payload, --boot-payload and --out")
+    for name in ("image", "kernel", "kernel_payload", "boot_payload", "out"):
         setattr(args, name, getattr(args, name).resolve())
     args.out.mkdir(parents=True, exist_ok=False)
     try:

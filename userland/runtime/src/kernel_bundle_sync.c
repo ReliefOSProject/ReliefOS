@@ -65,7 +65,7 @@ int kernel_bundle_sync_root(const struct kernel_bundle_checked *bundle)
         const char *name = i == bundle->count + 1 ? "usr/lib/reliefos/kernel/current-release" :
                            i == bundle->count ? sums : bundle->products[i].name;
         int fd = boot_open_file(bundle->root, name);
-        /* A retained per-release copy deliberately omits the APK's mutable
+        /* A retained per-release copy deliberately omits a package transaction’s mutable
          * pointer. A real installed package's pointer is flushed before ESP. */
         if (i == bundle->count + 1 && fd == -ENOENT) continue;
         if (fd < 0) { result = fd; break; }

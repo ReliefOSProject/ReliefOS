@@ -456,17 +456,3 @@ int reliefos_ipc_close(int fd)
     if (state) receive_release(state, 0);
     return fd >= 0 ? close(fd) : -1;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_ipc_accept) leonos_ipc_accept __attribute__((alias("reliefos_ipc_accept")));
-extern __typeof__(reliefos_ipc_bind_listen) leonos_ipc_bind_listen __attribute__((alias("reliefos_ipc_bind_listen")));
-extern __typeof__(reliefos_ipc_bind_listen_mode) leonos_ipc_bind_listen_mode __attribute__((alias("reliefos_ipc_bind_listen_mode")));
-extern __typeof__(reliefos_ipc_close) leonos_ipc_close __attribute__((alias("reliefos_ipc_close")));
-extern __typeof__(reliefos_ipc_connect) leonos_ipc_connect __attribute__((alias("reliefos_ipc_connect")));
-extern __typeof__(reliefos_ipc_flush) leonos_ipc_flush __attribute__((alias("reliefos_ipc_flush")));
-extern __typeof__(reliefos_ipc_peer_credentials) leonos_ipc_peer_credentials __attribute__((alias("reliefos_ipc_peer_credentials")));
-extern __typeof__(reliefos_ipc_recv) leonos_ipc_recv __attribute__((alias("reliefos_ipc_recv")));
-extern __typeof__(reliefos_ipc_recv_cred_fd) leonos_ipc_recv_cred_fd __attribute__((alias("reliefos_ipc_recv_cred_fd")));
-extern __typeof__(reliefos_ipc_recv_fd) leonos_ipc_recv_fd __attribute__((alias("reliefos_ipc_recv_fd")));
-extern __typeof__(reliefos_ipc_send) leonos_ipc_send __attribute__((alias("reliefos_ipc_send")));
-extern __typeof__(reliefos_ipc_send_fd) leonos_ipc_send_fd __attribute__((alias("reliefos_ipc_send_fd")));
-extern __typeof__(reliefos_ipc_set_nonblock) leonos_ipc_set_nonblock __attribute__((alias("reliefos_ipc_set_nonblock")));

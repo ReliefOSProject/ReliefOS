@@ -7,11 +7,10 @@
 namespace nc {
 constexpr size_t MaxPayload = 1024 * 1024, MaxConfig = 16384;
 constexpr const char *WorkerPath =
-    "/usr/lib/reliefos/apps/network-controller/network-controller.elf";
+    "/usr/libexec/reliefos/network-configuration";
 enum class Mode { Dhcp, Static, Disabled };
 enum class Dns { Automatic, Custom, Cloudflare };
 struct Config {
-  bool legacy = false;
   Mode mode = Mode::Dhcp;
   uint32_t address = 0, gateway = 0, servers[3]{};
   unsigned prefix = 24, server_count = 0;

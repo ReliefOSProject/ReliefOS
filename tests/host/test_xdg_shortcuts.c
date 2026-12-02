@@ -10,11 +10,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <reliefos/launch.h>
-#include <reliefos/app.h>
 #include <reliefos/xdg.h>
-
-int reliefos_app_registry_find(const char *path, struct reliefos_app_info *out)
-{ (void)path; (void)out; return -ENOENT; }
 
 int reliefos_spawn_argv(const char *path, char *const arguments[])
 {

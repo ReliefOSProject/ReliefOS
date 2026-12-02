@@ -13,7 +13,6 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
-#include <termios.h>
 #include <time.h>
 #include <unistd.h>
 namespace nc {
@@ -139,7 +138,8 @@ int native_ping(const Request &r) {
   return received ? 0 : 1;
 }
 int tcp_probe(const Request &);
-int run(const Request &r, unsigned id, Text &input, bool &quit) {
+int run(const Request &r, unsigned id, Text &input, bool &quit,
+        bool reconfigure = false) {
   Array<Text> args;
   Text error;
   if (r.op != Op::Tcp && !command(r, args, error)) {
@@ -160,6 +160,12 @@ int run(const Request &r, unsigned id, Text &input, bool &quit) {
   for (size_t n = 0; n < args.size(); ++n)
     argv[n] = const_cast<char *>(args[n].c_str());
   argv[args.size()] = nullptr;
+  if (reconfigure) {
+    argv[1] = const_cast<char *>("reconfigure");
+    argv[2] = const_cast<char *>("--");
+    argv[3] = const_cast<char *>(r.a.empty() ? "eth0" : r.a.c_str());
+    argv[4] = nullptr;
+  }
   pid_t child = fork();
   if (!child) {
     setpgid(0, 0);
@@ -524,13 +530,14 @@ bool snapshot(Text &out) {
         return false;
     }
   }
-  if (read_text("/etc/resolv.conf", bytes, 16384)) {
+  if (read_text("/run/systemd/resolve/resolv.conf", bytes, 16384)) {
     const char *s = bytes.c_str();
     while (s && *s) {
       char word[64], value[64];
-      uint32_t ip;
+      struct in6_addr address;
       if (sscanf(s, "%63s %63s", word, value) == 2 &&
-          !strcmp(word, "nameserver") && ipv4(value, ip)) {
+          !strcmp(word, "nameserver") &&
+          (inet_pton(AF_INET, value, &address) == 1 || inet_pton(AF_INET6, value, &address) == 1)) {
         snprintf(b, sizeof(b), "D\t%s\n", value);
         if (!append(out, b))
           return false;
@@ -541,30 +548,6 @@ bool snapshot(Text &out) {
     }
   }
   return true;
-}
-void legacy_dns(Config &c) {
-  Text bytes;
-  if (!read_text("/etc/udhcpc/leonos-dns", bytes, 1024))
-    return;
-  unsigned mode = 1;
-  char a[16] = {}, b[16] = {}, d[16] = {};
-  int fields = sscanf(bytes.c_str(), "%u %15s %15s %15s", &mode, a, b, d);
-  if (mode == 0)
-    c.dns = Dns::Cloudflare;
-  else if (mode == 2) {
-    Config next = c;
-    next.dns = Dns::Custom;
-    const char *items[] = {a, b, d};
-    for (int n = 1; n < fields; ++n) {
-      uint32_t ip;
-      if (!ipv4(items[n - 1], ip))
-        return;
-      next.servers[next.server_count++] = ip;
-    }
-    Text e;
-    if (valid_config(next, e))
-      c = next;
-  }
 }
 bool native_information(const Text &what, Text &text) {
   struct reliefos_net_control c{};
@@ -630,20 +613,12 @@ bool native_information(const Text &what, Text &text) {
   }
   return false;
 }
-int view(const Request &r, unsigned id) {
+int view(const Request &r, unsigned id, Text &input, bool &quit) {
+  if (r.a == "lease" || r.a == "log" || r.a == "resolver")
+    return run(r, id, input, quit);
   Text bytes;
-  char lease_path[64];
-  const char *iface = r.b.empty() ? "eth0" : r.b.c_str();
-  if (!strcmp(iface, "eth0"))
-    snprintf(lease_path, sizeof(lease_path), "/run/reliefos/dhcp-lease");
-  else
-    snprintf(lease_path, sizeof(lease_path), "/run/reliefos/dhcp-lease.%s", iface);
-  const char *path = r.a == "routes"        ? "/proc/net/route"
-                     : r.a == "arp"         ? "/proc/net/arp"
-                     : r.a == "connections" ? "/proc/net/tcp"
-                     : r.a == "lease"       ? lease_path
-                     : r.a == "log"         ? "/var/log/udhcpc.log"
-                                            : "/etc/resolv.conf";
+  const char *path = r.a == "routes" ? "/proc/net/route" :
+                     r.a == "arp" ? "/proc/net/arp" : "/proc/net/tcp";
   if (r.a == "routes" && read_text("/proc/net/route", bytes, 65536, true)) {
     output(id, bytes.c_str());
     return 0;
@@ -661,13 +636,10 @@ int view(const Request &r, unsigned id) {
     Request detail;
     detail.op = Op::View;
     detail.a.set("routes");
-    view(detail, id);
+    view(detail, id, input, quit);
     detail.a.set("connections");
-    view(detail, id);
-    const char *paths[] = {
-        "/proc/net/route",          "/proc/net/arp",
-        "/etc/resolv.conf",         "/etc/reliefos/network.conf",
-        "/run/reliefos/dhcp-lease", "/var/log/udhcpc.log"};
+    view(detail, id, input, quit);
+    const char *paths[] = {"/proc/net/route", "/proc/net/arp", "/run/systemd/resolve/resolv.conf"};
     for (auto p : paths) {
       output(id, "\n");
       output(id, p);
@@ -709,7 +681,7 @@ int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
     output(id, "The selected Ethernet interface is no longer present.\n");
     return 1;
   }
-  ConfigStore store("/etc/reliefos", iface);
+  ConfigStore store("/etc/systemd/network", iface);
   Snapshot state;
   switch (r.op) {
   case Op::Snapshot:
@@ -725,12 +697,10 @@ int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
     }
     {
       Config c;
-      if (state.exists) {
-        if (!parse_config(state.bytes, c, error))
-          c = Config{};
+      if (!store.decode(state, c, error)) {
+        output(id, error.c_str());
+        return 1;
       }
-      if (!strcmp(iface, "eth0") && (!state.exists || c.legacy))
-        legacy_dns(c);
       if (!encode_profile(state.exists, state.bytes, c, text))
         return 1;
       return reply(Kind::Output, id, text.c_str(), text.size()) ? 0 : 1;
@@ -753,7 +723,7 @@ int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
       return 1;
     }
     Config c;
-    if (state.exists && !parse_config(state.bytes, c, error)) {
+    if (!store.decode(state, c, error)) {
       output(id, error.c_str());
       return 1;
     }
@@ -761,10 +731,13 @@ int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
       output(id, "DHCP renewal requires DHCP mode.\n");
       return 1;
     }
-    return run(r, id, input, quit);
+    int result = run(r, id, input, quit);
+    if (result == 0 && r.op == Op::Apply && !quit)
+      result = run(r, id, input, quit, true);
+    return result;
   }
   case Op::View:
-    return view(r, id);
+    return view(r, id, input, quit);
   case Op::Ping:
   case Op::DnsQuery:
   case Op::Tcp:
@@ -783,21 +756,10 @@ int worker_main() {
     fputs("Root authentication required.\n", stderr);
     return 126;
   }
-  // su authenticates on the controlling terminal. After authentication use it
-  // solely as a raw request channel; stdout carries framed responses.
-  if (isatty(0)) {
-    struct termios t;
-    if (tcgetattr(0, &t) < 0)
-      return 125;
-    cfmakeraw(&t);
-    if (tcsetattr(0, TCSANOW, &t) < 0)
-      return 125;
-  }
   clearenv();
-  setenv("PATH", "/usr/sbin:/usr/bin:/sbin:/bin", 1);
+  setenv("PATH", "/usr/bin", 1);
   setenv("LC_ALL", "C", 1);
-  setenv("RC_NOCOLOR", "YES", 1);
-  setenv("EINFO_COLOR", "NO", 1);
+  setenv("SYSTEMD_COLORS", "0", 1);
   setenv("HOME", "/root", 1);
   chdir("/");
   umask(022);

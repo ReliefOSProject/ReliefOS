@@ -1,7 +1,0 @@
-auth requisite pam_nologin.so
-auth required pam_shells.so
-auth include common-auth
-account include common-account
-password include common-password
-session include common-session
-session optional pam_exec.so stdout type=open_session /usr/lib/reliefos/motd

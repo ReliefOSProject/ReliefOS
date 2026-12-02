@@ -39,7 +39,7 @@ def whitelist_entries(path=WHITELIST):
 
 
 def install_relative(entry):
-    """include/uapi/leonos/x.h -> leonos/x.h (path inside the export include dir)."""
+    """include/uapi/reliefos/x.h -> reliefos/x.h (path inside the export include dir)."""
     prefix = "include/uapi/"
     if not entry.startswith(prefix):
         raise SystemExit(f"{entry}: not under {prefix}")

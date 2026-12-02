@@ -188,7 +188,7 @@ App::App(Session &s) : session_(s) {
   }
   overview_note_ =
       new Fl_Box(0, 0, 100, 55,
-                 T("Live interface data. Configuration is managed by OpenRC; "
+                 T("Live interface data. Configuration is managed by systemd-networkd; "
                    "diagnostics report actual results."));
   overview_note_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
   pages_[0]->end();
@@ -630,7 +630,7 @@ void App::overview() {
   }
   overview_note_->copy_label(
       i->counters
-          ? T("Live interface data. Configuration is managed by OpenRC; "
+          ? T("Live interface data. Configuration is managed by systemd-networkd; "
               "diagnostics report actual results.")
           : T("Adapter counters are not exported by this kernel. Address, "
               "gateway, DNS and connection diagnostics remain available."));
@@ -687,11 +687,8 @@ void App::controls() {
   if (!ethernet)
     snprintf(note, sizeof(note), "%s", T("Select an Ethernet adapter to edit its configuration."));
   else
-    snprintf(note, sizeof(note), "%s: %s%s%s%s\n%s",
-             T("Settings"), "/etc/reliefos/",
-             selected_ == "eth0" ? "network.conf" : "network.d/",
-             selected_ == "eth0" ? "" : selected_.c_str(),
-             selected_ == "eth0" ? "" : ".conf",
+    snprintf(note, sizeof(note), "%s: /etc/systemd/network/20-reliefos-%s.network\n%s",
+             T("Settings"), selected_.c_str(),
              T("Saving keeps a backup and detects external changes. Applying may interrupt this adapter. Static mode requires explicit DNS."));
   config_note_->copy_label(note);
 }
@@ -871,12 +868,12 @@ void App::action(Action a) {
     fl_message("%s",
                T("Select an adapter to inspect and configure its live state. Configure Ethernet "
                  "with DHCP, static IPv4 or disabled mode. Save and apply uses "
-                 "the existing OpenRC network service.\n\nStatic mode requires "
+                 "systemd-networkd.\n\nStatic mode requires "
                  "custom or Cloudflare DNS. Use spaces between custom DNS "
                  "addresses. Saving detects external changes and keeps the "
                  "previous configuration.\n\nDiagnostics use real network "
                  "operations. TCP success confirms a connection, not TLS or "
-                 "application health. Wi-Fi, IPv6, VPN and changing the "
+                 "application health. Manual IPv6, Wi-Fi, VPN and changing the "
                  "kernel's fixed MTU are not supported."));
     return;
   }

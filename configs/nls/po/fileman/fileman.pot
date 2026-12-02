@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: userland/apps/fileman/model.c:551
+#: userland/apps/fileman/model.c:548
 msgid " (partial)"
 msgstr ""
 
@@ -10,11 +10,11 @@ msgstr ""
 msgid " failed"
 msgstr ""
 
-#: userland/apps/fileman/model.c:547
+#: userland/apps/fileman/model.c:544
 msgid " files, "
 msgstr ""
 
-#: userland/apps/fileman/model.c:549
+#: userland/apps/fileman/model.c:546
 msgid " folders"
 msgstr ""
 
@@ -22,11 +22,11 @@ msgstr ""
 msgid " item(s) completed; "
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:696
+#: userland/apps/fileman/main.cpp:619
 msgid "%s — %lu checked, %u matches, %lu skipped"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:947
+#: userland/apps/fileman/main.cpp:870
 msgid "%u items, %u selected"
 msgstr ""
 
@@ -34,19 +34,23 @@ msgstr ""
 msgid "A clipboard path is too long"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1295
+#: userland/apps/fileman/main.cpp:1217
 msgid "About"
+msgstr ""
+
+#: userland/apps/fileman/main.cpp:552
+msgid "Absolute path to an executable or .desktop file:"
 msgstr ""
 
 #: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1304
+#: userland/apps/fileman/main.cpp:1226
 msgid "Address"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:186
+#: userland/apps/fileman/volume_ui.cpp:187
 msgid "Administrator permission is required for this device operation."
 msgstr ""
 
@@ -58,59 +62,51 @@ msgstr ""
 msgid "All items marked"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1022
-msgid "Application"
-msgstr ""
-
-#: userland/apps/fileman/main.cpp:648
+#: userland/apps/fileman/actions.c:48
 msgid "Application launched"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1296
+#: userland/apps/fileman/main.cpp:1218
 msgid "Archive"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:370
+#: userland/apps/fileman/actions.c:372
 msgid "Archive Conflict"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:184
+#: userland/apps/fileman/volume_ui.cpp:185
 msgid "Authentication was cancelled or the device operation failed."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:930
+#: userland/apps/fileman/main.cpp:853
 msgid "Automatic refresh unavailable; press F5"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:932
+#: userland/apps/fileman/main.cpp:855
 msgid "Automatic refresh unavailable; refresh manually (F5)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:903
+#: userland/apps/fileman/main.cpp:826
 msgid "Browse files, manage folders and launch X11 applications."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:408
+#: userland/apps/fileman/main.cpp:339
 msgid "Cancel"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:316
+#: userland/apps/fileman/actions.c:318
 msgid "Cannot create extraction folder"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:126
+#: userland/apps/fileman/volume_ui.cpp:127
 msgid "Cannot read the device list."
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:113
+#: userland/apps/fileman/volume_ui.cpp:114
 msgid "Cannot start the device operation."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:629
-msgid "Choose an installed X11 executable using its absolute path"
-msgstr ""
-
-#: userland/apps/fileman/main.cpp:1289
+#: userland/apps/fileman/main.cpp:1211
 msgid "Clear Marks"
 msgstr ""
 
@@ -126,23 +122,23 @@ msgstr ""
 msgid "Clipboard is empty"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:577
+#: userland/apps/fileman/main.cpp:508
 msgid "Close"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1296
+#: userland/apps/fileman/main.cpp:1218
 msgid "Compress to .tar"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:385
+#: userland/apps/fileman/actions.c:387
 msgid "Compressing to tar..."
 msgstr ""
 
-#: userland/apps/fileman/actions.c:371
+#: userland/apps/fileman/actions.c:373
 msgid "Compression canceled"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1283
+#: userland/apps/fileman/main.cpp:1205
 msgid "Copy"
 msgstr ""
 
@@ -150,7 +146,7 @@ msgstr ""
 msgid "Copy complete"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1322
+#: userland/apps/fileman/main.cpp:1244
 msgid "Copy selected items (Ctrl+C)"
 msgstr ""
 
@@ -166,11 +162,11 @@ msgstr ""
 msgid "Could not decode image"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:101
+#: userland/apps/fileman/main.cpp:102
 msgid "Could not open the requested path"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:862
+#: userland/apps/fileman/main.cpp:785
 msgid "Could not open the search result"
 msgstr ""
 
@@ -178,19 +174,19 @@ msgstr ""
 msgid "Could not save file manager settings "
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:637
+#: userland/apps/fileman/main.cpp:561
 msgid "Could not save the file association"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:798
+#: userland/apps/fileman/main.cpp:721
 msgid "Could not start search"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:136
+#: userland/apps/fileman/actions.c:138
 msgid "Create Shortcut"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1319
+#: userland/apps/fileman/main.cpp:1241
 msgid "Create a folder in the current location"
 msgstr ""
 
@@ -202,27 +198,27 @@ msgstr ""
 msgid "Custom Filter"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1284
+#: userland/apps/fileman/main.cpp:1206
 msgid "Cut"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:622
+#: userland/apps/fileman/main.cpp:551
 msgid "Default Program"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1277
+#: userland/apps/fileman/main.cpp:1199
 msgid "Default Program..."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:641
+#: userland/apps/fileman/main.cpp:565
 msgid "Default application saved"
 msgstr ""
 
-#: userland/apps/fileman/model.c:631
+#: userland/apps/fileman/model.c:628
 msgid "Default program is for files"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1282
+#: userland/apps/fileman/main.cpp:1204
 msgid "Delete"
 msgstr ""
 
@@ -230,7 +226,7 @@ msgstr ""
 msgid "Delete canceled"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1326
+#: userland/apps/fileman/main.cpp:1248
 msgid "Delete selected items after confirmation"
 msgstr ""
 
@@ -238,23 +234,23 @@ msgstr ""
 msgid "Deleting items..."
 msgstr ""
 
-#: userland/apps/fileman/actions.c:142
+#: userland/apps/fileman/actions.c:144
 msgid "Desktop folder unavailable"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1279
+#: userland/apps/fileman/main.cpp:1201
 msgid "Details"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1021
+#: userland/apps/fileman/main.cpp:944
 msgid "Device"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:182
+#: userland/apps/fileman/volume_ui.cpp:183
 msgid "Device is busy. Close files and terminals on it, then try again."
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:179
+#: userland/apps/fileman/volume_ui.cpp:180
 msgid "Device mounted."
 msgstr ""
 
@@ -262,15 +258,15 @@ msgstr ""
 msgid "Devices"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1352
+#: userland/apps/fileman/main.cpp:1274
 msgid "Double-click a folder to expand or collapse its tree"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1362
+#: userland/apps/fileman/main.cpp:1284
 msgid "Double-click to open. Ctrl/Shift selects multiple items."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1283
+#: userland/apps/fileman/main.cpp:1205
 msgid "Edit"
 msgstr ""
 
@@ -278,27 +274,27 @@ msgstr ""
 msgid "Eject"
 msgstr ""
 
-#: userland/apps/fileman/model.c:734
+#: userland/apps/fileman/model.c:731
 msgid "Elevated - items "
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1309
+#: userland/apps/fileman/main.cpp:1231
 msgid "Enter a folder path, then press Enter (Ctrl+L)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:782
+#: userland/apps/fileman/main.cpp:705
 msgid "Enter part of a file or folder name."
 msgstr ""
 
-#: userland/apps/fileman/actions.c:319
+#: userland/apps/fileman/actions.c:321
 msgid "Extract tar"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:327
+#: userland/apps/fileman/actions.c:329
 msgid "Extracting tar..."
 msgstr ""
 
-#: userland/apps/fileman/actions.c:321
+#: userland/apps/fileman/actions.c:323
 msgid "Extraction canceled"
 msgstr ""
 
@@ -306,7 +302,7 @@ msgstr ""
 msgid "Favorites"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1023
+#: userland/apps/fileman/main.cpp:945
 msgid "File"
 msgstr ""
 
@@ -314,11 +310,11 @@ msgstr ""
 msgid "File Conflict"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:902
+#: userland/apps/fileman/main.cpp:825
 msgid "File Manager"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:483
+#: userland/apps/fileman/main.cpp:414
 msgid "File Manager Settings"
 msgstr ""
 
@@ -330,43 +326,43 @@ msgstr ""
 msgid "File Systems"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:817
+#: userland/apps/fileman/main.cpp:740
 msgid "File name:"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1020
+#: userland/apps/fileman/main.cpp:943
 msgid "Folder"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:119
+#: userland/apps/fileman/actions.c:121
 msgid "Folder created"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:103
+#: userland/apps/fileman/actions.c:105
 msgid "Folder created (elevated)"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:86
+#: userland/apps/fileman/actions.c:88
 msgid "Folder name is empty"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:81
+#: userland/apps/fileman/actions.c:83
 msgid "Folder name:"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1339
+#: userland/apps/fileman/main.cpp:1261
 msgid "Folders"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:569
+#: userland/apps/fileman/main.cpp:500
 msgid "GID"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:826
+#: userland/apps/fileman/main.cpp:749
 msgid "Ignore English letter case"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:824
+#: userland/apps/fileman/main.cpp:747
 msgid "Include subfolders"
 msgstr ""
 
@@ -374,23 +370,23 @@ msgstr ""
 msgid "Input is too long"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:420
+#: userland/apps/fileman/main.cpp:351
 msgid "Input is too long; the value was not changed."
 msgstr ""
 
-#: userland/apps/fileman/actions.c:309
+#: userland/apps/fileman/actions.c:311
 msgid "Invalid extraction folder name"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:197
+#: userland/apps/fileman/actions.c:199
 msgid "Invalid file name or path too long"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:90
+#: userland/apps/fileman/actions.c:92
 msgid "Invalid folder name or path too long"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:600
+#: userland/apps/fileman/main.cpp:531
 msgid "Invalid mode, UID or GID"
 msgstr ""
 
@@ -402,7 +398,7 @@ msgstr ""
 msgid "Item unmarked"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:923
+#: userland/apps/fileman/main.cpp:846
 msgid "Items "
 msgstr ""
 
@@ -430,11 +426,11 @@ msgstr ""
 msgid "Manage Favorites"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1288
+#: userland/apps/fileman/main.cpp:1210
 msgid "Mark All"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1287
+#: userland/apps/fileman/main.cpp:1209
 msgid "Mark for Batch"
 msgstr ""
 
@@ -442,15 +438,15 @@ msgstr ""
 msgid "Marks cleared"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:830
+#: userland/apps/fileman/main.cpp:753
 msgid "Matches part of a file or folder name."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:558
+#: userland/apps/fileman/main.cpp:489
 msgid "Mode (octal)"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:117
+#: userland/apps/fileman/volume_ui.cpp:118
 msgid "Mounting device..."
 msgstr ""
 
@@ -458,7 +454,7 @@ msgstr ""
 msgid "Move complete"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1323
+#: userland/apps/fileman/main.cpp:1245
 msgid "Move selected items using Cut and Paste (Ctrl+X)"
 msgstr ""
 
@@ -466,7 +462,7 @@ msgstr ""
 msgid "Moving files..."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:548
+#: userland/apps/fileman/main.cpp:479
 msgid "Name"
 msgstr ""
 
@@ -474,31 +470,31 @@ msgstr ""
 msgid "New Directory?"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:81
+#: userland/apps/fileman/actions.c:83
 msgid "New Folder"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:82
+#: userland/apps/fileman/actions.c:84
 msgid "New folder canceled"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:192
+#: userland/apps/fileman/actions.c:194
 msgid "New name is empty"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:187
+#: userland/apps/fileman/actions.c:189
 msgid "New name:"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:436
+#: userland/apps/fileman/main.cpp:367
 msgid "No"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:694
+#: userland/apps/fileman/main.cpp:617
 msgid "No matches found"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:142
+#: userland/apps/fileman/volume_ui.cpp:143
 msgid "No removable devices"
 msgstr ""
 
@@ -506,59 +502,59 @@ msgstr ""
 msgid "Not mounted"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:407
+#: userland/apps/fileman/main.cpp:338
 msgid "OK"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:839
+#: userland/apps/fileman/main.cpp:762
 msgid "Open"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:842
+#: userland/apps/fileman/main.cpp:765
 msgid "Open Containing Folder"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:622
+#: userland/apps/fileman/main.cpp:551
 msgid "Open With"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:625
+#: userland/apps/fileman/main.cpp:554
 msgid "Open With canceled"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:647
+#: userland/apps/fileman/main.cpp:570
 msgid "Open With failed"
 msgstr ""
 
-#: userland/apps/fileman/model.c:616
+#: userland/apps/fileman/model.c:613
 msgid "Open With is for files"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1276
+#: userland/apps/fileman/main.cpp:1198
 msgid "Open With..."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1320
+#: userland/apps/fileman/main.cpp:1242
 msgid "Open the selected item (Enter)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1285
+#: userland/apps/fileman/main.cpp:1207
 msgid "Paste"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1324
+#: userland/apps/fileman/main.cpp:1246
 msgid "Paste into the current folder (Ctrl+V)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:550
+#: userland/apps/fileman/main.cpp:481
 msgid "Path"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1069
+#: userland/apps/fileman/main.cpp:991
 msgid "Path is too long"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:365
+#: userland/apps/fileman/actions.c:367
 msgid "Path too long"
 msgstr ""
 
@@ -566,7 +562,7 @@ msgstr ""
 msgid "Permanently delete the selected items and all folder contents? This cannot be undone."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:575
+#: userland/apps/fileman/main.cpp:506
 msgid "Permission changes use the current user's access rights."
 msgstr ""
 
@@ -574,11 +570,11 @@ msgstr ""
 msgid "Permission denied; administrator access requires a terminal in X11"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:611
+#: userland/apps/fileman/main.cpp:542
 msgid "Permissions saved"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:137
+#: userland/apps/fileman/actions.c:139
 msgid "Place shortcut on Desktop? No creates it here."
 msgstr ""
 
@@ -586,7 +582,7 @@ msgstr ""
 msgid "Please choose an existing file!"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:117
+#: userland/apps/fileman/volume_ui.cpp:118
 msgid "Preparing device for removal..."
 msgstr ""
 
@@ -594,107 +590,107 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:555
+#: userland/apps/fileman/main.cpp:486
 msgid "Properties"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:535
+#: userland/apps/fileman/main.cpp:466
 msgid "Properties failed"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:930
+#: userland/apps/fileman/main.cpp:853
 msgid "Ready"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1293
+#: userland/apps/fileman/main.cpp:1215
 msgid "Refresh"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:931
+#: userland/apps/fileman/main.cpp:854
 msgid "Refresh (F5)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:633
-msgid "Remember this application for files with the same extension?"
+#: userland/apps/fileman/main.cpp:558
+msgid "Remember this application for files of the same type?"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:187
+#: userland/apps/fileman/actions.c:189
 msgid "Rename"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:202
+#: userland/apps/fileman/actions.c:204
 msgid "Rename Conflict"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:188
+#: userland/apps/fileman/actions.c:190
 msgid "Rename canceled"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1325
+#: userland/apps/fileman/main.cpp:1247
 msgid "Rename the selected item (F2)"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:230
+#: userland/apps/fileman/actions.c:232
 msgid "Renamed"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:214
+#: userland/apps/fileman/actions.c:216
 msgid "Renamed (elevated)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1292
+#: userland/apps/fileman/main.cpp:1214
 msgid "Root"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:487
+#: userland/apps/fileman/main.cpp:418
 msgid "Save"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:822
+#: userland/apps/fileman/main.cpp:745
 msgid "Search"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:810
+#: userland/apps/fileman/main.cpp:733
 msgid "Search Files"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1286
+#: userland/apps/fileman/main.cpp:1208
 msgid "Search Files..."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:694
+#: userland/apps/fileman/main.cpp:617
 msgid "Search complete"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:693
+#: userland/apps/fileman/main.cpp:616
 msgid "Search complete (partial)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:813
+#: userland/apps/fileman/main.cpp:736
 msgid "Search in:"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:691
+#: userland/apps/fileman/main.cpp:614
 msgid "Search stopped"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:692
+#: userland/apps/fileman/main.cpp:615
 msgid "Search stopped at limit"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1312
+#: userland/apps/fileman/main.cpp:1234
 msgid "Search this folder and subfolders (Ctrl+F)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:690
+#: userland/apps/fileman/main.cpp:613
 msgid "Searching"
 msgstr ""
 
-#: userland/apps/fileman/model.c:612
+#: userland/apps/fileman/model.c:609
 msgid "Select a file"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:303
+#: userland/apps/fileman/actions.c:305
 msgid "Select a tar file"
 msgstr ""
 
@@ -702,23 +698,23 @@ msgstr ""
 msgid "Select an item"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1294
+#: userland/apps/fileman/main.cpp:1216
 msgid "Settings..."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1023
+#: userland/apps/fileman/main.cpp:945
 msgid "Shortcut"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:173
+#: userland/apps/fileman/actions.c:175
 msgid "Shortcut created"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:485
+#: userland/apps/fileman/main.cpp:416
 msgid "Show files and folders starting with a dot"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:828
+#: userland/apps/fileman/main.cpp:751
 msgid "Show hidden files"
 msgstr ""
 
@@ -726,11 +722,11 @@ msgstr ""
 msgid "Show:"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:551
+#: userland/apps/fileman/main.cpp:482
 msgid "Size"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:845
+#: userland/apps/fileman/main.cpp:768
 msgid "Stop"
 msgstr ""
 
@@ -738,23 +734,23 @@ msgstr ""
 msgid "System clipboard is unavailable"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:392
+#: userland/apps/fileman/actions.c:394
 msgid "Tar created successfully"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:391
+#: userland/apps/fileman/actions.c:393
 msgid "Tar creation failed"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:335
+#: userland/apps/fileman/actions.c:337
 msgid "Tar extracted successfully"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:334
+#: userland/apps/fileman/actions.c:336
 msgid "Tar extraction failed; check the archive and destination permissions"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:370
+#: userland/apps/fileman/actions.c:372
 msgid "The archive exists. Replace it?"
 msgstr ""
 
@@ -762,7 +758,7 @@ msgstr ""
 msgid "The clipboard does not contain usable local files"
 msgstr ""
 
-#: userland/apps/fileman/actions.c:202
+#: userland/apps/fileman/actions.c:204
 msgid "The destination exists. Replace it?"
 msgstr ""
 
@@ -770,11 +766,11 @@ msgstr ""
 msgid "The destination exists. Replace it? Choose No to save with another name."
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:183
+#: userland/apps/fileman/volume_ui.cpp:184
 msgid "The device changed or is unavailable. Refresh and try again."
 msgstr ""
 
-#: userland/apps/fileman/actions.c:320
+#: userland/apps/fileman/actions.c:322
 msgid "The extraction folder exists. Existing files may be replaced. Continue?"
 msgstr ""
 
@@ -782,19 +778,19 @@ msgstr ""
 msgid "The folder changed or is busy. Paste again."
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:185
+#: userland/apps/fileman/volume_ui.cpp:186
 msgid "This filesystem is not supported."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:549
+#: userland/apps/fileman/main.cpp:480
 msgid "Type"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:564
+#: userland/apps/fileman/main.cpp:495
 msgid "UID"
 msgstr ""
 
-#: userland/apps/fileman/model.c:467
+#: userland/apps/fileman/model.c:464
 msgid "Unmark"
 msgstr ""
 
@@ -802,35 +798,31 @@ msgstr ""
 msgid "Unmount every volume on this device before unplugging it."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1291
+#: userland/apps/fileman/main.cpp:1213
 msgid "Up"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1301
+#: userland/apps/fileman/main.cpp:1223
 msgid "Up one folder (Alt+Up)"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1291
+#: userland/apps/fileman/main.cpp:1213
 msgid "View"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:1321
+#: userland/apps/fileman/main.cpp:1243
 msgid "View properties and permissions"
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:129
+#: userland/apps/fileman/main.cpp:130
 msgid "Wait for the device operation to finish before closing this window."
 msgstr ""
 
-#: userland/apps/fileman/main.cpp:623
-msgid "X11 executable path (NEdit: /usr/bin/nedit, NetSurf: /usr/bin/netsurf):"
-msgstr ""
-
-#: userland/apps/fileman/main.cpp:435
+#: userland/apps/fileman/main.cpp:366
 msgid "Yes"
 msgstr ""
 
-#: userland/apps/fileman/volume_ui.cpp:180
+#: userland/apps/fileman/volume_ui.cpp:181
 msgid "You can safely unplug the device."
 msgstr ""
 

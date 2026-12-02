@@ -10,7 +10,7 @@ RUN pacman -Syu --noconfirm --needed rust && pacman -Scc --noconfirm
 # st builds against the same official X11 libraries used in the guest.
 RUN pacman -Syu --noconfirm --needed libx11 libxft && pacman -Scc --noconfirm
 # Self-developed graphical applications use the distribution's FLTK ABI.
-RUN pacman -Syu --noconfirm --needed fltk && pacman -Scc --noconfirm
+RUN pacman -Syu --noconfirm --needed fltk glib2 cairo freetype2 ffmpeg sqlite alsa-lib && pacman -Scc --noconfirm
 # Offline disk composition uses upstream filesystem and BIOS/UEFI tools.
-RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo \
+RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio \
     && pacman -Scc --noconfirm

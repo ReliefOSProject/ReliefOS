@@ -79,7 +79,7 @@ controls)
     test -n "$volume"
     test -n "$mute"
     # This probe targets the QEMU codec's actual two-channel 0..74 gain and
-    # writable mute. Save through the production OpenRC/alsactl service first.
+    # writable mute. Save through the ALSA state tools first.
     /etc/init.d/reliefos-audio stop
     test -s /var/lib/alsa/asound.state
     soundctl set 1 10,20
@@ -126,16 +126,16 @@ doom)
                 load_status=1
                 break
             fi
-            /bin/busybox sleep 1
+            /usr/bin/sleep 1
             tries=$((tries + 1))
         done
-        /bin/busybox yes >/dev/null 2>&1 & cpu_pid=$!
+        /usr/bin/yes >/dev/null 2>&1 & cpu_pid=$!
         # One persistent process continuously overwrites a bounded 256 KiB
         # file. This measures CPU/I/O pressure without an exec/page-in storm.
         /usr/lib/reliefos/tests/audio-guest --mode io-load \
             --output /tmp/u6-doom-load.bin >"$load_log" 2>&1 & io_pid=$!
         (
-            /bin/busybox sleep "$load_seconds"
+            /usr/bin/sleep "$load_seconds"
             if kill -0 "$doom_pid" 2>/dev/null &&
                kill -0 "$cpu_pid" 2>/dev/null && kill -0 "$io_pid" 2>/dev/null &&
                grep -q '\[audio-load\] I/O active bytes=262144' "$load_log"; then
@@ -143,7 +143,7 @@ doom)
             fi
             kill "$cpu_pid" "$io_pid" 2>/dev/null || true
         ) & cleanup_pid=$!
-        /bin/busybox sleep 1
+        /usr/bin/sleep 1
         kill -0 "$cpu_pid" 2>/dev/null || load_status=1
         kill -0 "$io_pid" 2>/dev/null || load_status=1
     fi

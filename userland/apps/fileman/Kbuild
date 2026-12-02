@@ -1,7 +1,7 @@
 RELIEFOS_APP_NAME := fileman
-RELIEFOS_APP_OBJECTS := actions.o archive.o boundary.o elevation.o filesystem.o main.o model.o operations.o search.o selection.o state.o util.o watch.o volumes.o volume_ui.o shared_process.o clipboard.o clipboard_data.o clipboard_selection.o
+RELIEFOS_APP_OBJECTS := actions.o archive.o boundary.o elevation.o filesystem.o associations.o main.o model.o operations.o search.o selection.o state.o util.o watch.o volumes.o volume_ui.o shared_process.o clipboard.o clipboard_data.o clipboard_selection.o
 RELIEFOS_APP_C_OBJECTS := actions.o archive.o boundary.o elevation.o filesystem.o model.o operations.o selection.o state.o util.o watch.o
-RELIEFOS_APP_CXX_OBJECTS := main.o search.o volumes.o volume_ui.o shared_process.o clipboard.o clipboard_data.o clipboard_selection.o
+RELIEFOS_APP_CXX_OBJECTS := associations.o main.o volumes.o volume_ui.o shared_process.o clipboard.o clipboard_data.o clipboard_selection.o
 RELIEFOS_APP_ASM_OBJECTS :=
 ifneq ($(RELIEFOS_CAPTURE_APP_KBUILD),1)
 include $(srctree)/scripts/reliefos/Makefile.app-kbuild

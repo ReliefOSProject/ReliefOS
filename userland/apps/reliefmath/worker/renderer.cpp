@@ -5,12 +5,15 @@
 #include <unistd.h>
 namespace rm {
 bool Renderer::initialize(const char *root,Error &e) {
-    char math[4096],text[4096];
-    if(!root||snprintf(math,sizeof math,"%s/STIXTwoMath-Regular.otf",root)>=int(sizeof math)||
-        snprintf(text,sizeof text,"%s/simsun.ttc",root)>=int(sizeof text))
-        return e.set(Code::Font,"Formula resource path is too long"),false;
-    const char *chinese=access(text,R_OK)==0?text:"/usr/share/fonts/reliefos/simsun.ttc";
-    return fonts_.open(math,chinese,e);
+    char math[4096], text[4096];
+    if (!root) return e.set(Code::Font, "Formula resource path is missing"), false;
+    int math_len = snprintf(math, sizeof math, "%s/STIXTwoMath-Regular.otf", root);
+    int text_len = snprintf(text, sizeof text, "%s/NotoSansCJK-Regular.ttc", root);
+    if (math_len < 0 || math_len >= int(sizeof math) || text_len < 0 || text_len >= int(sizeof text))
+        return e.set(Code::Font, "Formula resource path is too long"), false;
+    const char *chinese = access(text, R_OK) == 0 ? text :
+        "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc";
+    return fonts_.open(math, chinese, e);
 }
 bool Renderer::render(const Snapshot &input,Rendered &out,Error &e) {
     if(input.formula.source.size()>65536 || !isfinite(input.scale) || input.scale<=0 || input.scale>64 ||

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Production host tools must follow native commands and same-path tool changes.
 set -eu
+# The contract driver supplies its own already built helper to other suites.
+unset RELIEFOS_EMIT
 root=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd -P)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT HUP INT TERM
@@ -18,12 +20,19 @@ DRIVER
 chmod +x "$work/launcher" "$work/driver"
 hostcc="$work/launcher $work/driver"
 
-make -C "$root" O="$work/out" HOSTCC="$hostcc" -j4 V=1 tools > "$work/first.log" 2>&1
+build_tools() {
+    if ! make -C "$root" O="$work/out" HOSTCC="$hostcc" -j4 V=1 tools > "$1" 2>&1; then
+        cat "$1" >&2
+        return 1
+    fi
+}
+
+build_tools "$work/first.log"
 object=$work/out/tools/host/common/buffer.o
 before_object=$(stat -c '%y' "$object")
 find "$work/out/host/bin" -maxdepth 1 -type f -perm /111 \
     -printf '%f %T@\n' | LC_ALL=C sort > "$work/links.before"
-make -C "$root" O="$work/out" HOSTCC="$hostcc" -j4 V=1 tools > "$work/noop.log" 2>&1
+build_tools "$work/noop.log"
 [ "$before_object" = "$(stat -c '%y' "$object")" ] || {
     echo 'FAIL - no-op invocation changed a host object timestamp' >&2; exit 1;
 }
@@ -37,14 +46,14 @@ if grep -Eq '^(HOSTCC|HOSTCXX|HOSTLD|HOSTAR|CC|LD|AR)[[:space:]]' "$work/noop.lo
 fi
 
 printf '# launcher replaced in-place\n' >> "$work/launcher"
-make -C "$root" O="$work/out" HOSTCC="$hostcc" -j4 V=1 tools > "$work/launcher-replaced.log" 2>&1
+build_tools "$work/launcher-replaced.log"
 before_driver=$(stat -c '%y' "$object")
 [ "$before_object" != "$before_driver" ] || {
     echo 'FAIL - same-path HOSTCC launcher replacement left a stale object' >&2; exit 1;
 }
 
 printf '# driver replaced in-place\n' >> "$work/driver"
-make -C "$root" O="$work/out" HOSTCC="$hostcc" -j4 V=1 tools > "$work/driver-replaced.log" 2>&1
+build_tools "$work/driver-replaced.log"
 [ "$before_driver" != "$(stat -c '%y' "$object")" ] || {
     echo 'FAIL - same-path wrapped HOSTCC driver replacement left a stale object' >&2; exit 1;
 }

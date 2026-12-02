@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Service Controller
+Name[ja]=サービスコントローラー
+Name[zh_CN]=服务控制器
+GenericName=Service Manager
+GenericName[ja]=サービス管理
+GenericName[zh_CN]=系统服务管理
+Comment=Inspect systemd services, startup state and journal entries
+Comment[ja]=systemd のサービス、起動状態、ジャーナルを確認
+Comment[zh_CN]=查看 systemd 服务、开机启动状态和日志
+Exec=/usr/bin/service-controller
+TryExec=/usr/bin/service-controller
+Icon=reliefos-service-controller
+Terminal=false
+Categories=System;Monitor;
+StartupWMClass=reliefos-service-controller

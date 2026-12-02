@@ -2,10 +2,19 @@
 #include "kernel_bundle_internal.h"
 #include "bootloader_internal.h"
 #include <mbedtls/sha256.h>
+#include <mbedtls/version.h>
 #include <errno.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+/* Mbed TLS 2 exposes the error-returning SHA-256 API with a _ret suffix. */
+#if MBEDTLS_VERSION_NUMBER < 0x03000000
+#define mbedtls_sha256 mbedtls_sha256_ret
+#define mbedtls_sha256_starts mbedtls_sha256_starts_ret
+#define mbedtls_sha256_update mbedtls_sha256_update_ret
+#define mbedtls_sha256_finish mbedtls_sha256_finish_ret
+#endif
 
 /** @brief Convert one successful SHA-256 result to canonical lowercase text.
  * @param digest Borrowed 32-byte digest.

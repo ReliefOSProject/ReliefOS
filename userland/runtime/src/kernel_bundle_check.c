@@ -39,27 +39,21 @@ static struct kernel_bundle_product *find_product(struct kernel_bundle_checked *
     return NULL;
 }
 
-/** @brief Restrict products to this release and select one module directory layout.
+/** @brief Restrict products to this release and its merged-usr module directory.
  * @param bundle Mutable snapshot with a validated release identity.
  * @param name Canonical relative product name.
- * @return Nonzero only for one module layout, current boot members or the optional legacy member.
+ * @return Nonzero only for the release's module and boot members.
  */
 static int allowed_product(struct kernel_bundle_checked *bundle, const char *name)
 {
-    char legacy[64], merged[64];
-    snprintf(legacy, sizeof(legacy), "lib/modules/%s/", bundle->identity.release);
+    char merged[64];
     snprintf(merged, sizeof(merged), "usr/lib/modules/%s/", bundle->identity.release);
-    const char *modules = !strncmp(name, legacy, strlen(legacy)) ? legacy :
-                          !strncmp(name, merged, strlen(merged)) ? merged : NULL;
-    if (modules) {
-        if (!bundle->modules[0]) strcpy(bundle->modules, modules);
-        return !strcmp(bundle->modules, modules);
+    if (!strncmp(name, merged, strlen(merged))) {
+        if (!bundle->modules[0]) strcpy(bundle->modules, merged);
+        return 1;
     }
     if (strncmp(name, bundle->prefix, strlen(bundle->prefix))) return 0;
     name += strlen(bundle->prefix);
-    /* Older signed inventories include this retired product. Keep validating
-     * and retaining it so those installations remain recoverable on upgrade. */
-    if (!strcmp(name, "kerneldebug.sys")) return 1;
     return !strcmp(name, "kernel.sys") ||
            !strcmp(name, "initramfs.cpio") || !strcmp(name, "boot.env");
 }
