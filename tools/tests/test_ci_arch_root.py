@@ -147,13 +147,13 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
 
     def test_fetch_can_select_the_registry_without_changing_the_image_pin(self):
         recipe = (self.source / "tools/build/arch-root.Dockerfile").read_text().splitlines()
-        self.assertIn("ARG ARCH_BASE_REGISTRY=docker.1ms.run", recipe)
+        self.assertIn("ARG ARCH_BASE_REGISTRY=docker.io", recipe)
         self.assertRegex(next(line for line in recipe if line.startswith("FROM ")),
                          r"^FROM \$\{ARCH_BASE_REGISTRY\}/library/archlinux@sha256:[0-9a-f]{64}$")
-        result, calls = self.make("fetch", ARCH_BASE_REGISTRY="docker.io")
+        result, calls = self.make("fetch", "ARCH_BASE_REGISTRY=docker.1ms.run")
         self.assertEqual(result.returncode, 0, result.stderr)
         build, = [call for call in calls if call[0] == "build"]
-        self.assertEqual(build[build.index("--build-arg") + 1], "ARCH_BASE_REGISTRY=docker.io")
+        self.assertEqual(build[build.index("--build-arg") + 1], "ARCH_BASE_REGISTRY=docker.1ms.run")
 
     def test_output_symlink_is_rejected_without_writing_the_target(self):
         target = self.work / "other"
