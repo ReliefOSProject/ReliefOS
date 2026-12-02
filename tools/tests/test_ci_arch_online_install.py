@@ -58,12 +58,16 @@ install_packages
                 self.assertTrue((state / "packages-downloaded").exists())
                 self.assertIn("installing systemd...", run.stdout)
 
-    def test_initialize_target_keyring_before_verifying_kernel_package(self):
+    def test_join_target_keyring_before_announcing_boot_bundle(self):
         configure = INSTALL.read_text().split('            locale=$6\n', 1)[1]
         keyring = 'chroot "$root" /usr/libexec/reliefos/pacman-keyring'
         bundle = 'bundle=$(chroot "$root" /usr/bin/reliefos-mkbundle'
-        self.assertIn(keyring, configure)
+        wait = 'wait "$keyring_pid"'
+        ready = '> "$work/kernel"'
+        self.assertIn('reliefos-mkinitramfs --supports-local-queries', configure)
         self.assertLess(configure.index(keyring), configure.index(bundle))
+        self.assertLess(configure.index(bundle), configure.index(wait))
+        self.assertLess(configure.index(wait), configure.index(ready))
 
     def test_clean_up_target_keyring_before_unmounting_its_devices(self):
         script = INSTALL.read_text()
@@ -72,16 +76,19 @@ install_packages
         )[0]
         output = subprocess.check_output(["bash", "-eu", "-c", """
             root=/target
+            wait() { printf 'wait %s\n' "$*"; }
             chroot() { printf 'chroot %s\n' "$*"; }
             umount() { printf 'umount %s\n' "$*"; }
             cleanup_mounts() {
         """ + cleanup + """
             }
             target_keyring_started=1
+            keyring_pid=42
             mounted=(/target/run /target/dev)
             cleanup_mounts
         """], text=True)
         self.assertEqual(output.splitlines(), [
+            "wait 42",
             "chroot /target /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all",
             "umount -- /target/dev",
             "umount -- /target/run",

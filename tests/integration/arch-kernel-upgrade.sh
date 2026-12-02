@@ -52,8 +52,10 @@ CONF
             done
         ) &
         diagnostic_pid=$!
+        # The install can already have an rpr.db from a different URL.
+        # Fetch this disposable repository's database and signature together.
         pacman --config /run/upgrade-pacman.conf \
-            --noconfirm -Syu 2>&1 | tee /run/upgrade-transaction.log
+            --noconfirm -Syyu 2>&1 | tee /run/upgrade-transaction.log
         kill "$diagnostic_pid" 2>/dev/null || :
         wait "$diagnostic_pid" 2>/dev/null || :
         ! grep -q '^error:' /run/upgrade-transaction.log

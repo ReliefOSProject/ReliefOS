@@ -75,6 +75,39 @@ def make_initramfs(path):
                            cwd=directory, stdout=output, check=True)
 
 
+def add_package_queries(commands):
+    """Install the package query doubles used by the boot bundle fixtures."""
+    config = commands / "pacman-conf"
+    config.write_text("""#!/usr/bin/env python3
+import sys
+print({"RootDir": "/", "DBPath": "/var/lib/pacman/"}[sys.argv[1]])
+""")
+    config.chmod(0o755)
+    pacman = commands / "pacman"
+    pacman.write_text('''#!/usr/bin/env python3
+import json, os, sys
+if sys.argv[1:7] != ["--config", "/dev/null", "--root", "/", "--dbpath", "/var/lib/pacman/"]:
+    sys.exit(2)
+owned = json.load(open(os.environ["TEST_OWNED"]))
+if "-Qlq" in sys.argv:
+    print("\\n".join(owned))
+elif "-Qoq" in sys.argv:
+    files = sys.argv[sys.argv.index("--") + 1:]
+    if any(path not in owned for path in files):
+        sys.exit(1)
+    print("\\n".join([os.environ["TEST_PACKAGE"]] * len(files)))
+elif "-Qkk" in sys.argv:
+    report = os.environ.get("TEST_PACMAN_REPORT")
+    if report:
+        print(report)
+        sys.exit(1)
+    sys.exit(int(os.environ.get("TEST_PACMAN_FAILURE", "0")))
+else:
+    sys.exit(2)
+''')
+    pacman.chmod(0o755)
+
+
 def make_bundle(fixture, output, archive, cli=None):
     """Assemble a production bundle from a staged, package-owned kernel tree."""
     work = Path(tempfile.mkdtemp(prefix="bundle-input-", dir=fixture.work))
@@ -90,21 +123,7 @@ def make_bundle(fixture, output, archive, cli=None):
     initramfs = commands / "reliefos-mkinitramfs"
     shutil.copyfile(ROOT / "packages/arch/reliefos-boot/reliefos-mkinitramfs", initramfs)
     initramfs.chmod(0o755)
-    pacman = commands / "pacman"
-    pacman.write_text('''#!/usr/bin/env python3
-import json, os, sys
-owned = json.load(open(os.environ["TEST_OWNED"]))
-if "-Qlq" in sys.argv:
-    print("\\n".join(owned))
-elif "-Qoq" in sys.argv:
-    files = sys.argv[sys.argv.index("--") + 1:]
-    if any(path not in owned for path in files):
-        sys.exit(1)
-    print("\\n".join([os.environ["TEST_PACKAGE"]] * len(files)))
-elif "-Qkk" not in sys.argv:
-    sys.exit(2)
-''')
-    pacman.chmod(0o755)
+    add_package_queries(commands)
     environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}",
                    "TEST_OWNED": str(manifest), "TEST_PACKAGE": f"reliefos-kernel-{RELEASE.lower()}-{ABI}"}
     subprocess.run(["bash", str(ROOT / "packages/arch/reliefos-boot/reliefos-mkbundle"),
@@ -129,26 +148,7 @@ def installed_fixture(fixture, payload, archive, cli):
     initramfs = commands / "reliefos-mkinitramfs"
     shutil.copyfile(ROOT / "packages/arch/reliefos-boot/reliefos-mkinitramfs", initramfs)
     initramfs.chmod(0o755)
-    pacman = commands / "pacman"
-    pacman.write_text('''#!/usr/bin/env python3
-import json, os, sys
-owned = json.load(open(os.environ["TEST_OWNED"]))
-if "-Qlq" in sys.argv:
-    print("\\n".join(owned))
-elif "-Qoq" in sys.argv:
-    files = sys.argv[sys.argv.index("--") + 1:]
-    if any(path not in owned for path in files):
-        sys.exit(1)
-    print("\\n".join([os.environ["TEST_PACKAGE"]] * len(files)))
-elif "-Qkk" in sys.argv:
-    report = os.environ.get("TEST_PACMAN_REPORT")
-    if report:
-        print(report)
-        sys.exit(1)
-    sys.exit(int(os.environ.get("TEST_PACMAN_FAILURE", "0")))
-else:
-    sys.exit(2)
-''')
+    add_package_queries(commands)
     dracut = commands / "dracut"
     dracut.write_text('''#!/usr/bin/env python3
 import os, shutil, sys
@@ -163,7 +163,6 @@ if os.environ.get("TEST_DRACUT_FAILURE"):
     sys.exit(1)
 shutil.copyfile(os.environ["TEST_ARCHIVE"], sys.argv[-1])
 ''')
-    pacman.chmod(0o755)
     dracut.chmod(0o755)
     environment = {**os.environ, "PATH": f"{commands}:{os.environ['PATH']}",
                    "TEST_OWNED": str(manifest), "TEST_ARCHIVE": str(archive),
