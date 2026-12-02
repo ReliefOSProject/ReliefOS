@@ -19,7 +19,7 @@ case "${1:-}" in
       xorriso squashfs-tools kmod cpio strace util-linux)
     ;;
   smoke)
-    packages=(qemu-system-x86 qemu-utils ovmf python3-pil tesseract-ocr dosfstools mtools gnupg)
+    packages=(qemu-system-x86 qemu-utils ovmf python3-pil tesseract-ocr dosfstools mtools gnupg gcc libc6-dev)
     ;;
   *) echo 'Usage: install.sh build|desktop|kernel|smoke' >&2; exit 2 ;;
 esac
