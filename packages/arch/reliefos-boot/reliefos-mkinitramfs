@@ -20,7 +20,7 @@ is_depmod_index() {
 verify_package() {
     local report status line detail index summary='' altered=-1 valid=1
     local -A changed=()
-    if report=$(pacman -Qkk -- "$package" 2>&1); then
+    if report=$("${local_pacman[@]}" -Qkk -- "$package" 2>&1); then
         printf '%s\n' "$report"
         return 0
     else
@@ -29,7 +29,6 @@ verify_package() {
     if (( status == 1 )); then
         while IFS= read -r line; do
             case $line in
-                "warning: database file for '"*"' does not exist (use '-Sy' to download)") ;;
                 "$package: "*)
                     if [[ -n $summary ]]; then valid=0; break; fi
                     summary=${line#"$package: "}
@@ -60,6 +59,10 @@ verify_package() {
     return 1
 }
 
+if [[ ${1-} == --supports-local-queries ]] && (( $# == 1 )); then
+    exit 0
+fi
+
 prepared_archive=
 if [[ ${1-} == --from-archive ]]; then
     (( $# >= 2 )) || fail 'missing prepared initramfs argument'
@@ -89,7 +92,13 @@ done
 abi=$(<"$modules/module.abi")
 [[ $abi =~ ^[0-9a-f]{64}$ ]] || fail 'invalid kernel module ABI'
 package=reliefos-kernel-${release,,}-${abi}
-owners=$(pacman -Qoq -- "$modules/kernel.sys" "$modules/config" "$modules/module.abi") ||
+# Preserve the configured installation and database paths. Only the local
+# installed package database is needed for the ownership and integrity checks.
+package_root=$(pacman-conf RootDir) || fail 'cannot determine the pacman root'
+package_db=$(pacman-conf DBPath) || fail 'cannot determine the pacman database path'
+[[ $package_root == /* && $package_db == /* ]] || fail 'invalid pacman root or database path'
+local_pacman=(pacman --config /dev/null --root "$package_root" --dbpath "$package_db")
+owners=$("${local_pacman[@]}" -Qoq -- "$modules/kernel.sys" "$modules/config" "$modules/module.abi") ||
     fail 'cannot determine the owners of the kernel package files'
 expected=$(printf '%s\n' "$package" "$package" "$package")
 [[ $owners == "$expected" ]] || fail 'kernel package files have unexpected owners'
@@ -110,7 +119,7 @@ module_source=$modules
 if (( bundle_mode )); then
     module_source=$pending/lib/modules/$release
     mkdir -p -- "$module_source"
-    pacman -Qlq -- "$package" > "$pending/owned" || fail "cannot list kernel package files: $package"
+    "${local_pacman[@]}" -Qlq -- "$package" > "$pending/owned" || fail "cannot list kernel package files: $package"
     while IFS= read -r file || [[ -n $file ]]; do
         [[ $file == "$modules/"* ]] || continue
         file=${file%/}

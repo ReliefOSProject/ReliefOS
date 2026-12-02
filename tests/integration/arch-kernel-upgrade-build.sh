@@ -59,4 +59,4 @@ test -s "$work/arch-kernel/stage/usr/lib/modules/$new_release/kernel/drivers/sto
 python3 "$source_root/tools/test_arch_kernel_upgrade_qemu.py" \
     --disk "$output/images/reliefos.raw" --snapshot "$work/rpr-testing/$snapshot" \
     --fingerprint "$RPR_SIGNING_FINGERPRINT" --old-release "$old_release" --new-release "$new_release" \
-    --output "$evidence/boot"
+    --timeout 600 --output "$evidence/boot"

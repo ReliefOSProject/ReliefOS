@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+from tempfile import TemporaryDirectory
 import threading
 
 from test_arch_systemd_qemu import ROOT, boot, create_overlay, launch_system, serial_text, stage_grub_boot, wait_for
@@ -34,9 +35,11 @@ def serve_snapshot(snapshot, log):
 def run_phase(args, firmware, output, fixture, overlay, action):
     """Check a boot, then freeze its synced state before QEMU closes the overlay."""
     extra = "systemd.mask=reliefos-boot-confirm.service" if action == "unconfirmed" else ""
-    stage_grub_boot(fixture, previous=action == "previous", extra_arguments=extra, action=action)
+    direct_root = action == "upgrade"
+    stage_grub_boot(fixture, previous=action == "previous", extra_arguments=extra,
+                    action=action, direct_root=direct_root)
     with boot(args, firmware, output, fixture, overlay=overlay) as (probe, serial, process):
-        launch_system(args, firmware, probe, serial, process)
+        launch_system(args, firmware, probe, serial, process, direct_root=direct_root)
         marker = f"[arch-upgrade] action={action} complete failures=0"
         # The signed transaction also generates, verifies and persists a boot bundle.
         deadline = args.timeout * 2 if action == "upgrade" else args.timeout
@@ -53,25 +56,49 @@ def run_phase(args, firmware, output, fixture, overlay, action):
     print(json.dumps({"firmware": firmware, "phase": action, "passed": True}), flush=True)
 
 
-def verify(args, firmware, output, fixture):
-    output.mkdir()
-    upgraded = output / "upgraded.qcow2"
-    successful = output / "successful.qcow2"
-    failed = output / "unconfirmed.qcow2"
-    try:
-        create_overlay(args.disk, upgraded)
-        run_phase(args, firmware, output / "upgrade", fixture, upgraded, "upgrade")
-        # Both branches start from the same durable, untried package transaction.
+def verify_boots(args, firmware, output, fixture, upgraded, scratch):
+    """Start both boot branches from the same untried, committed transaction."""
+    with TemporaryDirectory(prefix=f"{firmware}-", dir=scratch) as directory:
+        successful = Path(directory) / "successful.qcow2"
+        failed = Path(directory) / "unconfirmed.qcow2"
         create_overlay(upgraded, successful, backing_format="qcow2")
         create_overlay(upgraded, failed, backing_format="qcow2")
         run_phase(args, firmware, output / "new", fixture, successful, "new")
         run_phase(args, firmware, output / "previous", fixture, successful, "previous")
         run_phase(args, firmware, output / "unconfirmed", fixture, failed, "unconfirmed")
         run_phase(args, firmware, output / "fallback", fixture, failed, "fallback")
-    finally:
-        failed.unlink(missing_ok=True)
-        successful.unlink(missing_ok=True)
-        upgraded.unlink(missing_ok=True)
+
+
+def verify(args, firmwares, output, fixture):
+    """Apply the signed update once and check independent BIOS and UEFI boots."""
+    def record(result):
+        print(json.dumps(result), flush=True)
+        results.append(result)
+        (output / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+
+    results = []
+    for firmware in firmwares:
+        (output / firmware).mkdir()
+    with TemporaryDirectory(prefix="reliefos-arch-upgrade-") as directory:
+        scratch = Path(directory)
+        upgraded = scratch / "upgraded.qcow2"
+        first = firmwares[0]
+        try:
+            create_overlay(args.disk, upgraded)
+            run_phase(args, first, output / first / "upgrade", fixture, upgraded, "upgrade")
+        except Exception as error:
+            record({"firmware": first, "phase": "upgrade", "passed": False, "error": str(error)})
+            return results
+
+        for firmware in firmwares:
+            result = {"firmware": firmware, "passed": False}
+            try:
+                verify_boots(args, firmware, output / firmware, fixture, upgraded, scratch)
+                result["passed"] = True
+            except Exception as error:
+                result["error"] = str(error)
+            record(result)
+    return results
 
 
 def main():
@@ -130,16 +157,7 @@ def main():
             ):
                 subprocess.run(["mcopy", "-i", str(fixture), str(source), "::/" + name],
                                cwd=ROOT, check=True)
-            for firmware in firmwares:
-                record = {"firmware": firmware, "passed": False}
-                try:
-                    verify(args, firmware, args.output / firmware, fixture)
-                    record["passed"] = True
-                except Exception as error:
-                    record["error"] = str(error)
-                results.append(record)
-                print(json.dumps(record), flush=True)
-                (args.output / "results.json").write_text(json.dumps(results, indent=2) + "\n")
+            results = verify(args, firmwares, args.output, fixture)
     finally:
         fixture.unlink(missing_ok=True)
         config.unlink(missing_ok=True)

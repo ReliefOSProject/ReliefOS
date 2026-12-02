@@ -49,18 +49,28 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         self.assertEqual(commands[-1], "boot")
         return probe, commands
 
-    def test_upgrade_accepts_a_qcow2_install_target(self):
+    def test_firmwares_boot_independent_copies_of_one_signed_upgrade(self):
         with TemporaryDirectory() as directory:
             work = Path(directory)
             args = SimpleNamespace(disk=work / "target.qcow2")
-            with (patch.object(upgrade, "run_phase"),
+            with (patch.object(upgrade, "run_phase") as phase,
                   patch.object(upgrade.subprocess, "check_output",
                                return_value='{"format": "qcow2"}'),
                   patch.object(upgrade.subprocess, "run") as run):
-                upgrade.verify(args, "bios", work / "bios", work / "checks.fat")
+                result = upgrade.verify(args, ["bios", "uefi"], work, work / "checks.fat")
 
-        first_overlay = run.call_args_list[0].args[0]
-        self.assertEqual(first_overlay[first_overlay.index("-F") + 1], "qcow2")
+        calls = [call.args for call in phase.call_args_list]
+        self.assertEqual([(call[1], call[-1]) for call in calls],
+                         [("bios", "upgrade")] +
+                         [(firmware, action) for firmware in ("bios", "uefi")
+                          for action in ("new", "previous", "unconfirmed", "fallback")])
+        self.assertNotEqual(calls[1][-2], calls[5][-2])
+        self.assertEqual([item["passed"] for item in result], [True, True])
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(len(commands), 5)
+        self.assertEqual(commands[0][commands[0].index("-F") + 1], "qcow2")
+        self.assertTrue(all(command[command.index("-b") + 1] == str(calls[0][-2])
+                            for command in commands[1:]))
 
     def test_each_phase_is_started_by_a_boot_service(self):
         probe, commands = self.launch("initramfs", action="upgrade")

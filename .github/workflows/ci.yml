@@ -215,6 +215,7 @@ jobs:
         env:
           ARCH_JOBS: '2'
           RELIEFOS_QMP_DIR: ${{ runner.temp }}
+          TMPDIR: /dev/shm
         run: bash tests/integration/arch-kernel-upgrade-build.sh out/ci-arch-root
       - name: Record and upload the exact products for boot verification
         if: matrix.host == 'ubuntu-24.04'

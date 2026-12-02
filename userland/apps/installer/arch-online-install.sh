@@ -168,8 +168,12 @@ CONF
         mkdir -p -- "$root"/{dev,proc,run,sys,var/lib/pacman}
         mounted=()
         target_keyring_started=0
+        keyring_pid=
         cleanup_mounts() {
             local i status=0
+            if [[ -n $keyring_pid ]]; then
+                wait "$keyring_pid" || status=1
+            fi
             # GnuPG daemons can retain /dev/null in this target. Stop only
             # daemons from the target pacman home while its mounts are live.
             if (( target_keyring_started )); then
@@ -265,10 +269,15 @@ DEVICES
             rm -f -- "$root/var/lib/dbus/machine-id"
             release=$(<"$root/usr/lib/reliefos/kernel/current-release")
             [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid installed kernel release'
-            # The authenticated sync databases are already present. Give the
-            # target its own trust database before the bundle's pacman checks.
+            # The boot bundle queries the already installed package database.
+            # The target's independent signing trust can initialize concurrently.
             target_keyring_started=1
-            chroot "$root" /usr/libexec/reliefos/pacman-keyring
+            if chroot "$root" /usr/bin/reliefos-mkinitramfs --supports-local-queries >/dev/null 2>&1; then
+                chroot "$root" /usr/libexec/reliefos/pacman-keyring &
+                keyring_pid=$!
+            else
+                chroot "$root" /usr/libexec/reliefos/pacman-keyring
+            fi
             prepared=()
             if copy_prepared_initramfs "$release"; then
                 printf '[arch-online] using the matching installation media initramfs\n'
@@ -278,6 +287,12 @@ DEVICES
             digest=${bundle##*/}
             [[ ${bundle%/*} == "/.reliefos/kernel-bundles/$release" && $digest =~ ^[a-f0-9]{64}$ ]] ||
                 fail 'invalid generated kernel bundle path'
+            if [[ -n $keyring_pid ]]; then
+                keyring_status=0
+                wait "$keyring_pid" || keyring_status=$?
+                keyring_pid=
+                (( keyring_status == 0 )) || fail 'target keyring initialization failed'
+            fi
             if [[ -f $work/packages-installed ]]; then
                 # shellcheck source=/dev/null
                 source /usr/libexec/reliefos/arch-systemd-stamps

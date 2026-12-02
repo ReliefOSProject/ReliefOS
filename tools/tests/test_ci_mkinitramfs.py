@@ -36,6 +36,10 @@ class InitramfsTests(unittest.TestCase):
 import os
 print(os.environ["TEST_RUN_STATFS"])
 ''')
+        self.command("pacman-conf", """
+import sys
+print({"RootDir": "/", "DBPath": "/custom/pacman/"}[sys.argv[1]])
+""")
         self.command("pacman", '''\
 import json, os, sys
 from pathlib import Path
@@ -110,6 +114,8 @@ else:
         self.assertEqual(self.output.read_bytes(), self.good_archive.read_bytes())
         self.assertEqual(self.output.stat().st_mode & 0o777, 0o644)
         checks = [call for call in calls if call[0] == "pacman"]
+        for call in checks:
+            self.assertEqual(call[1:7], ["--config", "/dev/null", "--root", "/", "--dbpath", "/custom/pacman/"])
         self.assertTrue(any("-Qkk" in call and self.package in call for call in checks))
         for name in ("kernel.sys", "config", "module.abi"):
             self.assertTrue(any("-Qoq" in call and str(self.modules / name) in call for call in checks))
