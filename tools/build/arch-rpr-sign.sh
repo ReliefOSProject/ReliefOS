@@ -10,6 +10,8 @@ repo=rpr
 keyring=reliefos-testing
 
 fail() { printf 'arch-rpr-testing: %s\n' "$*" >&2; exit 1; }
+source_commit=$(git -C "$source_root" rev-parse --verify 'HEAD^{commit}') ||
+    fail 'cannot determine the ReliefOS source commit'
 for tool in gpg gpgv; do
     command -v "$tool" >/dev/null || fail "missing host tool: $tool"
 done
@@ -259,7 +261,7 @@ if [[ $boot_arch == x86_64 ]]; then
     comparison=$(arch vercmp "$runtime_version" "$boot_runtime_version")
     [[ $comparison != -1 ]] || fail 'boot package requires a newer runtime'
 fi
-arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct HEAD)" \
+arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct "$source_commit")" \
     RELIEFOS_TESTING_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \
     SRCDEST=/rpr-work BUILDDIR=/rpr-work/build PKGDEST=/rpr-work/site
@@ -277,6 +279,7 @@ for file in "${archives[@]}" "$repo.db" "$repo.files"; do
     "${gpg[@]}" --local-user "$fingerprint" --output "$site/$file.sig" --detach-sign -- "$site/$file"
     gpgv --homedir "$work/verify" --keyring "$public" -- "$site/$file.sig" "$site/$file"
 done
+printf '%s\n' "$source_commit" > "$site/source-commit"
 (cd -- "$site" && sha256sum -- ./*) > "$work/SHA256SUMS"
 id=$(sha256sum -- "$work/SHA256SUMS")
 mv -- "$work/SHA256SUMS" "$site/"

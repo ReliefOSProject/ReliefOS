@@ -14,6 +14,8 @@ site_message() {
         get_started) printf '%s' 'はじめに' ;;
         packages) printf '%s' 'パッケージ' ;;
         rpr_summary) printf '%s' 'リモートパッケージリポジトリ。' ;;
+        rpr_source_commit) printf '%s' 'リポジトリ生成時の Git コミット' ;;
+        rpr_source_commit_missing) printf '%s' '記録なし' ;;
         download_summary) printf '%s' 'インストール ISO とチェックサム。' ;;
         source) printf '%s' 'ソースコード' ;;
         source_summary) printf '%s' 'プロジェクトのソースリポジトリ。' ;;

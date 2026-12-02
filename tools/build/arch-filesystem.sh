@@ -11,7 +11,8 @@ trap 'rm -rf -- "$pending"' EXIT
 
 export RELIEFOS_SOURCE_ROOT=$source_root
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -c core.commitGraph=false -C "$source_root" show -s --format=%ct HEAD)}
-makepkg --dir "$source_root/packages/arch/reliefos-filesystem" --nocolor --nosign \
+# The recipe only stages files; pacman resolves its runtime dependencies in the guest.
+makepkg --dir "$source_root/packages/arch/reliefos-filesystem" --nocolor --nosign --nodeps \
     BUILDDIR="$builddir" SRCDEST="$builddir" PKGDEST="$pending"
 
 shopt -s nullglob

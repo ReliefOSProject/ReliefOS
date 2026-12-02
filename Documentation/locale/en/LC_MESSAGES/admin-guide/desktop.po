@@ -140,6 +140,11 @@ msgstr ""
 "settings in ``~/.icewm/``. Helpers for the terminal and About dialog are "
 "under ``/etc/reliefos/icewm/``."
 
+msgid "IceWM 的系统默认主题是 ``default/default.theme``。用户自己选择的主题优先。"
+msgstr ""
+"The system default IceWM theme is ``default/default.theme``. A theme "
+"selected by the user takes precedence."
+
 msgid ""
 "修改键位或会话配置后需要重新加载 IceWM 或重新登录。自定义菜单应保留按功能 分组的应用入口。默认的 Win+Shift+S 启动 "
 "ReliefCapture；用户自定义 keys 覆盖默认键位时 需自行合并该绑定。"

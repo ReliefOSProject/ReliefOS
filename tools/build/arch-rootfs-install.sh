@@ -164,7 +164,7 @@ rm -f -- "$root/.reliefos/kernel-bundles/$release/.publish.lock"
 # The guest selects its own online repository and initializes a separate
 # pacman trust store on first boot from the installed public keyrings.
 printf '[rpr]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$repository_url" > "$root/etc/pacman.d/reliefos-rpr.conf"
-install -m644 /etc/pacman.d/mirrorlist "$root/etc/pacman.d/mirrorlist"
+install -m644 /guest-mirrorlist "$root/etc/pacman.d/mirrorlist"
 [[ $(grep -Ec '^\[core\][[:space:]]*$' "$root/etc/pacman.conf") == 1 ]] || fail 'cannot locate the Arch core repository in pacman.conf'
 awk '/^\[core\][[:space:]]*$/ { print "Include = /etc/pacman.d/reliefos-rpr.conf" } { print }' \
     "$root/etc/pacman.conf" > "$root/etc/pacman.conf.new"

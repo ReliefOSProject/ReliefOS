@@ -79,6 +79,8 @@ IceWM 的 preferences、theme、menu、toolbar、keys、winoptions 和 startup
 系统配置搜索路径。用户的 ``~/.icewm/`` 可覆盖系统配置。
 ``/etc/reliefos/icewm/`` 保存终端及关于对话框的辅助脚本。
 
+IceWM 的系统默认主题是 ``default/default.theme``。用户自己选择的主题优先。
+
 修改键位或会话配置后需要重新加载 IceWM 或重新登录。自定义菜单应保留按功能
 分组的应用入口。默认的 Win+Shift+S 启动 ReliefCapture；用户自定义 keys 覆盖默认键位时
 需自行合并该绑定。

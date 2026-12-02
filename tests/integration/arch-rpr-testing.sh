@@ -42,13 +42,21 @@ printf 'filesystem gate: one archive, old signature removed, unrelated package r
 bsdtar -xOf "${archives[0]}" .PKGINFO > "$work/metadata"
 grep -Fxq 'depend = filesystem' "$work/metadata"
 grep -Fxq 'depend = systemd' "$work/metadata"
+grep -Fxq 'depend = paru' "$work/metadata"
+bsdtar -xOf "${archives[0]}" usr/share/reliefos/pacman/mirrorlist > "$work/mirrorlist"
+printf '[options]\nArchitecture = x86_64\n[core]\nInclude = %s\n' "$work/mirrorlist" > "$work/pacman.conf"
+mapfile -t mirrors < <(pacman-conf --config "$work/pacman.conf" --repo core Server)
+[[ ${mirrors[0]} == https://mirrors.tuna.tsinghua.edu.cn/archlinux/core/os/x86_64 &&
+   ${mirrors[1]} == https://geo.mirror.pkgbuild.com/core/os/x86_64 ]]
+bsdtar -xOf "${archives[0]}" usr/bin/reliefos-update > "$work/reliefos-update"
+sh "$work/reliefos-update" --help | grep -F 'Usage: reliefos-update'
 bsdtar -xOf "${archives[0]}" usr/lib/systemd/network/89-reliefos-wired.network > "$work/wired.network"
 for setting in '[Match]' 'Kind=!*' 'Type=ether' '[Network]' 'DHCP=yes' 'IPv6AcceptRA=yes'; do
     grep -Fxq "$setting" "$work/wired.network"
 done
 bsdtar -tf "${archives[0]}" > "$work/members"
-if grep -Fxq etc/resolv.conf "$work/members"; then
-    echo 'filesystem overlay claimed the Arch resolver file' >&2
+if grep -Ex 'etc/(resolv\.conf|pacman\.d/mirrorlist)' "$work/members"; then
+    echo 'filesystem overlay claimed an Arch-owned configuration file' >&2
     exit 1
 fi
 # A failing packager can leave partial bytes in PKGDEST. Preserve the published
@@ -129,6 +137,8 @@ for candidate in "$output/rpr-testing"/*/; do
     fi
 done
 [[ -n $snapshot ]]
+[[ $(<"$snapshot/source-commit") == "$(git -C "$source_root" rev-parse HEAD)" ]]
+grep -Eq '^[0-9a-f]{64}  \./source-commit$' "$snapshot/SHA256SUMS"
 recipe_id=$(sha256sum "$source_root/tools/build/arch-root.Dockerfile")
 image=reliefos-arch-build:${recipe_id%% *}
 
@@ -438,7 +448,7 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/share/libalpm/hooks/reliefos-keyring-update.hook \
         ./etc/systemd/system/multi-user.target.wants/reliefos-boot-confirm.service \
         ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
-        ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf \
+        ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf ./usr/bin/reliefos-update \
         ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
         ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
         ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
@@ -468,18 +478,20 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./etc/resolv.conf ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf \
+    ./etc/pacman.d/mirrorlist ./usr/share/reliefos/pacman/mirrorlist \
     ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
     ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
     ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
     ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
     ./etc/reliefos/desktop-session ./etc/locale.conf \
-    ./usr/etc/icewm ./etc/icewm/startup \
+    ./usr/etc/icewm ./etc/icewm/startup ./etc/icewm/theme ./usr/share/icewm/themes/default/default.theme \
     ./usr/lib/systemd/network/89-reliefos-wired.network
 [[ $(readlink -- "$work/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
 [[ $(readlink -- "$work/etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service") == /usr/lib/systemd/system/reliefos-pacman-init.service ]]
 grep -Fxq '[rpr]' "$work/etc/pacman.d/reliefos-rpr.conf"
 grep -Fxq 'SigLevel = Required TrustedOnly' "$work/etc/pacman.d/reliefos-rpr.conf"
 grep -Fxq "Server = $repository_url" "$work/etc/pacman.d/reliefos-rpr.conf"
+cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
 awk '/^Include = \/etc\/pacman.d\/reliefos-rpr.conf$/ { included = 1 } /^\[core\]$/ { core = included; exit } END { if (!core) exit 1 }' "$work/etc/pacman.conf"
 for entry in multi-user.target.wants/systemd-networkd.service sysinit.target.wants/systemd-resolved.service; do
     target=$(readlink -- "$work/etc/systemd/system/$entry")
@@ -494,6 +506,7 @@ printf 'rootfs network defaults: official units enabled and resolver stub select
 [[ $(<"$work/etc/reliefos/desktop-session") == icewm ]]
 [[ $(readlink -- "$work/usr/etc/icewm") == /etc/icewm ]]
 [[ $(stat -c %a -- "$work/etc/icewm/startup") == 755 ]]
+grep -Fxq 'Theme="default/default.theme"' "$work/etc/icewm/theme"
 grep -Fxq LANG=en_US.UTF-8 "$work/etc/locale.conf"
 printf 'rootfs desktop defaults: XDM, IceWM and en_US.UTF-8 selected\n'
 DEFAULTS

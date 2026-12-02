@@ -3,9 +3,14 @@
 ==================
 
 安装后的系统通过同一套 pacman 数据库和签名策略滚动更新。
-桌面从系统菜单打开“系统更新”，或在终端执行::
+要同时升级 Arch、RPR 和 AUR 软件包，请以有权运行 pacman 的普通用户执行::
 
-    sudo pacman -Syu
+    reliefos-update
+
+该命令运行 ``paru -Syu``。不要用 ``sudo`` 启动它；AUR 软件包由普通用户构建，
+paru 仅在需要执行 pacman 事务时请求授权。首次构建 AUR 软件包所需的工具见
+:doc:`packages`。仅升级 Arch 和 RPR 软件包时，可执行 ``sudo pacman -Syu``，
+或从桌面系统菜单打开“系统更新”。
 
 pacman 串行执行有写入的事务。升级前确认联网、软件包与启动分区空间。
 软件源和签名策略见 :doc:`packages`。如果 pacman 生成 ``.pacnew``

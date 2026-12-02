@@ -14,6 +14,8 @@ site_message() {
         get_started) printf '%s' 'Get started' ;;
         packages) printf '%s' 'Packages' ;;
         rpr_summary) printf '%s' 'The Remote Package Repository.' ;;
+        rpr_source_commit) printf '%s' 'Git commit at repository generation' ;;
+        rpr_source_commit_missing) printf '%s' 'Not recorded' ;;
         download_summary) printf '%s' 'Installer ISO with checksums.' ;;
         source) printf '%s' 'Source' ;;
         source_summary) printf '%s' 'Project source repository.' ;;

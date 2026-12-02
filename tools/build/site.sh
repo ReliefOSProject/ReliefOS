@@ -23,6 +23,11 @@ gpgv --homedir "$work/gpg" --keyring "$snapshot/rpr.gpg" -- "$snapshot/rpr.db.si
 gpgv --homedir "$work/gpg" --keyring "$snapshot/rpr.gpg" -- "$snapshot/rpr.files.sig" "$snapshot/rpr.files"
 manifest_digest=$(sha256sum "$snapshot/SHA256SUMS")
 [[ ${manifest_digest%% *} == "${snapshot##*/}" ]] || fail 'snapshot manifest digest mismatch'
+if [[ -e $snapshot/source-commit || -L $snapshot/source-commit ]]; then
+    [[ -f $snapshot/source-commit && ! -L $snapshot/source-commit ]] &&
+        grep -Eq '^[0-9a-f]{64}  \./source-commit$' "$snapshot/SHA256SUMS" ||
+        fail 'source commit is not a regular, checksummed snapshot member'
+fi
 (cd "$snapshot" && sha256sum --strict --quiet -c SHA256SUMS)
 
 pages=$work/pages

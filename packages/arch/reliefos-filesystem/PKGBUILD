@@ -1,16 +1,18 @@
 # Arch's filesystem package retains ownership of the merged-usr layout.
 pkgname=reliefos-filesystem
 pkgver=5.3.4
-pkgrel=3
-pkgdesc='ReliefOS system identification and wired network defaults'
+pkgrel=4
+pkgdesc='ReliefOS system identity, networking and package defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
-depends=('filesystem' 'systemd')
+depends=('filesystem' 'systemd' 'paru')
 backup=('etc/sudoers.d/reliefos-pacman')
 options=('!debug')
-source=('89-reliefos-wired.network')
-sha256sums=('fc615a46fe0bacff6ec81ce0b80b275434945709125424c526420434feb8a61a')
+source=('89-reliefos-wired.network' 'mirrorlist' 'reliefos-update')
+sha256sums=('fc615a46fe0bacff6ec81ce0b80b275434945709125424c526420434feb8a61a'
+            '0e440036d0ef8d266729cb4305e4690db7ecc3f7585706021560af362a930ab1'
+            '6c210c4df4233330715b31b86ecaf189cf79806a37563af9377d02223b74524c')
 
 package() {
     local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
@@ -29,6 +31,8 @@ RELEASE
     ln -s ../usr/lib/reliefos/os-release "$pkgdir/etc/os-release"
     install -Dm644 "$srcdir/89-reliefos-wired.network" \
         "$pkgdir/usr/lib/systemd/network/89-reliefos-wired.network"
+    install -Dm644 "$srcdir/mirrorlist" "$pkgdir/usr/share/reliefos/pacman/mirrorlist"
+    install -Dm755 "$srcdir/reliefos-update" "$pkgdir/usr/bin/reliefos-update"
     install -Dm440 "$startdir/reliefos-pacman.sudoers" "$pkgdir/etc/sudoers.d/reliefos-pacman"
     install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
 }

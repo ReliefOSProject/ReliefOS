@@ -49,6 +49,7 @@ docker run --rm --pull=never --log-driver=none --platform=linux/amd64 --read-onl
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-guest-packages.sh,dst=/guest-packages.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-applications.list,dst=/arch-applications.list,readonly" \
+    --mount "type=bind,src=$source_root/packages/arch/reliefos-filesystem/mirrorlist,dst=/guest-mirrorlist,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-systemd-stamps.sh,dst=/systemd-stamps.sh,readonly" \
     --mount "type=bind,src=$source_root/tools/build/arch-rootfs-install.sh,dst=/rootfs-install.sh,readonly" \
     "$image" bash /rootfs-install.sh "$fingerprint" "$desktop" "$repository_url" > "$pending"

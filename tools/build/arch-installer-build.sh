@@ -49,7 +49,6 @@ pacman --root "$root" -Q glibc systemd systemd-libs dracut kmod reliefos-boot > 
 (cd -- "$cache" && sha256sum -- initramfs.cpio > SHA256SUMS)
 rm -rf -- "$root/.reliefos/kernel-bundles" "$root/install/esp/reliefos/"{versions,state}
 install -Dm644 /dev/null "$root/etc/reliefos/online-installer"
-install -m644 /etc/pacman.d/mirrorlist "$root/etc/pacman.d/mirrorlist"
 # The live session only verifies downloads. Seal the public verification
 # state into the ISO so boot does not generate a pacman signing key.
 keyring=$root/usr/share/pacman/keyrings/reliefos-testing

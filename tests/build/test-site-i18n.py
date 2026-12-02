@@ -15,6 +15,7 @@ LANGUAGES = {"zh-CN": "", "en": "en/", "ja": "ja/"}
 PAGES = ("index.html", "download/index.html", "rpr/index.html")
 REPOSITORY_FILES = ("rpr.gpg", "rpr.db", "rpr.db.sig", "rpr.files", "rpr.files.sig", "SHA256SUMS")
 FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567"
+SOURCE_COMMIT = "a14fa1e18ae96847e7315a56b455c2b2c8adb930"
 
 
 class Page(HTMLParser):
@@ -59,12 +60,14 @@ class SiteI18n(unittest.TestCase):
             (cls.site / directory).mkdir(parents=True)
         for name in REPOSITORY_FILES:
             (cls.site / "rpr" / name).write_bytes((name + " fixture\n").encode())
+        (cls.site / "rpr/source-commit").write_text(SOURCE_COMMIT + "\n")
         shutil.copyfile(ROOT / "resources/pages/css/reliefos.css", cls.site / "css/reliefos.css")
         cls.iso = cls.site / "download/reliefos-installer.iso"
         cls.iso.write_bytes(b"installer fixture\n")
         build = cls.site.parent / "build_info.h"
         build.write_text('#define RELIEFOS_KERNEL_VERSION "5.1.2"\n')
-        cls.before = {name: (cls.site / "rpr" / name).read_bytes() for name in REPOSITORY_FILES}
+        cls.before = {name: (cls.site / "rpr" / name).read_bytes()
+                      for name in (*REPOSITORY_FILES, "source-commit")}
         for script, args in (("home-page.sh", (build, cls.site)),
                              ("download-page.sh", (cls.iso, build, cls.site)),
                              ("rpr-index.sh", (cls.site, FINGERPRINT))):
@@ -113,6 +116,20 @@ class SiteI18n(unittest.TestCase):
         checksum = hashlib.sha256(self.iso.read_bytes()).hexdigest()
         self.assertEqual((self.site / "download/SHA256SUMS").read_text(),
                          checksum + "  reliefos-installer.iso\n")
+
+    def test_rpr_links_the_snapshot_commit_in_all_languages(self):
+        for prefix in LANGUAGES.values():
+            page = Page(self.site / prefix / "rpr/index.html")
+            self.assertIn(SOURCE_COMMIT[:12], page.text)
+            self.assertIn("https://github.com/ReliefOSProject/ReliefOS/commit/" + SOURCE_COMMIT,
+                          [anchor["href"] for _, anchor in page.anchors])
+
+    def test_rpr_does_not_guess_an_older_snapshot_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            subprocess.run(["sh", str(SCRIPTS / "rpr-index.sh"), directory, FINGERPRINT], check=True)
+            page = Page(Path(directory) / "en/rpr/index.html")
+            self.assertIn("Not recorded", "".join(page.text))
+            self.assertFalse(any("/commit/" in anchor["href"] for _, anchor in page.anchors))
 
 
 if __name__ == "__main__":

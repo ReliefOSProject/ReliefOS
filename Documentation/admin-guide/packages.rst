@@ -7,6 +7,11 @@ pacman 管理 Arch 官方仓库的基础系统、工具、开发库和桌面依�
 ``/etc/pacman.conf``，Arch 镜像列表在 ``/etc/pacman.d/mirrorlist``。
 本机已安装包数据库在 ``/var/lib/pacman/local``。
 
+新安装默认优先使用清华大学 TUNA 镜像访问 Arch 官方仓库，Arch 地理镜像作为备用。
+更新软件包不会覆盖现有镜像选择；已有系统如需切换，可把
+``/usr/share/reliefos/pacman/mirrorlist`` 的清华源条目放到
+``/etc/pacman.d/mirrorlist`` 的首位，然后执行完整升级。
+
 查询和安装
 ==========
 
@@ -29,6 +34,9 @@ RPR 与签名
 验证。系统首次启动时由 ``reliefos-pacman-init.service`` 初始化信任。Arch 官方
 包使用 Arch 密钥环。开发快照的指纹需由独立可信渠道核对，构建和初始化方法见
 :doc:`../kbuild/building`。
+
+RPR 页面显示生成所选快照时的 Git 短提交号，链接指向完整提交。
+未记录提交的旧快照不会显示当前源码的提交号。
 
 ``libreliefos`` 同时提供共享库和应用开发头文件。
 ``reliefos-kernel`` 依赖一个具有特定 release 和 ABI 的内核包。

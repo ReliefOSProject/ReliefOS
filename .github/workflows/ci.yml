@@ -72,6 +72,7 @@ jobs:
           shellcheck scripts/ci/{install,smoke,arch-host}.sh tools/build/arch-{root,libreliefos,paru,desktop,filesystem,kernel,boot}.sh \
             tools/build/arch-image{,-build}.sh tools/build/arch-installer-build.sh \
             packages/arch/reliefos-desktop/{xdm-session,icewm-startup} \
+            packages/arch/reliefos-filesystem/reliefos-update \
             packages/arch/reliefos-boot/reliefos-{mkinitramfs,mkbundle,boot-preflight,boot-update} \
             packages/arch/reliefos-boot/reliefos-modules-load-prepare \
             packages/arch/reliefos-boot/reliefos-kernel-prune \

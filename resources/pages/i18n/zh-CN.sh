@@ -14,6 +14,8 @@ site_message() {
         get_started) printf '%s' '开始使用' ;;
         packages) printf '%s' '软件包' ;;
         rpr_summary) printf '%s' '远程软件包仓库。' ;;
+        rpr_source_commit) printf '%s' '仓库生成时的 Git 提交' ;;
+        rpr_source_commit_missing) printf '%s' '未记录' ;;
         download_summary) printf '%s' '安装 ISO 镜像及校验和。' ;;
         source) printf '%s' '源码' ;;
         source_summary) printf '%s' '项目源码仓库。' ;;
