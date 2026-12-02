@@ -100,7 +100,7 @@ if [[ $operation == doctor ]]; then
     exit 0
 fi
 case $operation in
-    fetch|fetch-check|build|all|release|runtime|userland) ;;
+    fetch|fetch-check|build|kernel|all|release|runtime|userland) ;;
     rpr-testing|rootfs|image|installer|pages)
         [[ -f $marker ]] || fail 'this operation requires an existing output; run make build first'
         ;;
@@ -166,7 +166,7 @@ mounts+=(--mount "type=bind,src=$output,dst=$container_output,bind-recursive=dis
 case $operation in
     fetch) network=bridge; goal=reliefnt-fetch ;;
     fetch-check) network=bridge; goal=reliefnt-fetch-check ;;
-    build|all|release) network=none; goal=kernel ;;
+    build|kernel|all|release) network=none; goal=kernel ;;
     userland|runtime) network=none; goal= ;;
 esac
 
@@ -202,6 +202,11 @@ native_make() {
         RELIEFNT_O="$container_output/reliefnt" RELIEFNT_CACHE="$container_output/downloads/reliefnt" \
         "${kernel_version_args[@]}" "$@"
 }
+if [[ $operation == kernel ]]; then
+    native_make kernel "$container_output/host/bin/reliefos-kernel-tools"
+    run_in_root bash "$source_root/tools/build/arch-kernel.sh" "$source_root" "$container_output"
+    exit
+fi
 if [[ -n $goal ]]; then native_make "$goal"; fi
 
 if [[ $network == bridge ]]; then

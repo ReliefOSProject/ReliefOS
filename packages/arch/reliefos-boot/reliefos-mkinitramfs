@@ -151,10 +151,18 @@ else
         (( blocks * block_size >= 128 * 1024 * 1024 )); then
         scratch=(--tmpdir /run)
     fi
+    # The selected release may predate filename padding even after a boot
+    # package upgrade. In that case use dracut's ordinary cpio output.
+    cpio_format=()
+    if grep -Fxq CONFIG_RELIEFNT_INITRAMFS_PADDED_NAMES=y "$module_source/config"; then
+        cpio_format=(--enhanced-cpio)
+    fi
     rule=59-reliefos-block-state.rules
+    console_policy=/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf
     dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
         --include "/usr/lib/reliefos/initramfs/$rule" "/usr/lib/udev/rules.d/$rule" \
-        --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
+        --include "$console_policy" "$console_policy" \
+        "${cpio_format[@]}" --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
 fi
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'
 magic=$(head -c 6 -- "$archive")

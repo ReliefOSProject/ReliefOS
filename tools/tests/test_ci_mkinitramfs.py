@@ -22,7 +22,9 @@ class InitramfsTests(unittest.TestCase):
         self.modules = self.work / "modules" / self.release
         self.modules.mkdir(parents=True)
         (self.modules / "module.abi").write_text(self.abi + "\n")
-        (self.modules / "config").write_text("CONFIG_BLK_DEV_INITRD=y\n")
+        (self.modules / "config").write_text(
+            "CONFIG_BLK_DEV_INITRD=y\nCONFIG_RELIEFNT_INITRAMFS_PADDED_NAMES=y\n"
+        )
         (self.modules / "kernel.sys").write_text("kernel")
         self.output = self.work / "boot" / "initramfs.cpio"
         self.output.parent.mkdir()
@@ -112,10 +114,15 @@ else:
         for name in ("kernel.sys", "config", "module.abi"):
             self.assertTrue(any("-Qoq" in call and str(self.modules / name) in call for call in checks))
         dracut, = [call for call in calls if call[0] == "dracut"]
-        for option in ("--no-hostonly", "--no-hostonly-cmdline", "--no-compress", "--no-early-microcode"):
+        for option in ("--no-hostonly", "--no-hostonly-cmdline", "--enhanced-cpio",
+                       "--no-compress", "--no-early-microcode"):
             self.assertIn(option, dracut)
         self.assertEqual(dracut[dracut.index("--kver") + 1], self.release)
         self.assertEqual(dracut[dracut.index("--kmoddir") + 1], str(self.modules))
+        includes = [dracut[index + 1:index + 3]
+                    for index, value in enumerate(dracut) if value == "--include"]
+        console_policy = "/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf"
+        self.assertIn([console_policy, console_policy], includes)
         include = dracut.index("--include")
         self.assertEqual(dracut[include + 1:include + 3], [
             "/usr/lib/reliefos/initramfs/59-reliefos-block-state.rules",
@@ -123,6 +130,14 @@ else:
         ])
         self.assertEqual(dracut[dracut.index("--tmpdir") + 1], "/run")
         self.assertEqual(sorted(path.name for path in self.output.parent.iterdir()), [self.output.name])
+
+    def test_installed_kernel_without_padding_support_uses_standard_cpio(self):
+        (self.modules / "config").write_text("CONFIG_BLK_DEV_INITRD=y\n")
+        result, calls = self.run_entry()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        dracut, = [call for call in calls if call[0] == "dracut"]
+        self.assertNotIn("--enhanced-cpio", dracut)
+        self.assertIn("--no-compress", dracut)
 
     def test_dracut_keeps_its_default_scratch_if_run_is_small_or_not_tmpfs(self):
         for overrides in ({"TEST_RUN_STATFS": "tmpfs 8192 4096"},

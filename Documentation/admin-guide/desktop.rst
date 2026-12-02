@@ -11,7 +11,7 @@ Xorg、XDM 与 IceWM
 QEMU/KVM 的 BIOS 路径已验证普通用户 XDM 登录、IceWM、st、XDG 自启动、
 用户 systemd 与 D-Bus、中英日 UTF-8 locale，以及注销后再次登录。
 普通用户执行 ``systemctl reboot`` 后，系统重新进入 XDM 登录界面。
-Xfce 和 VMware 验证尚未完成。
+实验性 Xfce 也已通过普通用户 XDM 登录检查。VMware 验证尚未完成。
 
 图形配置安装 testing RPR 的 ``reliefos-desktop`` 和 ``reliefos-st``，依赖官方
 Arch ``xorg-xdm``、Xorg 和 IceWM 包。装配时启用官方 ``xdm.service``，
@@ -58,6 +58,16 @@ EGL 探针通过 ``sh tools/build-virtgpu-egl-probe.sh ROOT OUTPUT`` 编译，
 ROOT 须含完整来宾运行库；宿主只提供 EGL/GLES2/GBM 头文件，链接使用来宾库。
 探针检查实际 renderer、着色器、三角形像素与销毁；打印的 64×64 离屏 draw
 速率属于观察值，不能作为桌面 FPS。VMware 验证未完成。
+
+控制台
+======
+
+控制台使用 ReliefNT 的 UTF-8 字体渲染与内建键盘映射。
+``reliefos-boot`` 为 ``systemd-vconsole-setup.service`` 安装设备条件，
+仅在内核提供真实 ``/dev/vcsN`` 屏幕设备时执行上游字体及键位配置，
+同一条件也进入 dracut initramfs。当前内核尚未提供这些屏幕设备以及完整
+Linux VT 字体、键位配置接口，因此使用内建控制台设置。X11 键位与输入法
+由桌面会话配置。
 
 主题与菜单
 ==========

@@ -22,7 +22,7 @@ RELIEFOS_SRC := $(patsubst %/,%,$(dir $(realpath $(firstword $(MAKEFILE_LIST))))
 # --- user-facing variables --------------------------------------------------
 reliefos_arch_goals := doctor fetch fetch-check build all release userland runtime sdk \
 	rootfs image image-vmdk iso image-iso installer rpr-testing pages \
-	arch-doctor arch-fetch arch-build arch-rpr-testing arch-rootfs arch-image arch-installer
+	arch-doctor arch-fetch arch-build arch-kernel arch-rpr-testing arch-rootfs arch-image arch-installer
 reliefos_run_goals := run run-debug run-only run-iso run-iso-only run-installer run-installer-only
 reliefos_arch_goal := $(filter $(reliefos_arch_goals) $(reliefos_run_goals),$(MAKECMDGOALS))
 # Serialise product stages sharing O; their container Kbuilds remain parallel.

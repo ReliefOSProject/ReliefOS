@@ -32,6 +32,8 @@ package() {
         "$pkgdir/usr/libexec/reliefos/modules-load-prepare"
     install -Dm644 "$root/packages/arch/reliefos-boot/systemd-modules-load-reliefos.conf" \
         "$pkgdir/usr/lib/systemd/system/systemd-modules-load.service.d/10-reliefos-platform.conf"
+    install -Dm644 "$root/packages/arch/reliefos-boot/systemd-vconsole-setup-reliefos.conf" \
+        "$pkgdir/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf"
     install -Dm755 "${RELIEFOS_GLIBC_BUILD_ROOT:?build via make arch-build}/bin/kernel-bundle" \
         "$pkgdir/usr/libexec/reliefos/kernel-bundle"
     ln -s ../libexec/reliefos/kernel-bundle "$pkgdir/usr/bin/reliefos-kernel-bundle"

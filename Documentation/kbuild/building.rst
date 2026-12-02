@@ -36,6 +36,12 @@ Docker。以普通用户执行，不要使用 ``sudo make``。Docker daemon 对�
 指定。它传入隔离构建根并计入 ReliefNT 的模块身份，时间变化会产生新的内核
 release；相同构建输入和时间可重现相同身份。
 
+已有完整构建输出时，可运行 ``make O=/path/to/output arch-kernel``，仅增量编译
+内核、打包工具及版本化内核和更新包。此入口沿用隔离构建根，并在离线环境中运行。
+发布新一代内核时使用递增的 ``RELIEFOS_KERNEL_PACKAGE_SEQUENCE``，随后运行
+``make O=/path/to/output rpr-testing`` 签名。其他软件包沿用现有构建输出中的版本和内容。
+CI 的签名内核升级检查使用同一入口生成候选内核。
+
 输出包括 ``O/generated/system/kernel.sys``、``kernel.debug``、
 ``O/kernel-install/install.bundle.json`` 和
 ``O/packages/arch/`` 下的 Arch 包。构建检查运行库的 merged-usr 路径、ELF 依赖和
@@ -86,6 +92,8 @@ initramfs 生成，临时验证产物不进入归档。
 为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs
 配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在
 目标目录原子替换输出，失败时保留原有文件。
+
+dracut 对支持文件名填充的内核启用增强 CPIO。重建早期内核的启动归档时使用普通 CPIO。
 
 未显式设置 ``TMPDIR`` 且 ``/run`` 为至少剩余 128 MiB 的 tmpfs 时，
 dracut 在该内存文件系统中暂存目录树。最终归档仍写入目标文件系统，

@@ -195,6 +195,21 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE", result.stderr)
         self.assertNotIn("run", [call[0] for call in calls])
 
+    def test_kernel_only_build_does_not_rebuild_unrelated_packages(self):
+        result, _ = self.make("fetch")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        result, calls = self.make("arch-kernel", RELIEFOS_KERNEL_PACKAGE_SEQUENCE="2")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        compile_kernel, package_kernel = [call for call in calls if call[0] == "run"]
+        self.assertIn("kernel", compile_kernel)
+        self.assertIn("/reliefos-build/host/bin/reliefos-kernel-tools", compile_kernel)
+        self.assertEqual(package_kernel[-4:],
+                         ["bash", str(self.source / "tools/build/arch-kernel.sh"),
+                          str(self.source), "/reliefos-build"])
+        for call in (compile_kernel, package_kernel):
+            self.assertIn("RELIEFOS_KERNEL_PACKAGE_SEQUENCE=2", call)
+            self.assertEqual(call[call.index("--network") + 1], "none")
+
     def test_unsafe_engine_or_native_output_is_rejected(self):
         for environment, expected in (({"TEST_DOCKER_ENDPOINT": "tcp://example.invalid:2376"}, "local"),
                                       ({"TEST_DOCKER_SECURITY": "name=rootless"}, "UID")):

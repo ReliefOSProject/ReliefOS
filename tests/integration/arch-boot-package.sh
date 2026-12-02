@@ -47,6 +47,8 @@ cmp -- "$work/usr/libexec/reliefos/modules-load-prepare" \
     "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/reliefos-modules-load-prepare"
 cmp -- "$work/usr/lib/systemd/system/systemd-modules-load.service.d/10-reliefos-platform.conf" \
     "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/systemd-modules-load-reliefos.conf"
+cmp -- "$work/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf" \
+    "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/systemd-vconsole-setup-reliefos.conf"
 readelf -l "$bundle" > "$work/program-headers"
 grep -Eq 'Requesting program interpreter: /lib64/ld-linux-x86-64\.so\.2' "$work/program-headers"
 readelf -d "$bundle" > "$work/dynamic"

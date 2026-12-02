@@ -293,8 +293,8 @@ static int confirm_running(const char *root, const char *boot)
 
 /** @brief Operate on explicit staging roots or the admitted ReliefNT running root.
  * @return Zero on completion, 2 for usage, 77 for host-root refusal or 1 for an
- * observed validation/I/O failure. The legacy static build also runs from
- * initramfs when an interrupted package upgrade removes normal libraries.
+ * observed validation/I/O failure. The packaged glibc executable uses the
+ * running root's runtime library.
  */
 int main(int argc, char **argv)
 {

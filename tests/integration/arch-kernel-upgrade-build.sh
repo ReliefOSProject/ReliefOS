@@ -8,6 +8,9 @@ if (( $# != 1 )); then
 fi
 output=$(realpath -e -- "$1")
 [[ -f $output/.reliefos-arch-root && -f $output/images/reliefos.raw ]]
+mkdir -p -- "$output/ci/arch-kernel-upgrade"
+evidence=$(mktemp -d "$output/ci/arch-kernel-upgrade/run.XXXXXXXX")
+printf 'arch-kernel-upgrade: evidence %s\n' "$evidence"
 grep -Fxq CONFIG_VIRTIO_BLK=y "$output/reliefnt/.config"
 mapfile -t current < "$output/packages/arch/reliefos-kernel-current"
 [[ ${#current[@]} == 2 && ${current[1]} =~ ^reliefos-kernel-1\.([1-9][0-9]*)-1-x86_64\.pkg\.tar\.zst$ ]]
@@ -45,7 +48,7 @@ snapshot=$(<"$output/rpr-testing/$pointer")
 mkdir -- "$work/rpr-testing"
 cp -a --reflink=auto -- "$output/rpr-testing/$snapshot" "$output/rpr-testing/$pointer" "$work/rpr-testing/"
 sed -i 's/^CONFIG_VIRTIO_BLK=y$/CONFIG_VIRTIO_BLK=m/' "$work/reliefnt/.config"
-RELIEFOS_KERNEL_PACKAGE_SEQUENCE=$((sequence + 1)) make -C "$source_root" O="$work" arch-build
+RELIEFOS_KERNEL_PACKAGE_SEQUENCE=$((sequence + 1)) make -C "$source_root" O="$work" arch-kernel
 make -C "$source_root" O="$work" arch-rpr-testing
 snapshot=$(<"$work/rpr-testing/$pointer")
 new_releases=("$work"/arch-kernel/stage/usr/lib/modules/*)
@@ -53,8 +56,7 @@ new_releases=("$work"/arch-kernel/stage/usr/lib/modules/*)
 new_release=${new_releases[0]##*/}
 [[ $new_release != "$old_release" ]]
 test -s "$work/arch-kernel/stage/usr/lib/modules/$new_release/kernel/drivers/storage/virtio_blk/virtio_blk.ko"
-mkdir -p -- "$output/ci"
 python3 "$source_root/tools/test_arch_kernel_upgrade_qemu.py" \
     --disk "$output/images/reliefos.raw" --snapshot "$work/rpr-testing/$snapshot" \
     --fingerprint "$RPR_SIGNING_FINGERPRINT" --old-release "$old_release" --new-release "$new_release" \
-    --output "$output/ci/arch-kernel-upgrade"
+    --output "$evidence/boot"

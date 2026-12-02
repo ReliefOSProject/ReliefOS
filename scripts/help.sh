@@ -7,6 +7,7 @@ ReliefOS — glibc, pacman and systemd
   make fetch         provision the isolated Arch root and fetch pinned inputs
   make fetch-check   check the cached GRUB archive and ReliefNT source URLs
   make build         build the kernel and pacman packages without signing
+  make arch-kernel   build only the versioned kernel and its update package
   make userland      build libreliefos and the graphical application packages
   make sdk           build the installable libreliefos development package
   make rpr-testing   sign a repository snapshot with an explicitly selected key

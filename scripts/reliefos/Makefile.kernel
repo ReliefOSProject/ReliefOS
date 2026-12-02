@@ -1,13 +1,9 @@
 # Kernel products: adapter over the standalone reliefnt kernel checkout.
 #
-# Phase 3 of the kernel/userland separation: this repository no longer compiles
-# any kernel, driver or boot source. The standalone checkout named by
-# RELIEFNT_DIR owns those sources and builds kernel.sys, kernel.debug
-# and ABI-bound built-in/loadable driver products;
-# this fragment drives that build and publishes the results to the legacy
-# locations the rest of the parent build (rootfs, images, rpr) consumes. The
-# parent consumes only the sub-build's `install` output and its exported headers
-# (scripts/reliefos/Makefile.headers).
+# The standalone checkout named by RELIEFNT_DIR builds kernel.sys, kernel.debug
+# and ABI-bound built-in/loadable driver products. This fragment publishes its
+# install output for the Arch package builders and imports its exported headers
+# through scripts/reliefos/Makefile.headers.
 #
 # The sub-build is asked on every invocation. A stamp keyed on a git SHA would
 # miss local edits in the checkout, so incrementality is the sub-make's own
@@ -77,12 +73,11 @@ ifneq ($(word 2,$(filter $(RELIEFNT_CONFIG_GOALS),$(MAKECMDGOALS))),)
 $(error select only one kernel configuration operation per make invocation)
 endif
 
-# Legacy product locations (kept stable for scripts/reliefos/Makefile.rootfs, scripts/reliefos/Makefile.images,
-# scripts/reliefos/Makefile.rpr and scripts/reliefos/Makefile.boot).
+# Stable product locations consumed by the Arch kernel package builder.
 RELIEFOS_KERNEL_SYS := $(O_GENERATED)/system/kernel.sys
 RELIEFOS_KERNEL_SYMBOLS := $(O_GENERATED)/system/kernel.debug
 
-# "legacy path below generated/:installed file name" per product; the sub-make's
+# "path below generated/:installed file name" per product; the sub-make's
 # install writes the two products flat under $(RELIEFNT_DEST).
 RELIEFNT_PUBLISH_PAIRS := system/kernel.sys:kernel.sys system/kernel.debug:kernel.debug
 
@@ -223,7 +218,7 @@ reliefnt-fetch-check:
 
 # --- the parent-owned version header -----------------------------------------
 # build_info.h is not a kernel product: the parent generates it for its own
-# version consumers (scripts/reliefos/Makefile.rpr's app packages, scripts/reliefos/Makefile.site, `make build-info`).
+# version consumers in the application packages, site and `make build-info`.
 # The kernel checkout generates its own copy inside its O.
 BUILD_INFO_HEADER := $(O_INCLUDE)/generated/build_info.h
 RELIEFOS_SOURCE_ID := $(shell git -C $(RELIEFOS_SRC) rev-parse --short HEAD 2>/dev/null || echo unknown)
