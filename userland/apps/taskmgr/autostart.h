@@ -1,12 +1,12 @@
 #ifndef RELIEFOS_TASKMGR_AUTOSTART_H
 #define RELIEFOS_TASKMGR_AUTOSTART_H
 
-#include "../reliefapk/storage.h"
+#include "../shared/storage.h"
 #include <sys/types.h>
 
 namespace autostart {
-using ra::Array;
-using ra::Text;
+using relief::Array;
+using relief::Text;
 constexpr size_t MaxEntries = 2048;
 constexpr size_t MaxFileBytes = 1024 * 1024;
 constexpr size_t MaxSnapshotBytes = 16 * 1024 * 1024;

@@ -38,7 +38,7 @@ int main(int argc, char **argv) {
     char source[1024], esp[1024], instance[1024];
     snprintf(source, sizeof(source), "%s/source", argv[1]); assert(!mkdir(source, 0755));
     directory(source, "EFI"); directory(source, "EFI/BOOT");
-    directory(source, "reliefos"); directory(source, "leonos"); directory(source, "grub");
+    directory(source, "reliefos"); directory(source, "grub");
     write_file(source, "EFI/BOOT/BOOTX64.EFI", "verified loader one");
     snprintf(esp, sizeof(esp), "%s/shared", argv[1]); assert(!mkdir(esp, 0755));
     directory(esp, "EFI"); directory(esp, "EFI/BOOT"); directory(esp, "EFI/Microsoft");

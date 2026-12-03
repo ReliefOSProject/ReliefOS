@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefClipboard
+Name[zh_CN]=ReliefClipboard 剪贴板
+Name[ja]=ReliefClipboard クリップボード
+Exec=/usr/bin/reliefclipboard --daemon
+TryExec=/usr/bin/reliefclipboard
+Terminal=false

@@ -1,0 +1,15 @@
+# Public products enter the same Arch build root on every supported host.
+reliefos_product_operation = $(patsubst arch-%,%,$(1))
+reliefos_product_operation_image-vmdk := image
+reliefos_product_operation_iso := installer
+reliefos_product_operation_image-iso := installer
+reliefos_product_operation_sdk := runtime
+
+.PHONY: $(reliefos_arch_goals) $(reliefos_run_goals)
+$(reliefos_arch_goals):
+	$(Q)SOURCE_DATE_EPOCH='$(SOURCE_DATE_EPOCH)' bash '$(RELIEFOS_SRC)/tools/build/arch-root.sh' \
+	    '$(or $(reliefos_product_operation_$@),$(call reliefos_product_operation,$@))' \
+	    '$(RELIEFOS_SRC)' '$(abspath $(O))' '$(PROFILE)'
+
+$(reliefos_run_goals):
+	$(Q)bash '$(RELIEFOS_SRC)/tools/build/arch-run.sh' '$@' '$(reliefos_O_absolute)'

@@ -1,0 +1,21 @@
+#!/bin/sh
+# Upgrade both pacman repositories and the AUR through the user's paru session.
+set -eu
+
+if [ "$#" -ne 0 ]; then
+    case "$#:$1" in
+        1:-h|1:--help)
+            printf '%s\n' 'Usage: reliefos-update' 'Upgrade repository and AUR packages as a regular user.'
+            exit 0
+            ;;
+    esac
+    printf '%s\n' 'Usage: reliefos-update' >&2
+    exit 2
+fi
+
+uid=$(id -u)
+if [ "$uid" -eq 0 ]; then
+    printf '%s\n' 'reliefos-update: run as a regular user, without sudo.' >&2
+    exit 1
+fi
+exec paru -Syu

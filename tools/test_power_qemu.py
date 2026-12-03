@@ -11,7 +11,7 @@ import select
 import subprocess
 import time
 
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 from test_installer_window_qemu import Probe, ROOT, wait_log
 
 

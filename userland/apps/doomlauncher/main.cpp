@@ -13,8 +13,8 @@ extern "C" {
 #include <reliefos/launch_result.h>
 }
 
-#define DOOM_PATH RELIEFOS_LAYOUT_RELIEFOS_APPS "/doom/doom.elf"
-#define DEFAULT_IWAD RELIEFOS_LAYOUT_RELIEFOS_APPS "/doom/freedoom1.wad"
+#define DOOM_PATH "/usr/bin/doom"
+#define DEFAULT_IWAD "/usr/share/games/doom/freedoom1.wad"
 static Fl_Input *iwad, *arguments;
 static Fl_Check_Button *silent, *fullscreen;
 static Fl_Button *launch_button;

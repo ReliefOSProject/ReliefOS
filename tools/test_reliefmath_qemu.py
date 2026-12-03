@@ -17,7 +17,7 @@ from test_reliefexcel_qemu import Session as BaseSession
 from test_installer_window_qemu import wait_log
 
 ROOT=Path(__file__).resolve().parents[1]
-OUT=ROOT/'out/xorg-debug'
+OUT=ROOT/'out/arch-root/x86_64/release'
 
 def prepare(image,kernel,output):
     output.mkdir(parents=True,exist_ok=False)
@@ -27,7 +27,7 @@ def prepare(image,kernel,output):
     with (output/'verifier-build.log').open('w') as log:
         subprocess.run(['c++','-std=c++17','-O2','-Wall','-Wextra','-Werror','-nostdinc++','-fno-exceptions','-fno-rtti','-iquote',str(core),str(ROOT/'tools/tests/reliefmath_guest_verify.cpp'),str(core/'model.cpp'),str(core/'document.cpp'),'-o',str(output/'guest-verify')],cwd=ROOT,env=env,stdout=log,stderr=log,check=True)
     subprocess.run([str(output/'guest-verify'),'prepare',str(fixtures)],env=env,check=True)
-    probe=fltk.target_compile_probe(output,OUT/'sysroot/musl','clang++','ld.lld')
+    probe=fltk.target_compile_probe(output)
     template=json.loads((output/'probe-build.command.json').read_text())
     for name,source in [('clipboard','reliefmath_clipboard.cpp'),('icon-probe','x11_app_icon_probe.cpp')]:
         commands={key:list(value) for key,value in template.items()}
@@ -41,7 +41,7 @@ def prepare(image,kernel,output):
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 /usr/lib/reliefos/tests/reliefmath-clipboard >/dev/ttyS0 2>&1 &
 clipboard_pid=$!
-/usr/lib/reliefos/apps/reliefmath/reliefmath.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefmath "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RM_START pid=$pid" >/dev/ttyS0
 crash_pid=
@@ -67,11 +67,11 @@ kill "$clipboard_pid" "$probe_pid" 2>/dev/null
 if [ -n "$crash_pid" ]; then kill "$crash_pid" 2>/dev/null; fi
 echo "RM_EXIT status=$status" >/dev/ttyS0
 ''')
-    entry=output/'reliefmath-entry';entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/reliefmath/reliefmath.elf "$@"\n')
-    payload=[(OUT/'userland/reliefmath.elf','/usr/lib/reliefos/apps/reliefmath/reliefmath.elf',0o100755),
-             (OUT/'userland/reliefmath-render.elf','/usr/lib/reliefos/apps/reliefmath/reliefmath-render.elf',0o100755),
+    entry=output/'reliefmath-entry';entry.write_text('#!/bin/sh\nexec /usr/bin/reliefmath "$@"\n')
+    payload=[(OUT / 'arch-package/kbuild/glibc/bin/reliefmath','/usr/bin/reliefmath',0o100755),
+             (OUT / 'arch-package/kbuild/glibc/bin/reliefmath-render','/usr/lib/reliefos/apps/reliefmath/reliefmath-render.elf',0o100755),
              (OUT/'tests/reliefmath-backend-probe.elf','/usr/lib/reliefos/tests/reliefmath-backend-probe',0o100755),
-             (OUT/'userland/fileman.elf','/usr/lib/reliefos/apps/fileman/fileman.elf',0o100755),
+             (OUT / 'arch-package/kbuild/glibc/bin/fileman','/usr/bin/fileman',0o100755),
              *fltk.locale_payload(OUT),
              (ROOT/'resources/reliefmath/STIXTwoMath-Regular.otf','/usr/share/reliefmath/STIXTwoMath-Regular.otf',0o100444),
              (ROOT/'userland/apps/reliefmath/reliefmath.desktop','/usr/share/applications/reliefos-reliefmath.desktop',0o100644),
@@ -84,7 +84,7 @@ echo "RM_EXIT status=$status" >/dev/ttyS0
     for size in (16,32,48,64,128,256):
         path=ROOT/f'resources/build-art/app-icons/hicolor/{size}x{size}/apps/reliefos-reliefmath.png';payload.append((path,f'/usr/share/icons/hicolor/{size}x{size}/apps/{path.name}',0o100644))
     for p in fixtures.iterdir():payload.append((p,'/home/test/'+p.name,0o100644))
-    for elf,needed in [('reliefmath.elf',('libfltk.so.1.3',)),('reliefmath-render.elf',('libcairo.so.2','libfreetype.so.6'))]:fltk.validate_target_elf(OUT/'userland'/elf,sysroot=OUT/'sysroot/musl',required_needed=needed)
+    for elf,needed in [('reliefmath.elf',('libfltk.so.',)),('reliefmath-render.elf',('libcairo.so.2','libfreetype.so.6'))]:fltk.validate_target_elf(OUT/'userland'/elf,required_needed=needed)
     original_extract=vdso.extract_root
     def extract_sparse(raw,layout,folder):
         root=folder/'guest-root.ext4'
@@ -402,7 +402,7 @@ def verify_disk(output,metadata,recovery):
             if not path.is_file():raise AssertionError('Missing persisted guest output: '+name)
             entries.append({'path':name,'sha256':fltk.sha256(path),'bytes':path.stat().st_size})
         for item in metadata['injected_files']:
-            if item['guest_path'] in ['/usr/lib/reliefos/apps/reliefmath/reliefmath.elf','/usr/lib/reliefos/apps/reliefmath/reliefmath-render.elf','/usr/share/reliefmath/STIXTwoMath-Regular.otf']:
+            if item['guest_path'] in ['/usr/bin/reliefmath','/usr/lib/reliefos/apps/reliefmath/reliefmath-render.elf','/usr/share/reliefmath/STIXTwoMath-Regular.otf']:
                 path=readback/Path(item['guest_path']).name
                 subprocess.run(['debugfs','-R',f'dump {item["guest_path"]} {path}',str(root)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 assert fltk.sha256(path)==item['sha256'],'Guest changed executable/font'

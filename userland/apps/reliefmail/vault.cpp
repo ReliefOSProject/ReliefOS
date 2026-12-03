@@ -5,6 +5,7 @@
 #include <mbedtls/md.h>
 #include <mbedtls/pkcs5.h>
 #include <mbedtls/platform_util.h>
+#include <mbedtls/version.h>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -71,15 +72,35 @@ void write_u32_be(unsigned char *bytes, uint32_t value) {
     bytes[3] = static_cast<unsigned char>(value);
 }
 
+/** @brief Derive a vault key using PBKDF2-HMAC-SHA256. */
+int pbkdf2_sha256(const unsigned char *password, size_t password_size,
+    const unsigned char *salt, size_t salt_size, uint32_t iterations,
+    unsigned char output[KeyBytes]) {
+#if MBEDTLS_VERSION_NUMBER >= 0x03060000
+    return mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256, password, password_size,
+        salt, salt_size, iterations, KeyBytes, output);
+#else
+    const mbedtls_md_info_t *info = mbedtls_md_info_from_type(MBEDTLS_MD_SHA256);
+    if (!info) return MBEDTLS_ERR_PKCS5_FEATURE_UNAVAILABLE;
+    mbedtls_md_context_t context;
+    mbedtls_md_init(&context);
+    int result = mbedtls_md_setup(&context, info, 1);
+    if (result == 0)
+        result = mbedtls_pkcs5_pbkdf2_hmac(&context, password, password_size,
+            salt, salt_size, iterations, KeyBytes, output);
+    mbedtls_md_free(&context);
+    return result;
+#endif
+}
+
 bool derive_key(const SecretBytes &password, const unsigned char *salt, uint32_t iterations,
     SecretBytes &key, Text &error) {
     if (password.empty() || password.size() > MaximumPasswordBytes ||
         password.size() > UINT_MAX || iterations < MinimumIterations || iterations > MaximumIterations)
         return set_error(error, "vault password or KDF parameters are invalid");
     unsigned char output[KeyBytes];
-    const int code = mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256,
-        password.data(), static_cast<uint32_t>(password.size()), salt, SaltBytes,
-        iterations, KeyBytes, output);
+    const int code = pbkdf2_sha256(password.data(), password.size(), salt, SaltBytes,
+        iterations, output);
     if (code != 0) {
         mbedtls_platform_zeroize(output, sizeof(output));
         return set_error(error, "vault key derivation failed");
@@ -371,10 +392,8 @@ bool vault_test_pbkdf2(const void *password, size_t password_size,
     if ((!password && password_size) || (!salt && salt_size) || password_size > UINT_MAX ||
         salt_size > UINT_MAX || !iterations) return set_error(error, "test KDF input is invalid");
     unsigned char derived[KeyBytes];
-    const int code = mbedtls_pkcs5_pbkdf2_hmac_ext(MBEDTLS_MD_SHA256,
-        static_cast<const unsigned char *>(password), static_cast<uint32_t>(password_size),
-        static_cast<const unsigned char *>(salt), static_cast<uint32_t>(salt_size),
-        iterations, KeyBytes, derived);
+    const int code = pbkdf2_sha256(static_cast<const unsigned char *>(password), password_size,
+        static_cast<const unsigned char *>(salt), salt_size, iterations, derived);
     if (code != 0) {
         mbedtls_platform_zeroize(derived, sizeof(derived));
         return set_error(error, "test KDF failed");

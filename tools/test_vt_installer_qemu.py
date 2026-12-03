@@ -25,7 +25,7 @@ def main():
     parser.add_argument('--exit-recovery', action='store_true',
                         help='Kill the installer session from another VT and '
                              'verify recovery (mutually exclusive with --install)')
-    # The install copy phase runs as one long busybox pass; on slow hosts the
+    # An online pacman transaction can take time; on slow hosts the
     # 20-minute default truncates a healthy install at ~85% progress. Override
     # per run (e.g. --install-timeout 3600) instead of silently stretching it.
     parser.add_argument('--install-timeout', type=int, default=1200)

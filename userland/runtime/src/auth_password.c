@@ -35,5 +35,3 @@ int reliefos_auth_password_valid(const char *password, uint32_t capacity)
     }
     return 0;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_auth_password_valid) leonos_auth_password_valid __attribute__((alias("reliefos_auth_password_valid")));

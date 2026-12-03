@@ -1,4 +1,0 @@
-session required pam_unix.so
-session required pam_env.so envfile=/etc/reliefos/locale.conf
-session required pam_limits.so
-session required pam_umask.so umask=0077

@@ -15,7 +15,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-static int fail(struct kernel_bundle *bundle, const char *format, ...)
+static __attribute__((format(printf, 2, 3)))
+int fail(struct kernel_bundle *bundle, const char *format, ...)
 {
     va_list arguments;
     va_start(arguments, format);

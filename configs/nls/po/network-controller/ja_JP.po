@@ -1,24 +1,46 @@
+
 msgid ""
 msgstr ""
-"Project-Id-Version: ReliefOS\n"
+"Project-Id-Version:  ReliefOS\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:45+0800\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ReliefOS NLS\n"
-"Language-Team: Japanese\n"
 "Language: ja_JP\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: Japanese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: configs/nls/messages/network-controller.c:11
+msgid ""
+"\n"
+"Operation canceled. Check service state before retrying.\n"
+msgstr ""
+"\n"
+"操作がキャンセルされました。再試行する前にサービスの状態を確認してください。\n"
+
+#: configs/nls/messages/network-controller.c:12
+msgid ""
+"\n"
+"Operation timed out. Check service state before retrying.\n"
+msgstr ""
+"\n"
+"操作がタイムアウトしました。再試行する前にサービスの状態を確認してください。\n"
 
 #: userland/apps/network-controller/window.cpp:162
 msgid "About"
 msgstr "バージョン情報"
 
 #: userland/apps/network-controller/window.cpp:635
-msgid "Adapter counters are not exported by this kernel. Address, gateway, DNS and connection diagnostics remain available."
+msgid ""
+"Adapter counters are not exported by this kernel. Address, gateway, DNS and connection "
+"diagnostics remain available."
 msgstr "このカーネルはアダプターのカウンターを公開していません。アドレス、ゲートウェイ、DNS、接続の診断は引き続き利用できます。"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
@@ -26,41 +48,27 @@ msgstr "お気に入りに追加"
 msgid "Address mode"
 msgstr "アドレスモード"
 
-#: userland/apps/network-controller/dialogs.cpp:46
-msgid "Administrator permission is required to manage network settings."
-msgstr "ネットワーク設定の管理には管理者権限が必要です。"
-
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/network-controller/window.cpp:756
+#: userland/apps/network-controller/window.cpp:753
 msgid "Apply"
 msgstr "適用"
 
-#: userland/apps/network-controller/window.cpp:767
+#: userland/apps/network-controller/window.cpp:764
 msgid "Apply Ethernet configuration"
 msgstr "Ethernet 設定を適用"
 
 #: userland/apps/network-controller/window.cpp:489
-msgid "Applying the network failed. Saved settings remain on disk. Check the output and restore or correct the configuration."
+msgid ""
+"Applying the network failed. Saved settings remain on disk. Check the output and restore or "
+"correct the configuration."
 msgstr "ネットワーク設定の適用に失敗しました。保存済みの設定はディスクに残っています。出力を確認し、設定を復元または修正してください。"
-
-#: userland/apps/network-controller/dialogs.cpp:48
-msgid "Authenticate with"
-msgstr "認証方法"
 
 #: configs/nls/messages/network-controller.c:5
 msgid "Authenticating"
 msgstr "認証中"
-
-#: userland/apps/network-controller/dialogs.cpp:115
-msgid "Authenticating…"
-msgstr "認証中…"
-
-#: userland/apps/network-controller/dialogs.cpp:84
-msgid "Authentication failed. Check the password or choose another method."
-msgstr "認証に失敗しました。パスワードを確認するか、別の方法を選択してください。"
 
 #: userland/apps/network-controller/window.cpp:171
 msgid "Auto refresh"
@@ -70,7 +78,7 @@ msgstr "自動更新"
 msgid "Automatic (DHCP)"
 msgstr "自動 (DHCP)"
 
-#: userland/apps/network-controller/window.cpp:845
+#: userland/apps/network-controller/window.cpp:842
 msgid "Broadcast"
 msgstr "ブロードキャスト"
 
@@ -78,7 +86,7 @@ msgstr "ブロードキャスト"
 msgid "Calculate"
 msgstr "計算"
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -86,11 +94,11 @@ msgstr "キャンセル"
 msgid "Cancel operation"
 msgstr "操作をキャンセル"
 
-#: userland/apps/network-controller/window.cpp:820
+#: userland/apps/network-controller/window.cpp:817
 msgid "Cancel the running operation and close? Configuration changes already saved remain on disk."
 msgstr "実行中の操作をキャンセルして閉じますか？ 保存済みの設定変更はディスクに残ります。"
 
-#: userland/apps/network-controller/window.cpp:888
+#: userland/apps/network-controller/window.cpp:885
 msgid "Cancellation requested; waiting for the running command."
 msgstr "キャンセルを要求しました。実行中のコマンドを待っています。"
 
@@ -106,7 +114,7 @@ msgstr "ネットワーク設定ディレクトリを作成できません"
 msgid "Cannot create network configuration temporary file"
 msgstr "ネットワーク設定の一時ファイルを作成できません"
 
-#: userland/apps/network-controller/window.cpp:808
+#: userland/apps/network-controller/window.cpp:805
 msgid "Cannot export the diagnostic output."
 msgstr "診断結果をエクスポートできません。"
 
@@ -134,14 +142,6 @@ msgstr "ネットワーク設定を保存できません"
 msgid "Cannot send the network operation."
 msgstr "ネットワーク操作を送信できません。"
 
-#: userland/apps/network-controller/dialogs.cpp:101
-msgid "Cannot start the authentication program."
-msgstr "認証プログラムを起動できません。"
-
-#: userland/apps/network-controller/dialogs.cpp:29
-msgid "Cannot start the network worker."
-msgstr "ネットワークワーカーを起動できません。"
-
 #: configs/nls/messages/network-controller.c:21
 msgid "Cannot synchronize network configuration directory"
 msgstr "ネットワーク設定ディレクトリを同期できません"
@@ -154,7 +154,7 @@ msgstr "復元したネットワークプロファイルを同期できません
 msgid "Clear output"
 msgstr "出力をクリア"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "閉じる"
 
@@ -186,15 +186,19 @@ msgstr "接続済み"
 msgid "Copy output"
 msgstr "出力をコピー"
 
+#: userland/apps/network-controller/dialogs.cpp:15
+msgid "Could not authorize network management."
+msgstr "ネットワーク管理の認証を取得できませんでした。"
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "画像をデコードできません"
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "新しいフォルダーを作成"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
@@ -262,15 +266,15 @@ msgstr "破棄"
 msgid "Discard unsaved changes and select another adapter?"
 msgstr "未保存の変更を破棄して別のアダプターを選択しますか？"
 
-#: userland/apps/network-controller/window.cpp:910
+#: userland/apps/network-controller/window.cpp:907
 msgid "Discard unsaved edits and reload the network profile?"
 msgstr "未保存の編集内容を破棄してネットワークプロファイルを再読み込みしますか？"
 
-#: userland/apps/network-controller/window.cpp:816
+#: userland/apps/network-controller/window.cpp:813
 msgid "Discard unsaved network settings and close?"
 msgstr "未保存のネットワーク設定を破棄して閉じますか？"
 
-#: userland/apps/network-controller/model.cpp:219
+#: userland/apps/network-controller/model.cpp:210
 msgid "Duplicate network profile field."
 msgstr "ネットワークプロファイルのフィールドが重複しています。"
 
@@ -286,11 +290,11 @@ msgstr "有効"
 msgid "Enter a usable static IPv4 address and prefix."
 msgstr "使用可能な静的 IPv4 アドレスとプレフィックスを入力してください。"
 
-#: userland/apps/network-controller/window.cpp:946
+#: userland/apps/network-controller/window.cpp:943
 msgid "Enter a valid host, IPv4 DNS server and TCP port (1–65535)."
 msgstr "有効なホスト、IPv4 DNS サーバー、TCP ポート (1–65535) を入力してください。"
 
-#: userland/apps/network-controller/window.cpp:835
+#: userland/apps/network-controller/window.cpp:832
 msgid "Enter an IPv4 address and a prefix from 0 to 32."
 msgstr "IPv4 アドレスと 0～32 のプレフィックスを入力してください。"
 
@@ -298,11 +302,7 @@ msgstr "IPv4 アドレスと 0～32 のプレフィックスを入力してく�
 msgid "Enter one to three IPv4 DNS servers."
 msgstr "IPv4 DNS サーバーを 1～3 個入力してください。"
 
-#: userland/apps/network-controller/dialogs.cpp:94
-msgid "Enter your password to continue authentication."
-msgstr "認証を続けるにはパスワードを入力してください。"
-
-#: userland/apps/network-controller/window.cpp:788
+#: userland/apps/network-controller/window.cpp:785
 msgid "Export network diagnostics"
 msgstr "ネットワーク診断をエクスポート"
 
@@ -314,7 +314,7 @@ msgstr "出力をエクスポート"
 msgid "Export output…"
 msgstr "出力をエクスポート…"
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "お気に入り"
 
@@ -322,11 +322,11 @@ msgstr "お気に入り"
 msgid "File"
 msgstr "ファイル"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "ファイルシステム"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "ファイル名:"
 
@@ -346,7 +346,7 @@ msgstr "ヘルプ"
 msgid "Host or IPv4"
 msgstr "ホストまたは IPv4"
 
-#: userland/apps/network-controller/window.cpp:846
+#: userland/apps/network-controller/window.cpp:843
 msgid "Host range"
 msgstr "ホスト範囲"
 
@@ -358,7 +358,7 @@ msgstr "IPv4 アドレス"
 msgid "IPv4 subnet calculator"
 msgstr "IPv4 サブネット計算機"
 
-#: userland/apps/network-controller/model.cpp:226
+#: userland/apps/network-controller/model.cpp:216
 msgid "Incomplete network profile."
 msgstr "ネットワークプロファイルが不完全です。"
 
@@ -366,11 +366,11 @@ msgstr "ネットワークプロファイルが不完全です。"
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/network-controller/model.cpp:194
+#: userland/apps/network-controller/model.cpp:190
 msgid "Invalid DNS policy."
 msgstr "DNS ポリシーが無効です。"
 
-#: userland/apps/network-controller/model.cpp:198
+#: userland/apps/network-controller/model.cpp:200
 msgid "Invalid DNS server."
 msgstr "DNS サーバーが無効です。"
 
@@ -378,15 +378,15 @@ msgstr "DNS サーバーが無効です。"
 msgid "Invalid Ethernet interface"
 msgstr "Ethernet インターフェースが無効です"
 
-#: userland/apps/network-controller/model.cpp:173
+#: userland/apps/network-controller/model.cpp:172
 msgid "Invalid IPv4 address."
 msgstr "IPv4 アドレスが無効です。"
 
-#: userland/apps/network-controller/model.cpp:181
+#: userland/apps/network-controller/model.cpp:180
 msgid "Invalid IPv4 gateway."
 msgstr "IPv4 ゲートウェイが無効です。"
 
-#: userland/apps/network-controller/model.cpp:177
+#: userland/apps/network-controller/model.cpp:176
 msgid "Invalid IPv4 prefix."
 msgstr "IPv4 プレフィックスが無効です。"
 
@@ -394,21 +394,19 @@ msgstr "IPv4 プレフィックスが無効です。"
 msgid "Invalid network profile."
 msgstr "ネットワークプロファイルが無効です。"
 
-#: userland/apps/network-controller/model.cpp:271
+#: userland/apps/network-controller/model.cpp:258
 msgid "Invalid network request."
 msgstr "ネットワーク要求が無効です。"
 
-#: userland/apps/network-controller/model.cpp:314
+#: userland/apps/network-controller/model.cpp:301
 msgid "Invalid or unsupported network request."
 msgstr "ネットワーク要求が無効か、サポートされていません。"
 
-#: userland/apps/network-controller/dialogs.cpp:106
-msgid "Invalid password input."
-msgstr "入力されたパスワードが無効です。"
-
 #: userland/apps/network-controller/window.cpp:191
-msgid "Live interface data. Configuration is managed by OpenRC; diagnostics report actual results."
-msgstr "インターフェースの現在の情報です。設定は OpenRC で管理され、診断には実際の結果が表示されます。"
+msgid ""
+"Live interface data. Configuration is managed by systemd-networkd; diagnostics report actual"
+" results."
+msgstr "インターフェースのリアルタイム情報です。設定は systemd-networkd が管理し、診断には実際の結果が表示されます。"
 
 #: userland/apps/network-controller/window.cpp:182
 msgid "MAC address"
@@ -422,7 +420,7 @@ msgstr "MTU"
 msgid "Malformed interface response.\n"
 msgstr "インターフェースの応答が不正です。\n"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
@@ -434,21 +432,29 @@ msgstr "ネットワーク"
 msgid "Network Controller"
 msgstr "ネットワークコントローラー"
 
-#: configs/nls/messages/network-controller.c:27
-msgid "Network Controller diagnostics\n\nAdapters (live ioctl and counters):\n"
-msgstr "ネットワークコントローラーの診断\n\nアダプター (現在の ioctl 情報とカウンター):\n"
+#: userland/apps/network-controller/window.cpp:863
+msgid ""
+"Network Controller\n"
+"IPv4 Ethernet configuration and network diagnostics for ReliefOS.\n"
+"C++ / FLTK"
+msgstr ""
+"ネットワークコントローラー\n"
+"ReliefOS の IPv4 Ethernet 設定とネットワーク診断。\n"
+"C++ / FLTK"
 
-#: userland/apps/network-controller/window.cpp:866
-msgid "Network Controller\nIPv4 Ethernet configuration and network diagnostics for ReliefOS.\nC++ / FLTK"
-msgstr "ネットワークコントローラー\nReliefOS の IPv4 Ethernet 設定とネットワーク診断。\nC++ / FLTK"
+#: configs/nls/messages/network-controller.c:27
+msgid ""
+"Network Controller diagnostics\n"
+"\n"
+"Adapters (live ioctl and counters):\n"
+msgstr ""
+"ネットワークコントローラーの診断\n"
+"\n"
+"アダプター (現在の ioctl 情報とカウンター):\n"
 
 #: userland/apps/network-controller/window.cpp:173
 msgid "Network adapters"
 msgstr "ネットワークアダプター"
-
-#: userland/apps/network-controller/dialogs.cpp:42
-msgid "Network authentication"
-msgstr "ネットワーク認証"
 
 #: configs/nls/messages/network-controller.c:28
 msgid "Network configuration is locked or unsafe"
@@ -458,7 +464,7 @@ msgstr "ネットワーク設定はロックされているか、安全ではあ
 msgid "Network configuration saved. Apply it to update the running network.\n"
 msgstr "ネットワーク設定を保存しました。実行中のネットワークを更新するには適用してください。\n"
 
-#: userland/apps/network-controller/window.cpp:970
+#: userland/apps/network-controller/window.cpp:967
 msgid "Network information"
 msgstr "ネットワーク情報"
 
@@ -470,11 +476,11 @@ msgstr "ネットワーク応答が大きすぎます。"
 msgid "Network worker disconnected. Reopen the application to authenticate."
 msgstr "ネットワークワーカーとの接続が切断されました。アプリケーションを開き直して認証してください。"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新しいフォルダーを作成しますか?"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "いいえ"
 
@@ -486,7 +492,7 @@ msgstr "以前のネットワーク設定のバックアップはありません
 msgid "Not available.\n"
 msgstr "利用できません。\n"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
 
@@ -506,7 +512,7 @@ msgstr "操作に失敗しました。詳細は「出力」を参照してくだ
 msgid "Output"
 msgstr "出力"
 
-#: userland/apps/network-controller/window.cpp:810
+#: userland/apps/network-controller/window.cpp:807
 msgid "Output exported."
 msgstr "出力をエクスポートしました。"
 
@@ -518,15 +524,11 @@ msgstr "概要"
 msgid "Packets / errors"
 msgstr "パケット / エラー"
 
-#: userland/apps/network-controller/dialogs.cpp:52
-msgid "Password"
-msgstr "パスワード"
-
 #: userland/apps/network-controller/window.cpp:233
 msgid "Ping"
 msgstr "Ping"
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "既存のファイルを選択してください。"
 
@@ -538,7 +540,7 @@ msgstr "プレフィックス長"
 msgid "Prefix length (0–32)"
 msgstr "プレフィックス長 (0–32)"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -578,11 +580,11 @@ msgstr "設定を再読み込み"
 msgid "Renew DHCP"
 msgstr "DHCP を更新"
 
-#: userland/apps/network-controller/window.cpp:793
+#: userland/apps/network-controller/window.cpp:790
 msgid "Replace"
 msgstr "置き換え"
 
-#: userland/apps/network-controller/window.cpp:794
+#: userland/apps/network-controller/window.cpp:791
 msgid "Replace the existing file?"
 msgstr "既存のファイルを置き換えますか？"
 
@@ -590,7 +592,7 @@ msgstr "既存のファイルを置き換えますか？"
 msgid "Requested network information is absent or cannot be read.\n"
 msgstr "要求されたネットワーク情報が存在しないか、読み取れません。\n"
 
-#: userland/apps/network-controller/window.cpp:773
+#: userland/apps/network-controller/window.cpp:770
 msgid "Restore and apply"
 msgstr "復元して適用"
 
@@ -602,19 +604,15 @@ msgstr "以前の設定を復元"
 msgid "Restore previous…"
 msgstr "以前の設定を復元…"
 
-#: userland/apps/network-controller/window.cpp:774
+#: userland/apps/network-controller/window.cpp:771
 msgid "Restore the previous profile and apply it? The current network connection may be interrupted."
 msgstr "以前のプロファイルを復元して適用しますか？ 現在のネットワーク接続が中断される場合があります。"
-
-#: userland/apps/network-controller/dialogs.cpp:83
-msgid "Retry"
-msgstr "再試行"
 
 #: userland/apps/network-controller/window.cpp:153
 msgid "Routing table"
 msgstr "ルーティングテーブル"
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr "保存"
 
@@ -622,11 +620,11 @@ msgstr "保存"
 msgid "Save and apply"
 msgstr "保存して適用"
 
-#: userland/apps/network-controller/window.cpp:749
+#: userland/apps/network-controller/window.cpp:746
 msgid "Save and apply this Ethernet configuration?"
 msgstr "この Ethernet 設定を保存して適用しますか？"
 
-#: userland/apps/network-controller/window.cpp:765
+#: userland/apps/network-controller/window.cpp:762
 msgid "Save network configuration"
 msgstr "ネットワーク設定を保存"
 
@@ -634,17 +632,36 @@ msgstr "ネットワーク設定を保存"
 msgid "Save only"
 msgstr "保存のみ"
 
-#: userland/apps/network-controller/window.cpp:695
-msgid "Saving keeps a backup and detects external changes. Applying may interrupt this adapter. Static mode requires explicit DNS."
+#: userland/apps/network-controller/window.cpp:692
+msgid ""
+"Saving keeps a backup and detects external changes. Applying may interrupt this adapter. "
+"Static mode requires explicit DNS."
 msgstr "保存時にバックアップを保持し、外部の変更を検出します。適用するとこのアダプターが中断される場合があります。静的モードでは DNS の明示的な指定が必要です。"
 
 #: userland/apps/network-controller/window.cpp:688
 msgid "Select an Ethernet adapter to edit its configuration."
 msgstr "設定を編集する Ethernet アダプターを選択してください。"
 
-#: userland/apps/network-controller/window.cpp:872
-msgid "Select an adapter to inspect and configure its live state. Configure Ethernet with DHCP, static IPv4 or disabled mode. Save and apply uses the existing OpenRC network service.\n\nStatic mode requires custom or Cloudflare DNS. Use spaces between custom DNS addresses. Saving detects external changes and keeps the previous configuration.\n\nDiagnostics use real network operations. TCP success confirms a connection, not TLS or application health. Wi-Fi, IPv6, VPN and changing the kernel's fixed MTU are not supported."
-msgstr "アダプターを選択して現在の状態を確認し、設定します。Ethernet は DHCP、静的 IPv4、無効のいずれかに設定できます。「保存して適用」では既存の OpenRC ネットワークサービスを使用します。\n\n静的モードではカスタム DNS または Cloudflare DNS が必要です。カスタム DNS アドレスはスペースで区切ってください。保存時に外部の変更を検出し、以前の設定を保持します。\n\n診断では実際のネットワーク操作を使用します。TCP の成功は接続を確認するものであり、TLS やアプリケーションの正常性を保証するものではありません。Wi-Fi、IPv6、VPN、およびカーネルの固定 MTU の変更には対応していません。"
+#: userland/apps/network-controller/window.cpp:869
+msgid ""
+"Select an adapter to inspect and configure its live state. Configure Ethernet with DHCP, "
+"static IPv4 or disabled mode. Save and apply uses systemd-networkd.\n"
+"\n"
+"Static mode requires custom or Cloudflare DNS. Use spaces between custom DNS addresses. "
+"Saving detects external changes and keeps the previous configuration.\n"
+"\n"
+"Diagnostics use real network operations. TCP success confirms a connection, not TLS or "
+"application health. Manual IPv6, Wi-Fi, VPN and changing the kernel's fixed MTU are not "
+"supported."
+msgstr ""
+"アダプターを選択して現在の状態を確認し、設定します。イーサネットは DHCP、固定 IPv4 または無効に設定できます。保存と適用には systemd-networkd を使用します。"
+"\n"
+"\n"
+"固定モードではカスタム DNS または Cloudflare DNS が必要です。カスタム DNS "
+"アドレスはスペースで区切ってください。保存時に外部変更を検出し、以前の設定を保持します。\n"
+"\n"
+"診断は実際のネットワーク操作を行います。TCP 成功は接続を示し、TLS やアプリケーションの正常性は確認しません。手動 IPv6、Wi-Fi、VPN、およびカーネルの固定 MTU "
+"の変更には対応していません。"
 
 #: userland/apps/network-controller/window.cpp:183
 msgid "Send rate"
@@ -658,11 +675,11 @@ msgstr "送信合計"
 msgid "Settings"
 msgstr "設定"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "隠しファイルを表示"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "表示:"
 
@@ -690,7 +707,7 @@ msgstr "TCP 接続"
 msgid "TCP port"
 msgstr "TCP ポート"
 
-#: userland/apps/network-controller/window.cpp:953
+#: userland/apps/network-controller/window.cpp:950
 msgid "TCP port test"
 msgstr "TCP ポートテスト"
 
@@ -698,7 +715,7 @@ msgstr "TCP ポートテスト"
 msgid "Test TCP port"
 msgstr "TCP ポートをテスト"
 
-#: userland/apps/network-controller/window.cpp:755
+#: userland/apps/network-controller/window.cpp:752
 msgid "The current network connection may be interrupted."
 msgstr "現在のネットワーク接続が中断される場合があります。"
 
@@ -710,7 +727,7 @@ msgstr "ゲートウェイには同じサブネット内の別の使用可能な
 msgid "The selected Ethernet interface is no longer present.\n"
 msgstr "選択した Ethernet インターフェースは存在しなくなりました。\n"
 
-#: userland/apps/network-controller/model.cpp:333
+#: userland/apps/network-controller/model.cpp:340
 msgid "This operation does not execute a command."
 msgstr "この操作ではコマンドは実行されません。"
 
@@ -722,13 +739,9 @@ msgstr "キューに入った操作が多すぎます。"
 msgid "Tools"
 msgstr "ツール"
 
-#: userland/apps/network-controller/model.cpp:217
+#: userland/apps/network-controller/model.cpp:208
 msgid "Unknown network profile field."
 msgstr "不明なネットワークプロファイルフィールドです。"
-
-#: userland/apps/network-controller/dialogs.cpp:58
-msgid "Unlock"
-msgstr "ロック解除"
 
 #: configs/nls/messages/network-controller.c:34
 msgid "Unsafe configuration directory"
@@ -742,7 +755,7 @@ msgstr "ネットワーク設定ファイルが安全ではありません"
 msgid "Unsaved configuration changes"
 msgstr "未保存の設定変更"
 
-#: userland/apps/network-controller/model.cpp:159
+#: userland/apps/network-controller/model.cpp:158
 msgid "Unsupported network profile version."
 msgstr "サポートされていないネットワークプロファイルのバージョンです。"
 
@@ -754,7 +767,7 @@ msgstr "最大 3 個の IPv4 アドレスをスペースで区切って入力し
 msgid "Up, carrier not reported"
 msgstr "稼働中、キャリア情報なし"
 
-#: userland/apps/network-controller/window.cpp:846
+#: userland/apps/network-controller/window.cpp:843
 msgid "Usable addresses"
 msgstr "使用可能なアドレス"
 
@@ -762,26 +775,10 @@ msgstr "使用可能なアドレス"
 msgid "Usage and limitations"
 msgstr "使用方法と制限"
 
-#: userland/apps/network-controller/window.cpp:892
+#: userland/apps/network-controller/window.cpp:889
 msgid "Wait for the current operation or cancel it."
 msgstr "現在の操作を待つか、キャンセルしてください。"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
-
-#: configs/nls/messages/network-controller.c:11
-msgid "\nOperation canceled. Check service state before retrying.\n"
-msgstr "\n操作がキャンセルされました。再試行する前にサービスの状態を確認してください。\n"
-
-#: configs/nls/messages/network-controller.c:12
-msgid "\nOperation timed out. Check service state before retrying.\n"
-msgstr "\n操作がタイムアウトしました。再試行する前にサービスの状態を確認してください。\n"
-
-#: userland/apps/network-controller/dialogs.cpp:50
-msgid "root account password"
-msgstr "root アカウントのパスワード"
-
-#: userland/apps/network-controller/dialogs.cpp:49
-msgid "sudo: current user password"
-msgstr "sudo: 現在のユーザーのパスワード"

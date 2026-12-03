@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: userland/apps/memtest/main.c:237
+msgid "calloc and realloc"
+msgstr ""
+
+#: userland/apps/memtest/main.c:190
+msgid "file stat"
+msgstr ""
+
+#: userland/apps/memtest/main.c:236
+msgid "heap stress"
+msgstr ""
+
+#: userland/apps/memtest/main.c:18
+msgid "memtest: FAIL %s"
+msgstr ""
+
+#: userland/apps/memtest/main.c:240
+msgid "memtest: all checks passed"
+msgstr ""
+
+#: userland/apps/memtest/main.c:235
+msgid "memtest: user memory test starting"
+msgstr ""
+
+#: userland/apps/memtest/main.c:124
+msgid "mmap"
+msgstr ""
+
+#: userland/apps/memtest/main.c:131
+msgid "munmap middle"
+msgstr ""
+
+#: userland/apps/memtest/main.c:138
+msgid "munmap remaining pages"
+msgstr ""
+
+#: userland/apps/memtest/main.c:234
+msgid "page size"
+msgstr ""
+
+#: userland/apps/memtest/main.c:134
+msgid "partial mapping contents"
+msgstr ""
+
+#: userland/apps/memtest/main.c:211
+msgid "private file mapping"
+msgstr ""
+
+#: userland/apps/memtest/main.c:222
+msgid "private file mapping contents"
+msgstr ""
+
+#: userland/apps/memtest/main.c:166
+msgid "temporary file"
+msgstr ""
+
+#: userland/apps/memtest/main.c:159
+msgid "temporary file path"
+msgstr ""
+
+#: userland/apps/memtest/main.c:198
+msgid "unaligned mapping accepted"
+msgstr ""
+
+#: userland/apps/memtest/main.c:204
+msgid "unaligned mapping errno"
+msgstr ""
+
+#: userland/apps/memtest/main.c:173
+msgid "unlink temporary file"
+msgstr ""
+
+#: userland/apps/memtest/main.c:145
+msgid "unmapped access"
+msgstr ""
+
+#: userland/apps/memtest/main.c:136
+msgid "unmapped middle access"
+msgstr ""
+
+#: userland/apps/memtest/main.c:182
+msgid "write temporary file"
+msgstr ""

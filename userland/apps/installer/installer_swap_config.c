@@ -1,4 +1,4 @@
-/* Fresh-target fstab and stock OpenRC configuration transaction. */
+/* Fresh-target fstab and systemd swap configuration transaction. */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -17,7 +17,6 @@ struct replacement {
     struct stat old, staged;
     bool had_old, has_backup, has_temp, published;
 };
-struct new_link {const char *name, *target;struct stat inode;bool created;};
 
 /** @brief Compare a directory entry without following a replacement symlink.
  * @param dir Borrowed directory fd. @param name Entry name. @param expected
@@ -112,22 +111,6 @@ static void rollback_file(struct replacement *f)
     if (f->has_backup && !f->published) remove_owned(f->dir,f->backup,&f->old);
 }
 
-/** @brief Create or verify the exact standard service link, preserving existing links.
- * @param dir Borrowed runlevel directory fd. @param link Mutable link record.
- * @return Zero or negative errno; created links are recorded for rollback.
- */
-static int prepare_link(int dir,struct new_link *link)
-{
-    if (symlinkat(link->target,dir,link->name)<0) {
-        if (errno!=EEXIST) return -errno;
-        char target[128];ssize_t n=readlinkat(dir,link->name,target,sizeof(target)-1);
-        if (n<0) return -errno;
-        target[n]=0;return strcmp(target,link->target) ? -EEXIST : 0;
-    }
-    link->created=true;
-    return fstatat(dir,link->name,&link->inode,AT_SYMLINK_NOFOLLOW)<0 ? -errno : 0;
-}
-
 /** @brief Prove fstab has no active entries without interpreting user policy.
  * @param dir Borrowed etc directory fd. @return True only for an absent file
  * or an entirely blank/comment-only regular file read and closed successfully.
@@ -162,10 +145,10 @@ static bool fstab_has_no_entries(int dir)
     return safe;
 }
 
-/** @brief Publish fstab and optional target-only OpenRC ordering and health policy.
+/** @brief Publish fstab and the target's swap activation policy.
  * @param root Absolute freshly formatted target. @param root_uuid Root GPT UUID.
  * @param esp_uuid Boot GPT UUID. @param filesystem Root type, ext3 or ext4.
- * @param enabled Include the prepared swapfile.
+ * @param enabled Include the prepared swapfile for systemd to activate from fstab.
  * @param retain_file Receives true after publication or if reference/rollback
  * durability is uncertain following an error. @return Zero or negative errno;
  * rollback is best effort and uncertain fstab state retains the swapfile.
@@ -186,36 +169,15 @@ int installer_swap_configure_fs(const char *root,const char *root_uuid,const cha
         root_uuid,filesystem,!strcmp(filesystem,"ext3") ? "data=ordered" : "defaults",
         esp_uuid,root_uuid,enabled ? "/swapfile none swap sw 0 0\n" : "");
     if (n<0 || (size_t)n>=sizeof(fstab)) return -EOVERFLOW;
-    int rootfd=-1,etc=-1,conf=-1,levels=-1,run=-1,rc=0;
+    int rootfd=-1,etc=-1,rc=0;
     bool published=false;
     struct replacement f={.dir=-1,.name="fstab",.temp=".reliefos-fstab.tmp",.backup=".reliefos-fstab.backup"};
-    struct replacement c={.dir=-1,.name="swap",.temp=".reliefos-swap-conf.tmp",.backup=".reliefos-swap-conf.backup"};
-    struct new_link links[]={ {"swap","../../init.d/swap",{0},false},
-                              {"reliefos-swap-check","../../init.d/reliefos-swap-check",{0},false} };
     rootfd=open(root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (rootfd<0) return -errno;
     etc=openat(rootfd,"etc",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (etc<0) {rc=-errno;goto out;} f.dir=etc;
-    if (enabled) {
-        conf=openat(etc,"conf.d",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-        if (conf<0) {rc=-errno;goto out;} c.dir=conf;
-        levels=openat(etc,"runlevels",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-        if (levels<0) {rc=-errno;goto out;}
-        run=openat(levels,"default",O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-        if (run<0) {rc=-errno;goto out;}
-        rc=stage_file(&c,"# Local swapfiles require mounted filesystems.\n"
-                         "rc_before=\"!localmount\"\nrc_need=\"localmount\"\n");
-        if (rc) goto out;
-    }
     rc=stage_file(&f,fstab);
     if (rc) goto out;
-    if (enabled) {
-        rc=publish_file(&c);
-        for (size_t i=0;!rc && i<sizeof(links)/sizeof(links[0]);++i) rc=prepare_link(run,&links[i]);
-        if (!rc && fsync(conf)<0) rc=-errno;
-        if (!rc && fsync(run)<0) rc=-errno;
-        if (rc) goto out;
-    }
     rc=publish_file(&f);
     if (!rc && fsync(etc)<0) rc=-errno;
     if (rc) goto out;
@@ -226,29 +188,19 @@ int installer_swap_configure_fs(const char *root,const char *root_uuid,const cha
         if (!same_entry(etc,f.backup,&f.old) || unlinkat(etc,f.backup,0)<0) rc=-EIO;
         else f.has_backup=false;
     }
-    if (c.has_backup) {
-        if (!same_entry(conf,c.backup,&c.old) || unlinkat(conf,c.backup,0)<0) {if (!rc) rc=-EIO;}
-        else c.has_backup=false;
-    }
     if (fsync(etc)<0 && !rc) rc=-errno;
-    if (enabled && fsync(conf)<0 && !rc) rc=-errno;
     if (rc) fprintf(stderr,"[installer.elf] configuration committed, cleanup/sync failed: %s\n",strerror(-rc));
 out:
     if (rc && !published) {
         bool fstab_synced=etc>=0;
         if (f.dir>=0) rollback_file(&f);
-        if (run>=0) for (size_t i=0;i<sizeof(links)/sizeof(links[0]);++i)
-            if (links[i].created) remove_owned(run,links[i].name,&links[i].inode);
-        if (c.dir>=0) rollback_file(&c);
         if (etc>=0 && fsync(etc)<0) {
             fprintf(stderr,"[installer.elf] fstab rollback sync failed: %s\n",strerror(errno));
             fstab_synced=false;
         }
-        if (conf>=0 && fsync(conf)<0) fprintf(stderr,"[installer.elf] swap config rollback sync failed: %s\n",strerror(errno));
-        if (run>=0 && fsync(run)<0) fprintf(stderr,"[installer.elf] service rollback sync failed: %s\n",strerror(errno));
         *retain_file=enabled && (!fstab_synced || !fstab_has_no_entries(etc));
     }
-    int fds[]={run,levels,conf,etc,rootfd};
+    int fds[]={etc,rootfd};
     for (size_t i=0;i<sizeof(fds)/sizeof(fds[0]);++i) if (fds[i]>=0 && close(fds[i])<0) {
         int error=errno;
         if (!rc) rc=-error;

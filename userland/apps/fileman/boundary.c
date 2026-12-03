@@ -32,32 +32,3 @@ int fileman_path_contains(const char *parent, const char *path)
     if (!strcmp(parent, "/")) return path[0] == '/';
     return !strncmp(parent, path, length) && (!path[length] || path[length] == '/');
 }
-
-const char *fileman_x11_default_app(const char *path)
-{
-    if (!path) return NULL;
-    const char *base = strrchr(path, '/');
-    const char *extension = strrchr(base ? base + 1 : path, '.');
-    if (extension && (!strcasecmp(extension, ".elf") || !strcasecmp(extension, ".desktop")))
-        return NULL;
-    if (extension && (!strcasecmp(extension, ".html") || !strcasecmp(extension, ".htm")))
-        return "/usr/bin/netsurf";
-    if (extension && (!strcasecmp(extension, ".rexl") || !strcasecmp(extension, ".csv")))
-        return "/usr/bin/reliefexcel";
-    if (extension && !strcasecmp(extension, ".rword")) return "/usr/bin/reliefword";
-    if (extension && !strcasecmp(extension, ".rppt")) return "/usr/bin/reliefppt";
-    if (extension && !strcasecmp(extension, ".rmath")) return "/usr/bin/reliefmath";
-    if (extension && !strcasecmp(extension, ".rmathpp")) return "/usr/bin/reliefmathpp";
-    if (extension && !strcasecmp(extension, ".rtodo")) return "/usr/bin/relieftodo";
-    if (extension && !strcasecmp(extension, ".rdiagram")) return "/usr/bin/reliefdiagram";
-    if (extension && (!strcasecmp(extension, ".mp3") || !strcasecmp(extension, ".wav") ||
-                      !strcasecmp(extension, ".mp4")))
-        return "/usr/bin/reliefplayer";
-    return "/usr/bin/nedit";
-}
-
-const char *fileman_x11_app_for_path(const char *path, const char *user_association)
-{
-    if (user_association && *user_association) return user_association;
-    return fileman_x11_default_app(path);
-}

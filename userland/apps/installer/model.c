@@ -68,55 +68,44 @@ int installer_model_edit_secret(char *secret, uint32_t cap, uint32_t start,
     return 1;
 }
 
-static const enum installer_page fresh_steps[] = {
-    INSTALLER_PAGE_LANGUAGE, INSTALLER_PAGE_LICENSE, INSTALLER_PAGE_MODE,
+static const enum installer_page install_steps[] = {
+    INSTALLER_PAGE_LANGUAGE, INSTALLER_PAGE_LICENSE, INSTALLER_PAGE_WELCOME,
     INSTALLER_PAGE_DISK, INSTALLER_PAGE_BOOTLOADERS, INSTALLER_PAGE_PARTITIONS,
     INSTALLER_PAGE_SYSTEM, INSTALLER_PAGE_ACCOUNTS, INSTALLER_PAGE_CONFIRM,
     INSTALLER_PAGE_PROGRESS, INSTALLER_PAGE_FINISH
 };
-static const enum installer_page update_steps[] = {
-    INSTALLER_PAGE_LANGUAGE, INSTALLER_PAGE_LICENSE, INSTALLER_PAGE_MODE,
-    INSTALLER_PAGE_DISK, INSTALLER_PAGE_CONFIRM, INSTALLER_PAGE_PROGRESS,
-    INSTALLER_PAGE_FINISH
-};
-
-int installer_model_steps(enum installer_mode mode, enum installer_page *out, int cap)
+int installer_model_steps(enum installer_page *out, int cap)
 {
-    const enum installer_page *steps = mode == INSTALLER_MODE_UPDATE ? update_steps : fresh_steps;
-    int count = mode == INSTALLER_MODE_UPDATE
-        ? (int)(sizeof(update_steps) / sizeof(update_steps[0]))
-        : (int)(sizeof(fresh_steps) / sizeof(fresh_steps[0]));
+    int count = (int)(sizeof(install_steps) / sizeof(install_steps[0]));
     if (out && cap > 0)
-        for (int i = 0; i < count && i < cap; ++i) out[i] = steps[i];
+        for (int i = 0; i < count && i < cap; ++i) out[i] = install_steps[i];
     return count;
 }
 
-int installer_model_step_index(enum installer_page page, enum installer_mode mode)
+int installer_model_step_index(enum installer_page page)
 {
     enum installer_page steps[INSTALLER_PAGE_COUNT];
-    int count = installer_model_steps(mode, steps, INSTALLER_PAGE_COUNT);
+    int count = installer_model_steps(steps, INSTALLER_PAGE_COUNT);
     for (int i = 0; i < count; ++i) if (steps[i] == page) return i;
     return -1;
 }
 
-enum installer_page installer_model_next(enum installer_page page, enum installer_mode mode)
+enum installer_page installer_model_next(enum installer_page page)
 {
-    if (page == INSTALLER_PAGE_WELCOME) return INSTALLER_PAGE_MODE;
     if (page == INSTALLER_PAGE_PROGRESS || page == INSTALLER_PAGE_FINISH) return page;
     enum installer_page steps[INSTALLER_PAGE_COUNT];
-    int count = installer_model_steps(mode, steps, INSTALLER_PAGE_COUNT);
-    int index = installer_model_step_index(page, mode);
+    int count = installer_model_steps(steps, INSTALLER_PAGE_COUNT);
+    int index = installer_model_step_index(page);
     return index >= 0 && index + 1 < count ? steps[index + 1] : page;
 }
 
-enum installer_page installer_model_prev(enum installer_page page, enum installer_mode mode)
+enum installer_page installer_model_prev(enum installer_page page)
 {
-    if (page == INSTALLER_PAGE_WELCOME) return INSTALLER_PAGE_LICENSE;
     if (page == INSTALLER_PAGE_FINISH) return INSTALLER_PAGE_DISK;
     if (page == INSTALLER_PAGE_PROGRESS) return page;
     enum installer_page steps[INSTALLER_PAGE_COUNT];
-    installer_model_steps(mode, steps, INSTALLER_PAGE_COUNT);
-    int index = installer_model_step_index(page, mode);
+    installer_model_steps(steps, INSTALLER_PAGE_COUNT);
+    int index = installer_model_step_index(page);
     return index > 0 ? steps[index - 1] : page;
 }
 
@@ -135,45 +124,37 @@ int installer_model_can_cancel(enum installer_page page, int install_success)
 }
 
 int installer_model_can_visit(enum installer_page current, enum installer_page target,
-                              enum installer_mode mode, int install_success)
+                              int install_success)
 {
-    int source = installer_model_step_index(current, mode);
-    int destination = installer_model_step_index(target, mode);
-    int confirm = installer_model_step_index(INSTALLER_PAGE_CONFIRM, mode);
+    int source = installer_model_step_index(current);
+    int destination = installer_model_step_index(target);
+    int confirm = installer_model_step_index(INSTALLER_PAGE_CONFIRM);
     return source >= 0 && destination >= 0 && destination < source && destination <= confirm &&
         current != INSTALLER_PAGE_PROGRESS && !(current == INSTALLER_PAGE_FINISH && install_success);
 }
 
-enum installer_action installer_model_action(enum installer_page page, enum installer_mode mode,
-                                             int install_success)
+enum installer_action installer_model_action(enum installer_page page, int install_success)
 {
     if (page == INSTALLER_PAGE_CONFIRM)
-        return mode == INSTALLER_MODE_UPDATE ? INSTALLER_ACTION_UPDATE : INSTALLER_ACTION_INSTALL;
+        return INSTALLER_ACTION_INSTALL;
     if (page == INSTALLER_PAGE_FINISH)
         return install_success ? INSTALLER_ACTION_RESTART : INSTALLER_ACTION_RETRY;
     return INSTALLER_ACTION_NEXT;
 }
 
-const char *installer_model_confirm_word(enum installer_mode mode)
-{
-    return mode == INSTALLER_MODE_UPDATE ? "" : "INSTALL";
-}
-
-const char *installer_model_page_title(enum installer_page page, enum installer_mode mode)
+const char *installer_model_page_title(enum installer_page page)
 {
     switch (page) {
     case INSTALLER_PAGE_LANGUAGE: return gettext("Language");
     case INSTALLER_PAGE_LICENSE: return gettext("License");
-    case INSTALLER_PAGE_MODE: case INSTALLER_PAGE_WELCOME: return gettext("Installation mode");
+    case INSTALLER_PAGE_WELCOME: return gettext("Online installation");
     case INSTALLER_PAGE_DISK: return gettext("Target disk");
     case INSTALLER_PAGE_BOOTLOADERS: return gettext("Bootloaders");
     case INSTALLER_PAGE_PARTITIONS: return gettext("Partition layout");
     case INSTALLER_PAGE_SYSTEM: return gettext("System options");
     case INSTALLER_PAGE_ACCOUNTS: return gettext("Accounts");
-    case INSTALLER_PAGE_CONFIRM:
-        return mode == INSTALLER_MODE_UPDATE ? gettext("Review system update") : gettext("Review installation");
-    case INSTALLER_PAGE_PROGRESS:
-        return mode == INSTALLER_MODE_UPDATE ? gettext("Updating system") : gettext("Installing system");
+    case INSTALLER_PAGE_CONFIRM: return gettext("Review installation");
+    case INSTALLER_PAGE_PROGRESS: return gettext("Installing system");
     case INSTALLER_PAGE_FINISH: return gettext("Installation result");
     default: return gettext("Installation");
     }

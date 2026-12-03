@@ -7,9 +7,9 @@
 TOOLCHAIN_NAME := llvm-x86_64
 
 # The kernel and the boot loader link at fixed addresses with
-# ld.lld; userland targets x86_64-linux-musl against the project sysroot.
+# ld.lld; userland targets x86_64-linux-gnu inside the isolated Arch root.
 TRIPLE_KERNEL := x86_64-unknown-none
-TRIPLE_USER := x86_64-linux-musl
+TRIPLE_USER := x86_64-linux-gnu
 
 TOOLCHAIN_CC := clang
 TOOLCHAIN_CXX := clang++

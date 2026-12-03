@@ -1,12 +1,41 @@
 #include "worker.h"
+#include "wire.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
+#include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 namespace dm {
-static constexpr uint32_t ReplyMagic = 0x444D5231U;
+static constexpr char Helper[] = "/usr/libexec/reliefos/diskmgr-helper";
+
+static int start_authorized(const Request &request, int output, pid_t &child)
+{
+    int input[2];
+    if (pipe2(input, O_CLOEXEC) < 0) return -errno;
+    WireRequest wire = encode(request);
+    ssize_t n;
+    do { n = write(input[1], &wire, sizeof(wire)); } while (n < 0 && errno == EINTR);
+    int error = n < 0 ? errno : static_cast<size_t>(n) != sizeof(wire) ? EIO : 0;
+    close(input[1]);
+
+    posix_spawn_file_actions_t actions;
+    if (!error) {
+        error = posix_spawn_file_actions_init(&actions);
+        if (!error) {
+            error = posix_spawn_file_actions_adddup2(&actions, input[0], STDIN_FILENO);
+            if (!error) error = posix_spawn_file_actions_adddup2(&actions, output, STDOUT_FILENO);
+            char *args[] = {const_cast<char *>("/usr/bin/pkexec"), const_cast<char *>("--disable-internal-agent"),
+                            const_cast<char *>(Helper),
+                            const_cast<char *>(request.action == Action::Refresh ? "inspect" : "modify"), nullptr};
+            if (!error) error = posix_spawn(&child, args[0], &actions, nullptr, args, environ);
+            posix_spawn_file_actions_destroy(&actions);
+        }
+    }
+    close(input[0]);
+    return -error;
+}
 
 Worker::~Worker()
 {
@@ -14,7 +43,7 @@ Worker::~Worker()
     if (pid_ > 0) (void)waitpid(pid_, nullptr, WNOHANG);
 }
 
-int Worker::start(const Request &request)
+int Worker::start(const Request &request, bool inspect)
 {
     if (busy()) return -EBUSY;
     int channel[2];
@@ -23,7 +52,12 @@ int Worker::start(const Request &request)
         fcntl(channel[0], F_SETFD, FD_CLOEXEC) < 0 || fcntl(channel[1], F_SETFD, FD_CLOEXEC) < 0) {
         int error = errno; close(channel[0]); close(channel[1]); return -error;
     }
-    pid_t child = fork();
+    bool authorized = geteuid() != 0 && (inspect || request.action != Action::Refresh);
+    pid_t child = -1;
+    if (authorized) {
+        int error = start_authorized(request, channel[1], child);
+        if (error) { close(channel[0]); close(channel[1]); return error; }
+    } else child = fork();
     if (child < 0) { int error = errno; close(channel[0]); close(channel[1]); return -error; }
     if (!child) {
         close(channel[0]);
@@ -83,7 +117,9 @@ int Worker::poll()
         reply_.snapshot.partition_count > RELIEFOS_BLOCK_MAX_PARTITIONS) {
         memset(&reply_, 0, sizeof(reply_));
         reply_.snapshot.selected_disk = -1;
-        reply_.status = transport_error_ ? transport_error_ : -EIO;
+        reply_.status = transport_error_ ? transport_error_ :
+                        reaped > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 126 ? -ECANCELED :
+                        reaped > 0 && WIFEXITED(status) && WEXITSTATUS(status) == 127 ? -EACCES : -EIO;
     }
     close(input_); input_ = -1; pid_ = -1;
     return 1;

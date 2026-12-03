@@ -15,7 +15,7 @@ from test_installer_window_qemu import (
     Probe as WindowProbe, firmware_arguments, qemu_acceleration, wait_log,
 )
 from qmp_terminal_smoke import text_keys
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
 USER_PASSWORD = "U!" + "u" * 30
@@ -26,17 +26,6 @@ XORG_EXCLUDED_APPS = (
     "portablegl",
 )
 XORG_COMMANDS = ("Xorg", "icewm", "xdm")
-
-
-def xorg_apk_packages():
-    lock = json.loads((ROOT / "configs/dependencies.lock.json").read_text())
-    return {
-        dependency["id"][len("alpine-"):]
-        for dependency in lock["dependencies"]
-        if dependency.get("kind") == "apk"
-        and dependency.get("feature") == "xorg"
-        and dependency.get("id", "").startswith("alpine-")
-    }
 
 
 class Probe(WindowProbe):
@@ -153,12 +142,6 @@ def next_page(probe, expected_page=None):
     raise AssertionError(f"Next left the installer on page {before}; expected {expected_page}")
 
 
-def select_installation_mode(probe, *, update):
-    """Select the actual radio, then decode the sidebar using that route."""
-    probe.click(*probe.mode_option_point(update=update))
-    probe.installer_update_mode = update
-
-
 def previous_page(probe, expected_page=None):
     if expected_page is None:
         enable_geometry = getattr(probe, "enable_installer_geometry", None)
@@ -203,37 +186,6 @@ def wait_motif_sidebar(probe, process, frame_name, timeout=60):
     return wait_installer_sidebar(probe, process, frame_name, timeout)
 
 
-def installer_root_extent(text):
-    """Locate the classified reserved filesystem carrier, excluding newc bytes."""
-    matches = re.findall(r"\[boot\] module=[0-9]+ name=(?:reliefos|leonos)-installer-root start=(0x[0-9a-fA-F]+) bytes=([0-9]+)", text)
-    if len(matches) != 1:
-        raise AssertionError("Missing or ambiguous installer filesystem boot module")
-    start, size = int(matches[0][0], 16), int(matches[0][1])
-    if not start or size < 512 or size % 512 or start + size > 1 << 64:
-        raise AssertionError("Invalid installer filesystem boot module extent")
-    return start, size
-
-
-def installer_log(probe, serial):
-    """Read a diagnostic snapshot of the write-through reserved RAM filesystem.
-
-    Success admission separately reads the live guest log through its rescue
-    TTY; a possibly incomplete cached snapshot never proves installation.
-    """
-    start, size = installer_root_extent(serial.read_text(errors="replace"))
-    memory = probe.output / "installer-root.ext4"
-    log_path = probe.output / "installer.log"
-    probe.command("stop")
-    try:
-        probe.command("pmemsave", {"val": start, "size": size,
-                                  "filename": str(memory)})
-    finally:
-        probe.command("cont")
-    subprocess.run(["debugfs", "-R", f"dump /var/log/installer.log {log_path}",
-                    str(memory)], check=True)
-    return log_path.read_text()
-
-
 def debugfs_output(image, command):
     return subprocess.run(["debugfs", "-R", command, str(image)], check=True,
                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -247,67 +199,45 @@ def debugfs_directory_names(image, path):
 
 
 def assert_desktop_profile(image, skip_xorg):
-    backend = debugfs_output(image, "cat /etc/reliefos/desktop-backend").strip()
-    expected = "console" if skip_xorg else "xorg"
-    assert backend == expected, f"Expected desktop backend {expected!r}, got {backend!r}"
+    records = debugfs_directory_names(image, "/var/lib/pacman/local")
+    package_names = {parts[0] for name in records
+                     if len(parts := name.rsplit("-", 2)) == 3}
+    required_base = {"glibc", "systemd", "pacman"}
+    assert required_base <= package_names, f"Base pacman records missing: {sorted(required_base - package_names)}"
 
-    installed = debugfs_output(image, "cat /lib/apk/db/installed")
-    package_names = {line[2:] for line in installed.splitlines() if line.startswith("P:")}
-    xorg_packages = xorg_apk_packages()
-    assert xorg_packages, "dependency lock contains no Xorg APK packages"
-    # The trust package also requires these certificates in console installations.
-    xorg_packages.discard("ca-certificates-bundle")
+    session = debugfs_output(image, "cat /etc/reliefos/desktop-session").strip()
+    desktop_packages = {"reliefos-desktop", "xorg-server", "xorg-xdm", "icewm"}
     if skip_xorg:
-        present = sorted(xorg_packages & package_names)
-        assert not present, f"Console image includes Xorg APK records: {present}"
+        present = sorted(desktop_packages & package_names)
+        assert not present, f"Console image includes desktop packages: {present}"
+        assert not session, f"Console image has a desktop session: {session!r}"
     else:
-        required = {"xorg-server", "icewm", "xdm"}
-        assert required <= package_names, f"Xorg APK records missing: {sorted(required - package_names)}"
+        assert desktop_packages <= package_names, f"Desktop packages missing: {sorted(desktop_packages - package_names)}"
+        assert session in ("icewm", "xfce"), f"Unknown desktop session: {session!r}"
+        if session == "xfce":
+            assert "xfce4-session" in package_names, "Xfce session package missing"
 
-    binaries = debugfs_directory_names(image, "/usr/bin")
-    apps = debugfs_directory_names(image, "/usr/lib/reliefos/apps")
     if skip_xorg:
+        binaries = debugfs_directory_names(image, "/usr/bin")
+        apps = debugfs_directory_names(image, "/usr/lib/reliefos/apps")
         unexpected = sorted((set(XORG_COMMANDS) | set(XORG_EXCLUDED_APPS)) & binaries)
         unexpected_apps = sorted(set(XORG_EXCLUDED_APPS) & apps)
         assert not unexpected, f"Console image includes Xorg commands: {unexpected}"
         assert not unexpected_apps, f"Console image includes Xorg applications: {unexpected_apps}"
 
 
-def installer_finish_log(probe, serial, process, log_path="/var/log/installer.log"):
-    """Read a bounded live log suffix and this request's status via the rescue TTY."""
-    start = serial.stat().st_size
-    token = "INSTALLER_LOG_READ_DONE_" + uuid.uuid4().hex
-    probe.key("ctrl-alt-f2")
-    time.sleep(1)
-    probe.text(f"tail -c 16384 {log_path} > /dev/ttyS0; "
-               f"echo {token}:$? > /dev/ttyS0")
-    probe.key("ret")
-    deadline = time.monotonic() + 60
-    while time.monotonic() < deadline:
-        assert process.poll() is None, "QEMU exited before reading installer results"
-        with serial.open("r", errors="replace") as stream:
-            stream.seek(start)
-            text = stream.read()
-        result = re.search(re.escape(token) + r":([0-9]+)(?:\r?\n|$)", text)
-        if result:
-            assert result.group(1) == "0", "Installer log read failed: " + result.group(1)
-            probe.key("ctrl-alt-f1")
-            time.sleep(1)
-            (probe.output / "installer-finish.log").write_text(text)
-            return text
-        time.sleep(.2)
-    raise AssertionError("Installer rescue terminal did not return its real log")
-
-
-def wait_install(probe, serial, process, *, tty=False, timeout=2400):
-    """Require the real completion marker and finish UI; cached RAM logs are diagnostic."""
+def wait_install(probe, serial, process, *, start_offset, tty=False, timeout=2400):
+    """Require this transaction's complete result and the finished UI."""
     if timeout <= 0:
         raise ValueError("installation timeout must be positive")
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        log = serial.read_text(errors="replace")
-        if any("[installer.elf]" in line and " ret=-" in line for line in log.splitlines()):
-            raise AssertionError("Installer failed; see serial.log and last-frame.png")
+        with serial.open("rb") as stream:
+            stream.seek(start_offset)
+            log = stream.read().decode(errors="replace")
+        results = re.findall(r"\[installer\] transaction result=(-?\d+) success=([01])\r?\n", log)
+        if any(result != "0" or success != "1" for result, success in results):
+            raise AssertionError("Installer transaction failed; see serial.log and last-frame.png")
         if process.poll() is not None:
             raise RuntimeError("QEMU exited during installation")
         frame = probe.frame("tty-install-progress" if tty else "progress")
@@ -318,9 +248,7 @@ def wait_install(probe, serial, process, *, tty=False, timeout=2400):
                 assert "successfully" in tui_ocr(frame), "TUI reported installation failure"
         else:
             finished = probe.visible_page(frame) == 10
-        if finished:
-            current = installer_finish_log(probe, serial, process)
-            assert "[installer.elf] installation completed successfully" in current, current[-10000:]
+        if finished and results:
             probe.frame("installed")
             return
         time.sleep(5)
@@ -363,7 +291,6 @@ def install_gui(probe, serial, process, *, skip_xorg=False, chinese=False,
                 swap_mib=None, desktop="icewm", confirm_install=True):
     """Exercise the real wizard, retained choices, and final write boundary."""
     probe.enable_installer_geometry()
-    wait_log(serial, "path=/usr/lib/reliefos/apps/installer/installer.elf", process, timeout=300)
     frame = wait_installer_sidebar(probe, process, "language", timeout=300)
     assert probe.visible_page(frame) == 0, "Installer did not start at the language page"
     if chinese:
@@ -453,8 +380,9 @@ def install_gui(probe, serial, process, *, skip_xorg=False, chinese=False,
     probe.key("shift-end")
     probe.text("INSTALL")
     probe.frame("confirmation-ready")
+    start_offset = serial.stat().st_size
     next_page(probe, 9)
-    wait_install(probe, serial, process, timeout=install_timeout)
+    wait_install(probe, serial, process, start_offset=start_offset, timeout=install_timeout)
 
 
 def tui_ocr(frame, *, header=None):
@@ -512,14 +440,12 @@ def install_tty(probe, serial, process, components="none", *, skip_xorg=False,
             raise AssertionError("Installer GRUB menu did not appear")
         probe.key("down")
         probe.key("ret")
-        wait_log(serial, "path=/bin/bash", process)
-        probe.text("installer --text")
-        probe.key("ret")
+        wait_tui_page(probe, process, "Language", timeout=300)
     # The first radio always offers English, regardless of the boot locale.
     time.sleep(2)
     probe.key("spc")
     wait_tui_page(probe, process, "Language")
-    for title in ("License", "Installation mode", "Target disk"):
+    for title in ("License", "Online installation", "Target disk"):
         probe.key("f3")
         wait_tui_page(probe, process, title)
     probe.key("spc")  # explicitly select the first target disk
@@ -580,8 +506,9 @@ def install_tty(probe, serial, process, components="none", *, skip_xorg=False,
         wait_tui_page(probe, process, "Review installation")
         return
     probe.text("INSTALL")
+    start_offset = serial.stat().st_size
     probe.key("f3")
-    wait_install(probe, serial, process, tty=True, timeout=install_timeout)
+    wait_install(probe, serial, process, start_offset=start_offset, tty=True, timeout=install_timeout)
 
 
 def login_tty(probe, serial, process, root, *, skip_xorg=False):

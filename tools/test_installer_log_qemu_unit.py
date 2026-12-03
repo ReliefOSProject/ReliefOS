@@ -1,84 +1,85 @@
 #!/usr/bin/env python3
-"""Exercise live installer-log reads with a finite serial transport budget."""
+"""Check the installer completion channel without starting a guest."""
 from pathlib import Path
-import re
-import subprocess
-import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_installer_accounts_qemu import installer_finish_log
+from test_installer_accounts_qemu import assert_desktop_profile, wait_install
 
 
-class SerialProbe:
-    """Model only QMP typing and a slow serial link, using the real log file."""
-    def __init__(self, output, log, *, status=0, stale=False):
-        self.output, self.log = output, log
-        self.serial = output / 'serial.log'
-        self.serial.write_text('earlier boot output\n')
-        self.status, self.stale, self.command = status, stale, None
+class Running:
+    def poll(self):
+        return None
 
-    def text(self, command):
-        self.command = command
 
-    def key(self, key):
-        if key != 'ret':
-            return
-        if self.command.startswith('tail -c '):
-            count = self.command.split()[2]
-            data = subprocess.check_output(['tail', '-c', count, self.log]) if not self.status else b''
-        elif self.command.startswith('cat '):
-            data = self.log.read_bytes() if not self.status else b''
-        else:
-            raise AssertionError('Unexpected guest log reader')
-        marker = re.search(r'INSTALLER_LOG_READ_DONE(?:_[0-9a-f]+)?', self.command).group()
-        if self.stale:
-            marker = 'INSTALLER_LOG_READ_DONE'
-        reply = data[:32768]
-        if len(data) <= 32768:
-            reply += ('\n' + marker + ':' + str(self.status) + '\n').encode()
-        with self.serial.open('ab') as stream:
-            stream.write(reply)
+class FinishProbe:
+    def frame(self, name):
+        return object()
+
+    def visible_page(self, frame):
+        return 10
 
 
 class InstallerLogTests(unittest.TestCase):
-    def read(self, probe):
-        class Running:
-            def poll(self):
-                return None
-        with patch('test_installer_accounts_qemu.time.monotonic', side_effect=(0, 0, 61)), \
-             patch('test_installer_accounts_qemu.time.sleep'):
-            return installer_finish_log(probe, probe.serial, Running())
-
-    def test_large_log_delivers_its_completion_before_transport_deadline(self):
+    def check_result(self, previous, current, *, tty=False):
         with tempfile.TemporaryDirectory() as directory:
-            out = Path(directory)
-            log = out / 'session.log'
-            log.write_bytes(b'copy progress\n' * 500000 +
-                            b'[installer.elf] installation completed successfully\n')
-            probe = SerialProbe(out, log)
-            result = self.read(probe)
-            self.assertIn('[installer.elf] installation completed successfully', result)
-            self.assertLess(len(result.encode()), 32768)
+            serial = Path(directory) / "serial.log"
+            serial.write_text(previous + current)
+            offset = len(previous.encode())
+            with patch("test_installer_accounts_qemu.time.monotonic", side_effect=(0, 0, 1, 3)), \
+                 patch("test_installer_accounts_qemu.time.sleep"), \
+                 patch("test_installer_accounts_qemu.tui_ocr", return_value="installationresult\ninstallationsuccessfully"):
+                return wait_install(FinishProbe(), serial, Running(), start_offset=offset,
+                                    tty=tty, timeout=2)
 
-    def test_log_reader_failure_is_rejected(self):
-        with tempfile.TemporaryDirectory() as directory:
-            out = Path(directory)
-            log = out / 'session.log'
-            log.write_text('irrelevant\n')
-            with self.assertRaisesRegex(AssertionError, 'log read failed'):
-                self.read(SerialProbe(out, log, status=1))
+    def test_current_transaction_succeeds_with_both_frontends(self):
+        for tty in (False, True):
+            with self.subTest(tty=tty):
+                self.check_result("earlier boot\n", "[installer] transaction result=0 success=1\n", tty=tty)
 
-    def test_unrelated_completion_token_cannot_finish_the_read(self):
-        with tempfile.TemporaryDirectory() as directory:
-            out = Path(directory)
-            log = out / 'session.log'
-            log.write_text('[installer.elf] installation completed successfully\n')
-            with self.assertRaisesRegex(AssertionError, 'did not return'):
-                self.read(SerialProbe(out, log, stale=True))
+    def test_previous_success_does_not_complete_a_new_transaction(self):
+        with self.assertRaisesRegex(AssertionError, "timed out"):
+            self.check_result("[installer] transaction result=0 success=1\n", "waiting\n")
+
+    def test_missing_and_partial_result_do_not_succeed(self):
+        for current in ("Installation finished\n", "[installer] transaction result=0 success=1"):
+            with self.subTest(current=current), self.assertRaisesRegex(AssertionError, "timed out"):
+                self.check_result("", current)
+
+    def test_failed_transaction_rejected_even_with_successful_finish_screen(self):
+        for current in ("[installer] transaction result=-5 success=0\n",
+                        "[installer] transaction result=0 success=0\n",
+                        "[installer] transaction result=5 success=1\n"):
+            with self.subTest(current=current), self.assertRaisesRegex(AssertionError, "transaction failed"):
+                self.check_result("[installer] transaction result=0 success=1\n", current)
 
 
-if __name__ == '__main__':
+class DesktopProfileTests(unittest.TestCase):
+    def check_profile(self, packages, session, *, console):
+        directories = {
+            "/var/lib/pacman/local": packages,
+            "/usr/bin": set(),
+            "/usr/lib/reliefos/apps": set(),
+        }
+        with patch("test_installer_accounts_qemu.debugfs_directory_names",
+                   side_effect=lambda image, path: directories[path]), \
+             patch("test_installer_accounts_qemu.debugfs_output", return_value=session):
+            assert_desktop_profile(Path("target.ext4"), console)
+
+    def test_console_profile_uses_pacman_without_desktop_packages(self):
+        self.check_profile({"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1"}, "", console=True)
+
+    def test_icewm_profile_uses_pacman_packages_and_session(self):
+        self.check_profile({"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1",
+                            "reliefos-desktop-5.3.4-2", "xorg-server-21.1.18-1",
+                            "xorg-xdm-1.1.16-1", "icewm-3.8.0-1"}, "icewm\n", console=False)
+
+    def test_console_profile_rejects_graphical_packages(self):
+        with self.assertRaises(AssertionError):
+            self.check_profile({"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1",
+                                "reliefos-desktop-5.3.4-2"}, "", console=True)
+
+
+if __name__ == "__main__":
     unittest.main(verbosity=2)

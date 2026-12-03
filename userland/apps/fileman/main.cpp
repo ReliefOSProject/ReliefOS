@@ -1,3 +1,4 @@
+#include "associations.h"
 #include "fileman.h"
 #include "search.h"
 #include "selection.h"
@@ -254,90 +255,20 @@ int action_enabled(uint32_t action)
     }
 }
 
-int x11_app_allowed(const char *program)
-{
-    const char *apps = RELIEFOS_LAYOUT_RELIEFOS_APPS "/";
-    if (!program || strncmp(program, apps, strlen(apps))) return 1;
-    static const char *const compatible_apps[] = {
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/calc/calc.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/doom/doom.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/doomlauncher/doomlauncher.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/fileman/fileman.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/imageview/imageview.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/installer/installer.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/leonmmcoset/leonmmcoset.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/minesweeper/minesweeper.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/osver/osver.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/paint/paint.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/reliefexcel/reliefexcel.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/reliefword/reliefword.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/reliefppt/reliefppt.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/reliefmath/reliefmath.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/relieftodo/relieftodo.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/reliefmathpp/reliefmathpp.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/taskmgr/taskmgr.elf",
-        RELIEFOS_LAYOUT_RELIEFOS_APPS "/xiaobai/xiaobai.elf",
-    };
-    for (unsigned i = 0; i < sizeof(compatible_apps) / sizeof(compatible_apps[0]); ++i)
-        if (!strcmp(program, compatible_apps[i])) return 1;
-    return 0;
-}
-
-int spawn_app(const char *program, const char *path)
-{
-    int errors[2];
-    if (pipe2(errors, O_CLOEXEC) < 0) return -errno;
-    pid_t child = fork();
-    if (!child) {
-        close(errors[0]);
-        const char *argument = path;
-        if (!argument && !strcmp(program, RELIEFOS_LAYOUT_RELIEFOS_APPS "/installer/installer.elf"))
-            argument = "--graphical";
-        char *args[] = {(char *)program, (char *)argument, NULL};
-        execv(program, args);
-        int error = errno;
-        (void)write(errors[1], &error, sizeof(error));
-        _exit(127);
-    }
-    int error = errno;
-    close(errors[1]);
-    if (child < 0) {
-        close(errors[0]);
-        return -error;
-    }
-    ssize_t got;
-    do { got = read(errors[0], &error, sizeof(error)); } while (got < 0 && errno == EINTR);
-    close(errors[0]);
-    if (got != 0) {
-        while (waitpid(child, NULL, 0) < 0 && errno == EINTR) {}
-        return got == (ssize_t)sizeof(error) ? -error : -EIO;
-    }
-    return (int)child;
-}
-
+/** Navigate folders, launch explicit executables, and use the XDG MIME default for documents. */
 int launch_path(const char *path)
 {
     struct stat st;
     if (stat(path, &st) < 0) return -errno;
     if (S_ISDIR(st.st_mode)) return navigate_to_path(path);
     if (!S_ISREG(st.st_mode)) return -EINVAL;
-    size_t path_length=strlen(path);
-    if (path_length>=8 && !strcasecmp(path+path_length-8,".desktop")) {
-        char *arguments[] = {const_cast<char *>(path), nullptr};
+    const size_t length = strlen(path);
+    char *arguments[] = {const_cast<char *>(path), nullptr};
+    if (length >= 8 && !strcasecmp(path + length - 8, ".desktop"))
         return reliefos_launch_desktop_file(arguments);
-    }
-    const char *program = fileman_x11_default_app(path);
-    if (!program) {
-        if (!x11_app_allowed(path)) return -ENOTSUP;
-        return spawn_app(path, NULL);
-    }
-    const char *user_association = NULL;
-    char extension[16], association[RELIEFOS_FS_PATH_LEN];
-    if (reliefos_launch_get_extension_for_path(path, extension, sizeof(extension)) &&
-        reliefos_launch_get_extension_association(extension, association, sizeof(association)) > 0 &&
-        association[0] && x11_app_allowed(association)) user_association = association;
-    program = fileman_x11_app_for_path(path, user_association);
-    return spawn_app(program, path);
+    if ((st.st_mode & 0111) && access(path, X_OK) == 0)
+        return reliefos_spawn_argv(path, arguments);
+    return fileman_mime_open(path);
 }
 
 struct InputDialogState {
@@ -616,25 +547,18 @@ void show_details()
 
 void open_with_path_ui(const char *path, uint8_t set_default_only)
 {
-    char program[RELIEFOS_FS_PATH_LEN];
-    copy_text(program, sizeof(program), fileman_x11_default_app(path));
-    if (!program[0]) copy_text(program, sizeof(program), "/usr/bin/nedit");
+    char application[RELIEFOS_FS_PATH_LEN] = "";
     if (!input_dialog(set_default_only ? T("Default Program") : T("Open With"),
-            T("X11 executable path (NEdit: /usr/bin/nedit, NetSurf: /usr/bin/netsurf):"),
-            program, sizeof(program))) {
+            T("Absolute path to an executable or .desktop file:"),
+            application, sizeof(application))) {
         set_status(T("Open With canceled"));
         return;
     }
-    if (program[0] != '/' || !x11_app_allowed(program) || access(program, X_OK) < 0) {
-        set_status(T("Choose an installed X11 executable using its absolute path"));
-        return;
-    }
     if (set_default_only || confirm_dialog(T("Default Program"),
-            T("Remember this application for files with the same extension?"), 0)) {
-        char extension[16];
-        if (!reliefos_launch_get_extension_for_path(path, extension, sizeof(extension)) ||
-            reliefos_launch_set_extension_association(extension, program) < 0) {
-            set_status(T("Could not save the file association"));
+            T("Remember this application for files of the same type?"), 0)) {
+        int result = fileman_mime_application(path, application, true);
+        if (result < 0) {
+            set_status_error(T("Could not save the file association"), result);
             return;
         }
         if (set_default_only) {
@@ -642,9 +566,8 @@ void open_with_path_ui(const char *path, uint8_t set_default_only)
             return;
         }
     }
-    int pid = spawn_app(program, path);
-    printf("[fileman.elf] open-with path=%s app=%s pid=%d\n", path, program, pid);
-    if (pid < 0) set_status_error(T("Open With failed"), pid);
+    int result = fileman_mime_application(path, application, false);
+    if (result < 0) set_status_error(T("Open With failed"), result);
     else set_status(T("Application launched"));
 }
 
@@ -1019,7 +942,6 @@ void refresh_files()
         display_name[at] = 0;
         const char *kind = entries[i].type == RELIEFOS_FS_TYPE_DIR ? T("Folder") :
             fileman_entry_is_device(i) ? T("Device") :
-            ends_with(entries[i].name, ".elf") ? T("Application") :
             (entries[i].type == RELIEFOS_FS_TYPE_SYMLINK || ends_with(entries[i].name, ".desktop")) ? T("Shortcut") : T("File");
         char line[sizeof(display_name) + 128];
         snprintf(line, sizeof(line), "%s\t%s", display_name, kind);

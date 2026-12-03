@@ -1,14 +1,18 @@
+
 msgid ""
 msgstr ""
-"Project-Id-Version: ReliefOS\n"
+"Project-Id-Version:  ReliefOS\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:44+0800\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ReliefOS NLS\n"
-"Language-Team: Japanese\n"
 "Language: ja_JP\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: Japanese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
 
 #: userland/apps/diskmgr/main.cpp:165
 msgid "    Contains mounted partitions"
@@ -18,59 +22,55 @@ msgstr "    マウントされたパーティションを含む"
 msgid "    Read-only"
 msgstr "    読み取り専用"
 
-#: userland/apps/diskmgr/main.cpp:260
+#: userland/apps/diskmgr/main.cpp:261
 msgid "A new partition will be created and formatted in free space."
 msgstr "空き領域に新しいパーティションを作成し、フォーマットします。"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
-#: userland/apps/diskmgr/main.cpp:451
+#: userland/apps/diskmgr/main.cpp:425
 msgid "Administrator"
 msgstr "管理者"
 
-#: userland/apps/diskmgr/main.cpp:327
-msgid "Administrator authentication"
-msgstr "管理者認証"
-
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/diskmgr/main.cpp:261
+#: userland/apps/diskmgr/main.cpp:262
 msgid "All data on this partition will be erased."
 msgstr "このパーティションのすべてのデータが消去されます。"
 
-#: userland/apps/diskmgr/main.cpp:221
+#: userland/apps/diskmgr/main.cpp:222
 msgid "Apply"
 msgstr "適用"
 
-#: userland/apps/diskmgr/main.cpp:342
-msgid "Authenticating; waiting for the administrator window…"
-msgstr "認証中です。管理者ウィンドウを待っています…"
+#: userland/apps/diskmgr/main.cpp:390
+msgid "Authorization canceled"
+msgstr "認証がキャンセルされました"
 
-#: userland/apps/diskmgr/main.cpp:427
-msgid "Authentication or administrator startup failed. Check your password and sudo permission."
-msgstr "認証または管理者としての起動に失敗しました。パスワードと sudo 権限を確認してください。"
-
-#: userland/apps/diskmgr/main.cpp:288
+#: userland/apps/diskmgr/main.cpp:290
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: userland/apps/diskmgr/main.cpp:241
+#: userland/apps/diskmgr/main.cpp:425
+msgid "Changes require administrator authorization"
+msgstr "変更には管理者の認証が必要です"
+
+#: userland/apps/diskmgr/main.cpp:242
 msgid "Click Confirm again to write these changes."
 msgstr "変更を書き込むには、もう一度「確認」をクリックしてください。"
 
-#: userland/apps/diskmgr/main.cpp:444
+#: userland/apps/diskmgr/main.cpp:418
 msgid "Close"
 msgstr "閉じる"
 
-#: userland/apps/diskmgr/main.cpp:243
+#: userland/apps/diskmgr/main.cpp:244
 msgid "Confirm again"
 msgstr "もう一度確認"
 
-#: userland/apps/diskmgr/main.cpp:242
+#: userland/apps/diskmgr/main.cpp:243
 msgid "Confirmation word does not match"
 msgstr "確認用の文字列が一致しません"
 
@@ -78,15 +78,15 @@ msgstr "確認用の文字列が一致しません"
 msgid "Could not decode image"
 msgstr "画像をデコードできません"
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "新しいフォルダーを作成"
 
-#: userland/apps/diskmgr/main.cpp:464
+#: userland/apps/diskmgr/main.cpp:438
 msgid "Create and format a partition in free space on an unmounted GPT disk."
 msgstr "マウントされていない GPT ディスクの空き領域にパーティションを作成してフォーマットします。"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
@@ -94,7 +94,7 @@ msgstr "カスタムフィルター"
 msgid "Data"
 msgstr "データ"
 
-#: userland/apps/diskmgr/main.cpp:466
+#: userland/apps/diskmgr/main.cpp:440
 msgid "Delete a partition entry on an unmounted disk."
 msgstr "マウントされていないディスクのパーティション項目を削除します。"
 
@@ -102,19 +102,19 @@ msgstr "マウントされていないディスクのパーティション項目
 msgid "Delete partition"
 msgstr "パーティションを削除"
 
-#: userland/apps/diskmgr/main.cpp:440
+#: userland/apps/diskmgr/main.cpp:414
 msgid "Disk"
 msgstr "ディスク"
 
-#: userland/apps/diskmgr/main.cpp:391
+#: userland/apps/diskmgr/main.cpp:368
 msgid "Disk Manager"
 msgstr "ディスクマネージャー"
 
-#: userland/apps/diskmgr/main.cpp:411
+#: userland/apps/diskmgr/main.cpp:395
 msgid "Disk list refreshed"
 msgstr "ディスク一覧を更新しました"
 
-#: userland/apps/diskmgr/main.cpp:454
+#: userland/apps/diskmgr/main.cpp:428
 msgid "Disks"
 msgstr "ディスク"
 
@@ -122,23 +122,19 @@ msgstr "ディスク"
 msgid "EFI System"
 msgstr "EFI システム"
 
-#: userland/apps/diskmgr/main.cpp:228
+#: userland/apps/diskmgr/main.cpp:229
 msgid "Enter a valid size in MiB"
 msgstr "有効なサイズを MiB 単位で入力してください"
 
-#: userland/apps/diskmgr/main.cpp:329
-msgid "Enter your sudo password to open Disk Manager as administrator."
-msgstr "ディスクマネージャーを管理者として開くには sudo パスワードを入力してください。"
-
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "お気に入り"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "ファイルシステム"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "ファイル名:"
 
@@ -146,7 +142,7 @@ msgstr "ファイル名:"
 msgid "Filesystem"
 msgstr "ファイルシステム"
 
-#: userland/apps/diskmgr/main.cpp:275
+#: userland/apps/diskmgr/main.cpp:276
 msgid "Filesystem:"
 msgstr "ファイルシステム:"
 
@@ -154,7 +150,7 @@ msgstr "ファイルシステム:"
 msgid "Format"
 msgstr "フォーマット"
 
-#: userland/apps/diskmgr/main.cpp:465
+#: userland/apps/diskmgr/main.cpp:439
 msgid "Format the selected unmounted partition. This erases its data."
 msgstr "選択したマウントされていないパーティションをフォーマットします。データは消去されます。"
 
@@ -166,7 +162,11 @@ msgstr "GPT の種類"
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/diskmgr/main.cpp:416
+msgid "Inspect disks…"
+msgstr "ディスクを調査…"
+
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
@@ -174,7 +174,7 @@ msgstr "お気に入りの管理"
 msgid "Mount"
 msgstr "マウント"
 
-#: userland/apps/diskmgr/main.cpp:467
+#: userland/apps/diskmgr/main.cpp:441
 msgid "Mount the selected filesystem below /mnt."
 msgstr "選択したファイルシステムを /mnt 以下にマウントします。"
 
@@ -190,11 +190,11 @@ msgstr "マウント先"
 msgid "Name"
 msgstr "名前"
 
-#: userland/apps/diskmgr/main.cpp:270
+#: userland/apps/diskmgr/main.cpp:271
 msgid "Name:"
 msgstr "名前:"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新しいフォルダーを作成しますか?"
 
@@ -202,7 +202,7 @@ msgstr "新しいフォルダーを作成しますか?"
 msgid "New partition"
 msgstr "新しいパーティション"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "いいえ"
 
@@ -210,59 +210,47 @@ msgstr "いいえ"
 msgid "No disk selected"
 msgstr "ディスクが選択されていません"
 
-#: userland/apps/diskmgr/main.cpp:409
-msgid "No readable disks found. Open as administrator if access is restricted."
-msgstr "読み取り可能なディスクが見つかりません。アクセスが制限されている場合は管理者として開いてください。"
+#: userland/apps/diskmgr/main.cpp:393
+msgid "No readable disks found. Use Inspect disks to request access."
+msgstr "読み取り可能なディスクが見つかりません。「ディスクを調査」でアクセスを要求してください。"
 
 #: userland/apps/diskmgr/main.cpp:138
 msgid "Not mounted"
 msgstr "未マウント"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
-
-#: userland/apps/diskmgr/main.cpp:332
-msgid "Open"
-msgstr "開く"
-
-#: userland/apps/diskmgr/main.cpp:442
-msgid "Open as administrator…"
-msgstr "管理者として開く…"
 
 #: userland/apps/diskmgr/main.cpp:99
 msgid "Partition"
 msgstr "パーティション"
 
-#: userland/apps/diskmgr/main.cpp:411
+#: userland/apps/diskmgr/main.cpp:395
 msgid "Partition created and formatted"
 msgstr "パーティションを作成してフォーマットしました"
 
-#: userland/apps/diskmgr/main.cpp:412
+#: userland/apps/diskmgr/main.cpp:396
 msgid "Partition entry deleted"
 msgstr "パーティション項目を削除しました"
 
-#: userland/apps/diskmgr/main.cpp:412
+#: userland/apps/diskmgr/main.cpp:396
 msgid "Partition formatted"
 msgstr "パーティションをフォーマットしました"
 
-#: userland/apps/diskmgr/main.cpp:413
+#: userland/apps/diskmgr/main.cpp:397
 msgid "Partition mounted"
 msgstr "パーティションをマウントしました"
 
-#: userland/apps/diskmgr/main.cpp:413
+#: userland/apps/diskmgr/main.cpp:397
 msgid "Partition unmounted"
 msgstr "パーティションをアンマウントしました"
 
-#: userland/apps/diskmgr/main.cpp:331
-msgid "Password:"
-msgstr "パスワード:"
-
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "既存のファイルを選択してください。"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -270,15 +258,11 @@ msgstr "プレビュー"
 msgid "Read-only"
 msgstr "読み取り専用"
 
-#: userland/apps/diskmgr/main.cpp:451
-msgid "Read-only view · administrator required for changes"
-msgstr "読み取り専用表示 · 変更には管理者権限が必要"
-
 #: userland/apps/diskmgr/main.cpp:52
 msgid "Refresh"
 msgstr "更新"
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr "保存"
 
@@ -290,11 +274,11 @@ msgstr "セクター"
 msgid "Select a partition to see its identity and mount status."
 msgstr "識別情報とマウント状態を表示するパーティションを選択してください。"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "隠しファイルを表示"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "表示:"
 
@@ -302,7 +286,7 @@ msgstr "表示:"
 msgid "Size"
 msgstr "サイズ"
 
-#: userland/apps/diskmgr/main.cpp:267
+#: userland/apps/diskmgr/main.cpp:268
 msgid "Size (MiB):"
 msgstr "サイズ (MiB):"
 
@@ -314,15 +298,15 @@ msgstr "状態"
 msgid "System partition"
 msgstr "システムパーティション"
 
-#: userland/apps/diskmgr/main.cpp:258
+#: userland/apps/diskmgr/main.cpp:259
 msgid "Target"
 msgstr "対象"
 
-#: userland/apps/diskmgr/main.cpp:262
+#: userland/apps/diskmgr/main.cpp:263
 msgid "The partition entry will be removed. Its files will become inaccessible."
 msgstr "パーティション項目が削除され、そのファイルにアクセスできなくなります。"
 
-#: userland/apps/diskmgr/main.cpp:231
+#: userland/apps/diskmgr/main.cpp:232
 msgid "The partition name is too long."
 msgstr "パーティション名が長すぎます。"
 
@@ -330,7 +314,8 @@ msgstr "パーティション名が長すぎます。"
 msgid "The partition was created, but formatting failed."
 msgstr "パーティションは作成されましたが、フォーマットに失敗しました。"
 
-#: userland/apps/diskmgr/main.cpp:281
+#: userland/apps/diskmgr/main.cpp:283
+#, python-format
 msgid "Type %s to confirm:"
 msgstr "確認のため %s と入力してください:"
 
@@ -342,15 +327,15 @@ msgstr "不明"
 msgid "Unmount"
 msgstr "アンマウント"
 
-#: userland/apps/diskmgr/main.cpp:468
+#: userland/apps/diskmgr/main.cpp:442
 msgid "Unmount the selected filesystem from its actual mount point."
 msgstr "選択したファイルシステムを実際のマウントポイントからアンマウントします。"
 
-#: userland/apps/diskmgr/main.cpp:368
+#: userland/apps/diskmgr/main.cpp:345
 msgid "Wait for the current operation to finish before closing."
 msgstr "閉じる前に現在の操作が完了するまでお待ちください。"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
 

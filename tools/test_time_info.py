@@ -5,11 +5,11 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-compiler = ROOT / "build/musl-gcc/root/opt/dyne/gcc-musl/bin/x86_64-linux-musl-gcc"
+compiler = "cc"
 with tempfile.TemporaryDirectory(prefix="reliefos-time-info-") as temporary:
     binary = Path(temporary) / "time-info"
     subprocess.run([str(compiler), "-static", "-O1", "-g", "-Wall", "-Wextra",
-                    "-D_GNU_SOURCE", "-DRELIEFOS_USE_MUSL", "-ffunction-sections", "-fdata-sections",
+                    "-D_GNU_SOURCE", "-ffunction-sections", "-fdata-sections",
                     "-Wl,--gc-sections", "-Ikernel/reliefnt/include", "-Iinclude", "-Ikernel/reliefnt/include/uapi",
                     "-idirafter", "userland/runtime/include", "tools/tests/time_info_test.c", "-o", str(binary)],
                    cwd=ROOT, check=True)

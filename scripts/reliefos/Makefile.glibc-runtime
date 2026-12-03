@@ -1,0 +1,203 @@
+# Native Arch/glibc library. In particular, do not add kernel-export/include to
+# the search path: standard Linux headers must still come from linux-api-headers.
+GLIBC_RUNTIME_ROOT := $(O)/glibc
+GLIBC_RUNTIME_INCLUDE := $(GLIBC_RUNTIME_ROOT)/include
+GLIBC_RUNTIME_SO := $(GLIBC_RUNTIME_ROOT)/lib/libreliefos.so.2
+GLIBC_RUNTIME_HEADER_MANIFEST := $(GLIBC_RUNTIME_ROOT)/headers.list
+GLIBC_RUNTIME_HEADER_TOOL := $(RELIEFOS_SRC)/tools/build/glibc-runtime-headers.sh
+GLIBC_RUNTIME_PC := env PKG_CONFIG_PATH=/usr/lib/mbedtls3/pkgconfig pkg-config
+GLIBC_RUNTIME_PC_MODULES := libpng mbedtls mbedx509 mbedcrypto libsystemd
+GLIBC_RUNTIME_DEPENDENCIES := glibc linux-api-headers libxcrypt libpng mbedtls3 systemd-libs
+ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+GLIBC_RUNTIME_DEPENDENCIES += fltk libx11
+endif
+ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
+GLIBC_RUNTIME_DEPENDENCIES += pacman glib2 sqlite cairo freetype2 ffmpeg alsa-lib
+endif
+ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+GLIBC_RUNTIME_DEPENDENCIES += ncurses
+endif
+
+ifeq ($(RELIEFOS_INSPECT),)
+GLIBC_RUNTIME_PACKAGE_VERSIONS := $(shell pacman -Q $(GLIBC_RUNTIME_DEPENDENCIES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-runtime needs the Arch development packages; run make fetch then make build)
+endif
+GLIBC_RUNTIME_DEP_CFLAGS := $(shell $(GLIBC_RUNTIME_PC) --cflags $(GLIBC_RUNTIME_PC_MODULES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-runtime cannot resolve libpng, Mbed TLS 3 and libsystemd headers with pkg-config)
+endif
+GLIBC_RUNTIME_DEP_LIBS := $(shell $(GLIBC_RUNTIME_PC) --libs $(GLIBC_RUNTIME_PC_MODULES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-runtime cannot resolve libpng, Mbed TLS 3 and libsystemd libraries with pkg-config)
+endif
+ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+GLIBC_APPS_FLTK_CFLAGS := $(filter-out -I/usr/include,$(filter -I%,$(shell fltk-config --cxxflags)))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve FLTK headers with fltk-config)
+endif
+endif
+ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
+GLIBC_GIO_CFLAGS := $(shell pkg-config --cflags gio-unix-2.0)
+GLIBC_GIO_LIBS := $(shell pkg-config --libs gio-unix-2.0)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve GIO development files)
+endif
+GLIBC_FFMPEG_MODULES := libavformat libavcodec libavutil libswresample libswscale
+GLIBC_FFMPEG_CFLAGS := $(shell pkg-config --cflags $(GLIBC_FFMPEG_MODULES))
+GLIBC_FFMPEG_LIBS := $(shell pkg-config --libs $(GLIBC_FFMPEG_MODULES))
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve FFmpeg development files)
+endif
+GLIBC_MATH_CFLAGS := $(shell pkg-config --cflags cairo freetype2)
+GLIBC_MATH_LIBS := $(shell pkg-config --libs cairo freetype2)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve Cairo and FreeType development files)
+endif
+endif
+endif
+
+RELIEFOS_PARAMETERS_glibc-runtime := $(GLIBC_RUNTIME_PACKAGE_VERSIONS)
+$(eval $(call KBUILD_PARAMETERS,glibc-runtime))
+
+RUNTIME_HEADERS := $(GLIBC_RUNTIME_HEADER_MANIFEST) $(O_META)/glibc-runtime.parameters
+RUNTIME_FLAGS := --target=x86_64-linux-gnu $(RELIEFOS_OPTIMIZATION_FLAGS) -std=c11 \
+	-fPIC -fstack-protector-strong -Wall -Wextra -D_GNU_SOURCE -mno-avx -mno-avx2 \
+	-I$(GLIBC_RUNTIME_INCLUDE) -I$(O_INCLUDE) $(GLIBC_RUNTIME_DEP_CFLAGS) \
+	-ffile-prefix-map=$(RELIEFOS_SRC)=. -ffile-prefix-map=$(RELIEFOS_OUTPUT)=out
+RUNTIME_ASFLAGS := --target=x86_64-linux-gnu -fPIC
+
+$(GLIBC_RUNTIME_HEADER_MANIFEST): FORCE $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_EMIT) $(GLIBC_RUNTIME_HEADER_TOOL)
+	$(Q)bash $(GLIBC_RUNTIME_HEADER_TOOL) $(RELIEFOS_SRC) $(HEADER_EXPORT_INCLUDE) \
+		$(GLIBC_RUNTIME_ROOT) $(RELIEFOS_EMIT)
+
+quiet_cmd_reliefos_glibc_shared = LD      $@
+      cmd_reliefos_glibc_shared = mkdir -p $(dir $@); \
+	$(TARGET_CC) --target=x86_64-linux-gnu -fuse-ld=lld -shared \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack,-soname,$(notdir $@) \
+		-o $@.tmp $(RUNTIME_OBJECTS) -lcrypt $(GLIBC_RUNTIME_DEP_LIBS); \
+	mv $@.tmp $@
+$(GLIBC_RUNTIME_SO): $(O)/userland/runtime/src/built-in.a $(O)/userland/auth/built-in.a \
+	$(O_META)/glibc-runtime.parameters $(RELIEFOS_CC_ID) $(RELIEFOS_LD_ID) FORCE
+	$(call if_changed,reliefos_glibc_shared)
+targets += $(GLIBC_RUNTIME_SO)
+
+.PHONY: glibc-runtime
+glibc-runtime: $(GLIBC_RUNTIME_SO)
+
+ifeq ($(MAKECMDGOALS),glibc-boot)
+RELIEFOS_CAPTURE_APP_KBUILD := 1
+include $(RELIEFOS_SRC)/userland/apps/kernelbundle/Kbuild
+RELIEFOS_CAPTURE_APP_KBUILD :=
+GLIBC_BOOT_OBJECTS := $(addprefix $(O)/userland/apps/kernelbundle/,$(RELIEFOS_APP_OBJECTS))
+GLIBC_BOOT_BINARY := $(GLIBC_RUNTIME_ROOT)/bin/kernel-bundle
+USERLAND_FLAGS := $(RUNTIME_FLAGS) -fPIE
+export USERLAND_FLAGS
+
+obj-y += userland/apps/kernelbundle/
+userland/apps/kernelbundle: $(AUTOCONF_H) $(RUNTIME_HEADERS) $(HEADER_EXPORT_MANIFEST) $(RELIEFOS_CC_ID) $(RELIEFOS_AR_ID)
+
+quiet_cmd_reliefos_glibc_boot = LD      $@
+      cmd_reliefos_glibc_boot = mkdir -p $(dir $@); \
+	$(TARGET_CC) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
+		-o $@.tmp $(GLIBC_BOOT_OBJECTS) -L$(GLIBC_RUNTIME_ROOT)/lib -l:libreliefos.so.2; \
+	mv $@.tmp $@
+$(GLIBC_BOOT_BINARY): $(O)/userland/apps/kernelbundle/built-in.a $(GLIBC_RUNTIME_SO) \
+	$(RELIEFOS_CC_ID) $(RELIEFOS_LD_ID) FORCE
+	$(call if_changed,reliefos_glibc_boot)
+targets += $(GLIBC_BOOT_BINARY)
+
+.PHONY: glibc-boot
+glibc-boot: $(GLIBC_BOOT_BINARY)
+endif
+
+ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+GLIBC_APPLICATIONS := $(shell awk '$$1 !~ /^\#/ && $$3 != "installer" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
+GLIBC_APPS :=
+ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
+GLIBC_APPS += $(GLIBC_APPLICATIONS) fileman-volume-helper
+ifeq ($(RELIEFOS_INSPECT),)
+ifeq ($(wildcard $(RELIEFOS_OPL3_DIR)/opl3.c),)
+$(error glibc-apps needs the pinned Doom audio source; use make fetch followed by make build)
+endif
+endif
+endif
+ifneq ($(filter glibc-installer,$(MAKECMDGOALS)),)
+GLIBC_APPS += installer
+endif
+USERLAND_FLAGS := $(RUNTIME_FLAGS) -fPIE
+USERLAND_CXX_FLAGS := $(filter-out -std=%,$(USERLAND_FLAGS)) -std=c++17 \
+	-fno-exceptions -fno-rtti -I$(RELIEFOS_SRC)/userland/apps $(GLIBC_APPS_FLTK_CFLAGS)
+USERLAND_CXX_EXTRA_fileman := $(GLIBC_GIO_CFLAGS)
+USERLAND_CXX_EXTRA_taskmgr := $(GLIBC_GIO_CFLAGS)
+USERLAND_EXTRA_doom := -I$(RELIEFOS_SRC)/third_party/doomgeneric/doomgeneric -I$(RELIEFOS_OPL3_DIR)
+USERLAND_EXTRA_reliefplayer := $(GLIBC_FFMPEG_CFLAGS) -I$(RELIEFOS_SRC)/third_party/minimp3
+RELIEFMATH_WORKER_FLAGS := $(USERLAND_CXX_FLAGS) $(GLIBC_MATH_CFLAGS)
+export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX_EXTRA_taskmgr
+export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
+
+GLIBC_CONSOLE_APPS := driverinfo fileman-volume-helper matrix memtest pleditor smptest snake soundctl wavplay
+GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
+GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
+GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
+GLIBC_APP_LIBS_soundctl := -lasound -lm
+GLIBC_APP_LIBS_installer := -lncursesw
+GLIBC_APP_LIBS_reliefpackages := -lalpm
+GLIBC_APP_LIBS_reliefmail := -lsqlite3 $(filter -L% -lmbed%,$(GLIBC_RUNTIME_DEP_LIBS))
+GLIBC_APP_LIBS_reliefplayer := $(GLIBC_FFMPEG_LIBS)
+GLIBC_PNG_APPS := paint reliefcapture reliefclipboard reliefdiagram reliefmail reliefmath reliefmathpp reliefppt
+
+define RELIEFOS_GLIBC_APP
+RELIEFOS_CAPTURE_APP_KBUILD := 1
+include $(RELIEFOS_SRC)/userland/apps/$(1)/Kbuild
+GLIBC_APP_OBJECTS_$(1) := $$(addprefix $$(O)/userland/apps/$(1)/,$$(RELIEFOS_APP_OBJECTS))
+obj-y += userland/apps/$(1)/
+userland/apps/$(1): $$(AUTOCONF_H) $$(RUNTIME_HEADERS) $$(HEADER_EXPORT_MANIFEST) \
+	$$(BUILD_INFO_HEADER) $$(RELIEFOS_CC_ID) $$(RELIEFOS_CXX_ID) $$(RELIEFOS_AR_ID)
+quiet_cmd_reliefos_glibc_app_$(1) = LD      $$@
+      cmd_reliefos_glibc_app_$(1) = mkdir -p $$(dir $$@); \
+	$$(TARGET_CXX) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
+		-o $$@.tmp $$(GLIBC_APP_OBJECTS_$(1)) -L$$(GLIBC_RUNTIME_ROOT)/lib \
+		$$(if $$(filter $(1),$$(GLIBC_STANDALONE_APPS)),,-l:libreliefos.so.2) \
+		$$(if $$(filter $(1),$$(GLIBC_CONSOLE_APPS)),,-lfltk -lX11) \
+		$$(GLIBC_APP_LIBS_$(1)) $$(if $$(filter $(1),$$(GLIBC_PNG_APPS)),-lpng); \
+	mv $$@.tmp $$@
+$$(GLIBC_RUNTIME_ROOT)/bin/$(1): $$(O)/userland/apps/$(1)/built-in.a $$(GLIBC_RUNTIME_SO) \
+	$$(RELIEFOS_CXX_ID) $$(RELIEFOS_LD_ID) FORCE
+	$$(call if_changed,reliefos_glibc_app_$(1))
+targets += $$(GLIBC_RUNTIME_ROOT)/bin/$(1)
+endef
+
+$(foreach app,$(GLIBC_APPS),$(eval $(call RELIEFOS_GLIBC_APP,$(app))))
+RELIEFOS_CAPTURE_APP_KBUILD :=
+
+ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
+GLIBC_DISKMGR_HELPER_OBJECTS := $(addprefix $(O)/userland/apps/diskmgr/,$(RELIEFOS_DISKMGR_HELPER_OBJECTS))
+RELIEFOS_CAPTURE_WORKER_KBUILD := 1
+include $(RELIEFOS_SRC)/userland/apps/reliefmath/worker/Kbuild
+RELIEFOS_CAPTURE_WORKER_KBUILD :=
+GLIBC_MATH_OBJECTS := $(addprefix $(O)/userland/apps/reliefmath/worker/,$(RELIEFOS_WORKER_OBJECTS))
+
+quiet_cmd_reliefos_app_helper = LD      $@
+      cmd_reliefos_app_helper = mkdir -p $(dir $@); \
+	$(TARGET_CXX) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
+		-o $@.tmp $(helper_objects) $(helper_libs); mv $@.tmp $@
+$(GLIBC_RUNTIME_ROOT)/bin/diskmgr-helper: helper_objects := $(GLIBC_DISKMGR_HELPER_OBJECTS)
+$(GLIBC_RUNTIME_ROOT)/bin/diskmgr-helper: helper_libs := -L$(GLIBC_RUNTIME_ROOT)/lib -l:libreliefos.so.2
+$(GLIBC_RUNTIME_ROOT)/bin/diskmgr-helper: $(O)/userland/apps/diskmgr/built-in.a $(GLIBC_RUNTIME_SO)
+$(GLIBC_RUNTIME_ROOT)/bin/reliefmath-render: helper_objects := $(GLIBC_MATH_OBJECTS)
+$(GLIBC_RUNTIME_ROOT)/bin/reliefmath-render: helper_libs := $(GLIBC_MATH_LIBS)
+$(GLIBC_RUNTIME_ROOT)/bin/reliefmath-render: $(O)/userland/apps/reliefmath/built-in.a
+GLIBC_APP_HELPERS := $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,diskmgr-helper reliefmath-render)
+$(GLIBC_APP_HELPERS): $(RELIEFOS_CXX_ID) $(RELIEFOS_LD_ID) FORCE
+	$(call if_changed,reliefos_app_helper)
+targets += $(GLIBC_APP_HELPERS)
+endif
+
+.PHONY: glibc-apps glibc-installer
+glibc-apps: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,$(GLIBC_APPS)) $(GLIBC_APP_HELPERS)
+glibc-installer: $(GLIBC_RUNTIME_ROOT)/bin/installer
+endif

@@ -1,0 +1,179 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:148
+msgid "Authorization canceled"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:99
+msgid "Cached repository packages"
+msgstr ""
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr ""
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:155
+msgid "Continue"
+msgstr ""
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:83
+msgid "Could not open the pacman database"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:161
+msgid "Could not start authorization"
+msgstr ""
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr ""
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr ""
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr ""
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr ""
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:181
+msgid "Install"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:205
+msgid "Install package"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:66
+msgid "Installed"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:99
+msgid "Installed packages"
+msgstr ""
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr ""
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:97
+msgid "No matching packages"
+msgstr ""
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:174
+msgid "Package"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:166
+msgid "Package transaction in progress"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:146
+msgid "Packages changed. Review the hook error in the transaction log."
+msgstr ""
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr ""
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:225
+msgid "Reinstall the official system certificate packages?"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:182
+msgid "Remove"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:205
+msgid "Remove package"
+msgstr ""
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:176
+msgid "Search repositories"
+msgstr ""
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr ""
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:98
+msgid "Showing the first 250 packages"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:183
+msgid "Sync and upgrade system"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:222
+msgid "Synchronize repositories and apply a full system upgrade?"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:145
+msgid "Transaction completed"
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:147
+msgid "Transaction completed. Review the new configuration files in the log."
+msgstr ""
+
+#: userland/apps/reliefpackages/main.cpp:148
+msgid "Transaction failed. Review the log."
+msgstr ""
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr ""

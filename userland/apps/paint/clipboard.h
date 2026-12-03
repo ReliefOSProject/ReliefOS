@@ -12,6 +12,7 @@ class ImageClipboard {
 public:
     ~ImageClipboard();
     bool initialize();
+    bool copy(const unsigned char *rgb, unsigned width, unsigned height);
     void paste();
     void (*accepted)(uint32_t *pixels, unsigned width, unsigned height) = nullptr;
     void (*failed)() = nullptr;

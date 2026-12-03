@@ -13,7 +13,7 @@ import time
 import uuid
 
 from test_installer_accounts_qemu import (Probe, install_gui, install_tty,
-                                        USER_PASSWORD, ROOT_PASSWORD, login_tty, installer_log)
+                                        USER_PASSWORD, ROOT_PASSWORD, login_tty)
 from test_vt_qemu import wait_text
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -338,20 +338,13 @@ def install_matrix(args, output):
                   boot(output / f"{name}-install", firmware,
                        disk=prepare_install_disk(transient, name, output),
                        iso=args.images / "reliefos-installer.iso") as session):
-                try:
-                    if frontend == "gui":
-                        install_gui(*session, chinese=True, install_timeout=args.install_timeout,
-                                    swap_mib=args.swap_mib)
-                    else:
-                        install_tty(*session, skip_xorg=True,
-                                    install_bios=bios, install_uefi=uefi,
-                                    install_timeout=args.install_timeout, swap_mib=args.swap_mib)
-                except Exception:
-                    try:
-                        installer_log(session[0], session[1])
-                    except Exception as error:
-                        (session[0].output / "log-extraction-error.txt").write_text(str(error) + "\n")
-                    raise
+                if frontend == "gui":
+                    install_gui(*session, chinese=True, install_timeout=args.install_timeout,
+                                swap_mib=args.swap_mib)
+                else:
+                    install_tty(*session, skip_xorg=True,
+                                install_bios=bios, install_uefi=uefi,
+                                install_timeout=args.install_timeout, swap_mib=args.swap_mib)
             layout = inspect_install(disk, output, bios, uefi)
             assert layout["root_partuuid"] not in identities, "Fresh installs reused a root UUID"
             identities.add(layout["root_partuuid"])
@@ -429,16 +422,15 @@ def self_test():
         for text, success in (
                 ("GNU GRUB 2.12", False),
                 ("Installation finished", False),
-                ("[installer.elf] copy failed ret=-5", False),
-                ("[installer.elf] installation completed successfully\nInstallation finished", True)):
+                ("[installer] transaction result=-5 success=0\n", False),
+                ("[installer] transaction result=0 success=1\n", True)):
             serial.write_text(text)
             for tty in (True, False):
                 try:
                     with patch("test_installer_accounts_qemu.time.monotonic", side_effect=(0, 0, 2401)), \
                          patch("test_installer_accounts_qemu.time.sleep"), \
-                         patch("test_installer_accounts_qemu.installer_finish_log", return_value=text), \
-                         patch("test_vt_qemu.ocr", return_value="Installation result\nInstallation completed successfully"):
-                        wait_install(FinishProbe(), serial, Process(), tty=tty)
+                         patch("test_installer_accounts_qemu.tui_ocr", return_value="Installation result\nInstallation completed successfully"):
+                        wait_install(FinishProbe(), serial, Process(), start_offset=0, tty=tty)
                 except AssertionError:
                     assert not success, (text, tty)
                 else:
@@ -500,7 +492,6 @@ def main():
     parser.add_argument("--matrix", choices=("boot", "install", "regression", "all"), default="all")
     parser.add_argument("--console-disk", type=Path, help="Existing accepted console install for regression-only runs")
     parser.add_argument("--desktop-disk", type=Path, help="Existing accepted desktop install for regression-only runs")
-    parser.add_argument("--legacy-disk", type=Path, default=ROOT / "out/kbuild-verified/images/reliefos.raw")
     parser.add_argument("--firmwares", default="bios,uefi")
     parser.add_argument("--media", default="disk,live,installer")
     parser.add_argument("--timeout", type=int, default=180)

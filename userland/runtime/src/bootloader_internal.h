@@ -34,7 +34,7 @@ int boot_open_parent(int rootfd, const char *relative, int create, char leaf[256
 int boot_walk_payload(const struct reliefos_boot_install_options *options, int rootfd, int publish);
 /** @brief Publish one verified regular file through an exclusive temporary and renameat. */
 int boot_publish_file(const struct reliefos_boot_install_options *options, int rootfd,
-                      const char *relative, int only_missing);
+                      const char *relative);
 /** @brief Atomically publish a small caller-owned memory record in the boot tree. */
 int boot_publish_record(const struct reliefos_boot_install_options *options, int rootfd,
                         const char *relative, const char *data, size_t length);
@@ -48,7 +48,6 @@ int boot_publish_record(const struct reliefos_boot_install_options *options, int
 int boot_publish_descriptor(const struct reliefos_boot_install_options *options, int rootfd,
                             const char *relative, int source);
 /** @brief Remove retired second-stage files only after the replacement menu is published. */
-int boot_retire_legacy(int rootfd);
 /** @brief Run fixed-path upstream grub-install, pumping the caller's optional UI callback. */
 int boot_install_bios(const struct reliefos_boot_install_options *options);
 /** @brief Publish an instance EFI entry, preserving an unrelated fallback loader. */

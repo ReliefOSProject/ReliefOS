@@ -2,24 +2,14 @@ name: ReliefOS CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, rewrite/new-os]
   push:
-    branches: [main]
+    branches: [main, rewrite/new-os]
   workflow_dispatch:
-    inputs:
-      installer_root_size_mib:
-        description: Installer runtime root size in MiB (32-4096)
-        default: '32'
-        type: string
-      deploy_pages:
-        description: Publish the verified build to Pages (main only)
-        default: false
-        type: boolean
 
 permissions:
   contents: read
 
-# Superseded PRs can stop; running main builds and deployments finish.
 concurrency:
   group: reliefos-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -36,8 +26,6 @@ jobs:
     outputs:
       build: ${{ steps.scope.outputs.build }}
       docs: ${{ steps.scope.outputs.docs }}
-      publish: ${{ steps.scope.outputs.publish }}
-      test-groups: ${{ steps.groups.outputs.groups }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,11 +34,6 @@ jobs:
       - name: Select checks for this commit
         id: scope
         run: python3 tools/ci.py changes
-      - name: Select every focused regression group
-        id: groups
-        run: |
-          groups=$(python3 tools/ci_test_shards.py --groups-json)
-          printf 'groups=%s\n' "$groups" >> "$GITHUB_OUTPUT"
 
   checks:
     name: Workflow and orchestration checks
@@ -82,8 +65,26 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          shellcheck scripts/ci/*.sh
-          python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
+          if ! command -v cpio >/dev/null || ! /usr/bin/python3 -c 'from PIL import Image' 2>/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends cpio python3-pil
+          fi
+          shellcheck scripts/ci/{install,smoke,arch-host}.sh tools/build/arch-{root,libreliefos,paru,desktop,filesystem,kernel,boot}.sh \
+            tools/build/arch-image{,-build}.sh tools/build/arch-installer-build.sh \
+            packages/arch/reliefos-desktop/{xdm-session,icewm-startup} \
+            packages/arch/reliefos-filesystem/reliefos-update \
+            packages/arch/reliefos-boot/reliefos-{mkinitramfs,mkbundle,boot-preflight,boot-update} \
+            packages/arch/reliefos-boot/reliefos-modules-load-prepare \
+            packages/arch/reliefos-boot/reliefos-kernel-prune \
+            tools/build/arch-rootfs{,-install}.sh tools/build/arch-guest-packages.sh \
+            tools/build/glibc-runtime-headers.sh userland/apps/installer/arch-online-install.sh \
+            system/installer/installer-session \
+            tools/build/arch-rpr-{sign,trust,kernel-check}.sh \
+            tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-boot-hook.sh \
+            tests/integration/arch-rpr-{testing,pacman}.sh \
+            tests/integration/arch-{kernel-prune,kernel-prune-container,systemd-boot,systemd-entry}.sh \
+            tests/integration/arch-kernel-upgrade{,-build}.sh
+          /usr/bin/python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
     name: Documentation
@@ -91,232 +92,163 @@ jobs:
     if: needs.changes.outputs.docs == 'true'
     uses: ./.github/workflows/check-docs.yml
 
-  build:
-    name: Build and regression tests
-    needs: changes
-    if: needs.changes.outputs.build == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/cache/ccache
-      # Kbuild's native source/dependency records retain their absolute paths.
-      CCACHE_BASEDIR: ''
-      CCACHE_COMPILERCHECK: content
-      CCACHE_MAXSIZE: 4G
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Rollback regressions exercise historical kernel commits as well.
-          fetch-depth: 0
-          submodules: recursive
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          profile: build
-      - name: Restore locked dependency downloads
-        id: download-cache
-        uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: |
-            cache/downloads
-            kernel/reliefnt/cache/downloads
-          key: downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('configs/dependencies.lock.json', 'kernel/reliefnt/configs/dependencies.lock.json') }}
-          restore-keys: |
-            downloads-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Restore compiler cache
-        id: compiler-cache
-        uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ccache-v2-${{ runner.os }}-${{ runner.arch }}-build-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            ccache-v2-${{ runner.os }}-${{ runner.arch }}-build-
-            ccache-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Reset compiler cache statistics
-        run: ccache --zero-stats
-      - name: Prepare build configuration
-        env:
-          INSTALLER_ROOT_SIZE_MIB: ${{ inputs.installer_root_size_mib || '32' }}
-        run: bash scripts/ci/configure.sh
-      - name: Save verified dependency downloads
-        if: steps.download-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: |
-            cache/downloads
-            kernel/reliefnt/cache/downloads
-          key: ${{ steps.download-cache.outputs.cache-primary-key }}
-      - name: Prepare APK signing key
-        env:
-          PUBLISH: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.publish == 'true' }}
-          RELIEFOS_APK_SIGNING_KEY_B64: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.publish == 'true' && secrets.RELIEFOS_APK_SIGNING_KEY_B64 || '' }}
-          LEONOS_APK_SIGNING_KEY_B64: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.publish == 'true' && secrets.LEONOS_APK_SIGNING_KEY_B64 || '' }}
-        run: |
-          key_path="$RUNNER_TEMP/reliefos-ci-signing-key.rsa"
-          umask 077
-          if [[ "$PUBLISH" == true ]]; then
-            encoded_key="${RELIEFOS_APK_SIGNING_KEY_B64:-${LEONOS_APK_SIGNING_KEY_B64:-}}"
-            test -n "$encoded_key" || { echo 'Missing APK signing secret' >&2; exit 1; }
-            printf '%s' "$encoded_key" | base64 --decode > "$key_path"
-          else
-            openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$key_path" 2>/dev/null
-          fi
-          chmod 0600 "$key_path"
-          openssl pkey -in "$key_path" -noout -check >/dev/null
-          printf 'APK_SIGNING_KEY=%s\n' "$key_path" >> "$GITHUB_ENV"
-      - name: Build images and Pages from the same products
-        run: |
-          mkdir -p out/x86_64/release/ci
-          make -j"$(nproc)" APK_SIGNING_KEY="$APK_SIGNING_KEY" all pages 2>&1 | tee out/x86_64/release/ci/build.log
-      - name: Run product and core regressions
-        timeout-minutes: 60
-        run: |
-          mkdir -p out/tmp
-          TMPDIR="$PWD/out/tmp" make -j"$(nproc)" APK_SIGNING_KEY="$APK_SIGNING_KEY" RELIEFOS_CI_TEST_GROUP=core test 2>&1 | tee out/x86_64/release/ci/regressions.log
-      - name: Verify products and record their identity
-        run: |
-          qemu-img info out/x86_64/release/images/reliefos.vmdk
-          python3 tools/ci.py manifest --root out/x86_64/release --pages out/x86_64/release/pages
-          sh tools/build/verify-pages.sh out/x86_64/release/pages
-          python3 tools/test_documentation.py --site out/x86_64/release/pages/docs
-      - name: Remove signing key
-        if: always()
-        run: rm -f -- "$RUNNER_TEMP/reliefos-ci-signing-key.rsa"
-      - name: Report compiler cache usage
-        if: ${{ !cancelled() && steps.compiler-cache.outcome == 'success' }}
-        run: |
-          ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Save compiler cache
-        if: ${{ !cancelled() && steps.compiler-cache.outcome == 'success' }}
-        uses: actions/cache/save@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
-      - name: Upload images for boot verification
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: reliefos-images-${{ github.sha }}
-          path: |
-            out/x86_64/release/images/reliefos.vmdk
-            out/x86_64/release/images/reliefos-live.iso
-            out/x86_64/release/images/reliefos-installer.iso
-            out/x86_64/release/.config
-            out/x86_64/release/kernel-install/install.bundle.json
-            out/x86_64/release/ci/manifest.json
-          include-hidden-files: true
-          if-no-files-found: error
-          compression-level: 1
-          retention-days: 3
-      - name: Upload verified Pages tree
-        if: needs.changes.outputs.publish == 'true'
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: out/x86_64/release/pages
-          include-hidden-files: true
-          retention-days: 3
-      - name: Preserve build diagnostics
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: build-diagnostics-${{ github.sha }}
-          path: |
-            out/x86_64/release/logs
-            out/x86_64/release/ci
-            out/kbuild-migration
-          if-no-files-found: warn
-          retention-days: 7
-
   regressions:
-    name: Regressions (${{ matrix.group }})
+    name: Native regressions (${{ matrix.group }})
     needs: changes
     if: needs.changes.outputs.build == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        group: ${{ fromJSON(needs.changes.outputs.test-groups) }}
-    env:
-      CCACHE_DIR: ${{ github.workspace }}/cache/ccache
-      CCACHE_BASEDIR: ''
-      CCACHE_COMPILERCHECK: content
-      CCACHE_MAXSIZE: ${{ matrix.group == 'kernel' && '2G' || '1G' }}
+        group: [build, desktop, kernel]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           submodules: recursive
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           profile: ${{ matrix.group }}
-      - name: Restore locked dependency downloads
-        id: download-cache
-        uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: |
-            cache/downloads
-            kernel/reliefnt/cache/downloads
-          key: downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('configs/dependencies.lock.json', 'kernel/reliefnt/configs/dependencies.lock.json') }}
-          restore-keys: |
-            downloads-v1-${{ runner.os }}-${{ runner.arch }}-
-      - name: Restore compiler cache for this group
-        id: compiler-cache
-        uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ccache-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.group }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            ccache-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.group }}-
-      - name: Prepare build configuration
+      - name: Run native tests without building system images
         env:
-          INSTALLER_ROOT_SIZE_MIB: ${{ inputs.installer_root_size_mib || '32' }}
-        run: bash scripts/ci/configure.sh
-      - name: Save verified dependency downloads
-        if: steps.download-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: |
-            cache/downloads
-            kernel/reliefnt/cache/downloads
-          key: ${{ steps.download-cache.outputs.cache-primary-key }}
-      - name: Validate the complete test partition
-        run: python3 tools/ci_test_shards.py --check
-      - name: Reset compiler cache statistics
-        run: ccache --zero-stats
-      - name: Run isolated regression group
-        env:
-          TEST_GROUP: ${{ matrix.group }}
+          GROUP: ${{ matrix.group }}
         run: |
-          mkdir -p out/tmp out/x86_64/release/ci
-          TMPDIR="$PWD/out/tmp" make -j"$(nproc)" "test-ci-$TEST_GROUP" 2>&1 | tee "out/x86_64/release/ci/regressions-$TEST_GROUP.log"
-      - name: Report compiler cache usage
-        if: ${{ !cancelled() && steps.compiler-cache.outcome == 'success' }}
-        run: ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Save compiler cache for this group
-        if: ${{ !cancelled() && steps.compiler-cache.outcome == 'success' }}
-        uses: actions/cache/save@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ steps.compiler-cache.outputs.cache-primary-key }}
-      - name: Preserve regression diagnostics
+          set -o pipefail
+          mkdir -p out/ci-native out/tmp
+          TMPDIR="$PWD/out/tmp" make -j2 HOSTCC=clang O=out/ci-native "test-ci-$GROUP" 2>&1 | tee out/ci-native/tests.log
+      - name: Preserve failing regression output
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: regression-diagnostics-${{ matrix.group }}-${{ github.sha }}
+          name: native-${{ matrix.group }}-diagnostics
+          path: out/ci-native/tests.log
+          if-no-files-found: ignore
+          retention-days: 3
+
+  arch_root:
+    name: Arch build root (${{ matrix.host }})
+    needs: changes
+    if: needs.changes.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, debian-13]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Build the kernel and verify the Arch packages
+        env:
+          HOST_USERSPACE: ${{ matrix.host }}
+          # The mirror can reject non-interactive pulls from hosted runners.
+          ARCH_BASE_REGISTRY: docker.io
+        run: |
+          bash scripts/ci/arch-host.sh "$HOST_USERSPACE" out/ci-arch-root
+          test -s out/ci-arch-root/generated/system/kernel.sys
+          test -s out/ci-arch-root/generated/system/kernel.debug
+          test -s out/ci-arch-root/kernel-install/install.bundle.json
+          # arch-build validates the archive and its consumer before publishing it here.
+          shopt -s nullglob
+          for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
+            archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
+            [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
+          done
+          runtime_package=$(<out/ci-arch-root/packages/arch/libreliefos-current)
+          [[ $runtime_package =~ ^libreliefos-[0-9][A-Za-z0-9._+]*-1\.[1-9][0-9]*-x86_64\.pkg\.tar\.zst$ ]]
+          test -s "out/ci-arch-root/packages/arch/$runtime_package"
+          boot_package=$(<out/ci-arch-root/packages/arch/reliefos-boot-current)
+          [[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]]
+          test -s "out/ci-arch-root/packages/arch/$boot_package"
+          mapfile -t kernel_packages < out/ci-arch-root/packages/arch/reliefos-kernel-current
+          [[ ${#kernel_packages[@]} == 2 ]]
+          kernel_package=${kernel_packages[0]}
+          kernel_update=${kernel_packages[1]}
+          [[ $kernel_package =~ ^reliefos-kernel-[a-z0-9._+-]+-1-1-x86_64\.pkg\.tar\.zst$ ]]
+          [[ $kernel_update =~ ^reliefos-kernel-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]]
+          test -s "out/ci-arch-root/packages/arch/$kernel_package"
+          test -s "out/ci-arch-root/packages/arch/$kernel_update"
+          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
+          image=reliefos-arch-build:${recipe_id%% *}
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/arch-kernel/stage,dst=/stage,readonly" \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_package,dst=/package.pkg.tar.zst,readonly" \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_update,dst=/update.pkg.tar.zst,readonly" \
+            --mount "type=bind,src=$PWD/tests/integration/arch-kernel-package.sh,dst=/check.sh,readonly" \
+            "$image" bash /check.sh /stage /package.pkg.tar.zst /update.pkg.tar.zst
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --cap-add=SYS_CHROOT --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE \
+            --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$boot_package,dst=/package.pkg.tar.zst,readonly" \
+            --mount "type=bind,src=$PWD/tests/integration/arch-boot-hook.sh,dst=/check.sh,readonly" \
+            "$image" bash /check.sh /package.pkg.tar.zst
+      - name: Verify bootloader publication with the built GRUB tools
+        if: matrix.host == 'ubuntu-24.04'
+        run: |
+          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
+          image=reliefos-arch-build:${recipe_id%% *}
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --env GRUB_HOST_ROOT=/build/grub-host \
+            --env PYTHONDONTWRITEBYTECODE=1 \
+            --mount "type=bind,src=$PWD,dst=/source,readonly" \
+            --mount "type=bind,src=$PWD/out/ci-arch-root,dst=/build,readonly" \
+            --workdir /source "$image" python3 tools/test_bootloader_install.py
+      - name: Install guest verification tools
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash scripts/ci/install.sh smoke
+      - name: Verify old kernel cleanup with real pacman
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash tests/integration/arch-kernel-prune-container.sh
+      - name: Verify the temporary signed RPR and assemble the rootfs and installer
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
+      - name: Compose the BIOS and UEFI disk
+        if: matrix.host == 'ubuntu-24.04'
+        run: make O=out/ci-arch-root image-vmdk
+      - name: Verify signed kernel upgrades, module reload and boot fallback
+        if: matrix.host == 'ubuntu-24.04'
+        env:
+          ARCH_JOBS: '2'
+          RELIEFOS_QMP_DIR: ${{ runner.temp }}
+          TMPDIR: /dev/shm
+        run: bash tests/integration/arch-kernel-upgrade-build.sh out/ci-arch-root
+      - name: Record and upload the exact products for boot verification
+        if: matrix.host == 'ubuntu-24.04'
+        run: python3 tools/ci.py manifest --root out/ci-arch-root
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.host == 'ubuntu-24.04'
+        with:
+          name: reliefos-images-${{ github.sha }}
           path: |
-            out/x86_64/release/logs
-            out/x86_64/release/ci
-            out/kbuild-migration
-          if-no-files-found: warn
-          retention-days: 7
+            out/ci-arch-root/images/reliefos.vmdk
+            out/ci-arch-root/images/reliefos-installer.iso
+            out/ci-arch-root/kernel-install/install.bundle.json
+            out/ci-arch-root/ci/manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Preserve signed upgrade evidence
+        if: ${{ !cancelled() && matrix.host == 'ubuntu-24.04' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reliefos-arch-upgrade-${{ github.sha }}
+          path: out/ci-arch-root/ci/arch-kernel-upgrade
+          if-no-files-found: ignore
+          retention-days: 3
 
   smoke:
-    name: Boot (${{ matrix.firmware }})
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    name: Arch products (${{ matrix.firmware }})
+    needs: arch_root
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -325,36 +257,30 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out the ReliefNT boot probe source
+        run: git submodule update --init --depth 1 -- kernel/reliefnt
       - uses: ./.github/actions/setup
         with:
           profile: smoke
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: reliefos-images-${{ github.sha }}
-          path: out/x86_64/release
-      - name: Verify and boot the downloaded images
+          path: out/ci-arch-root
+      - name: Boot the online installer and installed system
         env:
           SMOKE_FIRMWARE: ${{ matrix.firmware }}
-        run: bash scripts/ci/smoke.sh
-      - name: Preserve boot evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        run: bash scripts/ci/smoke.sh out/ci-arch-root
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
         with:
-          name: boot-evidence-${{ matrix.firmware }}-${{ github.sha }}
-          path: |
-            out/ci-smoke/**/results.json
-            out/ci-smoke/**/settings.json
-            out/ci-smoke/**/sources*.json
-            out/ci-smoke/**/*.log
-            out/ci-smoke/**/*.png
-            out/ci-smoke/**/command.json
-            out/ci-smoke/**/failure-*.json
-          if-no-files-found: warn
-          retention-days: 7
+          name: reliefos-boot-${{ matrix.firmware }}-${{ github.sha }}
+          path: out/ci-smoke/${{ matrix.firmware }}
+          if-no-files-found: ignore
+          retention-days: 3
 
   ci:
     name: CI result
-    needs: [changes, checks, documentation, build, regressions, smoke]
+    needs: [changes, checks, documentation, regressions, arch_root, smoke]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -366,43 +292,3 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: python3 tools/ci.py summary
-
-  cache-maintenance:
-    name: Maintain compiler cache snapshots
-    needs: [build, regressions]
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Prune superseded compiler cache snapshots
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/cache-prune.py --repo "$GITHUB_REPOSITORY" --apply
-
-  deploy:
-    name: Deploy verified Pages
-    needs: [changes, ci]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.changes.outputs.publish == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: reliefos-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - name: Deploy the artifact from this run
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

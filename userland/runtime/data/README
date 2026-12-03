@@ -1,0 +1,8 @@
+The GBK and GB2312 lookup tables are generated from ICU's GB18030 mapping.
+gbkuni30.txt is the unmodified file from the unicode-org/icu-data repository.
+
+https://github.com/unicode-org/icu-data/blob/b894b54cb29cb0b28114283cfec1a37ad3994aee/charset/source/gb18030/gbkuni30.txt
+SHA-256 db5cd60503b038effcfcc48ebacd0edb47a898820d5cd24d406e027431578996
+
+ICU-DATA-LICENSE is the upstream notice.
+https://github.com/unicode-org/icu-data/blob/f2a66d05807e8ce6307668a595198dae4538c34d/LICENSE

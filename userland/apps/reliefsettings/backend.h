@@ -1,11 +1,10 @@
 #ifndef RELIEFSETTINGS_BACKEND_H
 #define RELIEFSETTINGS_BACKEND_H
-#include "../reliefapk/process.h"
+#include "../shared/process.h"
 #include "config.h"
 #include <sys/types.h>
 
 namespace rs {
-constexpr const char *Program = "/usr/lib/reliefos/apps/reliefsettings/reliefsettings.elf";
 double seconds();
 bool command(const char *const argv[], Text &output, Text &error);
 bool apply_mode(const DisplaySetting &, Text &error);

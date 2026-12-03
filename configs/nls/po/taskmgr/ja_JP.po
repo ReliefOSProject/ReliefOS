@@ -1,16 +1,24 @@
+
 msgid ""
 msgstr ""
-"Project-Id-Version: ReliefOS\n"
+"Project-Id-Version:  ReliefOS\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:45+0800\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ReliefOS NLS\n"
-"Language-Team: Japanese\n"
 "Language: ja_JP\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: Japanese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
 
-#: userland/apps/taskmgr/main.cpp:816
+#: userland/apps/taskmgr/main.cpp:593
+msgid "A stable handle for this process is unavailable."
+msgstr "このプロセスの安定したハンドルを取得できません。"
+
+#: userland/apps/taskmgr/main.cpp:859
 msgid "About"
 msgstr "バージョン情報"
 
@@ -26,7 +34,7 @@ msgstr "お気に入りに追加"
 msgid "Add…"
 msgstr "追加…"
 
-#: userland/apps/taskmgr/main.cpp:173
+#: userland/apps/taskmgr/main.cpp:196
 msgid "Admin"
 msgstr "管理者"
 
@@ -38,15 +46,15 @@ msgstr "すべてのファイル (*)"
 msgid "Browse…"
 msgstr "参照…"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "CPU"
 msgstr "CPU"
 
-#: userland/apps/taskmgr/main.cpp:412
+#: userland/apps/taskmgr/main.cpp:442
 msgid "CPU Usage"
 msgstr "CPU 使用率"
 
-#: userland/apps/taskmgr/main.cpp:607
+#: userland/apps/taskmgr/main.cpp:650
 msgid "CPU time:"
 msgstr "CPU 時間:"
 
@@ -62,7 +70,7 @@ msgstr "自動起動のファイル名を割り当てられません。"
 msgid "Cannot create the personal autostart directory."
 msgstr "個人用の自動起動フォルダーを作成できません。"
 
-#: userland/apps/taskmgr/main.cpp:562
+#: userland/apps/taskmgr/main.cpp:588
 msgid "Cannot end protected or non-user task"
 msgstr "保護されたタスク、またはユーザー以外のタスクは終了できません"
 
@@ -146,7 +154,7 @@ msgstr "説明"
 msgid "Desktop Entry Exec syntax. Quote paths with spaces using double quotes."
 msgstr "Desktop Entry の Exec 構文を使用します。空白を含むパスは二重引用符で囲んでください。"
 
-#: userland/apps/taskmgr/main.cpp:815
+#: userland/apps/taskmgr/main.cpp:858
 msgid "Details"
 msgstr "詳細"
 
@@ -159,7 +167,9 @@ msgid "Disabled"
 msgstr "無効"
 
 #: userland/apps/taskmgr/startup_page.cpp:348
-msgid "Double-click or press Enter to edit. Delete removes personal entries or restores a system default."
+msgid ""
+"Double-click or press Enter to edit. Delete removes personal entries or restores a system "
+"default."
 msgstr "ダブルクリックまたは Enter で編集します。Delete で個人項目の削除、またはシステム既定への復元を行います。"
 
 #: userland/apps/taskmgr/startup_page.cpp:93
@@ -170,7 +180,7 @@ msgstr "自動起動アプリを編集"
 msgid "Edit…"
 msgstr "編集…"
 
-#: userland/apps/taskmgr/main.cpp:172
+#: userland/apps/taskmgr/main.cpp:195
 msgid "Elevated"
 msgstr "管理者権限"
 
@@ -182,19 +192,20 @@ msgstr "有効にする"
 msgid "Enabled"
 msgstr "有効"
 
-#: userland/apps/taskmgr/main.cpp:568
+#: userland/apps/taskmgr/main.cpp:607
 msgid "End Task"
 msgstr "タスクの終了"
 
-#: userland/apps/taskmgr/main.cpp:572
+#: userland/apps/taskmgr/main.cpp:601
 msgid "End Task failed"
 msgstr "タスクの終了に失敗しました"
 
-#: userland/apps/taskmgr/main.cpp:567
+#: userland/apps/taskmgr/main.cpp:606
+#, python-format
 msgid "End task %s (PID %u)?"
 msgstr "タスク %s (PID %u) を終了しますか?"
 
-#: userland/apps/taskmgr/main.cpp:837
+#: userland/apps/taskmgr/main.cpp:880
 msgid "End the selected task after confirmation."
 msgstr "確認後に選択したタスクを終了します。"
 
@@ -214,7 +225,7 @@ msgstr "有効な UTF-8 の名前を入力してください。"
 msgid "Favorites"
 msgstr "お気に入り"
 
-#: userland/apps/taskmgr/main.cpp:813
+#: userland/apps/taskmgr/main.cpp:856
 msgid "File"
 msgstr "ファイル"
 
@@ -226,15 +237,15 @@ msgstr "ファイルシステム"
 msgid "File name:"
 msgstr "ファイル名:"
 
-#: userland/apps/taskmgr/main.cpp:473
+#: userland/apps/taskmgr/main.cpp:499
 msgid "Free memory:"
 msgstr "空きメモリ:"
 
-#: userland/apps/taskmgr/main.cpp:426
+#: userland/apps/taskmgr/main.cpp:453
 msgid "GPU (est.)"
 msgstr "GPU (推定)"
 
-#: userland/apps/taskmgr/main.cpp:426
+#: userland/apps/taskmgr/main.cpp:453
 msgid "GPU (estimated)"
 msgstr "GPU (推定)"
 
@@ -242,7 +253,7 @@ msgstr "GPU (推定)"
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/taskmgr/main.cpp:827
+#: userland/apps/taskmgr/main.cpp:870
 msgid "Inspect running tasks and open details or end a task."
 msgstr "実行中のタスクの確認、詳細の表示、タスクの終了ができます。"
 
@@ -254,15 +265,15 @@ msgstr "無効な項目"
 msgid "Invalid startup filename."
 msgstr "自動起動のファイル名が無効です。"
 
-#: userland/apps/taskmgr/main.cpp:604
+#: userland/apps/taskmgr/main.cpp:647
 msgid "Kind:"
 msgstr "種類:"
 
-#: userland/apps/taskmgr/main.cpp:853
+#: userland/apps/taskmgr/main.cpp:909
 msgid "Live CPU and memory history with per-core usage."
 msgstr "CPU とメモリの使用履歴、およびコア別の使用率をリアルタイムで表示します。"
 
-#: userland/apps/taskmgr/main.cpp:618
+#: userland/apps/taskmgr/main.cpp:661
 msgid "Live task and performance snapshot from the system."
 msgstr "システムのタスクとパフォーマンスの現在の状態。"
 
@@ -270,15 +281,15 @@ msgstr "システムのタスクとパフォーマンスの現在の状態。"
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Memory"
 msgstr "メモリ"
 
-#: userland/apps/taskmgr/main.cpp:419
+#: userland/apps/taskmgr/main.cpp:449
 msgid "Memory Usage"
 msgstr "メモリ使用率"
 
-#: userland/apps/taskmgr/main.cpp:608
+#: userland/apps/taskmgr/main.cpp:651
 msgid "Memory:"
 msgstr "メモリ:"
 
@@ -290,7 +301,7 @@ msgstr "複数引数のフィールドコードは独立した引数にしてく
 msgid "Name"
 msgstr "名前"
 
-#: userland/apps/taskmgr/main.cpp:600
+#: userland/apps/taskmgr/main.cpp:643
 msgid "Name:"
 msgstr "名前:"
 
@@ -306,7 +317,7 @@ msgstr "いいえ"
 msgid "No startup applications. Use Add to start a program at login."
 msgstr "自動起動の項目はありません。「追加」でログイン時に起動するアプリを設定できます。"
 
-#: userland/apps/taskmgr/main.cpp:558
+#: userland/apps/taskmgr/main.cpp:584
 msgid "No task selected"
 msgstr "タスクが選択されていません"
 
@@ -330,7 +341,7 @@ msgstr "他のユーザーの自動起動項目を管理できるのは root の
 msgid "Optional TryExec. Start only when this executable is available."
 msgstr "省略可能な TryExec です。指定した実行ファイルが使用できる場合のみ起動します。"
 
-#: userland/apps/taskmgr/main.cpp:817
+#: userland/apps/taskmgr/main.cpp:860
 msgid "Options"
 msgstr "オプション"
 
@@ -338,23 +349,23 @@ msgstr "オプション"
 msgid "Other desktop"
 msgstr "他のデスクトップ用"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "PID"
 msgstr "PID"
 
-#: userland/apps/taskmgr/main.cpp:602
+#: userland/apps/taskmgr/main.cpp:645
 msgid "Parent PID:"
 msgstr "親 PID:"
 
-#: userland/apps/taskmgr/main.cpp:435
+#: userland/apps/taskmgr/main.cpp:461
 msgid "Per-core usage"
 msgstr "コア別使用率"
 
-#: userland/apps/taskmgr/main.cpp:818
+#: userland/apps/taskmgr/main.cpp:861
 msgid "Performance"
 msgstr "パフォーマンス"
 
-#: userland/apps/taskmgr/main.cpp:290
+#: userland/apps/taskmgr/main.cpp:321
 msgid "Performance data unavailable"
 msgstr "パフォーマンスデータを利用できません"
 
@@ -374,19 +385,19 @@ msgstr "既存のファイルを選択してください。"
 msgid "Preview"
 msgstr "プレビュー"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Privileges"
 msgstr "権限"
 
-#: userland/apps/taskmgr/main.cpp:606
+#: userland/apps/taskmgr/main.cpp:649
 msgid "Privileges:"
 msgstr "権限:"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Process"
 msgstr "プロセス"
 
-#: userland/apps/taskmgr/main.cpp:817
+#: userland/apps/taskmgr/main.cpp:860
 msgid "Processes"
 msgstr "プロセス"
 
@@ -402,19 +413,19 @@ msgstr "特殊文字は二重引用符で囲んでください。"
 msgid "Reading startup settings…"
 msgstr "自動起動の設定を読み込み中…"
 
-#: userland/apps/taskmgr/main.cpp:822
+#: userland/apps/taskmgr/main.cpp:865
 msgid "Ready"
 msgstr "準備完了"
 
-#: userland/apps/taskmgr/main.cpp:484
+#: userland/apps/taskmgr/main.cpp:510
 msgid "Ready "
 msgstr "準備完了 "
 
-#: userland/apps/taskmgr/main.cpp:813
+#: userland/apps/taskmgr/main.cpp:856
 msgid "Refresh"
 msgstr "更新"
 
-#: userland/apps/taskmgr/main.cpp:831
+#: userland/apps/taskmgr/main.cpp:874
 msgid "Refresh task and performance data now."
 msgstr "タスクとパフォーマンスのデータを今すぐ更新します。"
 
@@ -442,7 +453,7 @@ msgstr "既定に戻す"
 msgid "Run in terminal"
 msgstr "端末で実行"
 
-#: userland/apps/taskmgr/main.cpp:483
+#: userland/apps/taskmgr/main.cpp:509
 msgid "Running "
 msgstr "実行中 "
 
@@ -450,15 +461,15 @@ msgstr "実行中 "
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/taskmgr/main.cpp:863
+#: userland/apps/taskmgr/main.cpp:906
 msgid "Scroll to see per-core CPU usage and memory totals."
 msgstr "スクロールするとコア別の CPU 使用率とメモリの合計を確認できます。"
 
-#: userland/apps/taskmgr/main.cpp:852
+#: userland/apps/taskmgr/main.cpp:895
 msgid "Select a row; press Enter for details or Delete to end the task."
 msgstr "行を選択し、Enter で詳細を表示、Delete でタスクを終了します。"
 
-#: userland/apps/taskmgr/main.cpp:834
+#: userland/apps/taskmgr/main.cpp:877
 msgid "Show details for the selected task."
 msgstr "選択したタスクの詳細を表示します。"
 
@@ -470,7 +481,7 @@ msgstr "隠しファイルを表示"
 msgid "Show:"
 msgstr "表示:"
 
-#: userland/apps/taskmgr/main.cpp:485
+#: userland/apps/taskmgr/main.cpp:511
 msgid "Sleeping "
 msgstr "スリープ中 "
 
@@ -478,7 +489,7 @@ msgstr "スリープ中 "
 msgid "Source"
 msgstr "設定元"
 
-#: userland/apps/taskmgr/main.cpp:174
+#: userland/apps/taskmgr/main.cpp:197
 msgid "Standard"
 msgstr "標準"
 
@@ -486,7 +497,7 @@ msgstr "標準"
 msgid "Start at login"
 msgstr "ログイン時に起動"
 
-#: userland/apps/taskmgr/main.cpp:819
+#: userland/apps/taskmgr/main.cpp:862
 msgid "Startup applications"
 msgstr "自動起動アプリケーション"
 
@@ -506,11 +517,11 @@ msgstr "自動起動項目が通常のファイルではないか、1 MiB を超
 msgid "Startup settings refreshed"
 msgstr "自動起動の設定を更新しました"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "State"
 msgstr "状態"
 
-#: userland/apps/taskmgr/main.cpp:603
+#: userland/apps/taskmgr/main.cpp:646
 msgid "State:"
 msgstr "状態:"
 
@@ -518,7 +529,7 @@ msgstr "状態:"
 msgid "Status"
 msgstr "状態"
 
-#: userland/apps/taskmgr/main.cpp:166
+#: userland/apps/taskmgr/main.cpp:189
 msgid "System"
 msgstr "システム"
 
@@ -526,27 +537,21 @@ msgstr "システム"
 msgid "System entries are changed through personal overrides. Changes apply at the next login."
 msgstr "システムの項目は個人設定で上書きします。変更は次回のログイン時に適用されます。"
 
-#: userland/apps/taskmgr/main.cpp:611
+#: userland/apps/taskmgr/main.cpp:654
 msgid "Task Details"
 msgstr "タスクの詳細"
 
-#: userland/apps/taskmgr/main.cpp:617
+#: userland/apps/taskmgr/main.cpp:660
 msgid "Task Manager"
 msgstr "タスクマネージャー"
 
-#: userland/apps/taskmgr/main.cpp:575
-msgid "Termination signal sent."
-msgstr "終了シグナルを送信しました。"
-
-msgid "A stable handle for this process is unavailable."
-msgstr "このプロセスの安定したハンドルを取得できません。"
-
-msgid "The selected process has already exited."
-msgstr "選択したプロセスは既に終了しています。"
-
-#: userland/apps/taskmgr/main.cpp:482
+#: userland/apps/taskmgr/main.cpp:508
 msgid "Tasks "
 msgstr "タスク数 "
+
+#: userland/apps/taskmgr/main.cpp:619
+msgid "Termination signal sent."
+msgstr "終了シグナルを送信しました。"
 
 #: configs/nls/messages/taskmgr.c:25
 msgid "The account has no absolute home directory."
@@ -568,6 +573,10 @@ msgstr "コマンドに未対応のフィールドコードが含まれていま
 msgid "The selected account has no home directory."
 msgstr "選択したアカウントにホームディレクトリーがありません。"
 
+#: userland/apps/taskmgr/main.cpp:617
+msgid "The selected process has already exited."
+msgstr "選択したプロセスは既に終了しています。"
+
 #: configs/nls/messages/taskmgr.c:30
 msgid "The startup entry cannot be parsed. Remove it and add a new entry."
 msgstr "自動起動項目を解析できません。削除してから追加し直してください。"
@@ -580,7 +589,7 @@ msgstr "項目が変更されました。更新してからやり直してくだ
 msgid "Too many startup entries (maximum 2048)."
 msgstr "自動起動項目が多すぎます（上限 2048 件）。"
 
-#: userland/apps/taskmgr/main.cpp:465
+#: userland/apps/taskmgr/main.cpp:491
 msgid "Total memory:"
 msgstr "メモリ合計:"
 
@@ -588,11 +597,11 @@ msgstr "メモリ合計:"
 msgid "TryExec must be an absolute path or a program name."
 msgstr "TryExec には絶対パスまたはプログラム名を指定してください。"
 
-#: userland/apps/taskmgr/main.cpp:166
+#: userland/apps/taskmgr/main.cpp:189
 msgid "Unknown"
 msgstr "不明"
 
-#: userland/apps/taskmgr/main.cpp:477
+#: userland/apps/taskmgr/main.cpp:503
 msgid "Uptime:"
 msgstr "稼働時間:"
 
@@ -604,23 +613,23 @@ msgstr "システムの自動起動項目を無効にするには「無効にす
 msgid "Use only one file or URL field code."
 msgstr "ファイルまたは URL のフィールドコードは 1 つだけ使用してください。"
 
-#: userland/apps/taskmgr/main.cpp:469
+#: userland/apps/taskmgr/main.cpp:495
 msgid "Used memory:"
 msgstr "使用中のメモリ:"
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "User"
 msgstr "ユーザー"
 
-#: userland/apps/taskmgr/main.cpp:605
+#: userland/apps/taskmgr/main.cpp:648
 msgid "User:"
 msgstr "ユーザー:"
 
-#: userland/apps/taskmgr/main.cpp:845
+#: userland/apps/taskmgr/main.cpp:901
 msgid "View live CPU and memory usage."
 msgstr "CPU とメモリの使用率をリアルタイムで表示します。"
 
-#: userland/apps/taskmgr/main.cpp:609
+#: userland/apps/taskmgr/main.cpp:652
 msgid "Wake tick:"
 msgstr "起床 tick:"
 
@@ -632,51 +641,6 @@ msgstr "作業フォルダー"
 msgid "Yes"
 msgstr "はい"
 
-#: userland/apps/taskmgr/main.cpp:595
+#: userland/apps/taskmgr/main.cpp:638
 msgid "ticks"
 msgstr "tick"
-
-#~ msgid "The working directory must be an absolute path."
-#~ msgstr "作業フォルダーは絶対パスで指定してください。"
-
-#~ msgid "Choose which user's startup entries to manage."
-#~ msgstr "自動起動エントリーを管理するユーザーを選択してください。"
-
-#~ msgid "Could not change startup app"
-#~ msgstr "自動起動アプリを変更できませんでした"
-
-#~ msgid "Could not remove startup app"
-#~ msgstr "自動起動アプリを削除できませんでした"
-
-#~ msgid "Enable or disable the selected startup entry."
-#~ msgstr "選択した自動起動エントリーを有効または無効にします。"
-
-#~ msgid "Manage startup entries for the selected user."
-#~ msgstr "選択したユーザーの自動起動エントリーを管理します。"
-
-#~ msgid "No startup app selected"
-#~ msgstr "自動起動アプリが選択されていません"
-
-#~ msgid "Remove Startup App"
-#~ msgstr "自動起動アプリを削除"
-
-#~ msgid "Remove the selected startup app?"
-#~ msgstr "選択した自動起動アプリを削除しますか?"
-
-#~ msgid "Remove the selected startup entry after confirmation."
-#~ msgstr "確認後に選択した自動起動エントリーを削除します。"
-
-#~ msgid "Select a startup entry before using Enable, Disable, or Remove."
-#~ msgstr "有効化、無効化、削除するには、先に自動起動エントリーを選択してください。"
-
-#~ msgid "Startup app disabled"
-#~ msgstr "自動起動アプリを無効にしました"
-
-#~ msgid "Startup app enabled"
-#~ msgstr "自動起動アプリを有効にしました"
-
-#~ msgid "Startup app removed"
-#~ msgstr "自動起動アプリを削除しました"
-
-#~ msgid "Unavailable"
-#~ msgstr "利用不可"

@@ -110,6 +110,8 @@ class AppIcons(unittest.TestCase):
                                           for channel in (raw[at+2], raw[at+1], raw[at], raw[at+3]))
                         self.assertEqual(rgba, converted, f'{app}: menu and window artwork differ')
         for desktop in (ROOT / 'userland/apps').glob('*/*.desktop'):
+            if desktop.stem.endswith('-autostart'):
+                continue
             app = desktop.parent.name
             fields = dict(line.split('=', 1) for line in desktop.read_text().splitlines()
                           if '=' in line and not line.startswith('#'))

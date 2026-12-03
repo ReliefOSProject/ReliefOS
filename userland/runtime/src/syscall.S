@@ -62,6 +62,3 @@ reliefos_rt_sigreturn_trampoline:
     hlt
     jmp 1b
 .size reliefos_rt_sigreturn_trampoline, .-reliefos_rt_sigreturn_trampoline
-.global leonos_rt_sigreturn_trampoline
-.type leonos_rt_sigreturn_trampoline, @function
-.set leonos_rt_sigreturn_trampoline, reliefos_rt_sigreturn_trampoline

@@ -1,0 +1,13 @@
+[Unit]
+Description=Confirm the running ReliefOS kernel boot
+Requires=multi-user.target
+After=multi-user.target
+RequiresMountsFor=/boot
+ConditionPathIsMountPoint=/boot
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/reliefos/kernel-bundle --confirm-running / /boot
+
+[Install]
+WantedBy=multi-user.target

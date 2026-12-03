@@ -19,7 +19,7 @@ from test_installer_accounts_qemu import Probe
 from qmp_terminal_smoke import text_keys
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 
 
 def prepare(image, kernel, output, build_dir=OUT):
@@ -40,14 +40,13 @@ def prepare(image, kernel, output, build_dir=OUT):
                     'sine=frequency=660:sample_rate=32000:duration=20',
                     '-c:a', 'libmp3lame', '-q:a', '4', str(fixtures / 'sample.mp3')], check=True)
     (fixtures / 'invalid.wav').write_bytes(b'RIFF\xff\xff\xff\xffWAVEbad')
-    probe = fltk.target_compile_probe(output, build_dir / 'sysroot/musl', 'clang++', 'ld.lld',
-                                      build_dir=build_dir)
+    probe = fltk.target_compile_probe(output)
     runner = output / 'runner'
     runner.write_text('''#!/bin/sh
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 cat /proc/asound/cards >/dev/ttyS0 2>&1
 ls -l /dev/dsp >/dev/ttyS0 2>&1
-/usr/lib/reliefos/apps/reliefplayer/reliefplayer.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefplayer "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RP_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window-focus "$pid" >/dev/ttyS0 2>&1 &
@@ -57,7 +56,7 @@ status=$?
 kill "$watcher" 2>/dev/null
 echo "RP_EXIT status=$status" >/dev/ttyS0
 ''')
-    payload = [(build_dir / 'userland/reliefplayer.elf', '/usr/lib/reliefos/apps/reliefplayer/reliefplayer.elf', 0o100755),
+    payload = [(build_dir / 'arch-package/kbuild/glibc/bin/reliefplayer', '/usr/bin/reliefplayer', 0o100755),
                (ROOT / 'resources/build-art/app-icons/reliefplayer.bmp', '/usr/lib/reliefos/apps/reliefplayer/reliefplayer.bmp', 0o100644),
                (ROOT / 'userland/apps/reliefplayer/reliefplayer.desktop', '/usr/share/applications/reliefos-reliefplayer.desktop', 0o100644),
                *fltk.locale_payload(build_dir),
@@ -66,7 +65,7 @@ echo "RP_EXIT status=$status" >/dev/ttyS0
         payload.append((fixtures / name, '/home/test/' + name, 0o100644))
     for library in (build_dir / 'upstream/ffmpeg/root/usr/lib').glob('*.so.*'):
         payload.append((library.resolve(), '/usr/lib/' + library.name, 0o100755))
-    fltk.validate_target_elf(build_dir / 'userland/reliefplayer.elf', sysroot=build_dir / 'sysroot/musl', required_needed=('libfltk.so.1.3',))
+    fltk.validate_target_elf(build_dir / 'arch-package/kbuild/glibc/bin/reliefplayer', required_needed=('libfltk.so.',))
     metadata = fltk.prepare_disk(image, kernel, output, payload)
     (output / 'prepare.json').write_text(json.dumps(metadata, indent=2) + '\n')
     return metadata

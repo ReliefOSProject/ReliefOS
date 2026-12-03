@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = reliefos-kernel
+
+[Action]
+Description = Preparing the ReliefOS kernel boot update
+When = PostTransaction
+Depends = reliefos-boot
+Exec = /usr/bin/reliefos-boot-update / /boot

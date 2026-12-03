@@ -15,16 +15,16 @@ from test_reliefmath_qemu import Session as MathSession, filename, resize, wait_
 from qmp_terminal_smoke import text_keys
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 
 
 def prepare(image, kernel, output):
     output.mkdir(parents=True, exist_ok=False)
-    probe = fltk.target_compile_probe(output, OUT / 'sysroot/musl', 'clang++', 'ld.lld')
+    probe = fltk.target_compile_probe(output)
     runner = output / 'rmp-runner'
     runner.write_text('''#!/bin/sh
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
-/usr/lib/reliefos/apps/reliefmathpp/reliefmathpp.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefmathpp "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RMP_START pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/fltk-ui-probe --watch-window-focus "$pid" >/dev/ttyS0 2>&1 &
@@ -35,19 +35,19 @@ kill "$watch" 2>/dev/null
 echo "RMP_EXIT status=$status" >/dev/ttyS0
 ''')
     entry = output / 'reliefmathpp-entry'
-    entry.write_text('#!/bin/sh\nexec /usr/lib/reliefos/apps/reliefmathpp/reliefmathpp.elf "$@"\n')
-    payload = [(OUT / 'userland/reliefmathpp.elf', '/usr/lib/reliefos/apps/reliefmathpp/reliefmathpp.elf', 0o100755),
-               (OUT / 'userland/fileman.elf', '/usr/lib/reliefos/apps/fileman/fileman.elf', 0o100755),
+    entry.write_text('#!/bin/sh\nexec /usr/bin/reliefmathpp "$@"\n')
+    payload = [(OUT / 'arch-package/kbuild/glibc/bin/reliefmathpp', '/usr/bin/reliefmathpp', 0o100755),
+               (OUT / 'arch-package/kbuild/glibc/bin/fileman', '/usr/bin/fileman', 0o100755),
                *fltk.locale_payload(OUT),
                (ROOT / 'userland/apps/reliefmathpp/reliefmathpp.desktop', '/usr/share/applications/reliefos-reliefmathpp.desktop', 0o100644),
-               (ROOT / 'system/rootfs/usr/share/mime/packages/reliefmathpp.xml', '/usr/share/mime/packages/reliefmathpp.xml', 0o100644),
+               (ROOT / 'userland/apps/reliefmathpp/reliefmathpp.xml', '/usr/share/mime/packages/reliefmathpp.xml', 0o100644),
                (ROOT / 'resources/build-art/app-icons/reliefmathpp.bmp', '/usr/lib/reliefos/apps/reliefmathpp/reliefmathpp.bmp', 0o100644),
                (entry, '/usr/bin/reliefmathpp', 0o100755), (runner, '/usr/bin/rmp', 0o100755),
                (probe, fltk.PROBE_GUEST, 0o100755)]
     for size in (16, 32, 48, 64, 128, 256):
         path = ROOT / f'resources/build-art/app-icons/hicolor/{size}x{size}/apps/reliefos-reliefmathpp.png'
         payload.append((path, f'/usr/share/icons/hicolor/{size}x{size}/apps/{path.name}', 0o100644))
-    fltk.validate_target_elf(OUT / 'userland/reliefmathpp.elf', sysroot=OUT / 'sysroot/musl', required_needed=('libfltk.so.1.3',))
+    fltk.validate_target_elf(OUT / 'arch-package/kbuild/glibc/bin/reliefmathpp', required_needed=('libfltk.so.',))
     original = vdso.extract_root
     def sparse(raw, layout, folder):
         root = folder / 'guest-root.ext4'
@@ -182,7 +182,7 @@ def verify_disk(output, metadata):
         record=next(item for item in metadata['injected_files'] if item['guest_path'].endswith('/reliefmathpp.elf'))
         executable=folder/'reliefmathpp.elf'
         subprocess.run(['debugfs','-R',f'dump {record["guest_path"]} {executable}',str(root)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        assert fltk.sha256(executable)==record['sha256']==fltk.sha256(OUT/'userland/reliefmathpp.elf')
+        assert fltk.sha256(executable)==record['sha256']==fltk.sha256(OUT / 'arch-package/kbuild/glibc/bin/reliefmathpp')
         (output/'persisted-verification.json').write_text(json.dumps({'native_document_crc':True,'object_count':5,'formula':True,'svg':True,'png':True,'final_executable':True},indent=2)+'\n')
     finally:
         root.unlink(missing_ok=True)

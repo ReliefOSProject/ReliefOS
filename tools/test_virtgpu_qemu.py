@@ -28,9 +28,6 @@ def copy_runtime(root,sources,seeds):
                               "usr/lib/reliefos/apps/fileman")]
         match=next(((source,path) for source,path in candidates if path.exists() or path.is_symlink()),None)
         source,path=match if match else (None,None)
-        if path is None and name=="libc.musl-x86_64.so.1":
-            # The interpreter supplies musl's SONAME, just as in the staged OS.
-            if any((source/"lib/ld-musl-x86_64.so.1").exists() for source in sources):continue
         if path is None:raise FileNotFoundError("missing runtime library "+name)
         destination=root/path.relative_to(source);destination.parent.mkdir(parents=True,exist_ok=True)
         if destination.exists() or destination.is_symlink():continue
@@ -61,12 +58,14 @@ def copy_desktop(root,sources):
             if elf:
                 dynamic=subprocess.check_output(["readelf","-d",str(member)],text=True)
                 dependencies+=re.findall(r"\(NEEDED\).*?\[(.*?)\]",dynamic)
-    copy_runtime(root,sources,["Xorg","icewm","xkbcomp","fileman.elf"]+dependencies)
+    copy_runtime(root,sources,["Xorg","icewm","xkbcomp","fileman"]+dependencies)
     (root/"etc/X11").mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/"system/xorg/xorg.conf",root/"etc/X11/xorg.conf")
     shutil.copy2(ROOT/"system/xorg/xorg-tty-wrapper",root/"xorg-wrapper")
     (root/"xorg-wrapper").chmod(0o755)
-    (root/"usr/bin/Xorg").symlink_to("../libexec/Xorg")
+    if not (root/"usr/bin/Xorg").exists():
+        actual = "../lib/Xorg" if (root/"usr/lib/Xorg").is_file() else "../libexec/Xorg"
+        (root/"usr/bin/Xorg").symlink_to(actual)
     for directory in ("var/log","root","run/user/0"):(root/directory).mkdir(parents=True,exist_ok=True)
     (root/"etc/passwd").write_text("root:x:0:0:root:/root:/bin/sh\n")
     (root/"etc/group").write_text("root:x:0:\n")
@@ -83,13 +82,13 @@ done
 /usr/bin/icewm >/run/icewm.log 2>&1 &
 wm=$!
 sleep 1
-/usr/lib/reliefos/apps/fileman/fileman.elf >/run/fileman.log 2>&1 &
+/usr/bin/fileman >/run/fileman.log 2>&1 &
 app=$!
 sleep 3
 cat /run/xorg.log /var/log/Xorg.0.log /run/icewm.log /run/fileman.log
 if ! kill -0 $xorg || ! kill -0 $wm || ! kill -0 $app; then
  echo VIRTGPU_QEMU_DONE:status=1
- poweroff -f
+ systemctl poweroff --force --force
 fi
 echo VIRTGPU_DESKTOP_READY
 read resume </dev/ttyS0
@@ -165,8 +164,8 @@ def inject_panic(output,symbols,screenshot):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    for name in ("kernel","busybox","output"):
-        parser.add_argument("--"+name,type=Path,required=True)
+    for name in ("kernel","runtime_root","output"):
+        parser.add_argument("--"+name.replace("_", "-"),type=Path,required=True)
     parser.add_argument("--probe", type=Path, help="KMS probe (optional with --svga3d)")
     backend = parser.add_mutually_exclusive_group()
     backend.add_argument("--svga2", action="store_true", help="run the basic VMware SVGA II probe in QEMU")
@@ -182,7 +181,6 @@ def main():
                         help="draw count for the offscreen EGL probe")
     parser.add_argument("--vmware-console-hold", type=int, default=0, metavar="SECONDS",
                         help="publish a text-console marker after KMS and wait for a host capture")
-    parser.add_argument("--runtime-root",type=Path)
     parser.add_argument("--library-overlay",type=Path,action="append",default=[])
     parser.add_argument("--module-root",type=Path,help="modules_install root from the tested kernel build")
     parser.add_argument("--timeout",type=float,default=90)
@@ -207,26 +205,29 @@ def main():
     done_pattern = re.compile(rf"^{marker}_QEMU_DONE:status=(\d+)\r?\n", re.MULTILINE)
     if args.panic_mode and (not args.desktop or not args.symbols):
         parser.error("panic verification requires --desktop and --symbols")
-    for name in ("kernel","busybox","output"):
+    for name in ("kernel","runtime_root","output"):
         setattr(args,name,getattr(args,name).resolve())
     if args.output.exists() or not args.output.is_relative_to(ROOT/"out"):
         parser.error("output must be a new directory inside out")
     root=args.output/"root"
-    for directory in ("bin","dev","proc","sys","tmp","run","etc"):
-        (root/directory).mkdir(parents=True,exist_ok=True)
-    shutil.copy2(args.busybox,root/"bin/busybox")
-    for applet in subprocess.check_output([str(args.busybox),"--list"],text=True).splitlines():
-        if applet != "busybox":
-            (root/"bin"/applet).symlink_to("busybox")
-    (root/"sbin").symlink_to("bin")
+    for directory in ("usr/bin", "usr/lib", "dev", "proc", "sys", "tmp", "run", "etc"):
+        (root/directory).mkdir(parents=True, exist_ok=True)
+    for link, target in (("bin", "usr/bin"), ("sbin", "usr/bin"),
+                         ("lib", "usr/lib"), ("lib64", "usr/lib"), ("usr/sbin", "bin")):
+        (root/link).symlink_to(target)
+    sources = [p.resolve() for p in args.library_overlay] + [args.runtime_root]
+    copy_runtime(root, sources, ["bash", "cat", "grep", "ls", "mkdir", "sleep", "env",
+                                "mount", "mountpoint", "systemctl", "kmod", "modprobe", "rmmod",
+                                "ld-linux-x86-64.so.2"])
+    (root/"usr/bin/sh").symlink_to("bash")
     if args.probe:
         shutil.copy2(args.probe,root/"probe")
     modules_before=modules_after=""
     if args.module_root:
-        module_tree=args.module_root.resolve()/"lib/modules"
+        module_tree=args.module_root.resolve()/"usr/lib/modules"
         if not list(module_tree.glob("*/kernel/drivers/video/drm/drm.ko")):
             parser.error("module-root must contain the tested drm.ko and depmod output")
-        shutil.copytree(module_tree,root/"lib/modules",symlinks=True)
+        shutil.copytree(module_tree,root/"usr/lib/modules",symlinks=True)
         modules_before="modprobe drm || fatal\ngrep '^drm ' /proc/modules || fatal\n"
         modules_after="""
 [ $status = 0 ] || fatal
@@ -245,19 +246,19 @@ echo VIRTGPU_MODULE_PASS load=pass unload=pass reload=pass
         dri = "vmwgfx_dri.so" if args.svga3d else "virtio_gpu_dri.so"
         copy_runtime(root,[p.resolve() for p in args.library_overlay]+[args.runtime_root.resolve()],
             ["libEGL.so.1","libGLESv2.so.2","libgbm.so.1","libdril_dri.so",
-             dri,"dri_gbm.so","ld-musl-x86_64.so.1"])
-    egl=f"GPU_PROBE_DRAWS={args.bench_draws} /egl-probe\nstatus=$?\nif [ $status != 0 ]; then echo VIRTGPU_QEMU_DONE:status=$status; poweroff -f; fi\n" if args.egl_probe else ""
+             dri,"dri_gbm.so","ld-linux-x86-64.so.2"])
+    egl=f"GPU_PROBE_DRAWS={args.bench_draws} /egl-probe\nstatus=$?\nif [ $status != 0 ]; then echo VIRTGPU_QEMU_DONE:status=$status; systemctl poweroff --force --force; fi\n" if args.egl_probe else ""
     if args.desktop and not args.runtime_root:parser.error("desktop requires --runtime-root")
     desktop=copy_desktop(root,[p.resolve() for p in args.library_overlay]+[args.runtime_root.resolve()]) if args.desktop else ""
     (root/"init").write_text("""#!/bin/sh
-export PATH=/bin
+export PATH=/usr/bin
 exec </dev/console >/dev/ttyS0 2>&1
-fatal() { echo VIRTGPU_QEMU_DONE:status=1; poweroff -f; while :; do sleep 1; done; }
+fatal() { echo VIRTGPU_QEMU_DONE:status=1; systemctl poweroff --force --force; while :; do sleep 1; done; }
 """+modules_before+egl+desktop+"""/probe
 status=$?
 """+modules_after+"""echo VIRTGPU_QEMU_DONE:status=$status
 cat /proc/interrupts
-poweroff -f
+systemctl poweroff --force --force
 while :; do sleep 1; done
 """)
     if args.svga3d:
@@ -273,14 +274,14 @@ while :; do sleep 1; done
 fi
 """
         (root/"init").write_text(f"""#!/bin/sh
-export PATH=/bin
+export PATH=/usr/bin
 exec </dev/console >/dev/ttyS0 2>&1
 # Set the same winsys switches used by the upstream Mesa driver.
 export SVGA_FORCE_HOST_BACKED={host_backed} SVGA_VGPU10={vgpu10}
 GPU_PROBE_DRAWS={args.bench_draws} /egl-probe {args.svga3d}
 status=$?
 {kms}{console}echo SVGA3D_VMWARE_DONE:status=$status
-poweroff -f
+systemctl poweroff --force --force
 while :; do sleep 1; done
 """)
     elif args.svga2:

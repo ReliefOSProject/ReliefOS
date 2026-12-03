@@ -1,8 +1,8 @@
 title-text: ""
-title-font: "LeonOS Pixel Regular 16"
+title-font: "Unifont Regular 16"
 title-color: "#ffffff"
 desktop-color: "#080b10"
-terminal-font: "LeonOS Pixel Regular 16"
+terminal-font: "Unifont Regular 16"
 terminal-left: "7%"
 terminal-top: "72%"
 terminal-width: "86%"
@@ -15,7 +15,7 @@ terminal-border: "0"
   width = 360
   height = 28
   text = "ReliefOS"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#ffffff"
 }
 
@@ -25,7 +25,7 @@ terminal-border: "0"
   width = 360
   height = 20
   text = "A simple operating system"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#8fa3b8"
 }
 
@@ -35,7 +35,7 @@ terminal-border: "0"
   width = 160
   height = 18
   text = "     :-------:."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 
@@ -45,7 +45,7 @@ terminal-border: "0"
   width = 192
   height = 18
   text = "     :-----------."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 
@@ -55,7 +55,7 @@ terminal-border: "0"
   width = 168
   height = 18
   text = "     --------------."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -64,7 +64,7 @@ terminal-border: "0"
   width = 64
   height = 18
   text = "     ."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -74,7 +74,7 @@ terminal-border: "0"
   width = 176
   height = 18
   text = "    .---------------."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -83,7 +83,7 @@ terminal-border: "0"
   width = 72
   height = 18
   text = "  .::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -93,7 +93,7 @@ terminal-border: "0"
   width = 136
   height = 18
   text = "   .-----.:------"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -102,7 +102,7 @@ terminal-border: "0"
   width = 112
   height = 18
   text = ":::..:::::::."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -112,7 +112,7 @@ terminal-border: "0"
   width = 88
   height = 18
   text = "  :-----: -"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -121,7 +121,7 @@ terminal-border: "0"
   width = 168
   height = 18
   text = ":::...::::::::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -131,7 +131,7 @@ terminal-border: "0"
   width = 64
   height = 18
   text = " :-----:"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -140,7 +140,7 @@ terminal-border: "0"
   width = 200
   height = 18
   text = " ...:::::::::::::::::::."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -150,7 +150,7 @@ terminal-border: "0"
   width = 56
   height = 18
   text = ":-----."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -159,7 +159,7 @@ terminal-border: "0"
   width = 208
   height = 18
   text = " .:::::::::::...:::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -169,7 +169,7 @@ terminal-border: "0"
   width = 48
   height = 18
   text = "----- "
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -178,7 +178,7 @@ terminal-border: "0"
   width = 216
   height = 18
   text = " .::::........::::::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -188,7 +188,7 @@ terminal-border: "0"
   width = 40
   height = 18
   text = "---- "
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -197,7 +197,7 @@ terminal-border: "0"
   width = 224
   height = 18
   text = " .:::  ..::::::::::::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -207,7 +207,7 @@ terminal-border: "0"
   width = 32
   height = 18
   text = ":--:"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -216,7 +216,7 @@ terminal-border: "0"
   width = 224
   height = 18
   text = "  ::. .::::::::::::::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -226,7 +226,7 @@ terminal-border: "0"
   width = 32
   height = 18
   text = " ---"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -235,7 +235,7 @@ terminal-border: "0"
   width = 224
   height = 18
   text = "  :. .::::::::::::::::::::."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -245,7 +245,7 @@ terminal-border: "0"
   width = 40
   height = 18
   text = "  :-."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -254,7 +254,7 @@ terminal-border: "0"
   width = 192
   height = 18
   text = " .  ::::::::::::::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -264,7 +264,7 @@ terminal-border: "0"
   width = 48
   height = 18
   text = "    :."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#005A9E"
 }
 + label {
@@ -273,7 +273,7 @@ terminal-border: "0"
   width = 176
   height = 18
   text = "   ::::::::::::::::::"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -283,7 +283,7 @@ terminal-border: "0"
   width = 128
   height = 18
   text = "..::::::::::::."
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#0078D4"
 }
 
@@ -293,7 +293,7 @@ terminal-border: "0"
   width = 40%
   height = 20
   text = "Select an operating system to start"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#8fa3b8"
 }
 
@@ -302,7 +302,7 @@ terminal-border: "0"
   top = 36%
   width = 40%
   height = 190
-  item_font = "LeonOS Pixel Regular 16"
+  item_font = "Unifont Regular 16"
   item_color = "#8fa3b8"
   selected_item_color = "#ffffff"
   item_height = 32
@@ -317,6 +317,6 @@ terminal-border: "0"
   width = 86%
   height = 20
   text = "[UP] [DOWN] select    [ENTER] boot    [E] edit"
-  font = "LeonOS Pixel Regular 16"
+  font = "Unifont Regular 16"
   color = "#708090"
 }

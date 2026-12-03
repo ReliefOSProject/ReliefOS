@@ -10,7 +10,7 @@ static unsigned resource_calls;
 static gid_t effective_groups[32];
 static size_t effective_group_count;
 
-/* Capture initgroups' real musl group selection where user namespaces deny setgroups. */
+/* Capture glibc initgroups' group selection where user namespaces deny setgroups. */
 int setgroups(size_t count, const gid_t *groups)
 {
     assert(count <= sizeof(effective_groups) / sizeof(effective_groups[0]));
@@ -29,7 +29,7 @@ int getgroups(int size, gid_t *groups)
     return (int)effective_group_count;
 }
 
-/* The user namespace denies the kernel setgroups syscall. Preserve musl's
+/* The user namespace denies the kernel setgroups syscall. Preserve glibc's
  * actual /etc/group resolution while capturing the resulting group vector. */
 int initgroups(const char *user, gid_t primary)
 {

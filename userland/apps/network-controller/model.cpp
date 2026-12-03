@@ -135,7 +135,6 @@ bool parse_config(const Text &t, Config &out, Text &e) {
     return fail(e, N_("Invalid network profile."));
   Config c;
   unsigned seen = 0;
-  bool legacy_dhcp = false;
   const char *s = t.c_str();
   while (*s) {
     const char *end = strchr(s, '\n');
@@ -183,20 +182,12 @@ bool parse_config(const Text &t, Config &out, Text &e) {
         bit = 32;
         if (!strcmp(v, "automatic"))
           c.dns = Dns::Automatic;
-        else if (!strcmp(v, "dhcp")) {
-          c.dns = Dns::Automatic;
-          legacy_dhcp = true;
-        } else if (!strcmp(v, "custom"))
+        else if (!strcmp(v, "custom"))
           c.dns = Dns::Custom;
         else if (!strcmp(v, "cloudflare"))
           c.dns = Dns::Cloudflare;
         else
           return fail(e, N_("Invalid DNS policy."));
-      } else if (!strcmp(line, "dns_custom")) {
-        bit = 128;
-        if (!ipv4(v, c.servers[0]))
-          return fail(e, N_("Invalid DNS server."));
-        c.server_count = 1;
       } else if (!strcmp(line, "dns_servers")) {
         bit = 64;
         while (*v) {
@@ -221,13 +212,7 @@ bool parse_config(const Text &t, Config &out, Text &e) {
     }
     s = *end ? end + 1 : end;
   }
-  if (!(seen & 1)) {
-    if (seen != 32 && seen != 160)
-      return fail(e, N_("Incomplete network profile."));
-    if ((c.dns == Dns::Custom) != (seen == 160))
-      return fail(e, N_("Invalid DNS policy."));
-    c.legacy = true;
-  } else if (seen != 127 || legacy_dhcp)
+  if (seen != 127)
     return fail(e, N_("Incomplete network profile."));
   if (!valid_config(c, e))
     return false;
@@ -253,6 +238,8 @@ bool interface_name(const char *s) {
   return true;
 }
 bool ethernet_name(const char *s) {
+  if (s && !strncmp(s, "en", 2) && s[2] && interface_name(s))
+    return true;
   if (!s || strncmp(s, "eth", 3) || !s[3] || strlen(s) > 15 ||
       (s[3] == '0' && s[4]))
     return false;
@@ -261,7 +248,7 @@ bool ethernet_name(const char *s) {
       return false;
   return true;
 }
-static bool ethernet_or_legacy(const Text &s) {
+static bool optional_ethernet(const Text &s) {
   return s.empty() || ethernet_name(s.c_str());
 }
 bool validate(const Request &r, Text &e) {
@@ -282,20 +269,20 @@ bool validate(const Request &r, Text &e) {
   case Op::ReadConfig:
   case Op::Apply:
   case Op::Renew:
-    ok = ethernet_or_legacy(r.a) && r.b.empty() && r.c.empty() && r.d.empty();
+    ok = optional_ethernet(r.a) && r.b.empty() && r.c.empty() && r.d.empty();
     break;
   case Op::WriteConfig:
-    ok = (r.c == "0" || r.c == "1") && ethernet_or_legacy(r.d) &&
+    ok = (r.c == "0" || r.c == "1") && optional_ethernet(r.d) &&
          parse_config(r.a, config, e);
     break;
   case Op::RestoreConfig:
-    ok = r.a.empty() && (r.c == "0" || r.c == "1") && ethernet_or_legacy(r.d);
+    ok = r.a.empty() && (r.c == "0" || r.c == "1") && optional_ethernet(r.d);
     break;
   case Op::View:
     ok = (r.a == "routes" || r.a == "arp" || r.a == "connections" ||
           r.a == "lease" || r.a == "log" || r.a == "resolver" ||
           r.a == "report") &&
-         (r.a == "lease" ? ethernet_or_legacy(r.b) : r.b.empty()) &&
+         (r.a == "lease" ? optional_ethernet(r.b) : r.b.empty()) &&
          r.c.empty() && r.d.empty();
     break;
   case Op::Ping:
@@ -321,15 +308,35 @@ bool command(const Request &r, Array<Text> &v, Text &e) {
   v.clear();
   if (!validate(r, e))
     return false;
-  if (r.op == Op::Apply || r.op == Op::Renew)
-    return arg(v, "/usr/lib/reliefos/network-profile") && arg(v, "apply") &&
-           arg(v, r.a.empty() ? "eth0" : r.a.c_str());
+  const char *iface = r.a.empty() ? "eth0" : r.a.c_str();
+  if (r.op == Op::Apply)
+    return arg(v, "/usr/bin/networkctl") && arg(v, "reload");
+  if (r.op == Op::Renew)
+    return arg(v, "/usr/bin/networkctl") && arg(v, "renew") && arg(v, "--") && arg(v, iface);
   if (r.op == Op::Ping)
-    return arg(v, "/bin/busybox") && arg(v, "ping") && arg(v, "-c") &&
-           arg(v, "4") && arg(v, "-W") && arg(v, "2") && arg(v, r.a.c_str());
-  if (r.op == Op::DnsQuery)
-    return arg(v, "/bin/busybox") && arg(v, "nslookup") &&
-           arg(v, r.a.c_str()) && (r.b.empty() || arg(v, r.b.c_str()));
+    return arg(v, "/usr/bin/ping") && arg(v, "-c") && arg(v, "4") &&
+           arg(v, "-W") && arg(v, "2") && arg(v, "--") && arg(v, r.a.c_str());
+  if (r.op == Op::DnsQuery) {
+    if (r.b.empty())
+      return arg(v, "/usr/bin/resolvectl") && arg(v, "query") &&
+             arg(v, "--") && arg(v, r.a.c_str());
+    char server[17];
+    snprintf(server, sizeof(server), "@%s", r.b.c_str());
+    return arg(v, "/usr/bin/dig") && arg(v, "+time=3") && arg(v, "+tries=1") &&
+           arg(v, server) && arg(v, r.a.c_str());
+  }
+  if (r.op == Op::View) {
+    if (r.a == "lease")
+      return arg(v, "/usr/bin/networkctl") && arg(v, "--no-pager") &&
+             arg(v, "status") && arg(v, "--") && arg(v, r.b.empty() ? "eth0" : r.b.c_str());
+    if (r.a == "log")
+      return arg(v, "/usr/bin/journalctl") && arg(v, "-b") && arg(v, "--no-pager") &&
+             arg(v, "-n") && arg(v, "150") && arg(v, "-u") &&
+             arg(v, "systemd-networkd.service") && arg(v, "-u") &&
+             arg(v, "systemd-resolved.service");
+    if (r.a == "resolver")
+      return arg(v, "/usr/bin/resolvectl") && arg(v, "--no-pager") && arg(v, "status");
+  }
   return fail(e, N_("This operation does not execute a command."));
 }
 static bool u32(Text &b, unsigned v) {

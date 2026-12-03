@@ -18,7 +18,7 @@ ReliefMath 数学渲染
 
 只使用 STIX 字体，不分发 MicroTeX 的代码或资源。目标路径为 ``/usr/share/reliefmath/STIXTwoMath-Regular.otf``，中文使用 ``/usr/share/fonts/reliefos/simsun.ttc``；许可证装入 ``/usr/share/licenses/reliefmath/``。
 
-Cairo ``1.18.4-r1`` 与 FreeType ``2.14.3-r0`` 的开发 APK 使用 ``configs/dependencies.lock.json`` 固定 URL 与 SHA256，通过显式 ``make fetch`` 获取。构建脚本使用系统信任密钥验证 APK 签名并校验摘要，再以临时完整树发布到专有开发目录；不覆盖共享 X11 开发树。运行时使用系统已有的相同版本 APK。没有改变全局 C++ 编译标志。
+渲染器使用官方 Arch Cairo 和 FreeType。隔离构建根通过 pacman 安装开发头与库，ReliefMath 包声明相应的运行依赖。
 
 渲染与输出
 ==========

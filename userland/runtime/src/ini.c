@@ -395,11 +395,3 @@ int reliefos_ini_key_name(const char *section, uint32_t index,
     name[len] = 0;
     return 1;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_ini_get) leonos_ini_get __attribute__((alias("reliefos_ini_get")));
-extern __typeof__(reliefos_ini_key_count) leonos_ini_key_count __attribute__((alias("reliefos_ini_key_count")));
-extern __typeof__(reliefos_ini_key_name) leonos_ini_key_name __attribute__((alias("reliefos_ini_key_name")));
-extern __typeof__(reliefos_ini_load) leonos_ini_load __attribute__((alias("reliefos_ini_load")));
-extern __typeof__(reliefos_ini_load_strict) leonos_ini_load_strict __attribute__((alias("reliefos_ini_load_strict")));
-extern __typeof__(reliefos_ini_section_count) leonos_ini_section_count __attribute__((alias("reliefos_ini_section_count")));
-extern __typeof__(reliefos_ini_section_name) leonos_ini_section_name __attribute__((alias("reliefos_ini_section_name")));

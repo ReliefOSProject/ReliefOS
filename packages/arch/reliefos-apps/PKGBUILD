@@ -1,0 +1,330 @@
+# Build the graphical applications from the current ReliefOS checkout.
+pkgbase=reliefos-apps
+# shellcheck source=/dev/null
+source "${RELIEFOS_SOURCE_ROOT:?build via make build}/tools/build/arch-guest-packages.sh"
+reliefos_application_packages || return 1
+pkgname=("${application_packages[@]}")
+unset application_packages
+pkgver=5.3.4
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
+pkgdesc='ReliefOS graphical applications'
+arch=('x86_64')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0')
+depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
+makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
+             'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman')
+options=('!debug' '!lto' '!strip')
+
+build() {
+    local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
+    grep -Fxq "release_version=$pkgver" "$root/configs/build-version" || {
+        printf 'reliefos-apps: update pkgver to match configs/build-version\n' >&2
+        return 1
+    }
+    make -C "$root" O="$BUILDDIR/kbuild" ARCH=x86_64 \
+        PROFILE="${RELIEFOS_PACKAGE_PROFILE:-release}" glibc-apps
+    make -C "$root" O="$BUILDDIR/kbuild" ARCH=x86_64 \
+        PROFILE="${RELIEFOS_PACKAGE_PROFILE:-release}" glibc-installer
+}
+
+install_command() {
+    local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} locale
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/$app" "$pkgdir/usr/bin/$app"
+    for locale in zh_CN ja_JP; do
+        install -d "$pkgdir/usr/share/locale/$locale/LC_MESSAGES"
+        msgfmt -o "$pkgdir/usr/share/locale/$locale/LC_MESSAGES/$app.mo" \
+            "$root/configs/nls/po/$app/$locale.po"
+    done
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+}
+
+install_app() {
+    local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} icon icon_path
+    install_command "$app"
+    install -Dm644 "$root/userland/apps/$app/$app.desktop" "$pkgdir/usr/share/applications/$app.desktop"
+    if [[ -f $root/resources/build-art/app-icons/$app.bmp ]]; then
+        install -Dm644 "$root/resources/build-art/app-icons/$app.bmp" \
+            "$pkgdir/usr/lib/reliefos/apps/$app/$app.bmp"
+        for icon in "$root"/resources/build-art/app-icons/hicolor/*/apps/reliefos-"$app".png; do
+            icon_path=${icon#*/hicolor/}
+            install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${icon_path%/*}/reliefos-$app.png"
+        done
+    fi
+    if [[ -f $root/userland/apps/$app/$app.xml ]]; then
+        install -Dm644 "$root/userland/apps/$app/$app.xml" "$pkgdir/usr/share/mime/packages/$app.xml"
+    fi
+}
+
+package_reliefos-calc() {
+    pkgdesc='ReliefOS calculator'
+    install_app calc
+}
+
+package_reliefos-fileman() {
+    pkgdesc='ReliefOS file manager'
+    depends+=('glib2' 'polkit' 'polkit-gnome')
+    install_app fileman
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/fileman-volume-helper" \
+        "$pkgdir/usr/libexec/reliefos/fileman-volume-helper"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/fileman-volume-helper/org.reliefos.fileman.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.fileman.policy"
+}
+
+package_reliefos-osver() {
+    pkgdesc='ReliefOS system information'
+    install_app osver
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
+}
+
+package_reliefos-installer() {
+    pkgdesc='ReliefOS graphical and terminal installer'
+    depends+=('ncurses' 'pacman' 'gnupg' 'e2fsprogs' 'dosfstools' 'util-linux')
+    install_app installer
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-online-install.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-online-install"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-guest-packages.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-guest-packages"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-applications.list" \
+        "$pkgdir/usr/libexec/reliefos/arch-applications.list"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-systemd-stamps.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-systemd-stamps"
+}
+
+package_reliefos-packages() {
+    pkgdesc='ReliefOS graphical package manager'
+    depends+=('pacman' 'libalpm.so' 'polkit' 'polkit-gnome' 'openssl' 'ca-certificates-utils')
+    install_app reliefpackages
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefpackages/reliefos-updates.desktop" \
+        "$pkgdir/usr/share/applications/reliefos-updates.desktop"
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefpackages/package-transaction" \
+        "$pkgdir/usr/libexec/reliefos/package-transaction"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefpackages/org.reliefos.packages.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.packages.policy"
+}
+
+package_reliefos-imageview() {
+    pkgdesc='ReliefOS image viewer'
+    install_app imageview
+}
+
+package_reliefos-minesweeper() {
+    pkgdesc='ReliefOS Minesweeper game'
+    install_app minesweeper
+    install -Dm644 -t "$pkgdir/usr/share/reliefos/resources" \
+        "$RELIEFOS_SOURCE_ROOT/resources/build-art/minesweeper/"{minesweeper-mine,minesweeper-flag}.bmp
+}
+
+package_reliefos-paint() {
+    pkgdesc='ReliefOS paint application'
+    depends+=('libpng')
+    install_app paint
+}
+
+package_reliefos-relieftodo() {
+    pkgdesc='ReliefOS task manager'
+    depends+=('shared-mime-info')
+    install_app relieftodo
+}
+
+package_reliefos-reliefcapture() {
+    pkgdesc='ReliefOS screenshot and annotation application'
+    depends+=('libpng')
+    install_app reliefcapture
+}
+
+package_reliefos-reliefclipboard() {
+    pkgdesc='ReliefOS clipboard manager'
+    depends+=('libpng')
+    backup=('etc/xdg/autostart/reliefclipboard.desktop')
+    install_app reliefclipboard
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefclipboard/reliefclipboard-autostart.desktop" \
+        "$pkgdir/etc/xdg/autostart/reliefclipboard.desktop"
+}
+
+package_reliefos-reliefexcel() {
+    pkgdesc='ReliefOS spreadsheet application'
+    depends+=('shared-mime-info')
+    install_app reliefexcel
+}
+
+package_reliefos-reliefppt() {
+    pkgdesc='ReliefOS presentation application'
+    depends+=('libpng' 'shared-mime-info')
+    install_app reliefppt
+}
+
+package_reliefos-reliefword() {
+    pkgdesc='ReliefOS word processor'
+    depends+=('shared-mime-info')
+    install_app reliefword
+}
+
+package_reliefos-network-controller() {
+    pkgdesc='ReliefOS networkd configuration and network diagnostics'
+    depends+=('systemd' 'iputils' 'bind' 'polkit')
+    install_app network-controller
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/network-configuration" \
+        "$pkgdir/usr/libexec/reliefos/network-configuration"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/org.reliefos.network.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.network.policy"
+}
+
+package_reliefos-settings() {
+    pkgdesc='ReliefOS language, time, display and keyboard settings'
+    depends+=('systemd' 'polkit' 'xorg-xrandr' 'xorg-setxkbmap' 'xkeyboard-config')
+    optdepends=('reliefos-network-controller: Ethernet and DNS settings'
+                'reliefos-service-controller: systemd service management')
+    install_app reliefsettings
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefsettings/reliefsettings-autostart.desktop" \
+        "$pkgdir/etc/xdg/autostart/reliefsettings.desktop"
+}
+
+package_reliefos-service-controller() {
+    pkgdesc='ReliefOS systemd service manager'
+    depends+=('systemd' 'polkit')
+    install_app service-controller
+}
+
+package_reliefos-diskmgr() {
+    pkgdesc='ReliefOS disk and partition manager'
+    depends+=('polkit' 'polkit-gnome' 'e2fsprogs')
+    install_app diskmgr
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/diskmgr-helper" \
+        "$pkgdir/usr/libexec/reliefos/diskmgr-helper"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/diskmgr/org.reliefos.diskmgr.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.diskmgr.policy"
+}
+
+package_reliefos-taskmgr() {
+    pkgdesc='ReliefOS process monitor and XDG autostart settings'
+    depends+=('glib2')
+    install_app taskmgr
+}
+
+package_reliefos-reliefdiagram() {
+    pkgdesc='ReliefOS diagram editor'
+    depends+=('libpng' 'shared-mime-info')
+    install_app reliefdiagram
+}
+
+package_reliefos-reliefmail() {
+    pkgdesc='ReliefOS IMAP and SMTP email client'
+    depends+=('sqlite' 'mbedtls3' 'alsa-lib' 'libpng' 'ca-certificates')
+    optdepends=('reliefos-packages: repair system certificates in the desktop')
+    install_app reliefmail
+}
+
+package_reliefos-reliefmath() {
+    pkgdesc='ReliefOS formula editor and renderer'
+    depends+=('cairo' 'freetype2' 'libpng' 'shared-mime-info')
+    license+=('OFL-1.1')
+    install_app reliefmath
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/reliefmath-render" \
+        "$pkgdir/usr/libexec/reliefos/reliefmath-render"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/resources/reliefmath/STIXTwoMath-Regular.otf" \
+        "$pkgdir/usr/share/reliefmath/STIXTwoMath-Regular.otf"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/resources/licenses/reliefmath/STIX-OFL.txt" \
+        "$pkgdir/usr/share/licenses/$pkgname/STIX-OFL.txt"
+}
+
+package_reliefos-reliefmathpp() {
+    pkgdesc='ReliefOS interactive geometry editor'
+    depends+=('libpng' 'shared-mime-info')
+    install_app reliefmathpp
+}
+
+package_reliefos-reliefplayer() {
+    pkgdesc='ReliefOS audio and video player'
+    depends+=('ffmpeg')
+    license+=('CC0-1.0')
+    install_app reliefplayer
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/third_party/minimp3/minimp3.h" \
+        "$pkgdir/usr/share/licenses/$pkgname/minimp3-NOTICE"
+}
+
+package_reliefos-doom() {
+    pkgdesc='ReliefOS DoomGeneric frontend, with Freedoom Phase 1'
+    license=('GPL-3.0-or-later' 'LGPL-2.1-or-later' 'BSD-3-Clause')
+    install_app doom
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/third_party/doomgeneric/freedoom1.wad" \
+        "$pkgdir/usr/share/games/doom/freedoom1.wad"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/third_party/doomgeneric/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/DoomGeneric-COPYING"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        "$RELIEFOS_SOURCE_ROOT/third_party/doomgeneric/FREEDOOM-COPYING.txt"
+    install -Dm644 "$RELIEFOS_OPL3_DIR/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/Nuked-OPL3-LICENSE"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/configs/application-sources.lock.json" \
+        "$pkgdir/usr/share/licenses/$pkgname/SOURCE.json"
+}
+
+package_reliefos-doomlauncher() {
+    pkgdesc='ReliefOS Doom game launcher'
+    depends+=('reliefos-doom')
+    install_app doomlauncher
+}
+
+package_reliefos-leonmmcoset() {
+    pkgdesc='Leonmmcoset ReliefOS artwork viewer'
+    install_app leonmmcoset
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/leonmmcoset/leonmmcoset.png" \
+        "$pkgdir/usr/lib/reliefos/apps/leonmmcoset/leonmmcoset.png"
+}
+
+package_reliefos-xiaobai() {
+    pkgdesc='Xiaobai ReliefOS artwork viewer'
+    install_app xiaobai
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/xiaobai/xiaobai.png" \
+        "$pkgdir/usr/lib/reliefos/apps/xiaobai/xiaobai.png"
+}
+
+package_reliefos-matrix() {
+    pkgdesc='ReliefOS Matrix terminal animation'
+    depends=('glibc')
+    install_command matrix
+}
+
+package_reliefos-snake() {
+    pkgdesc='ReliefOS terminal Snake game'
+    depends=('glibc')
+    install_command snake
+}
+
+package_reliefos-wavplay() {
+    pkgdesc='ReliefOS terminal WAV player'
+    depends=("libreliefos>=$pkgver-$pkgrel")
+    install_command wavplay
+}
+
+package_reliefos-pleditor() {
+    pkgdesc='PL Editor for a Linux terminal'
+    depends=('glibc')
+    license=('MIT')
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/pleditor" "$pkgdir/usr/bin/pleditor"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/third_party/pl_editor/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
+
+package_reliefos-soundctl() {
+    pkgdesc='ReliefOS ALSA device controls and test tone'
+    depends=('glibc' 'alsa-lib')
+    install_command soundctl
+}
+
+package_reliefos-driverinfo() {
+    pkgdesc='ReliefOS kernel module and PCI device information'
+    depends=('glibc')
+    install_command driverinfo
+}
+
+package_reliefos-memtest() {
+    pkgdesc='ReliefOS user memory diagnostic'
+    depends=('glibc')
+    install_command memtest
+}
+
+package_reliefos-smptest() {
+    pkgdesc='ReliefOS CPU affinity and SMP diagnostic'
+    depends=('glibc')
+    install_command smptest
+}

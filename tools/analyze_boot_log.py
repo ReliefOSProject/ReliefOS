@@ -96,7 +96,7 @@ DIRECT_RULES = (
         r"^\[(?:reliefnt|ntclks)\] ELF interpreter lookup failed path=",
         "动态 ELF 缺少解释器",
         "动态应用声明的 ELF 解释器无法从系统镜像读取。",
-        "检查日志中的解释器路径；musl 镜像应包含 /lib/ld-musl-x86_64.so.1，并检查读取权限与完整性。",
+        "检查日志中的解释器路径；glibc 镜像应包含 /lib64/ld-linux-x86-64.so.2，并检查读取权限与完整性。",
         "kernel/reliefnt/kernel/exec/elf.c:892",
     ),
     Rule(
@@ -104,7 +104,7 @@ DIRECT_RULES = (
         r"^\[(?:reliefnt|ntclks)\] ELF ABI mismatch main=",
         "动态应用与解释器 ABI 主版本不匹配",
         "检测到旧私有 ABI 程序与解释器不匹配。",
-        "使用当前 musl SDK 从源码重建应用，避免混用旧私有 ABI 输出。",
+        "使用当前 glibc 工具链 从源码重建应用，避免混用旧私有 ABI 输出。",
         "kernel/reliefnt/kernel/exec/elf.c:904",
     ),
     Rule(
@@ -117,11 +117,11 @@ DIRECT_RULES = (
     ),
     Rule(
         "DYNLINK-RUNTIME", "错误", "动态链接",
-        r"(?:shared object not found|shared object cannot be opened|unresolved dynamic symbol|dynamic application must depend on libleonos\.so\.1)",
+        r"(?:shared object not found|shared object cannot be opened|unresolved dynamic symbol|error while loading shared libraries)",
         "动态运行时无法解析应用依赖",
         "动态加载器拒绝或无法装载依赖库，或者无法解析应用所需符号。",
-        "检查 DT_NEEDED、库名、/usr/lib/leonos 与 /lib 内容、ABI note 和导出符号；使用 ELF/动态链接检查器确认依赖树。",
-        "userland/runtime/ld_leonos.c:692",
+        "检查 DT_NEEDED、库名、/usr/lib 与 /lib64 内容、ABI note 和导出符号；使用 ELF/动态链接检查器确认依赖树。",
+        "glibc dynamic loader",
     ),
     Rule(
         "ASLR-WEAK-ENTROPY", "警告", "内存保护",

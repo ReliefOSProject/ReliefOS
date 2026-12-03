@@ -8,7 +8,7 @@ from test_kernel_modules_qemu import guest_output, require_graphical_identity, g
 class GuestOutput(unittest.TestCase):
     def test_actual_uname_capture_preserves_the_one_guest_identity(self):
         release = "5.1.2-ko1-95eefb122886"
-        trace = ("[ 264.382007] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] exec pid=418 path=/bin/busybox\n"
+        trace = ("[ 264.382007] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] exec pid=418 path=/usr/bin/uname\n"
                  + release + "\n"
                  + "[ 264.517891] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] scheduler task exited pid=418\n")
         self.assertEqual(guest_output(trace), release + "\n")

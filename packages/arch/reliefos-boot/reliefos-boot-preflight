@@ -1,0 +1,44 @@
+#!/bin/bash
+# Check the mounted boot filesystem before preparing a kernel update.
+set -euo pipefail
+export LC_ALL=C
+
+fail() {
+    printf 'reliefos-boot-preflight: %s\n' "$*" >&2
+    exit 1
+}
+
+if (( $# != 2 )); then
+    printf 'usage: %s BOOT_DIRECTORY REQUIRED_BYTES\n' "${0##*/}" >&2
+    exit 2
+fi
+
+boot=$1
+required=$2
+[[ $boot == /* && -d $boot ]] || fail 'boot directory must be an existing absolute path'
+[[ $required =~ ^[0-9]+$ ]] || fail 'required space must be a non-negative byte count'
+
+options=$(findmnt --noheadings --raw --mountpoint "$boot" --output OPTIONS) ||
+    fail 'boot directory is not a mount point'
+[[ ,$options, != *,ro,* ]] || fail 'boot mount is read-only'
+
+probe=$(mktemp -- "$boot/.reliefos-boot-preflight.XXXXXXXX") || fail 'boot mount is not writable'
+trap 'rm -f -- "$probe"' EXIT
+printf 'ReliefOS boot preflight\n' > "$probe" || fail 'cannot write to boot mount'
+sync -f -- "$probe" || fail 'cannot synchronize boot mount probe'
+rm -- "$probe" || fail 'cannot remove boot mount probe'
+trap - EXIT
+
+available=$(df --block-size=1 --output=avail -- "$boot" | tail -n 1) || fail 'cannot read boot space'
+available=${available//[[:space:]]/}
+[[ $available =~ ^[0-9]+$ ]] || fail 'invalid available boot space'
+required=${required#"${required%%[!0]*}"}
+available=${available#"${available%%[!0]*}"}
+required=${required:-0}
+available=${available:-0}
+if (( ${#required} > ${#available} )) ||
+    { (( ${#required} == ${#available} )) && [[ $required > $available ]]; }; then
+    fail "insufficient boot space: need $required bytes, have $available bytes"
+fi
+
+printf 'reliefos-boot-preflight: %s is writable with %s bytes available\n' "$boot" "$available"

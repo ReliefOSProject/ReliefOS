@@ -1,20 +1,24 @@
+
 msgid ""
 msgstr ""
-"Project-Id-Version: ReliefOS\n"
+"Project-Id-Version:  ReliefOS\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-01 23:46+0800\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ReliefOS NLS\n"
-"Language-Team: Japanese\n"
 "Language: ja_JP\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
+"Language-Team: Japanese\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
@@ -30,7 +34,7 @@ msgstr "オーディオデバイスを利用できません"
 msgid "Back 10 s"
 msgstr "10 秒戻る"
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -38,7 +42,7 @@ msgstr "キャンセル"
 msgid "Cancelled"
 msgstr "キャンセル済み"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "閉じる"
 
@@ -50,11 +54,11 @@ msgstr "画像をデコードできません"
 msgid "Could not read the media file"
 msgstr "メディアファイルを読み取れませんでした"
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "新しいフォルダーを作成"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
@@ -62,15 +66,15 @@ msgstr "カスタムフィルター"
 msgid "Drag to seek; Left/Right: 10 seconds"
 msgstr "ドラッグで再生位置を変更できます。左/右キー: 10 秒"
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "お気に入り"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "ファイルシステム"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "ファイル名:"
 
@@ -90,7 +94,7 @@ msgstr "入力が長すぎます"
 msgid "Invalid or truncated media file"
 msgstr "メディアファイルが無効か、不完全です"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
@@ -99,6 +103,7 @@ msgid "Media exceeds the supported size or resolution"
 msgstr "メディアのサイズまたは解像度が対応する上限を超えています"
 
 #: userland/apps/reliefplayer/window.cpp:188
+#, python-brace-format
 msgid "Media files (*.{mp3,MP3,wav,WAV,mp4,MP4})"
 msgstr "メディアファイル (*.{mp3,MP3,wav,WAV,mp4,MP4})"
 
@@ -114,11 +119,11 @@ msgstr "モノラル音声"
 msgid "Mute"
 msgstr "ミュート"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新しいフォルダーを作成しますか?"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "いいえ"
 
@@ -134,7 +139,7 @@ msgstr "メディアファイルが選択されていません"
 msgid "Not enough memory"
 msgstr "メモリが不足しています"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
 
@@ -178,11 +183,11 @@ msgstr "再生プロセスが予期せず停止しました"
 msgid "Playing"
 msgstr "再生中"
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "既存のファイルを選択してください。"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -199,18 +204,42 @@ msgid "ReliefPlayer"
 msgstr "ReliefPlayer"
 
 #: userland/apps/reliefplayer/window.cpp:360
-msgid "ReliefPlayer\nMP3 / WAV audio and MP4 video player\n\nCtrl+O: open media\nSpace: play or pause\nLeft / Right: seek 10 seconds\nHome: return to the beginning\n\nVolume changes affect this player only.\nSupports PCM WAV 8/16/24/32-bit and float32, mono or stereo.\nMP4: H.264, MPEG-4 or HEVC video; AAC or MP3 audio.\nLocal files only; no network streams or media library."
-msgstr "ReliefPlayer\nMP3 / WAV 音声および MP4 動画プレーヤー\n\nCtrl+O: メディアを開く\nSpace: 再生または一時停止\n左 / 右: 10 秒移動\nHome: 先頭に戻る\n\n音量変更はこのプレーヤーのみに適用されます。\nPCM WAV 8/16/24/32 ビットおよび float32、モノラルまたはステレオに対応。\nMP4: H.264、MPEG-4、HEVC 動画、および AAC、MP3 音声。\nローカルファイルのみ対応。ネットワーク配信とメディアライブラリは利用できません。"
+msgid ""
+"ReliefPlayer\n"
+"MP3 / WAV audio and MP4 video player\n"
+"\n"
+"Ctrl+O: open media\n"
+"Space: play or pause\n"
+"Left / Right: seek 10 seconds\n"
+"Home: return to the beginning\n"
+"\n"
+"Volume changes affect this player only.\n"
+"Supports PCM WAV 8/16/24/32-bit and float32, mono or stereo.\n"
+"MP4: H.264, MPEG-4 or HEVC video; AAC or MP3 audio.\n"
+"Local files only; no network streams or media library."
+msgstr ""
+"ReliefPlayer\n"
+"MP3 / WAV 音声および MP4 動画プレーヤー\n"
+"\n"
+"Ctrl+O: メディアを開く\n"
+"Space: 再生または一時停止\n"
+"左 / 右: 10 秒移動\n"
+"Home: 先頭に戻る\n"
+"\n"
+"音量変更はこのプレーヤーのみに適用されます。\n"
+"PCM WAV 8/16/24/32 ビットおよび float32、モノラルまたはステレオに対応。\n"
+"MP4: H.264、MPEG-4、HEVC 動画、および AAC、MP3 音声。\n"
+"ローカルファイルのみ対応。ネットワーク配信とメディアライブラリは利用できません。"
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "隠しファイルを表示"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "表示:"
 
@@ -242,7 +271,7 @@ msgstr "未対応のメディア形式またはコーデック"
 msgid "Volume"
 msgstr "音量"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
 

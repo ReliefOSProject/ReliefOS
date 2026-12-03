@@ -1,0 +1,46 @@
+#!/bin/bash
+# Keep privileged arguments narrow and use pacman's normal configuration and hooks.
+set -euo pipefail
+export LC_ALL=C PATH=/usr/bin:/usr/sbin
+(( EUID == 0 && $# >= 1 )) || exit 2
+identifier='[a-zA-Z0-9@_+.][a-zA-Z0-9@._+-]*'
+case $1 in
+    install)
+        (( $# == 2 )) && [[ $2 =~ ^$identifier/$identifier$ ]] || exit 2
+        args=(-S --needed -- "$2")
+        ;;
+    remove)
+        (( $# == 2 )) && [[ $2 =~ ^$identifier$ ]] || exit 2
+        args=(-R -- "$2")
+        ;;
+    upgrade)
+        (( $# == 1 )) || exit 2
+        args=(-Syu)
+        ;;
+    repair-ca)
+        (( $# == 1 )) || exit 2
+        # Reinstall only the official CA inputs. Do not refresh the database
+        # here or import arbitrary trust; a full refresh belongs to -Syu.
+        args=(-S -- core/ca-certificates-utils core/ca-certificates-mozilla)
+        # Restore generated TLS files from installed anchors before a download.
+        if ! /usr/bin/openssl x509 -in /etc/ssl/certs/ca-certificates.crt -noout 2>/dev/null; then
+            /usr/bin/update-ca-trust extract
+        fi
+        ;;
+    *) exit 2 ;;
+esac
+
+work=$(mktemp -d /run/reliefos-packages.XXXXXXXX)
+trap 'rm -rf -- "$work"' EXIT
+/usr/bin/pacman --noconfirm --color never "${args[@]}" 2>&1 | tee "$work/transaction"
+# Some post-transaction hook failures leave pacman with a zero exit status.
+if grep -q '^error:' "$work/transaction"; then
+    exit 20
+fi
+if grep -Eq '^warning: .+\.pac(new|save)' "$work/transaction"; then
+    exit 21
+fi
+
+if [[ $1 == repair-ca ]]; then
+    /usr/bin/openssl x509 -in /etc/ssl/certs/ca-certificates.crt -noout
+fi

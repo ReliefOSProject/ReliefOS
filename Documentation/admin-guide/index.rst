@@ -19,7 +19,7 @@
    ipv6
    kernel-modules
    usb
-   openrc-controller
+   service-controller
    accounts
    console
    limitations

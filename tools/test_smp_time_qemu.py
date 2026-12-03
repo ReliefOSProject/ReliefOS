@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test pinned compute workers and USER_HZ on a private kernel-updated image."""
+"""Test pinned compute workers and USER_HZ on a private packaged image."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -14,12 +14,12 @@ import tempfile
 import time
 
 import test_vdso_qemu as disk
-from run_gcc_probe_qemu import qmp_quit
+from arch_guest import compile_guest, systemd_oneshot, systemd_paths
+from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = '/usr/lib/reliefos/tests/smp-time'
-SERVICE = '/etc/init.d/reliefos-smp-time'
-LINK = '/etc/runlevels/default/reliefos-smp-time'
+SERVICE, LINK = systemd_paths('reliefos-smp-time')
 ENV = {**os.environ, 'TMPDIR': str(ROOT / 'out/tmp')}
 
 
@@ -28,21 +28,14 @@ def run(command, **kwargs):
                           check=True, **kwargs)
 
 
-def compile_probe(out: Path, sysroot: Path) -> Path:
-    resource = Path(subprocess.check_output(['clang', '-print-resource-dir'], text=True).strip())
-    obj, binary = out / 'probe.o', out / 'smp-time'
-    run(['clang', '--target=x86_64-linux-musl', '-nostdinc',
-         '-isystem', sysroot / 'include', '-isystem', resource / 'include',
-         '-O2', '-Wall', '-Wextra', '-Werror', '-fno-stack-protector',
-         '-mno-avx', '-mno-avx2', '-c', ROOT / 'kernel/reliefnt/tools/tests/smp_time_guest_test.c', '-o', obj])
-    run(['ld.lld', '-static', '--build-id=none', '-z', 'max-page-size=0x1000',
-         '--image-base=0x4000000', '-o', binary, sysroot / 'lib/crt1.o',
-         sysroot / 'lib/crti.o', obj, sysroot / 'lib/mimalloc.o', '--start-group',
-         sysroot / 'lib/libc.a', '--end-group', sysroot / 'lib/crtn.o'])
+def compile_probe(out: Path) -> Path:
+    binary = out / "smp-time"
+    compile_guest(binary, ["-static", "-no-pie", "-O2", "-Wall", "-Wextra", "-Werror",
+                           ROOT / "kernel/reliefnt/tools/tests/smp_time_guest_test.c"])
     return binary
 
 
-def prepare(image: Path, kernel: Path, sysroot: Path, out: Path) -> Path:
+def prepare(image: Path, kernel: Path, out: Path) -> Path:
     source_hash = disk.file_sha256(image)
     raw = out / 'guest-private.raw'
     with (out / 'stage.log').open('w') as log:
@@ -53,33 +46,30 @@ def prepare(image: Path, kernel: Path, sysroot: Path, out: Path) -> Path:
         partitions = disk.gpt_partitions(raw)
         esp = next(p for p in partitions if p['name'] == 'RELIEFOS_ESP')
         root = next(p for p in partitions if p['name'] == 'RELIEFOS_ROOT')
-        kernels = disk.install_private_kernel(raw, esp['first'], kernel, out)
+        kernels = disk.require_disk_kernel(raw, esp['first'], kernel, out)
         layout = {'root_first': root['first'], 'root_last': root['last']}
         root_image = disk.extract_root(raw, layout, out)
-        binary = compile_probe(out, sysroot)
+        binary = compile_probe(out)
         service_file = out / 'reliefos-smp-time'
-        service_file.write_text('''#!/sbin/openrc-run
-description="ReliefOS SMP CPU-time validation"
-depend() { after localmount; before reliefos-session; }
-start() {
-    /usr/lib/reliefos/tests/smp-time > /dev/ttyS0 2>&1
-    status=$?
-    echo "[smp-time-runner] DONE status=$status" > /dev/ttyS0
-    return 0
-}
-''', encoding='ascii')
+        runner = out / 'run-smp-time'
+        runner.write_text(f'#!/bin/sh\nexec >/dev/ttyS0 2>&1\n{PROBE}\nstatus=$?\n'
+                          'echo "[smp-time-runner] DONE status=$status"\nexit "$status"\n')
+        service_file.write_text(systemd_oneshot(PROBE + "-run", "ReliefOS SMP CPU-time validation"))
         commands = []
         disk.add_missing_root_directory(root_image, str(Path(PROBE).parent), commands)
-        for destination in (PROBE, SERVICE, LINK):
+        disk.add_missing_root_directory(root_image, str(Path(LINK).parent), commands)
+        files = ((binary, PROBE, "0100755"), (runner, PROBE + "-run", "0100755"),
+                 (service_file, SERVICE, "0100644"))
+        for destination in (PROBE, PROBE + "-run", SERVICE, LINK):
             if disk.debugfs_exists(root_image, destination): commands.append(f'rm {destination}')
-        for source, destination in ((binary, PROBE), (service_file, SERVICE)):
-            commands += [f'write "{source}" {destination}', f'set_inode_field {destination} mode 0100755']
+        for source, destination, mode in files:
+            commands += [f'write "{source}" {destination}', f'set_inode_field {destination} mode {mode}']
         commands.append(f'symlink {LINK} {SERVICE}')
         batch = out / 'debugfs.commands'
         batch.write_text('\n'.join(commands) + '\n')
         run(['debugfs', '-w', '-f', batch, root_image], stdout=log, stderr=log)
         payload = []
-        for i, (source, destination) in enumerate(((binary, PROBE), (service_file, SERVICE))):
+        for i, (source, destination, _) in enumerate(files):
             readback = out / f'payload-readback-{i}'
             run(['debugfs', '-R', f'dump {destination} {readback}', root_image], stdout=log, stderr=log)
             expected = disk.file_sha256(source)
@@ -153,7 +143,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', type=Path, required=True)
     parser.add_argument('--kernel', type=Path, required=True)
-    parser.add_argument('--sysroot', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--prepare-only', action='store_true')
     parser.add_argument('--cpus', type=int, nargs='+', choices=(1, 2, 4), default=[1, 2, 4])
@@ -161,7 +150,7 @@ def main():
     parser.add_argument('--timeout', type=float, default=180)
     args = parser.parse_args()
     out = args.out.resolve(); out.mkdir(parents=True, exist_ok=False)
-    raw = prepare(args.image.resolve(), args.kernel.resolve(), args.sysroot.resolve(), out)
+    raw = prepare(args.image.resolve(), args.kernel.resolve(), out)
     print('PREPARED', raw, flush=True)
     if not args.prepare_only:
         for cpus in args.cpus:

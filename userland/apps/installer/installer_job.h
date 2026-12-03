@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 #include <sys/types.h>
-#include "installer_update.h"
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,8 +13,7 @@ struct installer_job_packet {
     unsigned complete, progress;
     int result, selected, root, esp;
     unsigned automatic, replaced, format_esp, success;
-    char message[256], detail[768];
-    struct installer_update_info info;
+    char message[256], detail[768], boot_file[128];
 };
 
 struct installer_job {

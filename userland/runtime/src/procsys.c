@@ -1,4 +1,4 @@
-/* procfs-backed system/task compatibility exports. */
+/* procfs-backed ReliefOS system and task queries. */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
@@ -236,7 +236,7 @@ static void ps_read_task_status(int dir, const char *path, struct reliefos_task_
         if (value) { uint32_t pos = 8; task->memory_kib = (uint32_t)ps_parse_number(value, &pos); }
         value = strstr(status, "\nUid:\t");
         if (value) { uint32_t pos = 6; task->uid = (uint32_t)ps_parse_number(value, &pos); }
-        const char *keys[] = {"\nLeonOSRole:\t", "\nLeonOSFlags:\t"};
+        const char *keys[] = {"\nReliefOSRole:\t", "\nReliefOSFlags:\t"};
         uint32_t *fields[] = {&task->role, &task->flags};
         for (unsigned i = 0; i < 2; ++i) {
             value = strstr(status, keys[i]);
@@ -315,12 +315,6 @@ int reliefos_task_snapshot_pidfds(struct reliefos_task_info *tasks, int *pidfds,
     if (!pidfds && tasks && capacity) { errno = EINVAL; return -1; }
     return ps_task_snapshot(tasks, pidfds, capacity, tick);
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_machine_identity) leonos_machine_identity __attribute__((alias("reliefos_machine_identity")));
-extern __typeof__(reliefos_perf_info) leonos_perf_info __attribute__((alias("reliefos_perf_info")));
-extern __typeof__(reliefos_system_info) leonos_system_info __attribute__((alias("reliefos_system_info")));
-extern __typeof__(reliefos_task_snapshot) leonos_task_snapshot __attribute__((alias("reliefos_task_snapshot")));
-extern __typeof__(reliefos_time_info) leonos_time_info __attribute__((alias("reliefos_time_info")));
 
 unsigned long reliefos_uptime_ms(void)
 {
@@ -344,7 +338,3 @@ int reliefos_task_kill(uint32_t pid)
 {
     return kill((pid_t)pid, SIGTERM);
 }
-extern __typeof__(reliefos_uptime_ms) leonos_uptime_ms __attribute__((alias("reliefos_uptime_ms")));
-extern __typeof__(reliefos_task_affinity_get) leonos_task_affinity_get __attribute__((alias("reliefos_task_affinity_get")));
-extern __typeof__(reliefos_task_affinity_set) leonos_task_affinity_set __attribute__((alias("reliefos_task_affinity_set")));
-extern __typeof__(reliefos_task_kill) leonos_task_kill __attribute__((alias("reliefos_task_kill")));

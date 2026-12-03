@@ -444,7 +444,3 @@ int reliefos_text_encode(const char *input, uint32_t input_len, uint32_t encodin
     *out_replacements = replacements;
     return 0;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_text_decode) leonos_text_decode __attribute__((alias("reliefos_text_decode")));
-extern __typeof__(reliefos_text_detect_encoding) leonos_text_detect_encoding __attribute__((alias("reliefos_text_detect_encoding")));
-extern __typeof__(reliefos_text_encode) leonos_text_encode __attribute__((alias("reliefos_text_encode")));

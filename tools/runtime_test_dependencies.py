@@ -1,6 +1,8 @@
-"""Host-test linkage to matching host-native libraries (the target uses signed APKs)."""
+"""Host-test linkage to the distribution's native development libraries."""
 import os
 from pathlib import Path
+import shlex
+import subprocess
 
 # Use libc's sys/mount.h declarations without the conflicting guest MNT_* macros.
 # Keep ReliefNT's UAPI ahead of system headers for its prefixed fcntl ABI.
@@ -11,13 +13,20 @@ INSTALLER_HOST_INCLUDES = [
 ]
 
 
-def dependency_root():
-    root = Path(os.environ.get("RELIEFOS_TEST_DEP_ROOT", Path(__file__).resolve().parents[1] / "out/x86_64/release/host/runtime-development"))
-    if not (root / "usr/include/mbedtls/ssl.h").is_file() or not (root / "usr/lib/libmbedcrypto.a").is_file():
-        raise RuntimeError("Run make host-runtime-development first, or set RELIEFOS_TEST_DEP_ROOT to its host-native test stage")
-    return root
-
-
 def crypto_flags(*libraries):
-    root = dependency_root()
-    return ["-I" + str(root / "usr/include"), *[str(root / "usr/lib" / ("lib" + name + ".a")) for name in (libraries or ("mbedcrypto",))], "-pthread"]
+    """Locate host Mbed TLS, including Arch's separate mbedtls3 directory."""
+    libraries = libraries or ("mbedcrypto",)
+    environment = os.environ.copy()
+    arch_pkgconfig = Path("/usr/lib/mbedtls3/pkgconfig")
+    if arch_pkgconfig.is_dir():
+        environment["PKG_CONFIG_PATH"] = os.pathsep.join(
+            filter(None, (str(arch_pkgconfig), environment.get("PKG_CONFIG_PATH")))
+        )
+    try:
+        result = subprocess.run(["pkg-config", "--cflags", "--libs", *libraries],
+                                env=environment, capture_output=True, text=True, check=True)
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return [*("-l" + name for name in libraries), "-pthread"]
+    flags = shlex.split(result.stdout)
+    runtime_paths = ["-Wl,-rpath," + flag[2:] for flag in flags if flag.startswith("-L/")]
+    return [*flags, *runtime_paths, "-pthread"]

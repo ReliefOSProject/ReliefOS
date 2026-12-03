@@ -111,7 +111,7 @@ int main(int argc, char **argv)
     assert(encode(snapshot, encoded) && decode(encoded, decoded));
     assert(decoded.entries.size() == snapshot.entries.size());
     assert(entry(decoded, selected.c_str()).data == created.data);
-    assert(!decode(ra::text("broken"), decoded));
+    assert(!decode(relief::text("broken"), decoded));
     request.action = Action::Remove; request.original = created;
     assert(change(paths, request, selected, error));
     const char *dbus_entries[] = {

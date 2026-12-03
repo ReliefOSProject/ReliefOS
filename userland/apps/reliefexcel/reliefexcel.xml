@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-reliefexcel">
+    <comment>ReliefExcel workbook</comment>
+    <comment xml:lang="zh_CN">ReliefExcel 工作簿</comment>
+    <comment xml:lang="ja">ReliefExcel ワークブック</comment>
+    <glob pattern="*.rexl"/>
+    <magic priority="60"><match type="string" offset="0" value="REXL"/></magic>
+  </mime-type>
+</mime-info>

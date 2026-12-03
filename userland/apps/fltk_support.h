@@ -49,21 +49,22 @@ inline void init(const char *app)
     bindtextdomain(app, RELIEFOS_LAYOUT_LOCALE);
     bind_textdomain_codeset(app, "UTF-8");
     textdomain(app);
-    /* The shipped SimSun font covers both Latin and Chinese. Map the
-     * standard text faces as well, so inputs and dialogs use the same face.
-     * FLTK's Xft backend consumes Unicode UTF-8 for all widget strings. */
-    Fl::set_font(FL_HELVETICA, "SimSun");
-    Fl::set_font(FL_HELVETICA_BOLD, "BSimSun");
-    Fl::set_font(FL_HELVETICA_ITALIC, "ISimSun");
-    Fl::set_font(FL_HELVETICA_BOLD_ITALIC, "PSimSun");
-    Fl::set_font(FL_COURIER, "SimSun");
-    Fl::set_font(FL_COURIER_BOLD, "BSimSun");
-    Fl::set_font(FL_COURIER_ITALIC, "ISimSun");
-    Fl::set_font(FL_COURIER_BOLD_ITALIC, "PSimSun");
-    Fl::set_font(FL_TIMES, "SimSun");
-    Fl::set_font(FL_TIMES_BOLD, "BSimSun");
-    Fl::set_font(FL_TIMES_ITALIC, "ISimSun");
-    Fl::set_font(FL_TIMES_BOLD_ITALIC, "PSimSun");
+    /* Use a CJK-capable face for all standard widget fonts. */
+    const char *regular = "Noto Sans CJK SC", *bold = "BNoto Sans CJK SC";
+    const char *italic = "INoto Sans CJK SC", *bold_italic = "PNoto Sans CJK SC";
+
+    Fl::set_font(FL_HELVETICA, regular);
+    Fl::set_font(FL_HELVETICA_BOLD, bold);
+    Fl::set_font(FL_HELVETICA_ITALIC, italic);
+    Fl::set_font(FL_HELVETICA_BOLD_ITALIC, bold_italic);
+    Fl::set_font(FL_COURIER, regular);
+    Fl::set_font(FL_COURIER_BOLD, bold);
+    Fl::set_font(FL_COURIER_ITALIC, italic);
+    Fl::set_font(FL_COURIER_BOLD_ITALIC, bold_italic);
+    Fl::set_font(FL_TIMES, regular);
+    Fl::set_font(FL_TIMES_BOLD, bold);
+    Fl::set_font(FL_TIMES_ITALIC, italic);
+    Fl::set_font(FL_TIMES_BOLD_ITALIC, bold_italic);
     fl_message_font(FL_HELVETICA, 15);
     translate_dialogs();
     Fl::scheme("gtk+");

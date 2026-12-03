@@ -259,7 +259,9 @@ void CaptureWindow::copy_image() {
   for (size_t n = 0; n < rendered.pixels.size(); ++n) {
     rgb[n * 3] = rendered.pixels[n] >> 16; rgb[n * 3 + 1] = rendered.pixels[n] >> 8; rgb[n * 3 + 2] = rendered.pixels[n];
   }
-  Fl::copy_image(rgb.data(), rendered.width, rendered.height, 1);
+  if (!clipboard_.copy(rgb.data(), rendered.width, rendered.height)) {
+    message(T("Could not copy the image to the clipboard")); return;
+  }
   message(T("Image copied; keep ReliefCapture open while pasting"));
   printf("[reliefcapture.elf] copied size=%dx%d\n", rendered.width, rendered.height); fflush(stdout);
 }

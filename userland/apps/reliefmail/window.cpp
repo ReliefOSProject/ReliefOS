@@ -423,7 +423,7 @@ void MailWindow::pump_once() {
             certificate_repair_pid_ = -1;
             set_status(WIFEXITED(status) && WEXITSTATUS(status) == 127 ?
                 T("Could not start the certificate repair tool.") :
-                T("ReliefAPK closed. If certificate repair completed, test the connection again."));
+                T("ReliefPackages closed. If certificate repair completed, test the connection again."));
         }
     }
     if (!coordinator_open_ || close_complete_) return;

@@ -12,14 +12,14 @@ import subprocess
 import time
 
 from test_installer_accounts_qemu import Probe
-from run_gcc_probe_qemu import qmp_quit
+from arch_guest import compile_guest, systemd_oneshot, systemd_paths
+from qemu_control import qmp_quit
 import test_vdso_qemu as disk_tools
 import test_xorg_vm_qemu as xorg
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST = "/usr/lib/reliefos/tests"
-SERVICE = "/etc/init.d/reliefos-kbuild-qa"
-LINK = "/etc/runlevels/default/reliefos-kbuild-qa"
+SERVICE, LINK = systemd_paths("reliefos-kbuild-qa")
 
 
 def run(command, **kwargs):
@@ -66,26 +66,22 @@ def prepare(build: Path, output: Path, source: Path) -> tuple[Path, dict]:
     records = {}
     # Validate the image's kernel and programs before adding any test files.
     # Replacing them here would hide a stale image dependency.
-    kernel = output / "shipped-kernel.sys"
-    run(["mcopy", "-i", f'{raw}@@{int(layout["esp_first"]) * 512}',
-         "::/reliefos/kernel.sys", kernel])
     expected_kernel = build / "generated/system/kernel.sys"
-    if digest(kernel) != digest(expected_kernel):
-        raise AssertionError("shipped kernel differs from current Kbuild product")
-    records["kernel.sys"] = digest(kernel)
+    disk_tools.require_disk_kernel(raw, int(layout["esp_first"]), expected_kernel, output)
+    records["kernel.sys"] = digest(expected_kernel)
+    artifacts = build / "arch-package/kbuild/glibc"
     for name in ("fileman", "taskmgr"):
         readback = output / f"shipped-{name}.elf"
-        read_guest(root, f"/usr/lib/reliefos/apps/{name}/{name}.elf", readback)
-        if digest(readback) != digest(build / f"userland/{name}.elf"):
+        read_guest(root, f"/usr/bin/{name}", readback)
+        if digest(readback) != digest(artifacts / "bin" / name):
             raise AssertionError(f"shipped {name} differs from current Kbuild product")
         records[name] = digest(readback)
     readback = output / "shipped-runtime.so"
-    read_guest(root, "/usr/lib/reliefos/libreliefos.so.2", readback)
-    if digest(readback) != digest(build / "system/lib/libreliefos.so.2"):
+    read_guest(root, "/usr/lib/libreliefos.so.2", readback)
+    if digest(readback) != digest(artifacts / "lib/libreliefos.so.2"):
         raise AssertionError("shipped runtime differs from current Kbuild product")
     records["runtime"] = digest(readback)
 
-    compiler = build / "sdk/reliefos-musl-sdk/bin/reliefos-musl-cc"
     commands = []
     disk_tools.add_missing_root_directory(root, GUEST, commands)
     disk_tools.add_missing_root_directory(root, "/home/test", commands)
@@ -99,9 +95,9 @@ def prepare(build: Path, output: Path, source: Path) -> tuple[Path, dict]:
 
     for kind in ("static", "dynamic"):
         binary = output / f"io-runtime-{kind}.elf"
-        run([compiler, "-std=gnu11", "-O2",
-             *(["-static"] if kind == "static" else []), ROOT / "kernel/reliefnt/tools/tests/syscall_io_runtime_probe.c",
-             "-o", binary], stdout=(output / f"compile-{kind}.log").open("w"), stderr=subprocess.STDOUT)
+        compile_guest(binary, ["-std=gnu11", "-O2",
+                               *(("-static", "-no-pie") if kind == "static" else ()),
+                               ROOT / "kernel/reliefnt/tools/tests/syscall_io_runtime_probe.c"])
         put(binary, f"{GUEST}/{binary.name}", "0100755")
         records[f"probe-{kind}"] = digest(binary)
     # One foreground runner owns both launches. Keyboard input is only needed
@@ -120,34 +116,26 @@ for app in fileman taskmgr; do
 done
 ''')
     put(desktop_runner, f"{GUEST}/desktop-runner", "0100755")
-    # Add only the public test fixture user, preserving all shipped package users.
-    for database in ("passwd", "shadow", "group", "gshadow"):
-        file = output / database
-        read_guest(root, f"/etc/{database}", file)
-        lines = [line for line in file.read_text().splitlines() if not line.startswith("test:")]
-        fixture = (ROOT / "system/test-accounts" / database).read_text().splitlines()
-        lines.extend(line for line in fixture if line.startswith("test:"))
-        file.write_text("\n".join(lines) + "\n")
-        put(file, f"/etc/{database}", "0100600" if "shadow" in database else "0100644")
-
+    commands += disk_tools.test_account_commands(root, output)
+    disk_tools.add_missing_root_directory(root, str(Path(LINK).parent), commands)
     service = output / "reliefos-kbuild-qa"
-    service.write_text(f'''#!/sbin/openrc-run
-description="Kbuild private guest acceptance"
-depend() {{ after localmount; before reliefos-session; }}
-start() {{
-    echo "[kbuild-qa] BEGIN static" >/dev/ttyS0
-    {GUEST}/io-runtime-static.elf >/dev/ttyS0 2>&1
-    static_status=$?
-    echo "[kbuild-qa] END static status=$static_status" >/dev/ttyS0
-    echo "[kbuild-qa] BEGIN dynamic" >/dev/ttyS0
-    {GUEST}/io-runtime-dynamic.elf >/dev/ttyS0 2>&1
-    dynamic_status=$?
-    echo "[kbuild-qa] END dynamic status=$dynamic_status" >/dev/ttyS0
-    echo "[kbuild-qa] DONE static=$static_status dynamic=$dynamic_status" >/dev/ttyS0
-    return 0
-}}
+    runner = output / "io-runner"
+    runner.write_text(f'''#!/bin/sh
+exec >/dev/ttyS0 2>&1
+echo "[kbuild-qa] BEGIN static"
+{GUEST}/io-runtime-static.elf
+static_status=$?
+echo "[kbuild-qa] END static status=$static_status"
+echo "[kbuild-qa] BEGIN dynamic"
+{GUEST}/io-runtime-dynamic.elf
+dynamic_status=$?
+echo "[kbuild-qa] END dynamic status=$dynamic_status"
+echo "[kbuild-qa] DONE static=$static_status dynamic=$dynamic_status"
+exit "$((static_status || dynamic_status))"
 ''')
-    put(service, SERVICE, "0100755")
+    put(runner, f"{GUEST}/io-runner", "0100755")
+    service.write_text(systemd_oneshot(f"{GUEST}/io-runner", "Kbuild private guest acceptance"))
+    put(service, SERVICE, "0100644")
     if disk_tools.debugfs_exists(root, LINK):
         commands.append(f"rm {LINK}")
     commands.append(f"symlink {LINK} {SERVICE}")

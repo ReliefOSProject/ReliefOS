@@ -21,7 +21,7 @@ int main(int argc, char **argv)
         CHECK(lckpwdf() == 0 && ulckpwdf() == 0);
         return 0;
     }
-    puts("[password-lock] BEGIN real musl lock, independent processes, persistent inode");
+    puts("[password-lock] BEGIN glibc lock, independent processes, persistent inode");
     CHECK(mkdir("/etc", 0755) == 0 || errno == EEXIST);
     CHECK(lckpwdf() == 0);
     struct stat before, after;

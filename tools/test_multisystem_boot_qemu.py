@@ -166,7 +166,7 @@ def seed_second_fixture(source, disk, esp, identities, output):
     image.unlink()
     tree = output / "second-boot-fixture"
     tree.mkdir()
-    for name in ("grub", "reliefos", "leonos", "EFI"):
+    for name in ("grub", "reliefos", "EFI"):
         run("mcopy", "-s", "-i", f"{source}@@{source_esp['start'] * 512}", "::/" + name, str(tree) + "/")
     (tree / "reliefos/config/root.cfg").write_text(f"set reliefos_root=PARTUUID={identities['second']}\n")
     (tree / "reliefos-instance.id").write_text(f"ReliefOS instance v1\n{identities['second']}\n")

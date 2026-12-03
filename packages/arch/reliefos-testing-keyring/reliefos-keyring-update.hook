@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = reliefos-testing-keyring
+
+[Action]
+Description = Updating the ReliefOS package signing trust
+When = PostTransaction
+Exec = /usr/libexec/reliefos/pacman-keyring --if-initialized

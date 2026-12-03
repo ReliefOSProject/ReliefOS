@@ -1,7 +1,7 @@
 /*
  * Strict JSON reader for machine-owned build metadata.
  *
- * `configs/dependencies.lock.json` decides which upstream source tree a build
+ * `the dependency lockfiles` decides which upstream source tree a build
  * unpacks and which digest it accepts, so this parser is deliberately not
  * lenient: it rejects trailing commas, duplicate keys, control characters in
  * strings, unpaired surrogates, bare `NaN`, more than one document and any

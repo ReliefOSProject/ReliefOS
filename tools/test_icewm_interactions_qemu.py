@@ -11,9 +11,9 @@ from pathlib import Path
 import subprocess
 import time
 
-from run_gcc_probe_qemu import qmp_quit
+from qemu_control import qmp_quit
 from test_installer_accounts_qemu import Probe
-from test_vdso_qemu import file_sha256, gpt_partitions, install_private_kernel
+from test_vdso_qemu import file_sha256, gpt_partitions, require_disk_kernel
 from test_xorg_vm_qemu import boot, greeter_login, session_st_bounds, st_marker, wait_session
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +103,7 @@ def main():
                 "motion_interval": args.motion_interval, "checks": []}
     if args.kernel:
         esp = next(p for p in gpt_partitions(raw) if p["name"] == "RELIEFOS_ESP")
-        metadata["kernel"] = install_private_kernel(raw, int(esp["first"]), args.kernel.resolve(), output)
+        metadata["kernel"] = require_disk_kernel(raw, int(esp["first"]), args.kernel.resolve(), output)
     raw_hash = file_sha256(raw)
     process, serial, qmp = boot([], raw, output)
     probe = None

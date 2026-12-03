@@ -1,0 +1,14 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = reliefos-kernel
+
+[Action]
+Description = Checking the ReliefOS boot filesystem
+When = PreTransaction
+Depends = reliefos-boot
+AbortOnFail
+# Reserve 128 MiB for another kernel/initramfs pair and boot metadata.
+# The updater checks the generated payload's exact incremental requirement.
+Exec = /usr/bin/reliefos-boot-preflight /boot 134217728

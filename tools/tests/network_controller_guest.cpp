@@ -1,9 +1,6 @@
 /* Runs inside a private ReliefOS guest against the shipped root worker. */
 #include "model.h"
-extern "C" {
-#include <reliefos/net.h>
-}
-#include <dirent.h>
+#include <signal.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -147,50 +144,6 @@ static bool await_interface(const char *expected, bool up) {
   }
   return false;
 }
-static bool await_lease() {
-  double deadline = now() + 45;
-  while (now() < deadline) {
-    if (access("/run/reliefos/dhcp-lease", F_OK) == 0)
-      return true;
-    usleep(100000);
-  }
-  return false;
-}
-static unsigned dhcp_count() {
-  DIR *d = opendir("/proc");
-  if (!d)
-    return 999;
-  unsigned count = 0;
-  while (auto *entry = readdir(d)) {
-    if (!*entry->d_name ||
-        strspn(entry->d_name, "0123456789") != strlen(entry->d_name))
-      continue;
-    char path[320];
-    snprintf(path, sizeof(path), "/proc/%s/cmdline", entry->d_name);
-    FILE *f = fopen(path, "r");
-    if (!f)
-      continue;
-    char command[4096] = {};
-    size_t length = fread(command, 1, sizeof(command) - 1, f);
-    fclose(f);
-    if (!length)
-      continue;
-    const char *first = strrchr(command, '/');
-    first = first ? first + 1 : command;
-    bool match = !strcmp(first, "udhcpc");
-    if (!strcmp(first, "busybox")) {
-      size_t next = strlen(command) + 1;
-      if (next < length)
-        match = !strcmp(command + next, "udhcpc");
-    }
-    if (match) {
-      ++count;
-      printf("NC_DHCP_PID %s\n", entry->d_name);
-    }
-  }
-  closedir(d);
-  return count;
-}
 static void restore() {
   bool exists;
   Text raw;
@@ -227,67 +180,44 @@ int main(int argc, char **argv) {
   bool exists;
   Text raw;
   Config c = current(exists, raw);
-  const char *phase = "/var/lib/reliefos/network-controller-qa";
-  if (access(phase, F_OK) == 0) {
-    CHECK(c.mode == Mode::Static && c.address == 0x0a000228);
-    CHECK(await_interface("10.0.2.40", true));
-    CHECK(dhcp_count() == 0);
-    CHECK(perform(req(Op::View, "resolver"), out) == 0 &&
-          strstr(out.c_str(), "nameserver 10.0.2.2"));
-    puts("NC_BOOT_PERSISTENCE_PASS");
-  } else {
-    CHECK(c.mode == Mode::Dhcp);
-    CHECK(await_interface("10.0.2.15", true));
-    CHECK(await_lease());
-    CHECK(dhcp_count() == 1);
-    struct reliefos_net_dns_policy legacy_policy{};
-    CHECK(reliefos_net_set_dns_policy(RELIEFOS_NET_DNS_MODE_DHCP, 0,
-                                      &legacy_policy) == 0);
-    CHECK(perform(req(Op::DnsQuery, "fixture.test", "10.0.2.2"), out) == 0 &&
-          strstr(out.c_str(), "10.0.2.2"));
-    CHECK(perform(req(Op::Tcp, "10.0.2.2", argv[1]), out) == 0 &&
-          strstr(out.c_str(), "succeeded"));
-    CHECK(perform(req(Op::Ping, "10.0.2.2"), out) == 0);
-    c.mode = Mode::Static;
-    c.address = 0x0a000228;
-    c.prefix = 24;
-    c.gateway = 0x0a000202;
-    c.dns = Dns::Custom;
-    c.server_count = 1;
-    c.servers[0] = 0x0a000202;
-    configure(c);
-    struct reliefos_net_dns_policy old_policy{};
-    errno = 0;
-    CHECK(reliefos_net_set_dns_policy(RELIEFOS_NET_DNS_MODE_CLOUDFLARE, 0,
-                                      &old_policy) == -1 &&
-          errno == EBUSY);
-    CHECK(await_interface("10.0.2.40", true));
-    CHECK(dhcp_count() == 0);
-    CHECK(access("/run/reliefos/dhcp-lease", F_OK) != 0);
-    CHECK(perform(req(Op::View, "resolver"), out) == 0 &&
-          strstr(out.c_str(), "nameserver 10.0.2.2"));
-    CHECK(perform(req(Op::DnsQuery, "fixture.test"), out) == 0);
-    restore();
-    CHECK(await_interface("10.0.2.15", true));
-    CHECK(await_lease());
-    CHECK(dhcp_count() == 1);
-    Config disabled;
-    disabled.mode = Mode::Disabled;
-    configure(disabled);
-    CHECK(await_interface("0.0.0.0", false));
-    CHECK(dhcp_count() == 0);
-    configure(Config{});
-    CHECK(await_interface("10.0.2.15", true));
-    CHECK(await_lease());
-    CHECK(dhcp_count() == 1);
-    configure(c);
-    CHECK(await_interface("10.0.2.40", true));
-    CHECK(dhcp_count() == 0);
-    FILE *f = fopen(phase, "w");
-    CHECK(f && fputs("static-profile-ready\n", f) >= 0);
-    CHECK(!fclose(f));
-    CHECK(!syncfs(open("/", O_RDONLY | O_DIRECTORY)));
-  }
+  CHECK(c.mode == Mode::Dhcp);
+  CHECK(await_interface("10.0.2.15", true));
+  CHECK(perform(req(Op::View, "lease", "eth0"), out) == 0 &&
+        strstr(out.c_str(), "10.0.2.15"));
+  CHECK(perform(req(Op::Renew, "eth0"), out) == 0);
+  CHECK(await_interface("10.0.2.15", true));
+  CHECK(perform(req(Op::DnsQuery, "localhost"), out) == 0 &&
+        strstr(out.c_str(), "127.0.0.1"));
+  CHECK(perform(req(Op::Tcp, "10.0.2.2", argv[1]), out) == 0 &&
+        strstr(out.c_str(), "succeeded"));
+  CHECK(perform(req(Op::Ping, "10.0.2.2"), out) == 0);
+
+  c.mode = Mode::Static;
+  c.address = 0x0a000228;
+  c.prefix = 24;
+  c.gateway = 0x0a000202;
+  c.dns = Dns::Custom;
+  c.server_count = 1;
+  c.servers[0] = 0x0a000203;
+  configure(c);
+  CHECK(await_interface("10.0.2.40", true));
+  CHECK(perform(req(Op::View, "resolver"), out) == 0 &&
+        strstr(out.c_str(), "10.0.2.3"));
+  CHECK(current(exists, raw).mode == Mode::Static && exists);
+  CHECK(strstr(raw.c_str(), "Address=10.0.2.40/24") &&
+        strstr(raw.c_str(), "UseDNS=no"));
+
+  restore();
+  CHECK(await_interface("10.0.2.15", true));
+  Config disabled;
+  disabled.mode = Mode::Disabled;
+  configure(disabled);
+  CHECK(current(exists, raw).mode == Mode::Disabled);
+  CHECK(strstr(raw.c_str(), "ActivationPolicy=always-down"));
+  configure(Config{});
+  CHECK(await_interface("10.0.2.15", true));
+  configure(c);
+  CHECK(await_interface("10.0.2.40", true));
   CHECK(perform(req(Op::View, "report"), out) == 0 &&
         strstr(out.c_str(), "10.0.2.40"));
   CHECK(send_request(req(Op::Quit), ++serial));

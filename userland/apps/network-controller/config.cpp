@@ -2,6 +2,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <string_view>
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -130,76 +131,137 @@ bool atomic(int dir, const char *name, const Text &bytes, Text &error) {
         error, "Configuration replaced but directory synchronization failed");
   return true;
 }
+/** @brief Render one controller-owned, native networkd profile. */
+bool network_file(const char *iface, const Config &c, Text &out, Text &error) {
+  if (!ethernet_name(iface) || !valid_config(c, error)) return false;
+  const char *dns_mode = c.dns == Dns::Custom ? "custom" :
+                         c.dns == Dns::Cloudflare ? "cloudflare" : "automatic";
+  char header[384];
+  snprintf(header, sizeof(header),
+           "# ReliefOS Network Controller\n# DNS policy: %s\n[Match]\nName=%s\n"
+           "[Link]\nActivationPolicy=%s\nRequiredForOnline=no\n[Network]\n"
+           "DHCP=%s\nIPv6AcceptRA=%s\nLinkLocalAddressing=%s\n",
+           dns_mode, iface, c.mode == Mode::Disabled ? "always-down" : "up",
+           c.mode == Mode::Dhcp ? "yes" : "no",
+           c.mode == Mode::Disabled ? "no" : "yes",
+           c.mode == Mode::Disabled ? "no" : "ipv6");
+  if (!out.set(header)) return false;
+  if (c.mode == Mode::Static) {
+    char address[16], gateway[16], route[64];
+    format_ip(c.address, address);
+    snprintf(route, sizeof(route), "Address=%s/%u\n", address, c.prefix);
+    if (!append(out, route)) return false;
+    if (c.gateway) {
+      format_ip(c.gateway, gateway);
+      snprintf(route, sizeof(route), "Gateway=%s\n", gateway);
+      if (!append(out, route)) return false;
+    }
+  }
+  if (c.dns == Dns::Cloudflare && !append(out, "DNS=1.1.1.1 1.0.0.1\n"))
+    return false;
+  if (c.dns == Dns::Custom) {
+    if (!append(out, "DNS=")) return false;
+    for (unsigned n = 0; n < c.server_count; ++n) {
+      char address[16];
+      format_ip(c.servers[n], address);
+      if ((n && !append(out, " ")) || !append(out, address)) return false;
+    }
+    if (!append(out, "\n")) return false;
+  }
+  return c.dns == Dns::Automatic ||
+         append(out, "[DHCPv4]\nUseDNS=no\n[DHCPv6]\nUseDNS=no\n[IPv6AcceptRA]\nUseDNS=no\n");
+}
 } // namespace
-int ConfigStore::profile_directory(bool create, Text &error) {
+
+int ConfigStore::profile_directory(Text &error) {
   if (!ethernet_name(interface_)) {
     errno = EINVAL;
     failure(error, "Invalid Ethernet interface");
     return -1;
   }
-  int root = directory(directory_, error);
-  if (root < 0 || !strcmp(interface_, "eth0"))
-    return root;
-  int dir = openat(root, "network.d", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-  if (dir < 0 && errno == ENOENT && create) {
-    int made = mkdirat(root, "network.d", 0755);
-    if (made < 0 && errno != EEXIST) {
-      failure(error, "Cannot create network configuration directory");
-      close(root);
-      return -1;
-    }
-    if (made == 0 && fsync(root) < 0) {
-      failure(error, "Cannot synchronize network configuration directory");
-      close(root);
-      return -1;
-    }
-    dir = openat(root, "network.d", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
-  }
-  int saved = errno;
-  close(root);
-  errno = saved;
-  if (dir < 0) {
-    if (errno == ENOENT && !create)
-      return -2;
-    failure(error, "Cannot open network configuration directory");
-    return -1;
-  }
-  struct stat st{};
-  if (fstat(dir, &st) < 0 || st.st_uid != geteuid() || (st.st_mode & 0022)) {
-    close(dir);
-    errno = EPERM;
-    failure(error, "Unsafe configuration directory");
-    return -1;
-  }
-  return dir;
+  return directory(directory_, error);
 }
-void ConfigStore::profile_names(char (&name)[32], char (&backup)[40]) const {
-  if (!strcmp(interface_, "eth0"))
-    snprintf(name, sizeof(name), "network.conf");
-  else
-    snprintf(name, sizeof(name), "%s.conf", interface_);
+void ConfigStore::profile_names(char (&name)[64], char (&backup)[72]) const {
+  snprintf(name, sizeof(name), "20-reliefos-%s.network", interface_);
   snprintf(backup, sizeof(backup), "%s.bak", name);
 }
-bool ConfigStore::read(Snapshot &out, Text &error) {
-  int dir = profile_directory(false, error);
-  if (dir == -2) {
-    out = Snapshot{};
-    return true;
+
+/** @brief Read an owned profile without silently replacing hand-edited directives. */
+bool ConfigStore::decode(const Snapshot &snapshot, Config &out, Text &error) const {
+  Config next{};
+  if (!snapshot.exists) { out = next; return true; }
+  auto unsupported = [&] {
+    error.set("This .network file was changed outside Network Controller. Edit it directly or move it aside.");
+    return false;
+  };
+  std::string_view contents(snapshot.bytes.c_str(), snapshot.bytes.size());
+  if (contents.find("\nActivationPolicy=always-down\n") != contents.npos)
+    next.mode = Mode::Disabled;
+  else if (contents.find("\nDHCP=no\n") != contents.npos)
+    next.mode = Mode::Static;
+  auto value = [&](std::string_view key) -> std::string_view {
+    auto pos = contents.find(key);
+    if (pos == contents.npos) return {};
+    pos += key.size();
+    return contents.substr(pos, contents.find('\n', pos) - pos);
+  };
+  auto dns = value("\n# DNS policy: ");
+  if (dns == "cloudflare") next.dns = Dns::Cloudflare;
+  else if (dns == "custom") next.dns = Dns::Custom;
+  else if (dns != "automatic") return unsupported();
+  if (next.mode == Mode::Static) {
+    auto address = value("\nAddress=");
+    char ip[16];
+    auto slash = address.find('/');
+    int used = 0;
+    if (slash == address.npos || address.size() - slash > 3 ||
+        sscanf(address.data(), "%15[0-9.]/%2u%n", ip, &next.prefix, &used) != 2 ||
+        static_cast<size_t>(used) != address.size() || !ipv4(ip, next.address))
+      return unsupported();
+    auto gateway = value("\nGateway=");
+    if (!gateway.empty()) {
+      Text word;
+      if (!word.set(gateway.data(), gateway.size()) || !ipv4(word.c_str(), next.gateway))
+        return unsupported();
+    }
   }
+  if (next.dns == Dns::Custom) {
+    auto servers = value("\nDNS=");
+    while (!servers.empty()) {
+      auto space = servers.find(' ');
+      auto ip = servers.substr(0, space);
+      Text word;
+      if (next.server_count >= 3 || !word.set(ip.data(), ip.size()) ||
+          !ipv4(word.c_str(), next.servers[next.server_count]))
+        return unsupported();
+      ++next.server_count;
+      if (space == servers.npos) break;
+      servers.remove_prefix(space + 1);
+    }
+  }
+  Text canonical;
+  if (!network_file(interface_, next, canonical, error) || !(snapshot.bytes == canonical))
+    return unsupported();
+  out = next;
+  return true;
+}
+
+bool ConfigStore::read(Snapshot &out, Text &error) {
+  int dir = profile_directory(error);
   if (dir < 0)
     return false;
-  char name[32], backup[40];
+  char name[64], backup[72];
   profile_names(name, backup);
   bool ok = load(dir, name, out, error);
   close(dir);
   return ok;
 }
-bool ConfigStore::replace(const Snapshot &expected, const Snapshot &next,
+bool ConfigStore::replace(const Snapshot &expected, const Snapshot *requested,
                           Text &error) {
-  int dir = profile_directory(true, error);
+  int dir = profile_directory(error);
   if (dir < 0)
     return false;
-  char name[32], backup_name[40];
+  char name[64], backup_name[72];
   profile_names(name, backup_name);
   int lock = openat(dir, ".network-controller.lock",
                     O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
@@ -220,13 +282,32 @@ bool ConfigStore::replace(const Snapshot &expected, const Snapshot &next,
         "Configuration changed outside this window. Reload it before saving.");
     ok = false;
   }
+  Config current_config;
+  if (ok && !decode(current, current_config, error)) ok = false;
+
+  Snapshot backup;
+  if (ok && !requested) {
+    ok = load(dir, backup_name, backup, error);
+    if (ok && !backup.exists) {
+      error.set("No previous network configuration backup is available.");
+      ok = false;
+    }
+    if (ok && backup.bytes == Absent) {
+      backup.exists = false;
+      backup.bytes.clear();
+    } else if (ok) {
+      Config backup_config;
+      ok = decode(backup, backup_config, error);
+    }
+  }
+  const Snapshot &next = requested ? *requested : backup;
   if (ok) {
-    Text backup;
+    Text old_bytes;
     if (current.exists)
-      backup = current.bytes;
+      old_bytes = current.bytes;
     else
-      backup.set(Absent);
-    ok = atomic(dir, backup_name, backup, error);
+      old_bytes.set(Absent);
+    ok = atomic(dir, backup_name, old_bytes, error);
   }
   if (ok) {
     if (next.exists)
@@ -245,39 +326,14 @@ bool ConfigStore::save(const Snapshot &expected, const Text &bytes,
                        Text &error) {
   Config c;
   Text canonical;
-  if (!parse_config(bytes, c, error) || !serialize_config(c, canonical, error))
+  if (!parse_config(bytes, c, error) || !network_file(interface_, c, canonical, error))
     return false;
   Snapshot next;
   next.exists = true;
   next.bytes = canonical;
-  return replace(expected, next, error);
+  return replace(expected, &next, error);
 }
 bool ConfigStore::restore(const Snapshot &expected, Text &error) {
-  int dir = profile_directory(false, error);
-  if (dir < 0) {
-    if (dir == -2)
-      error.set("No previous network configuration backup is available.");
-    return false;
-  }
-  char name[32], backup[40];
-  profile_names(name, backup);
-  Snapshot next;
-  bool ok = load(dir, backup, next, error);
-  close(dir);
-  if (!ok)
-    return false;
-  if (!next.exists) {
-    error.set("No previous network configuration backup is available.");
-    return false;
-  }
-  if (next.bytes == Absent) {
-    next.exists = false;
-    next.bytes.clear();
-  } else {
-    Config c;
-    if (!parse_config(next.bytes, c, error))
-      return false;
-  }
-  return replace(expected, next, error);
+  return replace(expected, nullptr, error);
 }
 } // namespace nc

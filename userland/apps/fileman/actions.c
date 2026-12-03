@@ -37,13 +37,15 @@ void open_selected_entry(void)
     }
     pid = fileman_launch_path(path);
     if (pid < 0) {
-        if (pid == LAUNCH_RESULT_NO_ASSOCIATION) {
+        if (pid == -ENOSYS) {
             show_open_with_for_path(path, 0);
         } else if (reliefos_launch_is_error(pid)) {
             set_status(reliefos_launch_error_text(pid));
         } else {
             set_status_code("Launch failed ", pid);
         }
+    } else if (pid == 0) {
+        set_status(T("Application launched"));
     } else {
         char buf[96];
         uint32_t pos = 0;

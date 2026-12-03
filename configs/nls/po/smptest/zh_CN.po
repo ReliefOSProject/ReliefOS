@@ -1,0 +1,75 @@
+# Chinese (Simplified, China) translations for ReliefOS.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-02 00:00+0000\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: ReliefOS NLS\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: userland/apps/smptest/main.c:78
+msgid "Usage: smptest [workers [rounds]]\n"
+msgstr "用法：smptest [工作进程数 [轮数]]\n"
+
+#: userland/apps/smptest/main.c:90
+#, python-format
+msgid "Usage: smptest [workers [rounds]] (workers <= %u, rounds <= %llu)\n"
+msgstr "用法：smptest [工作进程数 [轮数]]（工作进程数 <= %u，轮数 <= %llu）\n"
+
+#: userland/apps/smptest/main.c:119
+#, python-format
+msgid "smptest: FAIL (%u workers, %u failures)\n"
+msgstr "smptest：失败（%u 个工作进程，%u 个失败）\n"
+
+#: userland/apps/smptest/main.c:122
+#, python-format
+msgid "smptest: PASS (%u workers, %u available CPUs)\n"
+msgstr "smptest：通过（%u 个工作进程，%u 个可用 CPU）\n"
+
+#: userland/apps/smptest/main.c:38
+msgid "smptest: affinity"
+msgstr "smptest：CPU 亲和性"
+
+#: userland/apps/smptest/main.c:100
+msgid "smptest: fork"
+msgstr "smptest：创建进程"
+
+#: userland/apps/smptest/main.c:77
+msgid "smptest: get affinity"
+msgstr "smptest：获取 CPU 亲和性"
+
+#: userland/apps/smptest/main.c:84
+msgid "smptest: no available CPUs\n"
+msgstr "smptest：没有可用的 CPU\n"
+
+#: userland/apps/smptest/main.c:94
+#, python-format
+msgid "smptest: starting %llu workers on %u available CPUs, rounds=%llu\n"
+msgstr "smptest：启动 %llu 个工作进程，可用 CPU 数为 %u，轮数=%llu\n"
+
+#: userland/apps/smptest/main.c:42
+#, python-format
+msgid "smptest: worker %u affinity mismatch\n"
+msgstr "smptest：工作进程 %u 的亲和性不匹配\n"
+
+#: userland/apps/smptest/main.c:52
+#, python-format
+msgid "smptest: worker %u expected CPU %d, observed %d\n"
+msgstr "smptest：工作进程 %u 预期 CPU %d，实际为 %d\n"
+
+#: userland/apps/smptest/main.c:59
+#, python-format
+msgid "smptest: worker=%u pid=%ld cpu=%d checksum=%016llx\n"
+msgstr "smptest：工作进程=%u pid=%ld cpu=%d 校验和=%016llx\n"

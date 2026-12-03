@@ -1,9 +1,9 @@
-# Shared host-native test libraries matching the signature-verified target APKs.
-# The caller defines src as the repository root; no download occurs here.
-runtime_deps=${RELIEFOS_TEST_DEP_ROOT:-$src/out/x86_64/release/host/runtime-development}
-for product in usr/include/mbedtls/ssl.h usr/include/sqlite3.h usr/lib/libmbedcrypto.a usr/lib/libsqlite3.a; do
-    [ -f "$runtime_deps/$product" ] || {
-        printf 'missing native test dependency: %s; run make host-runtime-development (or set RELIEFOS_TEST_DEP_ROOT)\n' "$runtime_deps/$product" >&2
-        exit 1
-    }
-done
+# Use distribution development packages. Arch packages mbedtls3 in a separate
+# pkg-config directory; the other supported hosts use the normal host search.
+if [ -d /usr/lib/mbedtls3/pkgconfig ]; then
+    export PKG_CONFIG_PATH="/usr/lib/mbedtls3/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+fi
+crypto_cflags=$(pkg-config --cflags mbedtls mbedx509 mbedcrypto 2>/dev/null || :)
+crypto_libs=$(pkg-config --libs mbedtls mbedx509 mbedcrypto 2>/dev/null || printf '%s' '-lmbedtls -lmbedx509 -lmbedcrypto')
+sqlite_cflags=$(pkg-config --cflags sqlite3)
+sqlite_libs=$(pkg-config --libs sqlite3)

@@ -11,11 +11,6 @@ extern "C" {
 #include <stdint.h>
 #include "installer_setup.h"
 
-enum installer_tty_install_mode {
-    INSTALLER_TTY_MODE_INSTALL = 0,
-    INSTALLER_TTY_MODE_UPDATE = 1,
-};
-
 struct installer_tty_context {
     struct installer_setup *setup;
     struct reliefos_block_disk_info *disks;
@@ -27,7 +22,6 @@ struct installer_tty_context {
     int32_t *esp_partition;
     uint8_t *partition_auto;
     int32_t *selected_disk;
-    uint8_t *install_mode;
     uint8_t *install_success;
     uint8_t *page;
     void (*refresh_disks)(void);

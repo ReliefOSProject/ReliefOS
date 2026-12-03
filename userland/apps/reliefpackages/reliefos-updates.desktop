@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=System Updates
+Name[ja]=システム更新
+Name[zh_CN]=系统更新
+Comment=Synchronize repositories and upgrade the system with ReliefPackages
+Comment[ja]=ReliefPackages でリポジトリを同期してシステムを更新
+Comment[zh_CN]=通过 ReliefPackages 同步仓库并升级系统
+Exec=/usr/bin/reliefpackages --upgrade
+TryExec=/usr/bin/reliefpackages
+Icon=reliefos-reliefpackages
+Terminal=false
+Categories=System;PackageManager;

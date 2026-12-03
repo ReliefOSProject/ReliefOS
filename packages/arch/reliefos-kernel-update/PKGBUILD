@@ -1,0 +1,20 @@
+# The fixed-name package follows a single verified kernel release.
+pkgname=reliefos-kernel
+pkgver=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
+pkgrel=1
+pkgdesc='Current ReliefNT kernel'
+arch=('x86_64')
+url='https://github.com/ReliefOSProject/ReliefNT'
+license=('Apache-2.0')
+depends=("${RELIEFOS_KERNEL_DEPENDENCY:?build via make arch-build}")
+options=('!debug')
+
+package() {
+    local release=${RELIEFOS_KERNEL_RELEASE:?build via make arch-build}
+    [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ && ${#release} -lt 32 ]] || {
+        printf 'reliefos-kernel: invalid release\n' >&2
+        return 1
+    }
+    install -d "$pkgdir/usr/lib/reliefos/kernel"
+    printf '%s\n' "$release" > "$pkgdir/usr/lib/reliefos/kernel/current-release"
+}

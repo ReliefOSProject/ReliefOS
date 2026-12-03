@@ -389,6 +389,7 @@ out:
     return result;
 }
 
+/** @copydoc reliefos_kernel_bundle_confirm */
 int reliefos_kernel_bundle_confirm(const char *root_path, const char *boot, char name,
                                    uint32_t generation, const char *release, const char *initramfs)
 {
@@ -417,9 +418,18 @@ int reliefos_kernel_bundle_confirm(const char *root_path, const char *boot, char
         if (!result) result = reliefos_kernel_bundle_describe(root_path, release, &installed);
         installed.generation = generation;
         if (!result && !reliefos_kernel_slot_equal(&slot, &installed)) result = -ESTALE;
-        struct reliefos_kernel_slot newest; char newest_name;
-        if (!result) result = kernel_bundle_select(root, &newest, &newest_name);
-        if (!result && (newest_name != name || !reliefos_kernel_slot_equal(&slot, &newest))) result = -ESTALE;
+        /* The same update lock has protected the validated slot throughout.
+         * Validate only its peer, retaining selection's generation/conflict
+         * rules and its preference for A when both identities are equal. */
+        struct reliefos_kernel_slot other;
+        char other_name = name == 'A' ? 'B' : 'A';
+        if (!result && !kernel_bundle_validate_slot(root, other_name, &other)) {
+            if (other.generation == slot.generation && !reliefos_kernel_slot_equal(&slot, &other))
+                result = -EUCLEAN;
+            else if (other.generation > slot.generation ||
+                     (other.generation == slot.generation && other_name == 'A'))
+                result = -ESTALE;
+        }
         if (!result) {
             health.confirmed = 1;
             result = store_health(state, name, &health);

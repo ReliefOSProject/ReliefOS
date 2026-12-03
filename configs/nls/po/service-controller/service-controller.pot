@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:190
+msgid "Apply this change to the selected system service?"
+msgstr ""
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr ""
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:189
+msgid "Continue"
+msgstr ""
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:72
+msgid "Could not start the systemd command."
+msgstr ""
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr ""
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:209
+msgid "Details"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:215
+msgid "Disable"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:214
+msgid "Enable"
+msgstr ""
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr ""
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr ""
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:210
+msgid "Journal"
+msgstr ""
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr ""
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:92
+msgid "No services found."
+msgstr ""
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr ""
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr ""
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:208
+msgid "Reload"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:213
+msgid "Restart"
+msgstr ""
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:206
+msgid "Service / startup state / active state"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:138
+msgid "Service information loaded."
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:123
+msgid "Service operation completed."
+msgstr ""
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr ""
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:211
+msgid "Start"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:212
+msgid "Stop"
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:92
+msgid "System services loaded."
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:144
+msgid "The systemd command failed. See the output below."
+msgstr ""
+
+#: userland/apps/service-controller/main.cpp:76
+msgid "Working…"
+msgstr ""
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr ""

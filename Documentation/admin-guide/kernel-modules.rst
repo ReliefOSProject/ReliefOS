@@ -16,7 +16,8 @@ Linux 原版二进制模块或其全部内核内部 API 可直接使用。POSIX 
     export TMPDIR="$PWD/out/tmp"
     make O=out/modules defconfig
     make O=out/modules kernel-menuconfig
-    make O=out/modules -j8 image-vmdk iso installer
+    make O=out/modules fetch
+    make O=out/modules -j8 build
 
 ``defconfig`` 明确重置 OS 和对应内核的配置，默认生产组件均为内置 ``y``。
 在内核菜单中可将有独立生命周期的部件改为 ``m``；调度、内存、模块加载器
@@ -31,11 +32,11 @@ Linux 原版二进制模块或其全部内核内部 API 可直接使用。POSIX 
 启动与自动加载
 ==============
 
-GRUB 同时加载内核和薄 newc initramfs。``/init`` 挂载 proc/sys/dev，使用
-真实 BusyBox modprobe 加载根控制器和文件系统，再根据 ``root=`` 挂载真实根
-并 switch_root。Live/Installer 的大根镜像是独立的内存块设备，不能替代
-initramfs。普通 OpenRC 模块服务先于音频、网络和 Xorg；PCI 设备通过 sysfs
-modalias 选择模块，平台模块来自当前内核版本的生成清单。
+GRUB 使用 Multiboot2 加载内核和 dracut 生成的未压缩 CPIO。
+常规启动优先挂载指定 PARTUUID 的 ext4 根。需要模块才能访问根设备时，
+dracut 通过 kmod 加载模块并切换到真实根。进入系统后，
+``systemd-modules-load.service`` 读取当前 release 的平台模块清单，
+udev 根据 PCI 设备的 sysfs modalias 自动加载匹配模块。
 
 管理员可使用 ``/etc/modules-load.d/*.conf`` 和 ``/etc/modprobe.d/*.conf``。
 同名配置的覆盖、屏蔽、blacklist 和参数由实际模块工具与加载策略处理。
@@ -52,7 +53,7 @@ modalias 选择模块，平台模块来自当前内核版本的生成清单。
     sudo modprobe module_name
     sudo modprobe -r module_name
 
-模块安装在 ``/lib/modules/<uname -r>/``。modprobe 读取目标兼容 depmod
+模块安装在 ``/usr/lib/modules/<uname -r>/``。modprobe 读取目标兼容 depmod
 生成的依赖、别名和内置数据库；内置模块的 modprobe 是有效的空操作。
 修改内核模块需要内核检查的 ``CAP_SYS_MODULE``，仅在 UI 中获得管理员
 身份不能绕过该检查。错误版本、未解析符号和损坏 ELF 必须明确失败。
@@ -70,14 +71,22 @@ modalias 选择模块，平台模块来自当前内核版本的生成清单。
 
 更新后的候选内核只有一次自动试启动机会。选择器在真正启动菜单项时，先
 通过上游 GRUB ``save_env`` 在预分配的状态文件中消耗这次机会；写入失败
-会拒绝候选内核并保留已确认版本。候选启动后，默认运行级的
-``reliefos-boot-confirm`` 服务调用原生静态工具，核对运行内核、启动参数中的
+会拒绝候选内核并保留已确认版本。候选启动后，systemd 的
+``reliefos-boot-confirm`` 服务调用引导核对工具，核对运行内核、启动参数中的
 A/B 槽位、发布代数和 initramfs 摘要，以及完整的已安装载荷，才确认本次启动。
 同一 ``uname -r`` 下不同 initramfs 不能互相代为确认。
+确认期间持有 POSIX 更新锁，每份 ESP 内核及 initramfs 只读取并校验一次，
+随后依据有效槽位的发布代数判定最新版本。
+
+确认工具也可从根文件系统的
+``/.reliefos/kernel-bundles/<release>/<initramfs-sha256>`` 读取完整载荷，
+并按运行版本和启动参数中的 initramfs 摘要选择目录。载荷必须通过完整性校验，
+且其内核、模块 ABI 与启动记录一致。可使用 ``reliefos-mkbundle --persist`` 生成持久
+载荷。pacman 的更新钩子使用这一持久载荷。
 
 若候选内核 panic、被复位或在确认前中断，下次启动自动选择保留的已确认槽位。
-此机制不主动复位已挂起的机器，也不回滚用户态 APK；它只在下一次启动时回退
-内核及 initramfs。达到默认运行级的核心服务启动顺序是确认边界，不代表所有
+此机制不主动复位已挂起的机器，也不回滚用户态 pacman 事务；它只在下一次启动时回退
+内核及 initramfs。达到 multi-user.target 的核心服务启动顺序是确认边界，不代表所有
 桌面应用、网络服务或外设都经过健康检查。再次发布不同候选版本时，原生发布器
 会覆盖未确认槽位，继续保留最后一个已确认版本。相同候选的重试发布是幂等的，
 不会暗中重置已经消耗的试启动次数。
@@ -86,9 +95,13 @@ A/B 槽位、发布代数和 initramfs 摘要，以及完整的已安装载荷�
 
     /usr/libexec/reliefos/kernel-bundle --boot-status / /boot
 
-健康记录绑定到不可变选择记录的发布代数；迁移标记存在后，缺失、损坏或旧代数
-的健康记录不会被当作启动成功。已有安装必须先通过匹配安装器更新引导资源，
-再使用新在线更新器；日常更新不直接替换正在使用的 BIOS/EFI 加载器。
+Arch/systemd 系统由 ``reliefos-boot`` 包提供并在根文件系统装配时启用
+``reliefos-boot-confirm.service``。该服务在 ``multi-user.target`` 完成后运行，
+等待 ``/boot`` 挂载，并要求它是独立挂载点。确认命令失败时服务进入失败状态，
+候选版本保持未确认。管理员可以在修复启动分区问题后重新启动该服务。
+
+健康记录绑定到不可变选择记录的发布代数。缺失、损坏或旧代数的健康记录
+不会被当作启动成功。日常包更新保留正在使用的 BIOS/EFI 加载器。
 
 故障模型包括任一步写入/同步失败、未同步数据或目录条目丢失，以及非当前
 选择记录撕裂。同步成功的数据被设备丢弃、任意 FAT 元数据损坏，以及更新
@@ -99,9 +112,9 @@ QEMU、VMware 和真实硬件的运行证据分别记录，不能互相替代。
 GRUB 中检查摘要参数、成对载荷和回退选择::
 
     TMPDIR="$PWD/out/tmp" python3 tools/test_kernel_slots_qemu.py \
-        --stage out/x86_64/release --output out/grub-slot-check
+        --stage out/arch-root/x86_64/release --output out/grub-slot-check
 
-先在同一 ``--stage`` 构建 ``grub-host grub-efi``，输出目录必须尚不存在。
+先对同一输出运行 ``make build``，输出目录必须尚不存在。
 GRUB 的本地补丁为上游 ``hashsum`` 增加单文件 ``--expected`` 比对；选择器
 独立验证内核和 initramfs 的实际字节，避免把缺项校验清单当作载荷验证。
 升级内核包不替换固件加载器；更新此选择器时，必须同时安装同版 BIOS/EFI

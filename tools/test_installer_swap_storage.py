@@ -22,7 +22,7 @@ def fixture(root,kind):
     (root/"dev/block").mkdir(parents=True)
     (root/"bus/pci").mkdir(parents=True)
     if kind=="platform":
-        disk=root/"devices/platform/leonos-block/sda"
+        disk=root/"devices/platform/reliefos-block/sda"
     else:
         parent=root/"devices/pci0000:00/0000:00:03.0"
         disk=parent/"block/sda"

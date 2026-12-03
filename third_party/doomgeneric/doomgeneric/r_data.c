@@ -20,7 +20,6 @@
 #include <stdio.h>
 
 #include "deh_main.h"
-#include "doomgeneric.h"
 #include "i_swap.h"
 #include "i_system.h"
 #include "z_zone.h"
@@ -38,27 +37,6 @@
 
 
 #include "r_data.h"
-
-/* Loading Freedoom's renderer data requires hundreds of small WAD reads.
- * ReliefOS uses cooperative yielding while storage requests are in flight, so
- * periodically hand control back to the desktop instead of making startup
- * appear frozen on slower virtual disks. */
-static void R_StartupYield(void)
-{
-#if defined(LEONOS_DOOM)
-    DG_SleepMs(1);
-#endif
-}
-
-static void R_StartupProgress(uint32_t progress, const char *message)
-{
-#if defined(LEONOS_DOOM)
-    DG_StartupProgress(progress, message);
-#else
-    (void)progress;
-    (void)message;
-#endif
-}
 
 /* The standard WAD patch header has four 16-bit fields followed by one
  * 32-bit column offset per pixel column.  Freedoom's patches are far smaller
@@ -608,8 +586,6 @@ void R_InitTextures (void)
     {
 	if (!(i&63))
 	    printf (".");
-	if (i != 0 && !(i & 31))
-	    R_StartupYield();
 
 	if (i == numtextures1)
 	{
@@ -671,12 +647,9 @@ void R_InitTextures (void)
     
     // Precalculate whatever possible.	
 
-    R_StartupProgress(89, "Indexing texture data");
     for (i=0 ; i<numtextures ; i++)
     {
 	R_GenerateLookup (i);
-	if (i != 0 && !(i & 7))
-	    R_StartupYield();
     }
     
     // Create translation table for global animation.
@@ -732,8 +705,6 @@ void R_InitSpriteLumps (void)
     {
 	if (!(i&63))
 	    printf (".");
-	if (i != 0 && !(i & 15))
-	    R_StartupYield();
 
 	patch = W_CacheLumpNum (firstspritelump+i, PU_CACHE);
 	spritewidth[i] = SHORT(patch->width)<<FRACBITS;
@@ -767,16 +738,12 @@ void R_InitColormaps (void)
 //
 void R_InitData (void)
 {
-    R_StartupProgress(88, "Loading textures");
     R_InitTextures ();
     printf (".");
-    R_StartupProgress(90, "Loading flats");
     R_InitFlats ();
     printf (".");
-    R_StartupProgress(91, "Loading sprites");
     R_InitSpriteLumps ();
     printf (".");
-    R_StartupProgress(91, "Loading lighting");
     R_InitColormaps ();
 }
 

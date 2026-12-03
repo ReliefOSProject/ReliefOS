@@ -72,16 +72,16 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
         cleanup.callback(fixture.doCleanups)
         fixture.stage()
         archive = work / "initramfs.cpio"
-        subprocess.run([fixtures.KERNEL_TOOLS, "initramfs-stage", ROOT, fixture.output,
-                        fixtures.BUSYBOX, fixtures.BUSYBOX.with_name("busybox.links"), archive, "0", fixtures.RECOVERY], check=True)
+        fixtures.make_initramfs(archive)
         final_root = work / "final-root"
-        subprocess.run([fixtures.KERNEL_TOOLS, "kernel-payload", fixture.install, fixture.output,
-                        archive, final_root], check=True)
+        fixtures.make_bundle(fixture, final_root, archive)
+        bundle_version = final_root / "usr/lib/reliefos/kernel" / fixtures.RELEASE
         source = work / "source"
         source.mkdir()
-        subprocess.run([fixtures.KERNEL_TOOLS, "boot-payload", fixture.install / "kernel.sys", archive, source], check=True)
+        subprocess.run([fixture.binary, "boot-payload", bundle_version / "boot.env",
+                        bundle_version / "kernel.sys", bundle_version / "initramfs.cpio", source], check=True)
         for relative in ("grub/grub.cfg", "grub/kernel-slots.cfg", "grub/other-systems.cfg",
-                         "grub/fonts/leonos-unicode.pf2", "grub/theme/theme.txt", "EFI/BOOT/BOOTX64.EFI"):
+                         "grub/fonts/unicode.pf2", "grub/theme/theme.txt", "EFI/BOOT/BOOTX64.EFI"):
             file = source / relative
             file.parent.mkdir(parents=True, exist_ok=True)
             if relative.endswith("kernel.sys"):
@@ -96,7 +96,7 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
             target.mkdir()
             subprocess.run([executable, source, target, "0", str(uefi), "0"], check=True, env=env)
             version = target / "reliefos/versions" / fixtures.RELEASE / hashlib.sha256(archive.read_bytes()).hexdigest()
-            assert (version / "kernel.sys").read_bytes() == (source / "reliefos/kernel.sys").read_bytes()
+            assert (version / "kernel.sys").read_bytes() == (bundle_version / "kernel.sys").read_bytes()
             assert (version / "initramfs.cpio").read_bytes() == archive.read_bytes()
             assert not (target / "reliefos/kernel.sys").exists()
             state = target / "reliefos/state"
@@ -104,10 +104,10 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
             assert (target / "grub/grub.cfg").read_text() == "new payload\n"
             assert (target / "EFI/BOOT/BOOTX64.EFI").exists() == bool(uefi)
             assert not (target / "grub/i386-pc").exists()
-            (target / "leonos").mkdir(exist_ok=True)
-            (target / "leonos/kernel.sys").write_text("preserved rollback")
+            (target / "user-files").mkdir(exist_ok=True)
+            (target / "user-files/data").write_text("preserved user data")
             subprocess.run([executable, source, target, "0", "0", "1"], check=True, env=env)
-            assert (target / "leonos/kernel.sys").read_text() == "preserved rollback"
+            assert (target / "user-files/data").read_text() == "preserved user data"
             assert before_slots == {path.name: path.read_bytes() for path in state.glob("kernel-*")}
             assert (f"uefi={uefi}\n") in (target / "reliefos/config/bootloaders.conf").read_text()
         target = work / "unsafe"
@@ -127,7 +127,7 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
         (source / "EFI/BOOT/BOOTX64.EFI").write_bytes(b"MZ" + b"\0" * 62)
         # A good media kernel is insufficient: a missing or corrupt root module
         # must reject the whole transaction before even creating ESP state.
-        module = final_root / "lib/modules" / fixtures.RELEASE / "kernel/helper.ko"
+        module = final_root / "usr/lib/modules" / fixtures.RELEASE / "kernel/helper.ko"
         original_module = module.read_bytes()
         module.write_bytes(original_module + b"corrupt")
         assert subprocess.run([executable, source, missing_target, "0", "1", "0"], env=env).returncode
@@ -136,7 +136,7 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
         # The metadata adapter maps Linux device nodes to owned files. Successful
         # BIOS writes are made by real locked GNU grub-bios-setup; guest tests
         # separately exercise the full upstream grub-install executable.
-        shutil.copytree(grub / "lib/grub/i386-pc", source / "grub/i386-pc", copy_function=os.link)
+        shutil.copytree(grub / "lib/grub/i386-pc", source / "grub/i386-pc")
         (source / "EFI/BOOT/BOOTX64.EFI").write_bytes(b"MZ" + b"\0" * 62)
 
         def disk_fixture(name):

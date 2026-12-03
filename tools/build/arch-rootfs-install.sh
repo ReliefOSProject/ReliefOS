@@ -1,0 +1,191 @@
+#!/bin/bash
+# Container-side Arch guest assembly. Reserve stdout for the resulting archive.
+set -euo pipefail
+export LC_ALL=C
+exec 3>&1 1>&2
+fingerprint=$1
+desktop=$2
+repository_url=$3
+repo=rpr
+work=$(mktemp -d /tmp/reliefos-rootfs.XXXXXXXX)
+root=$work/root
+fail() { printf 'arch-rootfs: %s\n' "$*" >&2; exit 1; }
+mkdir -p -- "$root"/{dev,proc,sys,run,var/lib/pacman} "$work/cache"
+# The reusable root has no boot filesystem during package installation.
+mkdir -- "$work/hooks"
+ln -s /dev/null "$work/hooks/90-reliefos-boot-update.hook"
+
+bash /rpr-trust.sh "/rpr/$repo.gpg" "$fingerprint" "$work/gnupg"
+# The RPR database must be signed by the pinned key, not just any Arch key.
+mkdir -m 700 -- "$work/verify"
+gpgv --homedir "$work/verify" --keyring "/rpr/$repo.gpg" -- "/rpr/$repo.db.sig" "/rpr/$repo.db"
+pacman-key --gpgdir "$work/gnupg" --populate archlinux
+cat > "$work/pacman.conf" <<'CONF'
+[options]
+Architecture = x86_64
+SigLevel = Required DatabaseOptional TrustedOnly
+LocalFileSigLevel = Required TrustedOnly
+ParallelDownloads = 10
+
+[rpr]
+SigLevel = Required TrustedOnly
+Server = file:///rpr
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+CONF
+
+# Give install scripts and hooks Linux API filesystems without exposing the
+# host's /dev, init sockets or writable /sys. Container teardown owns cleanup
+# if the transaction aborts before the explicit unmounts below.
+mount -t proc -o nosuid,nodev,noexec proc "$root/proc"
+mount -t sysfs -o ro,nosuid,nodev,noexec sysfs "$root/sys"
+mount -t tmpfs -o nosuid,nodev,noexec,mode=755,size=32m tmpfs "$root/run"
+mount -t tmpfs -o nosuid,noexec,mode=755,size=8m tmpfs "$root/dev"
+mknod -m 666 "$root/dev/null" c 1 3
+mknod -m 666 "$root/dev/zero" c 1 5
+mknod -m 666 "$root/dev/full" c 1 7
+mknod -m 666 "$root/dev/random" c 1 8
+mknod -m 666 "$root/dev/urandom" c 1 9
+mknod -m 666 "$root/dev/tty" c 5 0
+ln -s /proc/self/fd "$root/dev/fd"
+ln -s /proc/self/fd/0 "$root/dev/stdin"
+ln -s /proc/self/fd/1 "$root/dev/stdout"
+ln -s /proc/self/fd/2 "$root/dev/stderr"
+
+pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cache"
+    --gpgdir "$work/gnupg" --logfile "$work/pacman.log" --hookdir "$work/hooks" --noconfirm)
+# The host entry bind-mounts this shared build input.
+# shellcheck source=/dev/null
+source /guest-packages.sh
+declare -a guest_packages local_packages
+reliefos_guest_packages "$desktop" || fail "invalid desktop profile: $desktop"
+"${pacman[@]}" -Syu "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+# libalpm can report a failing post-transaction hook but still return success.
+if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
+
+"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units dracut "${local_packages[@]}"
+for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
+    [[ $(readlink -- "$root/${entry%:*}") == "${entry#*:}" ]] || fail "unexpected merged-usr link: ${entry%:*}"
+done
+[[ $(readlink -- "$root/etc/os-release") == ../usr/lib/reliefos/os-release ]]
+grep -Fxq ID=reliefos "$root/etc/os-release"
+[[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
+for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved,timesyncd} \
+    usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
+    usr/bin/reliefos-kernel-bundle usr/bin/reliefos-kernel-prune \
+    usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle \
+    usr/libexec/reliefos/pacman-keyring; do
+    [[ -x $root/$file ]] || fail "missing executable: $file"
+done
+for file in usr/lib/libreliefos.so.2 usr/lib/dracut/dracut-functions.sh usr/lib/systemd/system/dbus.service \
+    usr/share/libalpm/hooks/90-reliefos-boot-update.hook \
+    usr/lib/systemd/system/reliefos-boot-confirm.service \
+    usr/lib/systemd/system/reliefos-pacman-init.service \
+    usr/share/libalpm/hooks/reliefos-keyring-update.hook usr/lib/udev/hwdb.bin \
+    var/lib/systemd/catalog/database etc/pam.d/system-login; do
+    [[ -s $root/$file ]] || fail "missing installed or generated file: $file"
+done
+chroot "$root" /usr/bin/getconf GNU_LIBC_VERSION
+chroot "$root" /sbin/init --version
+# locale-gen builds the glibc archive from the system locale definitions.
+sed -i -E 's/^#[[:space:]]*((en_US|zh_CN|ja_JP)\.UTF-8[[:space:]]+UTF-8)[[:space:]]*$/\1/' "$root/etc/locale.gen"
+chroot "$root" /usr/bin/locale-gen
+locales=$(chroot "$root" /usr/bin/locale -a)
+for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
+    grep -Fxq "$locale" <<< "$locales" || fail "missing generated locale: $locale"
+done
+printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
+if [[ $desktop == installer ]]; then
+    for file in usr/bin/installer usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
+        usr/libexec/reliefos/arch-online-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
+        [[ -x $root/$file ]] || fail "missing installer executable: $file"
+    done
+    [[ -s $root/usr/libexec/reliefos/arch-systemd-stamps ]] ||
+        fail 'missing installer systemd stamp helper'
+    systemctl --root="$root" set-default multi-user.target
+elif [[ $desktop == console ]]; then
+    systemctl --root="$root" set-default multi-user.target
+else
+    for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
+        usr/bin/calc usr/bin/fileman usr/bin/osver; do
+        [[ -x $root/$file ]] || fail "missing desktop executable: $file"
+    done
+    if [[ $desktop == xfce ]]; then
+        [[ -x $root/usr/bin/startxfce4 ]] || fail 'missing Xfce session launcher'
+        printf 'xfce\n' > "$root/etc/reliefos/desktop-session"
+    fi
+    [[ $("${pacman[@]}" -Qoq -- "$root/etc/pam.d/xdm") == xorg-xdm ]] ||
+        fail 'XDM PAM configuration has an unexpected owner'
+    [[ $("${pacman[@]}" -Qoq -- "$root/etc/reliefos/xdm/xdm-config") == reliefos-desktop ]] ||
+        fail 'ReliefOS XDM configuration has an unexpected owner'
+    systemctl --root="$root" enable xdm.service
+    [[ $(readlink -- "$root/etc/systemd/system/display-manager.service") == /usr/lib/systemd/system/xdm.service ]] ||
+        fail 'XDM display manager alias is missing'
+    systemctl --root="$root" set-default graphical.target
+fi
+if [[ $desktop != installer ]]; then systemctl --root="$root" enable reliefos-boot-confirm.service; fi
+systemctl --root="$root" enable reliefos-pacman-init.service
+systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
+for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
+    [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
+        fail "network service is not enabled: $service"
+done
+# The new guest uses resolved's local stub. Arch filesystem retains ownership.
+ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
+[[ $(readlink -- "$root/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
+[[ $("${pacman[@]}" -Qoq -- "$root/etc/resolv.conf") == filesystem ]] ||
+    fail 'resolver configuration has an unexpected owner'
+[[ $("${pacman[@]}" -Qoq -- "$root/usr/lib/systemd/network/89-reliefos-wired.network") == reliefos-filesystem ]] ||
+    fail 'wired network configuration has an unexpected owner'
+if [[ $desktop != installer ]]; then
+    [[ $(systemctl --root="$root" is-enabled reliefos-boot-confirm.service) == enabled ]] ||
+        fail 'boot confirmation service is not enabled'
+fi
+[[ $(systemctl --root="$root" is-enabled reliefos-pacman-init.service) == enabled ]] ||
+    fail 'pacman keyring initialization service is not enabled'
+shopt -s nullglob
+releases=("$root"/usr/lib/modules/*)
+[[ ${#releases[@]} == 1 && -d ${releases[0]} ]] || fail 'expected one installed kernel release'
+release=${releases[0]##*/}
+[[ $(<"$root/usr/lib/reliefos/kernel/current-release") == "$release" ]] || fail 'installed kernel release does not match the update package'
+[[ $("${pacman[@]}" -Qoq -- "$root/usr/lib/reliefos/kernel/current-release") == reliefos-kernel ]] || fail 'installed kernel release has an unexpected owner'
+chroot "$root" /usr/bin/reliefos-mkbundle --persist "/usr/lib/modules/$release" /
+bundles=("$root/.reliefos/kernel-bundles/$release/"*)
+[[ ${#bundles[@]} == 1 && -d ${bundles[0]} && ! -L ${bundles[0]} ]] || fail 'expected one persistent kernel bundle'
+digest=${bundles[0]##*/}
+[[ $digest =~ ^[0-9a-f]{64}$ ]] || fail 'invalid persistent kernel bundle digest'
+chroot "$root" /usr/bin/reliefos-kernel-bundle --inspect "/.reliefos/kernel-bundles/$release/$digest" "$release"
+rm -f -- "$root/.reliefos/kernel-bundles/$release/.publish.lock"
+
+# The guest selects its own online repository and initializes a separate
+# pacman trust store on first boot from the installed public keyrings.
+printf '[rpr]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$repository_url" > "$root/etc/pacman.d/reliefos-rpr.conf"
+install -m644 /guest-mirrorlist "$root/etc/pacman.d/mirrorlist"
+[[ $(grep -Ec '^\[core\][[:space:]]*$' "$root/etc/pacman.conf") == 1 ]] || fail 'cannot locate the Arch core repository in pacman.conf'
+# Keep the download user and seccomp enabled on ReliefNT, which has no Landlock.
+awk '/^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/ { next }
+     /^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=/ { $0 = "ParallelDownloads = 10" }
+     /^\[core\][[:space:]]*$/ { print "Include = /etc/pacman.d/reliefos-rpr.conf" }
+     { print }
+     /^[[:space:]]*\[options\][[:space:]]*$/ { print "DisableSandboxFilesystem" }' \
+    "$root/etc/pacman.conf" > "$root/etc/pacman.conf.new"
+chmod --reference="$root/etc/pacman.conf" "$root/etc/pacman.conf.new"
+mv -f -- "$root/etc/pacman.conf.new" "$root/etc/pacman.conf"
+: > "$root/etc/machine-id"
+rm -f -- "$root/var/lib/dbus/machine-id"
+rm -rf -- "$root/var/lib/pacman/sync"
+grep -qv '^#' "$root/etc/pacman.conf"
+if grep -Eq '^[[:space:]]*(NoExtract|Server[[:space:]]*=[[:space:]]*file:)' "$root/etc/pacman.conf"; then
+    fail 'build-only pacman configuration leaked into the guest'
+fi
+[[ ! -e $root/etc/pacman.d/gnupg ]]
+# shellcheck source=/dev/null
+source /systemd-stamps.sh
+reliefos_mark_systemd_updated "$root" "$work/pacman.log" "$work/transaction.log"
+umount "$root/dev" "$root/run" "$root/sys" "$root/proc"
+tar --sort=name --numeric-owner --acls --xattrs --xattrs-include='*' --one-file-system \
+    --zstd -C "$root" -cf - . >&3

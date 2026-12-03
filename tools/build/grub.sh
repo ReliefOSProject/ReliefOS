@@ -1,10 +1,10 @@
 #!/bin/sh
 # Build the locked GNU GRUB firmware platform with its own upstream build rules.
 set -eu
-[ "$#" = 9 ] || { echo 'usage: grub.sh host|efi|guest DEPS LOCK CACHE WORK STAGE MUSL CC TARGET' >&2; exit 2; }
-mode=$1 deps=$2 lock=$3 cache=$4 work=$5 stage=$6 musl=$7 cc=$8 target=$9
+[ "$#" = 6 ] || { echo 'usage: grub.sh host|efi DEPS LOCK CACHE WORK STAGE' >&2; exit 2; }
+mode=$1 deps=$2 lock=$3 cache=$4 work=$5 stage=$6
 repo=$(CDPATH= cd -- "$(dirname "$0")/../.." && pwd)
-case $mode in host|efi|guest) ;; *) exit 2;; esac
+case $mode in host|efi) ;; *) exit 2;; esac
 . "$(CDPATH= cd -- "$(dirname "$0")" && pwd)/upstream-make-environment.sh"
 reliefos_upstream_make_environment
 get() { "$deps" --lock "$lock" --id grub --print "$1"; }
@@ -27,27 +27,12 @@ for adaptation in "$repo"/patches/grub/*.patch; do
 done
 tmp=$(mktemp -d "$stage.new.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
-if [ "$mode" != guest ]; then
-    prefix=$stage
-    sbindir=$prefix/bin
-    CC=${GRUB_HOST_CC:-cc}
-    # Upstream appends utility CFLAGS to target flags too. Preserve its -Os:
-    # -O2 can place .text.unlikely before the PC core's required first entry.
-    CFLAGS='-Os -std=gnu17'
-    LDFLAGS=
-    set --
-else
-    prefix=/usr
-    sbindir=$prefix/sbin
-    resource=$("$cc" -print-resource-dir)
-    : "${GRUB_UAPI:?locked Linux UAPI headers are required for guest tools}"
-    # configure uses -Werror for header probes; link-only driver arguments must
-    # not make every compile-only probe falsely report a missing header.
-    CC="$cc --target=$target --sysroot=$musl --gcc-toolchain=/nonexistent -Wno-unused-command-line-argument -fuse-ld=lld --rtlib=compiler-rt --unwindlib=none -nostdinc -isystem $musl/include -isystem $resource/include -idirafter $GRUB_UAPI -L$musl/lib"
-    CFLAGS='-Os -std=gnu17'
-    LDFLAGS=-static
-    set -- --host=x86_64-linux-musl --build=x86_64-pc-linux-gnu --sysconfdir=/etc --localstatedir=/var
-fi
+prefix=$stage
+sbindir=$prefix/bin
+CC=${GRUB_HOST_CC:-cc}
+# Keep upstream's -Os: -O2 can place .text.unlikely before the PC entry.
+CFLAGS='-Os -std=gnu17'
+LDFLAGS=
 BUILD_CC=${GRUB_HOST_CC:-cc}
 TARGET_CC=${GRUB_PC_CC:-gcc}
 export CC CFLAGS LDFLAGS BUILD_CC TARGET_CC
@@ -57,17 +42,12 @@ cd "$work/build"
 "$source/configure" --prefix="$prefix" --bindir="$prefix/bin" --sbindir="$sbindir" \
     --libdir="$prefix/lib" --target="$arch" --with-platform="$platform" --disable-werror \
     --disable-nls --disable-device-mapper --disable-libzfs --disable-efiemu \
-    --disable-grub-mkfont --disable-grub-mount "$@"
+    --disable-grub-mkfont --disable-grub-mount
 make -j"${GRUB_JOBS:-4}"
 make DESTDIR="$tmp" install
-if [ "$mode" != guest ]; then
-    # configure uses the final stable prefix; keep the publication atomic.
-    installed=$tmp$prefix
-    license_dir=$installed/share/licenses/grub
-else
-    installed=$tmp
-    license_dir=$installed/usr/share/licenses/grub
-fi
+# configure uses the final stable prefix; keep publication atomic.
+installed=$tmp$prefix
+license_dir=$installed/share/licenses/grub
 mkdir -p "$license_dir"
 cp "$source/COPYING" "$license_dir/"
 mkdir -p "$license_dir/patches"

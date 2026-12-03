@@ -1,9 +1,11 @@
 #include "clipboard/history.h"
+#include "clipboard/image_payload.h"
 #include "clipboard/selection.h"
 #include "clipboard/manager.h"
 #include <assert.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <png.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -45,7 +47,7 @@ int main(int argc, char **argv)
     for (const char *invalid : invalid_uris)
         assert(!local_uri(invalid, strlen(invalid), path));
     Array<Text> paths;
-    assert(paths.push(ra::text("/tmp/中文 a\n%")) && paths.push(ra::text("/tmp/b")));
+    assert(paths.push(relief::text("/tmp/中文 a\n%")) && paths.push(relief::text("/tmp/b")));
     Entry files;
     assert(file_payload(paths, true, files));
     Array<Text> decoded;
@@ -77,6 +79,43 @@ int main(int argc, char **argv)
     if (!getenv("DISPLAY")) return 0;
     Selection owner, consumer;
     assert(owner.open() && consumer.open());
+    Array<unsigned char> rgb;
+    const unsigned width = 257, height = 151;
+    assert(rgb.resize(size_t(width) * height * 3));
+    uint32_t random = 42;
+    for (size_t i = 0; i < rgb.size(); ++i) {
+        random ^= random << 13; random ^= random >> 17; random ^= random << 5;
+        rgb[i] = static_cast<unsigned char>(random);
+    }
+    Entry picture;
+    assert(image_payload(rgb.data(), width, height, picture));
+    assert(picture.find("image/png") && picture.find("image/bmp"));
+    assert(!image_payload(rgb.data(), 0, height, picture));
+    assert(picture.find("image/png") && picture.find("image/bmp"));
+    assert(owner.publish(picture));
+    transfer(owner, consumer, "image/png");
+    assert(!status && received.type == consumer.atom("image/png") && received.format == 8);
+    png_image png{}; png.version = PNG_IMAGE_VERSION;
+    assert(png_image_begin_read_from_memory(&png, received.bytes.c_str(), received.bytes.size()));
+    assert(png.width == width && png.height == height);
+    png.format = PNG_FORMAT_RGB;
+    Array<unsigned char> decoded_png;
+    assert(decoded_png.resize(PNG_IMAGE_SIZE(png)));
+    assert(png_image_finish_read(&png, nullptr, decoded_png.data(), 0, nullptr));
+    assert(decoded_png.size() == rgb.size() && !memcmp(decoded_png.data(), rgb.data(), rgb.size()));
+    png_image_free(&png);
+    transfer(owner, consumer, "image/bmp");
+    assert(!status && received.type == consumer.atom("image/bmp") && received.format == 8);
+    const auto *bmp = reinterpret_cast<const unsigned char *>(received.bytes.c_str());
+    const size_t stride = (size_t(width) * 3 + 3) & ~size_t(3);
+    assert(received.bytes.size() == 54 + stride * height && bmp[0] == 'B' && bmp[1] == 'M');
+    assert(Selection::word(received.bytes, 0) != 0);
+    for (unsigned y = 0; y < height; ++y) for (unsigned x = 0; x < width; ++x) {
+        const unsigned char *pixel = bmp + 54 + size_t(height - 1 - y) * stride + size_t(x) * 3;
+        const unsigned char *source = rgb.data() + (size_t(y) * width + x) * 3;
+        assert(pixel[0] == source[2] && pixel[1] == source[1] && pixel[2] == source[0]);
+    }
+    puts("PASS image publication, PNG/BMP pixels and incremental transfer");
     Entry text;
     Array<char> large;
     assert(large.resize(300000));

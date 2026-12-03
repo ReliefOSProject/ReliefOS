@@ -36,7 +36,7 @@ def main():
                      "no-entropy", *successful, "clear-write-fail", "clear-sync-fail"):
             image = work / f"{case}.raw"
             with image.open("wb") as stream:
-                stream.truncate((192 if case == "small" else 384) * 1024**2)
+                stream.truncate((192 if case == "small" else 768) * 1024**2)
             if case == "old-fat":
                 old = work / "old-esp.fat"
                 with old.open("wb") as stream:
@@ -77,8 +77,8 @@ def main():
             bios = case not in ("uefi-only", "external")
             assert table["label"] == "gpt" and len(parts) == (3 if bios else 2)
             assert [(p["start"], p["size"]) for p in parts[:-1]] == (
-                [(2048, 2048), (4096, 262144)] if bios else [(2048, 262144)])
-            assert parts[-1]["start"] == (266240 if bios else 264192)
+                [(2048, 2048), (4096, 1048576)] if bios else [(2048, 1048576)])
+            assert parts[-1]["start"] == (1052672 if bios else 1050624)
             expected_types = (["21686148-6449-6E6F-744E-656564454649"] if bios else []) + [
                 "C12A7328-F81F-11D2-BA4B-00A0C93EC93B", "0FC63DAF-8483-4772-8E79-3D69D8477DE4"]
             assert [p["type"].upper() for p in parts] == expected_types

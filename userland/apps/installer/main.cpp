@@ -43,10 +43,8 @@ extern "C" {
 #include "installer_tty.h"
 #include "installer_tui.h"
 #include "installer_tui_partitions.h"
-#include "installer_update.h"
 #include "installer_job.h"
 #include "installer_label_wrap.h"
-#include "../reliefapk/process.h"
 #include "model.h"
 
 enum partition_prompt_action {
@@ -86,7 +84,6 @@ static int partition_view_error;
 static Fl_Button *partition_edit_buttons[4];
 static Fl_Choice *partition_role_choice;
 static Fl_Button *partition_role_button;
-static Fl_Choice *update_root_choice, *update_esp_choice;
 static Fl_Check_Button *format_esp_checkbox;
 static Fl_Input *confirm_input;
 static Fl_Choice *desktop_choice;
@@ -100,8 +97,6 @@ static Fl_Box *account_hint;
 static Fl_Box *status_box;
 static Fl_Box *detail_box;
 static Fl_Box *progress_text_box;
-static Fl_Box *update_activity_box;
-static char update_activity_text[768];
 static Fl_Box *progress_percent_box;
 static Fl_Progress *progress_bar;
 static int ui_busy;
@@ -112,14 +107,6 @@ static int render_pending;
 static int account_input_overflow[5];
 static int confirm_input_overflow;
 static int review_plan_error;
-static ra::Process update_process;
-static struct installer_update_info update_info;
-static Fl_Text_Buffer *update_log_buffer;
-static Fl_Text_Display *update_log_display;
-static int update_job, update_checked, update_protocol_error;
-static int update_cancel_requested;
-static struct installer_update_session update_session;
-static char update_message[256];
 static struct installer_job install_job;
 static char installed_boot_file[128];
 
@@ -196,7 +183,7 @@ static Fl_Button *make_button(const char *text, int x, int y, int w, int h,
 
 static const char *page_label(enum installer_page target)
 {
-    return installer_model_page_title(target, (enum installer_mode)install_mode);
+    return installer_model_page_title(target);
 }
 
 static const char *sidebar_label(enum installer_page target)
@@ -204,15 +191,13 @@ static const char *sidebar_label(enum installer_page target)
     switch (target) {
     case INSTALLER_PAGE_LANGUAGE: return T("Language");
     case INSTALLER_PAGE_LICENSE: return T("License");
-    case INSTALLER_PAGE_MODE: return T("Mode");
     case INSTALLER_PAGE_DISK: return T("Disk");
     case INSTALLER_PAGE_BOOTLOADERS: return T("Bootloaders");
     case INSTALLER_PAGE_PARTITIONS: return T("Partitions");
     case INSTALLER_PAGE_SYSTEM: return T("System");
     case INSTALLER_PAGE_ACCOUNTS: return T("Accounts");
     case INSTALLER_PAGE_CONFIRM: return T("Confirm");
-    case INSTALLER_PAGE_PROGRESS:
-        return install_mode == INSTALLER_MODE_UPDATE ? T("Update") : T("Install");
+    case INSTALLER_PAGE_PROGRESS: return T("Install");
     case INSTALLER_PAGE_FINISH: return T("Finish");
     default: return page_label(target);
     }
@@ -220,18 +205,12 @@ static const char *sidebar_label(enum installer_page target)
 
 static const char *primary_label(void)
 {
-    switch (installer_model_action((enum installer_page)page,
-                                   (enum installer_mode)install_mode,
-                                   install_success)) {
+    switch (installer_model_action((enum installer_page)page, install_success)) {
     case INSTALLER_ACTION_INSTALL: return T("Install");
-    case INSTALLER_ACTION_UPDATE: return T("Update");
-    case INSTALLER_ACTION_RETRY:
-        return install_mode == INSTALLER_MODE_UPDATE ? T("Check Again") : T("Review settings");
+    case INSTALLER_ACTION_RETRY: return T("Review settings");
     case INSTALLER_ACTION_RESTART: return T("Restart");
     case INSTALLER_ACTION_CLOSE: return T("Close");
-    case INSTALLER_ACTION_NEXT:
-        return page == INSTALLER_PAGE_DISK && install_mode == INSTALLER_MODE_UPDATE
-            ? (update_checked ? T("Review update") : T("Check Update")) : T("Next");
+    case INSTALLER_ACTION_NEXT: return T("Next");
     }
     return T("Next");
 }
@@ -248,24 +227,20 @@ static int primary_disabled(void)
         return !installer_setup_valid(&setup);
     }
     if (page == INSTALLER_PAGE_DISK)
-        return selected_disk < 0 || (uint32_t)selected_disk >= disk_count ||
-            (install_mode == INSTALLER_MODE_FRESH && installer_partition_disk_error());
+        return selected_disk < 0 || (uint32_t)selected_disk >= disk_count || installer_partition_disk_error();
     if (page == INSTALLER_PAGE_PARTITIONS)
         return partition_view_error || !installer_partition_plan_valid();
-    if (page == INSTALLER_PAGE_CONFIRM && install_mode == INSTALLER_MODE_UPDATE)
-        return !update_checked;
     if (page == INSTALLER_PAGE_CONFIRM)
         return review_plan_error || !installer_partition_plan_valid() || !installer_setup_valid(&setup) ||
                confirm_input_overflow || !confirmation_ok() ||
-               (install_mode==INSTALLER_MODE_FRESH && setup.swap_enabled && swap_size_invalid);
+               (setup.swap_enabled && swap_size_invalid);
     return 0;
 }
 
 static void update_sidebar(void)
 {
     enum installer_page steps[INSTALLER_PAGE_COUNT];
-    int count = installer_model_steps((enum installer_mode)install_mode,
-                                      steps, INSTALLER_PAGE_COUNT);
+    int count = installer_model_steps(steps, INSTALLER_PAGE_COUNT);
     if (brand_setup) brand_setup->copy_label(T("Setup"));
     for (int i = 0; i < INSTALLER_PAGE_COUNT; ++i) {
         Fl_Button *row = sidebar_rows[i];
@@ -278,7 +253,7 @@ static void update_sidebar(void)
             row->labelcolor(active ? COLOR_TEXT : FL_WHITE);
             // Output widgets retain their normal colors while skipping input.
             if (!ui_busy && installer_model_can_visit((enum installer_page)page,
-                steps[i], (enum installer_mode)install_mode, install_success)) row->clear_output();
+                steps[i], install_success)) row->clear_output();
             else row->set_output();
             row->show();
         } else {
@@ -296,9 +271,8 @@ static void update_footer(void)
     else back_button->deactivate();
     if (primary_disabled()) primary_button->deactivate();
     else primary_button->activate();
-    cancel_button->copy_label(update_job == 1 ? T("Cancel check") : T("Cancel"));
-    if ((update_job == 1 && !update_cancel_requested) ||
-        (installer_model_can_cancel((enum installer_page)page, install_success) && !ui_busy)) cancel_button->activate();
+    cancel_button->copy_label(T("Cancel"));
+    if (installer_model_can_cancel((enum installer_page)page, install_success) && !ui_busy) cancel_button->activate();
     else cancel_button->deactivate();
 }
 
@@ -307,7 +281,6 @@ static void refresh_status_widgets(void)
     if (status_box) status_box->copy_label(status_text);
     if (detail_box) detail_box->copy_label(detail_text);
     if (progress_text_box) progress_text_box->copy_label(progress_text);
-    if (update_activity_box) update_activity_box->copy_label(update_activity_text);
     if (progress_bar) {
         char percent[16];
         uint32_t value = progress_value > 100 ? 100 : progress_value;
@@ -347,7 +320,7 @@ static int run_install_worker(void *, struct installer_job_packet *packet)
     packet->format_esp = setup.format_esp;
     copy_text(packet->message, sizeof(packet->message), status_text);
     copy_text(packet->detail, sizeof(packet->detail), detail_text);
-    if (!result) installer_boot_entry_path(packet->info.boot_file, sizeof(packet->info.boot_file));
+    if (!result) installer_boot_entry_path(packet->boot_file, sizeof(packet->boot_file));
     return result;
 }
 
@@ -363,6 +336,8 @@ static void install_pump(void *)
     if (result > 0) { Fl::repeat_timeout(0.08, install_pump); return; }
     ui_busy = install_running = 0;
     install_success = result == 0 && packet->result == 0 && packet->success;
+    fprintf(stderr, "[installer] transaction result=%d success=%d\n",
+            result < 0 ? result : packet->result, install_success);
     if (result < 0) set_error_status(T("Installation worker failed"), result);
     if (result == 0) {
         selected_partition = packet->selected;
@@ -371,7 +346,7 @@ static void install_pump(void *)
         installer_partition_auto = packet->automatic;
         installer_partition_table_replaced = packet->replaced;
         setup.format_esp = packet->format_esp;
-        copy_text(installed_boot_file, sizeof(installed_boot_file), packet->info.boot_file);
+        copy_text(installed_boot_file, sizeof(installed_boot_file), packet->boot_file);
     }
     uint8_t previous_layout = installer_partition_auto;
     installer_partition_reset();
@@ -391,6 +366,7 @@ static void start_install_job(void)
     int error = installer_job_start(&install_job, run_install_worker, NULL, "/var/log/installer.log");
     if (error) {
         install_success = 0;
+        fprintf(stderr, "[installer] transaction result=%d success=0\n", error);
         page = INSTALLER_PAGE_FINISH;
         set_error_status(T("Cannot start the installation worker"), error);
         show_page();
@@ -406,152 +382,6 @@ static void start_install_job(void)
     Fl::add_timeout(0.0, install_pump);
 }
 
-static void update_pump(void *)
-{
-    update_process.step(16384);
-    const char *output = update_process.output();
-    size_t length = update_process.output_size();
-    size_t update_stdout_offset = 0;
-    while (update_stdout_offset < length) {
-        const char *line = output + update_stdout_offset;
-        const char *end = static_cast<const char *>(memchr(line, '\n', length - update_stdout_offset));
-        if (!end) break;
-        size_t bytes = static_cast<size_t>(end - line);
-        char text[512];
-        if (bytes < sizeof(text) && !memchr(line, '\0', bytes)) {
-            memcpy(text, line, bytes);
-            text[bytes] = 0;
-            unsigned value = progress_value;
-            int result = installer_update_session_line(&update_session, &update_info, &value,
-                update_message, sizeof(update_message), text);
-            if (result < 0) update_protocol_error = 1;
-            if (result == 2 || result == 3) {
-                progress_value = value;
-                copy_text(progress_text, sizeof(progress_text), T(update_message));
-                copy_text(status_text, sizeof(status_text), T(update_message));
-            }
-            if (result == 2 || result == 3 || result == 4) {
-                if (installer_update_activity_format(&update_info.activity, update_activity_text,
-                                                     sizeof(update_activity_text)))
-                    update_protocol_error = 1;
-            }
-        } else update_protocol_error = 1;
-        update_stdout_offset += bytes + 1;
-    }
-    update_process.consume_output(update_stdout_offset);
-    if (update_process.output_size() >= 512 || update_process.truncated()) {
-        update_protocol_error = 1;
-        update_process.consume_output(update_process.output_size());
-    }
-    size_t errors = update_process.errors_size();
-    if (errors) {
-        const char *logs = update_process.errors();
-        if (update_log_buffer) {
-            update_log_buffer->append(logs);
-            if (update_log_buffer->length() > 65536) {
-                int start = update_log_buffer->length() - 65536;
-                while (start < update_log_buffer->length() &&
-                    (static_cast<unsigned char>(update_log_buffer->byte_at(start)) & 0xc0) == 0x80) ++start;
-                update_log_buffer->remove(0, start);
-            }
-            if (update_log_display) {
-                update_log_display->insert_position(update_log_buffer->length());
-                update_log_display->show_insert_position();
-            }
-        }
-        update_process.consume_errors(errors);
-    }
-    refresh_status_widgets();
-    if (update_process.running()) { Fl::repeat_timeout(0.08, update_pump); return; }
-    if (update_process.output_size()) update_protocol_error = 1;
-    int session_result = installer_update_session_finish(&update_session, &update_info);
-    int checking = update_job == 1;
-    update_job = 0;
-    ui_busy = 0;
-    install_running = 0;
-    if (checking && !update_protocol_error && (session_result == -ECANCELED ||
-        (update_cancel_requested && !session_result && update_process.exit_code() == 0))) {
-        update_checked = 0;
-        page = INSTALLER_PAGE_DISK;
-        memset(&update_info, 0, sizeof(update_info));
-        set_status(T("Update check canceled"), T("Select a disk or run the checks again."));
-    } else if (update_process.exit_code() == 0 && !update_protocol_error && !session_result) {
-        if (checking) {
-            update_checked = 1;
-            fprintf(stderr, "[installer.elf] inspection complete\n");
-            setup.skip_bios = !(update_info.boot_modes & 1u);
-            setup.skip_uefi = !(update_info.boot_modes & 2u);
-            page = INSTALLER_PAGE_DISK;
-            set_status(T("Ready to update"), T("Review the detected system and boot options, then continue to the summary."));
-        } else {
-            page = INSTALLER_PAGE_FINISH;
-            install_success = 1;
-            progress_value = 100;
-            set_status(T("System update completed successfully"), T("Remove the installation media, then restart."));
-            fprintf(stderr, "[installer.elf] update completed successfully\n");
-        }
-    } else {
-        page = INSTALLER_PAGE_FINISH;
-        install_success = 0;
-        int error = update_protocol_error || session_result == -EPROTO ? EPROTO
-            : update_info.error_number ? update_info.error_number
-            : update_process.exec_error() ? update_process.exec_error() : EIO;
-        char detail[128];
-        snprintf(detail, sizeof(detail), "%s (%d)", strerror(error), error);
-        set_status(update_info.failure[0] ? T(update_info.failure) : T("Update worker failed"), detail);
-    }
-    show_page();
-}
-
-static void start_update_job(int applying)
-{
-    if (update_job || selected_disk < 0 || static_cast<uint32_t>(selected_disk) >= disk_count) return;
-    if (applying && !update_checked) return;
-    if (!applying) memset(&update_info, 0, sizeof(update_info));
-    update_checked = 0;
-    update_protocol_error = 0;
-    update_cancel_requested = 0;
-    memset(&update_session, 0, sizeof(update_session));
-    memset(&update_info.activity, 0, sizeof(update_info.activity));
-    update_activity_text[0] = 0;
-    if (!update_log_buffer) update_log_buffer = new Fl_Text_Buffer();
-    update_log_buffer->text("");
-    char executable[PATH_MAX], modes[2] = {
-        static_cast<char>('0' + (setup.skip_bios ? 0 : 1) + (setup.skip_uefi ? 0 : 2)), 0};
-    ssize_t bytes = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
-    if (bytes < 0 || static_cast<size_t>(bytes) >= sizeof(executable) - 1) {
-        page = INSTALLER_PAGE_FINISH;
-        install_success = 0;
-        set_status(T("Cannot start the update worker"), strerror(bytes < 0 ? errno : ENAMETOOLONG));
-        show_page();
-        return;
-    }
-    executable[bytes] = 0;
-    char root_index[16], esp_index[16];
-    snprintf(root_index, sizeof(root_index), "%d", installer_root_partition);
-    snprintf(esp_index, sizeof(esp_index), "%d", installer_esp_partition);
-    const char *check[] = {executable, "--update-worker", "check-index", disks[selected_disk].path, root_index, esp_index, NULL};
-    const char *apply[] = {executable, "--update-worker", "apply", update_info.disk,
-        update_info.root_uuid, update_info.esp_uuid, update_info.index_sha256, update_info.database_sha256,
-        update_info.world_sha256, modes, NULL};
-    if (!update_process.start(applying ? apply : check, false, ra::AuthMode::Sudo, !applying)) {
-        page = INSTALLER_PAGE_FINISH;
-        install_success = 0;
-        set_status(T("Cannot start the update worker"), strerror(update_process.exec_error() ? update_process.exec_error() : EIO));
-        show_page();
-        return;
-    }
-    update_job = applying ? 2 : 1;
-    ui_busy = 1;
-    install_running = 1;
-    install_success = 0;
-    page = INSTALLER_PAGE_PROGRESS;
-    progress_value = 0;
-    copy_text(progress_text, sizeof(progress_text), applying ? T("Preparing the system update") : T("Checking the selected system"));
-    show_page();
-    Fl::add_timeout(0.0, update_pump);
-}
-
 static void close_now(void)
 {
     explicit_bzero(setup.password, sizeof(setup.password));
@@ -563,16 +393,6 @@ static void close_now(void)
 
 static void cancel_setup(Fl_Widget *, void *)
 {
-    if (update_job == 1) {
-        if (!update_cancel_requested && update_process.request_stop()) {
-            update_cancel_requested = 1;
-            copy_text(status_text, sizeof(status_text), T("Canceling the update check"));
-            copy_text(progress_text, sizeof(progress_text), T("Waiting for the check to release its resources."));
-            update_footer();
-            refresh_status_widgets();
-        }
-        return;
-    }
     if (ui_busy || !installer_model_can_cancel((enum installer_page)page, install_success)) return;
     if (page != INSTALLER_PAGE_FINISH &&
         fl_choice("%s", T("Keep configuring"), T("Exit installer"), NULL,
@@ -591,8 +411,7 @@ static void go_back_now(void *)
     if (ui_busy || !installer_model_can_go_back((enum installer_page)page,
                                                  install_success))
         return;
-    page = (uint8_t)installer_model_prev((enum installer_page)page,
-                                         (enum installer_mode)install_mode);
+    page = (uint8_t)installer_model_prev((enum installer_page)page);
     if (page == INSTALLER_PAGE_DISK) {
         ui_busy = 1;
         refresh_disks();
@@ -614,22 +433,14 @@ static void go_primary_now(void *)
 {
     primary_pending = 0;
     if (primary_disabled()) return;
-    switch (installer_model_action((enum installer_page)page,
-                                   (enum installer_mode)install_mode,
-                                   install_success)) {
+    switch (installer_model_action((enum installer_page)page, install_success)) {
     case INSTALLER_ACTION_INSTALL:
         start_install_job();
         return;
-    case INSTALLER_ACTION_UPDATE:
-        start_update_job(1);
-        return;
     case INSTALLER_ACTION_RETRY:
-        if (install_mode == INSTALLER_MODE_UPDATE) start_update_job(0);
-        else {
-            reset_confirm();
-            page = INSTALLER_PAGE_DISK;
-            show_page();
-        }
+        reset_confirm();
+        page = INSTALLER_PAGE_DISK;
+        show_page();
         return;
     case INSTALLER_ACTION_RESTART:
         fprintf(stderr, "[installer.elf] restart requested from completion page\n");
@@ -647,12 +458,7 @@ static void go_primary_now(void *)
         break;
     }
 
-    if (page == INSTALLER_PAGE_DISK && install_mode == INSTALLER_MODE_UPDATE && !update_checked) {
-        start_update_job(0);
-        return;
-    }
-    page = (uint8_t)installer_model_next((enum installer_page)page,
-                                         (enum installer_mode)install_mode);
+    page = (uint8_t)installer_model_next((enum installer_page)page);
     if (page == INSTALLER_PAGE_DISK) {
         ui_busy = 1;
         refresh_disks();
@@ -732,78 +538,13 @@ static void build_license_page(void)
     reliefos_fltk::style(accept);
 }
 
-/** @brief Start a fresh mode with both firmware defaults after leaving update mode. */
-static void mode_selected(Fl_Widget *widget, void *data)
+static void build_welcome_page(void)
 {
-    if (!static_cast<Fl_Round_Button *>(widget)->value()) return;
-    if ((uint8_t)(uintptr_t)data == INSTALLER_MODE_FRESH && install_mode != INSTALLER_MODE_FRESH)
-        setup.skip_bios = setup.skip_uefi = 0;
-    if (install_mode != (uint8_t)(uintptr_t)data) {
-        installer_partition_select_mode((uint8_t)(uintptr_t)data);
-        partition_table = tui_partition_table{};
-        partition_view_error = 0;
-        update_checked = 0;
-        reset_confirm();
-    }
-    schedule_render();
-}
-
-static void build_mode_page(void)
-{
-    make_heading(T("Installation type"), 20);
-    make_label(T("Choose a new installation or update an existing ReliefOS system."),
+    make_heading(T("Online installation"), 20);
+    make_label(T("Install ReliefOS from signed Arch and RPR repositories."),
                CONTENT_X, 62, CONTENT_W, 44, 15, 1);
-    Fl_Round_Button *fresh = new Fl_Round_Button(CONTENT_X + 20, 124, CONTENT_W - 20, 36,
-                                                  T("Fresh Install"));
-    Fl_Round_Button *update = new Fl_Round_Button(CONTENT_X + 20, 242, CONTENT_W - 20, 36,
-                                                   T("Update Existing System"));
-    fresh->type(FL_RADIO_BUTTON);
-    update->type(FL_RADIO_BUTTON);
-    fresh->value(install_mode == INSTALLER_MODE_FRESH);
-    update->value(install_mode == INSTALLER_MODE_UPDATE);
-    fresh->callback(mode_selected, (void *)(uintptr_t)INSTALLER_MODE_FRESH);
-    update->callback(mode_selected, (void *)(uintptr_t)INSTALLER_MODE_UPDATE);
-    reliefos_fltk::style(fresh);
-    reliefos_fltk::style(update);
-    make_label(T("Prepare a clean ReliefOS system with automatic or manual disk partitioning."),
-               CONTENT_X + 20, 164, CONTENT_W - 20, 56, 15, 1);
-    make_label(T("Update preserves users, personal files, installed software and local configuration."),
-               CONTENT_X + 20, 282, CONTENT_W - 20, 68, 15, 1);
-}
-
-static void update_partition_selected(Fl_Widget *widget, void *)
-{
-    auto *choice = static_cast<Fl_Choice *>(widget);
-    int index = choice->mvalue() ? int((intptr_t)choice->mvalue()->user_data()) - 1 : -1;
-    if (widget == update_root_choice) installer_root_partition = index;
-    else installer_esp_partition = index;
-    update_checked = 0;
-    schedule_render();
-}
-
-static void refresh_update_partitions(void)
-{
-    if (!update_root_choice || !update_esp_choice) return;
-    refresh_partitions();
-    update_root_choice->clear(); update_esp_choice->clear();
-    update_root_choice->add(T("Automatically identify a single ReliefOS installation"));
-    update_esp_choice->add(T("Use the selected installation's fstab"));
-    update_root_choice->value(0); update_esp_choice->value(0);
-    for (uint32_t i = 0; i < partition_count; ++i) {
-        char line[256]; format_partition_line(line, sizeof(line), &partitions[i]);
-        Fl_Choice *choice = partitions[i].gpt_type == RELIEFOS_BLOCK_GPT_ESP ? update_esp_choice :
-            partitions[i].gpt_type == RELIEFOS_BLOCK_GPT_LINUX ? update_root_choice : nullptr;
-        if (!choice) continue;
-        char escaped[sizeof(line) * 2]; size_t used = 0;
-        for (const char *p = line; *p; ++p) {
-            if (*p == '/' || *p == '\\' || *p == '&') escaped[used++] = '\\';
-            escaped[used++] = *p;
-        }
-        escaped[used] = 0;
-        choice->add(escaped, 0, nullptr, (void *)(intptr_t)(partitions[i].index + 1));
-        int selected = choice == update_root_choice ? installer_root_partition : installer_esp_partition;
-        if (selected == (int)partitions[i].index) choice->value(choice->size() - 2);
-    }
+    make_label(T("After installation, update ReliefOS with pacman -Syu."),
+               CONTENT_X, 124, CONTENT_W, 44, 15, 1);
 }
 
 static void select_disk(Fl_Widget *, void *)
@@ -814,11 +555,9 @@ static void select_disk(Fl_Widget *, void *)
     partition_table = tui_partition_table{};
     partition_view_error = 0;
     int result = installer_partition_select_disk(target);
-    if (result < 0 && install_mode == INSTALLER_MODE_FRESH)
+    if (result < 0)
         set_error_status(T("Cannot read the selected disk"), result);
-    update_checked = 0;
     reset_confirm();
-    refresh_update_partitions();
     schedule_render();
 }
 
@@ -833,7 +572,6 @@ static void refresh_disk_list(void)
     }
     if (selected_disk >= 0 && (uint32_t)selected_disk < disk_count)
         disk_browser->value(selected_disk + 1);
-    refresh_update_partitions();
     update_footer();
     refresh_status_widgets();
 }
@@ -841,7 +579,6 @@ static void refresh_disk_list(void)
 static void refresh_pressed(Fl_Widget *, void *)
 {
     if (ui_busy) return;
-    update_checked = 0;
     reset_confirm();
     ui_busy = 1;
     refresh_disks();
@@ -854,43 +591,15 @@ static void bootloader_install_changed(Fl_Widget *, void *);
 
 static void build_disk_page(void)
 {
-    make_heading(install_mode == INSTALLER_MODE_UPDATE
-        ? T("Select Disk to Update") : T("Select Installation Disk"), 20);
-    make_label(install_mode == INSTALLER_MODE_UPDATE
-        ? T("Select a disk and check its existing installation before continuing.")
-        : T("Select the target. The disk layout is configured in the following steps."),
+    make_heading(T("Select Installation Disk"), 20);
+    make_label(T("Select the target. The disk layout is configured in the following steps."),
         CONTENT_X, 62, CONTENT_W, 48, 14, 1);
     make_button(T("Refresh"), CONTENT_X + CONTENT_W - 130, 112, 130, 30, refresh_pressed, nullptr);
-    disk_browser = new Fl_Hold_Browser(CONTENT_X, 154, CONTENT_W,
-        CONTENT_H - (install_mode == INSTALLER_MODE_UPDATE ? 370 : 248));
+    disk_browser = new Fl_Hold_Browser(CONTENT_X, 154, CONTENT_W, CONTENT_H - 248);
     disk_browser->callback(select_disk);
     disk_browser->textsize(14);
     disk_browser->selection_color(COLOR_SIDEBAR);
     reliefos_fltk::style(disk_browser);
-    if (install_mode == INSTALLER_MODE_UPDATE) {
-        const int column = (CONTENT_W - 16) / 2;
-        make_label(T("ReliefOS system partition"), CONTENT_X, CONTENT_H - 208, column, 24, 14, 0);
-        update_root_choice = new Fl_Choice(CONTENT_X, CONTENT_H - 180, column, 32);
-        make_label(T("EFI system partition"), CONTENT_X + column + 16, CONTENT_H - 208, column, 24, 14, 0);
-        update_esp_choice = new Fl_Choice(CONTENT_X + column + 16, CONTENT_H - 180, column, 32);
-        update_root_choice->callback(update_partition_selected);
-        update_esp_choice->callback(update_partition_selected);
-        reliefos_fltk::style(update_root_choice); reliefos_fltk::style(update_esp_choice);
-        if (update_checked) {
-            char detected[512];
-            snprintf(detected, sizeof(detected), "%s: %s → %s\n%s: %s", T("Version"),
-                update_info.installed_version, update_info.media_version, T("System partition"), update_info.root_device);
-            make_label(detected, CONTENT_X, CONTENT_H - 144, CONTENT_W, 48, 13, 1);
-            make_label(T("Update bootloader software"), CONTENT_X, CONTENT_H - 92, CONTENT_W - 200, 30, 14, 1);
-            auto *bios = new Fl_Check_Button(CONTENT_X + CONTENT_W - 188, CONTENT_H - 92, 86, 30, "BIOS");
-            bios->value(!setup.skip_bios);
-            bios->callback(bootloader_install_changed, (void *)(uintptr_t)1);
-            auto *uefi = new Fl_Check_Button(CONTENT_X + CONTENT_W - 94, CONTENT_H - 92, 86, 30, "UEFI");
-            uefi->value(!setup.skip_uefi);
-            uefi->callback(bootloader_install_changed, (void *)(uintptr_t)2);
-            reliefos_fltk::style(bios); reliefos_fltk::style(uefi);
-        }
-    }
     status_box = make_label(status_text, CONTENT_X, CONTENT_H - 60, CONTENT_W, 24, 14, 1);
     detail_box = make_label(detail_text, CONTENT_X, CONTENT_H - 34, CONTENT_W, 30, 13, 1);
     refresh_disk_list();
@@ -938,8 +647,8 @@ static void refresh_partition_list(void)
             (uint32_t)selected_disk < disk_count &&
             !installer_partition_plan_default(&disks[selected_disk], installer_boot_modes(), &plan)) {
             snprintf(line, sizeof(line), setup.skip_bios
-                ? T("Automatic plan: ESP 128 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation.")
-                : T("Automatic plan: BIOS Boot 1 MiB; ESP 128 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."),
+                ? T("Automatic plan: ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation.")
+                : T("Automatic plan: BIOS Boot 1 MiB; ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."),
                 (unsigned long long)(plan.root.sector_count / 2048u));
             partition_hint->copy_label(line);
         } else {
@@ -1370,6 +1079,19 @@ static const char *desktop_label(void)
         : setup.desktop == INSTALLER_DESKTOP_CONSOLE ? T("Console only") : T("IceWM (default)");
 }
 
+/** @brief Record the Arch mirror choice selected in the online wizard. */
+static void mirror_install_changed(Fl_Widget *widget, void *)
+{
+    setup.geo_mirror = static_cast<Fl_Choice *>(widget)->value() == 1;
+}
+
+/** @brief Record the IANA time zone entered in the online wizard. */
+static void timezone_install_changed(Fl_Widget *widget, void *)
+{
+    copy_text(setup.timezone, sizeof(setup.timezone), static_cast<Fl_Input *>(widget)->value());
+}
+
+/** @brief Present desktop, swap and online settings supported by this media. */
 static void build_system_page(void)
 {
     make_heading(T("System options"), 20);
@@ -1383,8 +1105,23 @@ static void build_system_page(void)
     desktop_choice->value(setup.desktop);
     desktop_choice->callback(desktop_install_changed);
     reliefos_fltk::style(desktop_choice);
-    make_label(T("Console only installs without a graphical login. XFCE is an experimental desktop option."),
-        CONTENT_X, 198, CONTENT_W, 48, 14, 1);
+    {
+        const int width = (CONTENT_W - 12) / 2, right = CONTENT_X + width + 12;
+        make_label(T("Time zone"), CONTENT_X, 192, width, 23, 14, 0);
+        auto *timezone = new Fl_Input(CONTENT_X, 220, width, 34);
+        timezone->maximum_size(sizeof(setup.timezone) - 1);
+        timezone->value(setup.timezone);
+        timezone->when(FL_WHEN_CHANGED);
+        timezone->callback(timezone_install_changed);
+        reliefos_fltk::style(timezone);
+        make_label(T("Arch mirror"), right, 192, width, 23, 14, 0);
+        auto *mirrors = new Fl_Choice(right, 220, width, 34);
+        mirrors->add(T("Automatic mirror list"));
+        mirrors->add(T("Arch geographic mirror"));
+        mirrors->value(setup.geo_mirror ? 1 : 0);
+        mirrors->callback(mirror_install_changed);
+        reliefos_fltk::style(mirrors);
+    }
     if (!swap_size_initialized) {
         if (!setup.swap_size_mib) setup.swap_size_mib = installer_swap_recommend_system();
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
@@ -1416,31 +1153,10 @@ static void summary_row(const char *label, const char *value, int y, int height 
 
 static void build_confirm_page(void)
 {
-    make_heading(install_mode == INSTALLER_MODE_UPDATE ? T("Review system update") : T("Review installation"), 8);
+    make_heading(T("Review installation"), 8);
     make_label(T("Check the target and planned changes. Use Back or the sidebar to change your choices."),
         CONTENT_X, 46, CONTENT_W, 44, 14, 1);
     char text[512];
-    if (install_mode == INSTALLER_MODE_UPDATE) {
-        summary_row(T("Target disk"), update_info.disk, 96, 30);
-        summary_row(T("System partition"), update_info.root_device, 130, 30);
-        summary_row(T("Boot partition"), update_info.esp_device, 164, 30);
-        snprintf(text, sizeof(text), "%s  →  %s", update_info.installed_version, update_info.media_version);
-        summary_row(T("Version"), text, 198, 52);
-        snprintf(text, sizeof(text), "BIOS: %s    UEFI: %s", setup.skip_bios ? T("Skip") : T("Install"),
-            setup.skip_uefi ? T("Skip") : T("Install"));
-        summary_row(T("Bootloaders"), text, 254, 30);
-        snprintf(text, sizeof(text), "%llu MiB / %llu MiB",
-            (unsigned long long)(update_info.free_bytes / (1024u * 1024u)),
-            (unsigned long long)((update_info.required_bytes + 1024u * 1024u - 1) / (1024u * 1024u)));
-        summary_row(T("Free / required space"), text, 288, 30);
-        make_label(T("Accounts, personal files, installed software and local configuration are preserved."),
-            CONTENT_X, 328, CONTENT_W, 48, 14, 1);
-        make_label(update_info.pending[0]
-            ? T("A previous update is incomplete. This attempt will verify the system and recover the pending update stages.")
-            : T("Signed packages are checked before changes. Boot files are published after the package transaction succeeds."),
-            CONTENT_X, 384, CONTENT_W, 68, 14, 1);
-        return;
-    }
     if (selected_disk >= 0 && (uint32_t)selected_disk < disk_count) {
         snprintf(text, sizeof(text), "%s\n", disks[selected_disk].path);
         size_t used = strlen(text);
@@ -1479,24 +1195,9 @@ static void build_confirm_page(void)
     reliefos_fltk::style(confirm_input);
 }
 
-static void build_update_log(int y)
-{
-    make_label(T("Update details"), CONTENT_X, y, CONTENT_W, 22, 14, 0);
-    if (!update_log_buffer) update_log_buffer = new Fl_Text_Buffer();
-    update_log_display = new Fl_Text_Display(CONTENT_X, y + 28, CONTENT_W, CONTENT_H - y - 60);
-    update_log_display->buffer(update_log_buffer);
-    update_log_display->textfont(FL_HELVETICA);
-    update_log_display->textsize(13);
-    update_log_display->wrap_mode(Fl_Text_Display::WRAP_AT_BOUNDS, 0);
-    reliefos_fltk::style(update_log_display);
-    update_log_display->insert_position(update_log_buffer->length());
-    update_log_display->show_insert_position();
-    make_label("/var/log/installer-update.log", CONTENT_X, CONTENT_H - 26, CONTENT_W, 20, 12, 0);
-}
-
 static void build_progress_page(void)
 {
-    make_heading(update_job == 1 ? T("Checking system update") : mode_progress_title(), 20);
+    make_heading(T("Installing system"), 20);
     make_label(T("Do not turn off this machine."), CONTENT_X, 62,
                CONTENT_W, 30, 15, 1);
     progress_text_box = make_label(progress_text, CONTENT_X, 112,
@@ -1513,34 +1214,21 @@ static void build_progress_page(void)
     snprintf(percent, sizeof(percent), "%u%%", (unsigned)value);
     progress_percent_box = make_label(percent, CONTENT_X + CONTENT_W - 98,
                                       162, 72, 30, 14, 0);
-    if (install_mode == INSTALLER_MODE_UPDATE) {
-        update_activity_box = make_label(update_activity_text, CONTENT_X, 202, CONTENT_W, 82, 13, 1);
-        build_update_log(294);
-    }
 }
 
 static void build_finish_page(void)
 {
     char message[192];
     if (install_success) {
-        make_heading(install_mode == INSTALLER_MODE_UPDATE
-                         ? T("Update Complete") : T("Installation Complete"), 20);
-        make_label(install_mode == INSTALLER_MODE_UPDATE
-                       ? T("ReliefOS was updated on the selected disk.")
-                       : T("ReliefOS was installed to the selected disk."),
+        make_heading(T("Installation Complete"), 20);
+        make_label(T("ReliefOS was installed to the selected disk."),
                    CONTENT_X, 62, CONTENT_W, 32, 15, 1);
         make_label(T("Remove the installation media, then restart."),
                    CONTENT_X, 108, CONTENT_W, 32, 15, 1);
-        if (!setup.skip_uefi) {
-            char entry[128];
-            int error = install_mode == INSTALLER_MODE_UPDATE
-                ? (snprintf(entry, sizeof(entry), "%s", update_info.boot_file), 0)
-                : (snprintf(entry, sizeof(entry), "%s", installed_boot_file), !*installed_boot_file);
-            if (!error) {
-                make_label(T("UEFI boot file (add it in firmware if no automatic entry appears):"),
-                           CONTENT_X, 148, CONTENT_W, 28, 13, 1);
-                make_label(entry, CONTENT_X, 180, CONTENT_W, 28, 13, 1);
-            }
+        if (!setup.skip_uefi && *installed_boot_file) {
+            make_label(T("UEFI boot file (add it in firmware if no automatic entry appears):"),
+                       CONTENT_X, 148, CONTENT_W, 28, 13, 1);
+            make_label(installed_boot_file, CONTENT_X, 180, CONTENT_W, 28, 13, 1);
         }
         if (reboot_error) {
             make_label(T("Restart failed"), CONTENT_X, 212,
@@ -1549,28 +1237,17 @@ static void build_finish_page(void)
             make_label(message, CONTENT_X, 242, CONTENT_W, 36, 14, 1);
         }
     } else {
-        make_heading(install_mode == INSTALLER_MODE_UPDATE
-                         ? T("Update Failed") : T("Installation Failed"), 20);
-        make_label(install_mode == INSTALLER_MODE_UPDATE
-                       ? T("Review the details, then check the update again to retry.")
-                       : T("No writes will continue after this error."),
+        make_heading(T("Installation Failed"), 20);
+        make_label(T("No writes will continue after this error."),
                    CONTENT_X, 62, CONTENT_W, 32, 15, 1);
         make_label(status_text, CONTENT_X, 108, CONTENT_W, 42, 14, 1);
-        make_label(detail_text, CONTENT_X, 154, CONTENT_W,
-                   install_mode == INSTALLER_MODE_UPDATE ? 40 : 60, 14, 1);
-        if (install_mode == INSTALLER_MODE_UPDATE && *update_activity_text)
-            update_activity_box = make_label(update_activity_text, CONTENT_X, 200, CONTENT_W, 86, 13, 1);
-    }
-    if (install_mode == INSTALLER_MODE_UPDATE) {
-        int activity = !install_success && *update_activity_text;
-        build_update_log(activity ? 300 : reboot_error ? 290 : 236);
+        make_label(detail_text, CONTENT_X, 154, CONTENT_W, 60, 14, 1);
     }
 }
 
 static void clear_page_widgets(void)
 {
     disk_browser = NULL;
-    update_root_choice = update_esp_choice = NULL;
     format_esp_checkbox = NULL;
     partition_browser = NULL;
     for (int i = 0; i < 4; ++i) partition_edit_buttons[i] = nullptr;
@@ -1585,10 +1262,8 @@ static void clear_page_widgets(void)
     status_box = NULL;
     detail_box = NULL;
     progress_text_box = NULL;
-    update_activity_box = NULL;
     progress_percent_box = NULL;
     progress_bar = NULL;
-    update_log_display = NULL;
     for (int i = 0; i < 5; ++i) account_inputs[i] = NULL;
 }
 
@@ -1605,8 +1280,7 @@ static void show_page(void)
     switch ((enum installer_page)page) {
     case INSTALLER_PAGE_LANGUAGE: build_language_page(); break;
     case INSTALLER_PAGE_LICENSE: build_license_page(); break;
-    case INSTALLER_PAGE_WELCOME: build_mode_page(); break;
-    case INSTALLER_PAGE_MODE: build_mode_page(); break;
+    case INSTALLER_PAGE_WELCOME: build_welcome_page(); break;
     case INSTALLER_PAGE_DISK: build_disk_page(); break;
     case INSTALLER_PAGE_BOOTLOADERS: build_bootloader_page(); break;
     case INSTALLER_PAGE_PARTITIONS: build_partition_page(); break;
@@ -1618,7 +1292,7 @@ static void show_page(void)
     default: break;
     }
     content_group->end();
-    fprintf(stderr, "[installer.elf] page=%u mode=%u\n", (unsigned)page, (unsigned)install_mode);
+    fprintf(stderr, "[installer.elf] page=%u\n", (unsigned)page);
     update_sidebar();
     update_footer();
     refresh_status_widgets();
@@ -1650,8 +1324,7 @@ extern "C" void refresh_ui(void)
 static void sidebar_pressed(Fl_Widget *, void *data)
 {
     auto target = (enum installer_page)(uintptr_t)data;
-    if (ui_busy || !installer_model_can_visit((enum installer_page)page, target,
-        (enum installer_mode)install_mode, install_success)) return;
+    if (ui_busy || !installer_model_can_visit((enum installer_page)page, target, install_success)) return;
     reset_confirm();
     page = target;
     if (page == INSTALLER_PAGE_PARTITIONS) refresh_partitions();
@@ -1752,10 +1425,6 @@ static int run_graphical(void)
 
 int main(int argc, char **argv)
 {
-    if (argc >= 2 && !strcmp(argv[1], "--update-worker")) {
-        setvbuf(stdout, NULL, _IOLBF, 0);
-        return installer_update_worker(argc, argv);
-    }
     struct installer_tty_context tty_context;
     int graphical = argc == 2 && strcmp(argv[1], "--graphical") == 0;
     int text_mode = argc == 2 && strcmp(argv[1], "--text") == 0;
@@ -1769,6 +1438,7 @@ int main(int argc, char **argv)
         fputs("usage: installer [--graphical|--text]\n", stderr);
         return 2;
     }
+    copy_text(setup.timezone, sizeof(setup.timezone), "Etc/UTC");
     if (text_mode || (!graphical && isatty(STDIN_FILENO))) {
         installer_tty_mode = 1;
         tty_context.setup = &setup;
@@ -1781,7 +1451,6 @@ int main(int argc, char **argv)
         tty_context.esp_partition = &installer_esp_partition;
         tty_context.partition_auto = &installer_partition_auto;
         tty_context.selected_disk = &selected_disk;
-        tty_context.install_mode = &install_mode;
         tty_context.install_success = &install_success;
         tty_context.page = &page;
         tty_context.refresh_disks = refresh_disks;

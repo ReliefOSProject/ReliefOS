@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    work = Path(os.environ.get("RELIEFOS_TEST_OUT", ROOT / "build/auth-upstream")).resolve()
+    work = Path(os.environ.get("RELIEFOS_TEST_OUT", ROOT / "out/installer-account-check")).resolve()
     work.mkdir(parents=True, exist_ok=True)
     binary = work / "installer-wheel-test"
     subprocess.run([
@@ -23,18 +23,12 @@ def main():
         "--unshare-pid", "--unshare-net", "--die-with-parent", "--ro-bind", "/", "/",
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", str(binary),
     ], check=True, timeout=60)
-    policy = (ROOT / "system/rootfs/etc/sudoers").read_text().splitlines()
-    assert "%wheel ALL=(ALL:ALL) ALL" in policy, "wheel needs password-authenticated sudo policy"
-    subprocess.run([
-        "bwrap", "--unshare-user", "--uid", "0", "--gid", "0",
-        "--unshare-pid", "--unshare-net", "--die-with-parent", "--ro-bind", "/", "/",
-        "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/etc",
-        "--ro-bind", str(ROOT / "system/rootfs/etc/passwd"), "/etc/passwd",
-        "--ro-bind", str(ROOT / "system/rootfs/etc/group"), "/etc/group",
-        "--dir", "/etc/sudoers.d", "--ro-bind", str(ROOT / "system/rootfs/etc/sudoers"),
-        "/etc/sudoers", "visudo", "-c", "-f", "/etc/sudoers",
-    ], check=True, timeout=30)
-    print("installer wheel: PASS default sudoers rule")
+    policy = ROOT / "packages/arch/reliefos-filesystem/reliefos-pacman.sudoers"
+    if policy.read_text().strip() != "%wheel ALL=(root) /usr/bin/pacman":
+        raise RuntimeError("the installed wheel policy must authorize only pacman")
+    subprocess.run(["visudo", "-c", "-f", str(policy)], check=True, timeout=30)
+    print("installer wheel: PASS package authorization policy")
+
 
 
 if __name__ == "__main__":

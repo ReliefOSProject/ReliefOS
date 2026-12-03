@@ -12,13 +12,13 @@ from test_reliefexcel_qemu import Session
 from test_installer_window_qemu import wait_log
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 APPS = (*(app for app in fltk.APP_NAMES if app != 'doom'), 'reliefexcel', 'reliefword', 'reliefppt')
 
 
 def prepare(image, kernel, output):
     output.mkdir(parents=True, exist_ok=False)
-    probe = fltk.target_compile_probe(output, OUT/'sysroot/musl', 'clang++', 'ld.lld')
+    probe = fltk.target_compile_probe(output)
     commands = json.loads((output/'probe-build.command.json').read_text())
     commands['compile'][-3] = str(ROOT/'tools/tests/x11_app_icon_probe.cpp')
     commands['compile'][-1] = str(output/'icon_probe.o')
@@ -33,7 +33,7 @@ def prepare(image, kernel, output):
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
 app=$1
 shift
-/usr/lib/reliefos/apps/$app/$app.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/$app "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "ICON_APP_START app=$app pid=$pid" >/dev/ttyS0
 /usr/lib/reliefos/tests/icon-probe "$pid" "$app" >/dev/ttyS0 2>&1
@@ -52,7 +52,7 @@ echo "ICON_APP_EXIT app=$app" >/dev/ttyS0
                (output/'icon_probe.elf','/usr/lib/reliefos/tests/icon-probe',0o100755)]
     for app in APPS:
         payload.extend([
-            (OUT/f'userland/{app}.elf',f'/usr/lib/reliefos/apps/{app}/{app}.elf',0o100755),
+            (OUT / f'arch-package/kbuild/glibc/bin/{app}',f'/usr/bin/{app}',0o100755),
             (ROOT/f'resources/build-art/app-icons/{app}.bmp',f'/usr/lib/reliefos/apps/{app}/{app}.bmp',0o100644),
             (ROOT/f'userland/apps/{app}/{app}.desktop',f'/usr/share/applications/reliefos-{app}.desktop',0o100644),
         ])
@@ -62,7 +62,7 @@ echo "ICON_APP_EXIT app=$app" >/dev/ttyS0
         payload.append((path,'/usr/share/icons/hicolor/'+str(path.relative_to(ROOT/'resources/build-art/app-icons/hicolor')),0o100644))
     for name in ('menu','toolbar'):
         payload.append((ROOT/'system/xorg/icewm'/name,'/etc/reliefos/icewm/'+name,0o100644))
-    payload.append((ROOT/'third_party/doomgeneric/freedoom1.wad','/usr/lib/reliefos/apps/doom/freedoom1.wad',0o100644))
+    payload.append((ROOT/'third_party/doomgeneric/freedoom1.wad','/usr/share/games/doom/freedoom1.wad',0o100644))
     metadata = fltk.prepare_disk(image,kernel,output,payload)
     (output/'prepare.json').write_text(json.dumps(metadata,indent=2)+'\n')
     return metadata

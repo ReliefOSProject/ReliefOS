@@ -1,7 +1,7 @@
 """Check a running installer's redraw latency through an isolated QEMU QMP socket.
 
 Start the installer at its language page with no writable disk attached. This
-test visits only Language, License, Installation mode, and Disk; it never starts a copy.
+test visits only Language, License, and Disk; it never starts an installation.
 Requires Pillow. Screenshots and measured response times are saved in --output.
 """
 
@@ -21,7 +21,6 @@ SIDEBAR_ROW_TOP = 100
 SIDEBAR_ROW_PITCH = 34
 SIDEBAR_ROW_HEIGHT = 30
 SIDEBAR_PAGES = (0, 1, 3, 4, 5, 6, 11, 7, 8, 9, 10)
-UPDATE_SIDEBAR_PAGES = (0, 1, 3, 4, 8, 9, 10)
 
 
 class InstallerProbe:
@@ -175,8 +174,7 @@ class InstallerProbe:
         if total <= 0:
             return None
         pixels = frame.load()
-        pages = UPDATE_SIDEBAR_PAGES if getattr(self, "installer_update_mode", False) else SIDEBAR_PAGES
-        for row, page in enumerate(pages):
+        for row, page in enumerate(SIDEBAR_PAGES):
             row_top = top + SIDEBAR_ROW_TOP + row * SIDEBAR_ROW_PITCH
             row_bottom = row_top + SIDEBAR_ROW_HEIGHT
             if row_top < top or row_bottom > bottom or row_bottom > frame.height:
@@ -263,12 +261,11 @@ class InstallerProbe:
         """
         height = self.body_viewport_height()
         page = self._visible_installer_page
-        update = getattr(self, "installer_update_mode", False)
         scroll_top = scroll_bottom = None
         if page == 1:
             scroll_top, scroll_bottom = 104, height - 64
         elif page == 4:
-            scroll_top, scroll_bottom = 154, height - (216 if update else 94)
+            scroll_top, scroll_bottom = 154, height - 94
         elif page == 6:
             # The manual browser is followed by an 8px clear gap and editing
             # buttons. The automatic browser continues through that gap.
@@ -277,7 +274,7 @@ class InstallerProbe:
             manual = all(frame.getpixel((self.content_left + x, gap_y)) == CONTENT_BACKGROUND
                          for x in (4, self.content_width // 2, self.content_width - 5))
             scroll_top, scroll_bottom = 164, height - (212 if manual else 100)
-        elif page == 8 and not update:
+        elif page == 8:
             scroll_top, scroll_bottom = 284, height - 100
         if scroll_top is None or scroll_bottom <= scroll_top:
             return [(0, height)]
@@ -313,10 +310,6 @@ class InstallerProbe:
     def language_option_point(self, chinese=False):
         self._require_installer_geometry()
         return self.content_left + 200, self.sidebar_top + (191 if chinese else 143)
-
-    def mode_option_point(self, update=False):
-        self._require_installer_geometry()
-        return self.content_left + 200, self.sidebar_top + (260 if update else 142)
 
     def disk_selection_point(self, index=0):
         if index != 0:

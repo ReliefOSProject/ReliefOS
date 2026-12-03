@@ -129,32 +129,11 @@ void installer_tui_publish_progress(void)
     installer_job_publish(&packet);
 }
 
-static void update_progress(void *context, unsigned value, const char *message)
-{
-    struct installer_update_info *info = context;
-    struct installer_job_packet packet = {0};
-    packet.progress = value;
-    snprintf(packet.message, sizeof(packet.message), "%s", T(message));
-    installer_update_activity_format(&info->activity, packet.detail, sizeof(packet.detail));
-    progress_value = value;
-    copy_text(status_text, sizeof(status_text), packet.message);
-    copy_text(detail_text, sizeof(detail_text), packet.detail);
-    installer_job_publish(&packet);
-}
-
-static int execute(const struct installer_tty_context *context, struct tui_job *job,
-                   struct installer_update_info *result)
+static int execute(const struct installer_tty_context *context, struct tui_job *job)
 {
     switch (job->kind) {
     case TUI_JOB_INSTALL:
         return context->perform_install();
-    case TUI_JOB_CHECK:
-        return installer_update_check_target(context->disks[*context->selected_disk].path,
-            job->root_uuid, job->esp_uuid, result, update_progress, result);
-    case TUI_JOB_UPDATE:
-        return installer_update_apply(&job->info,
-            (context->setup->skip_bios ? 0 : 1u) | (context->setup->skip_uefi ? 0 : 2u),
-            result, update_progress, result);
     default:
         /* Draft partition edits belong to the UI process. A worker would
          * discard their memory when it exits, so refuse that misuse. */
@@ -172,9 +151,9 @@ static int run_job(void *opaque, struct installer_job_packet *packet)
     struct run_context *run = opaque;
     const struct installer_tty_context *context = run->context;
     struct tui_job *job = run->job;
-    int result = execute(context, job, &packet->info);
+    int result = execute(context, job);
     if (!result && job->kind == TUI_JOB_INSTALL && context->boot_entry_path)
-        context->boot_entry_path(packet->info.boot_file, sizeof(packet->info.boot_file));
+        context->boot_entry_path(packet->boot_file, sizeof(packet->boot_file));
     packet->progress = progress_value;
     packet->selected = *context->selected_partition;
     packet->root = *context->root_partition;
@@ -192,28 +171,22 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
 {
     struct installer_job state;
     struct run_context run = {context, job};
-    const char *log_path = job->kind == TUI_JOB_CHECK || job->kind == TUI_JOB_UPDATE
-        ? "/var/log/installer-update.log" : "/var/log/installer.log";
-    /* tui_open() already directs stdout and stderr to the installer log.
-     * The update engine owns its separate log and reports any open error. */
+    const char *log_path = "/var/log/installer.log";
     int result = installer_job_start(&state, run_job, &run, NULL);
-    if (result) return job_error(result);
+    if (result) {
+        if (job->kind == TUI_JOB_INSTALL) tui_report_install_result(result, 0);
+        return job_error(result);
+    }
     struct tui_view view = {.previous_focus = -1};
-    int show_log = 0, cancel_requested = 0;
-    uint64_t stop_sent = 0;
+    int show_log = 0;
     log_reader_step();
     log_reader.text[0] = 0;
     log_reader.refreshed = 0;
     while ((result = installer_job_step(&state)) > 0) {
         log_reader_step();
-        if (cancel_requested && now_ms() - stop_sent >= 500) {
-            (void)installer_job_request_stop(&state);
-            stop_sent = now_ms();
-        }
         const struct installer_job_packet *packet = &state.latest;
         unsigned progress = packet->progress > 100 ? 100 : packet->progress;
-        tui_begin(&view, job->kind == TUI_JOB_CHECK ? T("Checking installed system")
-            : installer_model_page_title(INSTALLER_PAGE_PROGRESS, *context->install_mode));
+        tui_begin(&view, installer_model_page_title(INSTALLER_PAGE_PROGRESS));
         char bar[96], fill[51];
         memset(fill, ' ', 50);
         memset(fill, '#', progress / 2);
@@ -226,19 +199,18 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
         tui_text(&view, log_path);
         tui_button(&view, T("Show / hide log (F4)"), TUI_LOG);
         if (show_log) { log_reader_start(log_path); tui_document(&view, log_reader.text); }
-        if (cancel_requested) snprintf(view.status, sizeof(view.status), "%s", T("Canceling the update check. Waiting for cleanup."));
-        else if (installer_tui_signal) snprintf(view.status, sizeof(view.status), "%s", T("The terminal requested exit. Waiting for the disk operation to finish."));
-        int action = tui_step(&view, NULL, 0, job->kind == TUI_JOB_CHECK && !cancel_requested, 100);
+        if (installer_tui_signal) snprintf(view.status, sizeof(view.status), "%s", T("The terminal requested exit. Waiting for the disk operation to finish."));
+        int action = tui_step(&view, NULL, 0, 0, 100);
         if (action == TUI_LOG) show_log = !show_log;
-        if (action == TUI_CANCEL && job->kind == TUI_JOB_CHECK && !cancel_requested &&
-            !installer_job_request_stop(&state)) {
-            cancel_requested = 1;
-            stop_sent = now_ms();
-        }
     }
     log_reader_stop();
-    if (result < 0) return job_error(result);
+    if (result < 0) {
+        if (job->kind == TUI_JOB_INSTALL) tui_report_install_result(result, 0);
+        return job_error(result);
+    }
     const struct installer_job_packet *final = &state.final;
+    if (job->kind == TUI_JOB_INSTALL)
+        tui_report_install_result(final->result, final->result == 0 && final->success);
     *context->selected_partition = final->selected;
     *context->root_partition = final->root;
     *context->esp_partition = final->esp;
@@ -246,7 +218,7 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
     installer_partition_table_replaced = final->replaced;
     context->setup->format_esp = final->format_esp;
     if (job->kind == TUI_JOB_INSTALL) *context->install_success = final->success;
-    job->info = final->info;
+    copy_text(job->boot_file, sizeof(job->boot_file), final->boot_file);
     copy_text(status_text, sizeof(status_text), final->message);
     copy_text(detail_text, sizeof(detail_text), final->detail);
     if (final->result) {

@@ -8,7 +8,7 @@
 struct kernel_stage { char *path, *destination, *leaf, *temporary_leaf; int root_fd, parent_fd; };
 struct kernel_stage_file { char *name; char sha256[65]; off_t size; };
 struct kernel_stage_inventory { struct kernel_stage_file *files; size_t count; };
-/** Accept canonical tree names, including the standard BusyBox [ and [[ applets. */
+/** Accept only canonical, relative tree member names. */
 bool kernel_stage_tree_member(const char *name);
 
 /** Open a regular JSON manifest below a held directory; identifiers cannot contain NUL. */
@@ -50,17 +50,16 @@ int kernel_stage_quote(FILE *stream, const char *text);
 int kernel_stage_json(FILE *stream, const json_value *value);
 /** Serialize a sorted checksum inventory as a JSON object. */
 int kernel_stage_files_json(FILE *stream, const struct kernel_stage_inventory *inventory);
-/** Encode sorted, normalized Linux newc records; console/null are archive-only devices. */
-int kernel_stage_newc(int tree_fd, int output_fd, unsigned epoch);
-/** Native image producer entry points; argv excludes the command name. */
-int kernel_modules_stage(int argc, char **argv);
-int kernel_initramfs_stage(int argc, char **argv);
-int kernel_payload_stage(int argc, char **argv);
+/** Publish a verified merged-usr kernel package tree, optionally generating kmod indexes. */
+int kernel_arch_stage(int argc, char **argv);
+/** Validate staged module metadata and generate kmod indexes and platform policy. */
+int kernel_arch_module_indexes(const struct kernel_bundle *bundle, struct kernel_stage *stage,
+                               const char *modinfo, const char *depmod);
+/** Stage and verify BOOT_ENV KERNEL INITRAMFS TARGET. */
 int kernel_boot_stage(int argc, char **argv);
 int kernel_stage_check(int argc, char **argv);
 int kernel_slot_encode_command(int argc, char **argv);
 int kernel_slot_select_command(int argc, char **argv);
-int kernel_release_info(int argc, char **argv);
 /** Initialize two preallocated records in a fresh private ESP stage only. */
 int kernel_slots_initialize(int root_fd, const char *release, const char *abi,
                             const char *kernel_hash, const char *archive_hash);

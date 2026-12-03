@@ -78,13 +78,23 @@ int reliefos_kernel_boot_state_decode(const void *input, size_t length,
  * protocol is zero for a legacy installation and one after durable migration.
  */
 int reliefos_kernel_bundle_boot_status(const char *boot, struct reliefos_kernel_boot_status *status);
+/** @brief Read one complete immutable boot slot, including its referenced files.
+ * @param boot Absolute mounted ESP directory, serialized by the caller with publication.
+ * @param name Literal A or B.
+ * @param slot Caller-owned identity, assigned only after complete validation.
+ * @return Zero or negative validation/I/O errno. Mutable trial health does not
+ * affect this inventory, so an older valid slot remains a retention reference.
+ */
+int reliefos_kernel_bundle_boot_slot(const char *boot, char name, struct reliefos_kernel_slot *slot);
 /** @brief Confirm the exact running trial after normal system startup.
  * @param root Absolute final root; its complete new bundle must match the trial.
  * @param boot Mounted ESP directory. @param name Explicit A/B boot command-line slot.
  * @param generation Explicit boot command-line publication generation.
  * @param release Running uname release. @param initramfs Exact command-line digest.
  * @return Zero after durable confirmation; negative errno on stale or mismatched identity.
- * Caller authenticates the running command line and serializes with APK updates.
+ * Caller authenticates the running command line and serializes with pacman updates.
+ * An internal POSIX update lock protects both ESP checks and confirmation.
+ * Each referenced ESP payload is validated once while that lock is held.
  */
 int reliefos_kernel_bundle_confirm(const char *root, const char *boot, char name,
                                    uint32_t generation, const char *release, const char *initramfs);
@@ -92,6 +102,8 @@ int reliefos_kernel_bundle_confirm(const char *root, const char *boot, char name
  * @param root Absolute final root containing the versioned kernel and module tree.
  * @param release Expected ABI-bound release.
  * @return Zero on complete checksum/ABI/module membership, negative errno otherwise.
+ * The checksum inventory selects either lib/modules or usr/lib/modules for the
+ * release. A single inventory cannot mix those paths.
  */
 int reliefos_kernel_bundle_validate(const char *root, const char *release);
 /** @brief Read a complete package identity only after validating all its members.
@@ -108,7 +120,7 @@ int reliefos_kernel_bundle_describe(const char *root, const char *release, struc
  * incomplete, altered, oversized or ambiguous package/configuration data.
  */
 int reliefos_kernel_bundle_swap_supported(const char *root,const char *release,int *enabled);
-/** @brief Save a verified independent copy before APK can remove old owned files.
+/** @brief Save a verified independent copy before pacman can remove old owned files.
  * @param root Absolute installed root, nullable values are rejected.
  * @param release Expected installed kernel release, not a pathname.
  * @return Zero after the immutable retained bundle and completion record are
@@ -122,18 +134,19 @@ int reliefos_kernel_bundle_retain(const char *root, const char *release);
  * @return Zero for an already complete root or verified durable recovery;
  * negative errno if no complete copy exists or any path/copy/check fails.
  * No files are deleted. A complete newer early-userspace package for the same
- * kernel is left intact. Callers serialize this operation with APK transactions.
+ * kernel is left intact. Callers serialize this operation with pacman transactions.
  */
 int reliefos_kernel_bundle_restore(const char *root, const char *release);
 /** @brief Validate the final root's complete kernel package, then publish a matched boot version.
- * @param root Absolute final installed root, including /lib/modules and its versioned kernel payload.
+ * @param root Absolute final installed root containing the versioned kernel payload
+ * and either lib/modules or usr/lib/modules as selected by its checksum inventory.
  * @param boot Absolute mounted ESP directory; must be distinct from root and cannot be slash.
  * @param release Expected package release; binds the kernel, initramfs and complete module tree.
  * @return Zero for an idempotent existing selection or a verified publication; negative errno otherwise.
  * Writes immutable new version files first and only then the inactive preallocated
  * record/checksum. A failed final sync may leave either complete version selected;
  * the previously valid slot and its payload are retained. This function does not
- * install firmware loaders, alter the GRUB script, update APK or delete old modules.
+ * install firmware loaders, alter the GRUB script, update packages or delete old modules.
  */
 int reliefos_kernel_bundle_publish(const char *root, const char *boot, const char *release);
 #ifdef __cplusplus

@@ -21,6 +21,7 @@ static void init_localization(void)
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <termios.h>
 #include <unistd.h>
 #include <wchar.h>
@@ -201,7 +202,7 @@ static void detect_board_size(unsigned *width, unsigned *height)
     struct winsize size;
     unsigned columns = 80;
     unsigned rows = 24;
-    if (tcgetwinsize(STDOUT_FILENO, &size) == 0) {
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0) {
         if (size.ws_col >= 2) {
             columns = size.ws_col;
         }
@@ -338,7 +339,7 @@ static void render(const struct snake_game *game)
     if (length > 0) {
         struct winsize size = {0};
         unsigned columns = 80;
-        if (tcgetwinsize(STDOUT_FILENO, &size) == 0 && size.ws_col > 1)
+        if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col > 1)
             columns = size.ws_col;
         size_t available = (size_t)length < sizeof(line) ? (size_t)length : sizeof(line) - 1U;
         size_t offset = 0, cells = 0;

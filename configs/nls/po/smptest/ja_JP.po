@@ -1,0 +1,75 @@
+# Japanese (Japan) translations for ReliefOS.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-02 00:00+0000\n"
+"PO-Revision-Date: 2026-12-02 00:00+0000\n"
+"Last-Translator: ReliefOS NLS\n"
+"Language: ja_JP\n"
+"Language-Team: ja_JP\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: userland/apps/smptest/main.c:78
+msgid "Usage: smptest [workers [rounds]]\n"
+msgstr "使用法: smptest [ワーカー数 [回数]]\n"
+
+#: userland/apps/smptest/main.c:90
+#, python-format
+msgid "Usage: smptest [workers [rounds]] (workers <= %u, rounds <= %llu)\n"
+msgstr "使用法: smptest [ワーカー数 [回数]]（ワーカー数 <= %u、回数 <= %llu）\n"
+
+#: userland/apps/smptest/main.c:119
+#, python-format
+msgid "smptest: FAIL (%u workers, %u failures)\n"
+msgstr "smptest: 失敗（ワーカー %u、失敗 %u）\n"
+
+#: userland/apps/smptest/main.c:122
+#, python-format
+msgid "smptest: PASS (%u workers, %u available CPUs)\n"
+msgstr "smptest: 成功（ワーカー %u、利用可能 CPU %u）\n"
+
+#: userland/apps/smptest/main.c:38
+msgid "smptest: affinity"
+msgstr "smptest: CPU 親和性"
+
+#: userland/apps/smptest/main.c:100
+msgid "smptest: fork"
+msgstr "smptest: プロセスの作成"
+
+#: userland/apps/smptest/main.c:77
+msgid "smptest: get affinity"
+msgstr "smptest: CPU 親和性の取得"
+
+#: userland/apps/smptest/main.c:84
+msgid "smptest: no available CPUs\n"
+msgstr "smptest: 使用できる CPU がありません\n"
+
+#: userland/apps/smptest/main.c:94
+#, python-format
+msgid "smptest: starting %llu workers on %u available CPUs, rounds=%llu\n"
+msgstr "smptest: ワーカー %llu を開始、利用可能 CPU %u、回数=%llu\n"
+
+#: userland/apps/smptest/main.c:42
+#, python-format
+msgid "smptest: worker %u affinity mismatch\n"
+msgstr "smptest: ワーカー %u の親和性が一致しません\n"
+
+#: userland/apps/smptest/main.c:52
+#, python-format
+msgid "smptest: worker %u expected CPU %d, observed %d\n"
+msgstr "smptest: ワーカー %u の CPU は %d の予定でしたが %d でした\n"
+
+#: userland/apps/smptest/main.c:59
+#, python-format
+msgid "smptest: worker=%u pid=%ld cpu=%d checksum=%016llx\n"
+msgstr "smptest: ワーカー=%u pid=%ld cpu=%d チェックサム=%016llx\n"

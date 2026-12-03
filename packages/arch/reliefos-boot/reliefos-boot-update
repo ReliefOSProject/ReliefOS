@@ -1,0 +1,195 @@
+#!/bin/bash
+# Prepare and publish a recoverable kernel boot update.
+set -Eeuo pipefail
+export LC_ALL=C
+
+fail() {
+    printf 'reliefos-boot-update: %s\n' "$*" >&2
+    exit 1
+}
+
+usage() {
+    printf 'usage: %s ROOT BOOT\n       %s --status ROOT\n' "${0##*/}" "${0##*/}" >&2
+    exit 2
+}
+
+status_only=0
+if [[ ${1-} == --status ]]; then
+    status_only=1
+    shift
+fi
+if (( status_only )); then
+    (( $# == 1 )) || usage
+else
+    (( $# == 2 )) || usage
+fi
+[[ $1 == /* ]] || fail 'root must be an absolute directory'
+root=$(realpath -e -- "$1") || fail 'root does not exist'
+[[ -d $root ]] || fail 'root is not a directory'
+base=${root%/}
+state_dir=$base/var/lib/reliefos/boot-update
+status_file=$state_dir/status
+
+if (( status_only )); then
+    if [[ -f $status_file && ! -L $status_file ]]; then
+        cat -- "$status_file"
+    elif [[ ! -e $status_file && ! -L $status_file ]]; then
+        printf 'format_version=1\nstate=none\nstage=none\nrelease=\nexit_code=0\n'
+    else
+        fail 'invalid status file'
+    fi
+    exit 0
+fi
+
+[[ $2 == /* ]] || fail 'boot must be an absolute directory'
+if [[ $root == / && $(uname -s) != ReliefNT ]]; then
+    fail 'refusing to update the non-ReliefNT host root'
+fi
+
+mkdir -p -- "$state_dir" || fail 'cannot create status directory'
+lock=$state_dir/lock
+[[ ! -L $lock && ( ! -e $lock || -f $lock ) ]] || fail 'invalid transaction lock'
+exec {lock_fd}>> "$lock" || fail 'cannot open transaction lock'
+flock --exclusive "$lock_fd" || fail 'cannot acquire transaction lock'
+
+stage=release
+release=
+
+write_status() {
+    local state=$1 exit_code=$2 temporary
+    temporary=$(mktemp "$state_dir/.status.XXXXXXXX") || return 1
+    if ! { printf 'format_version=1\nstate=%s\nstage=%s\nrelease=%s\nexit_code=%s\n' \
+            "$state" "$stage" "$release" "$exit_code" > "$temporary" &&
+           sync -f -- "$temporary" && mv -fT -- "$temporary" "$status_file" &&
+           sync -f -- "$state_dir"; }; then
+        rm -f -- "$temporary"
+        return 1
+    fi
+}
+
+record_failure() {
+    local result=$?
+    trap - EXIT
+    if (( result != 0 )); then
+        write_status failed "$result" || printf 'reliefos-boot-update: cannot record failure status\n' >&2
+    fi
+    exit "$result"
+}
+trap record_failure EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+read_release() {
+    local marker=$base/usr/lib/reliefos/kernel/current-release size
+    local -a lines
+    [[ -f $marker && ! -L $marker ]] || fail 'kernel release record is missing or invalid'
+    size=$(wc -c < "$marker") || fail 'cannot read kernel release record'
+    (( size >= 2 && size <= 32 )) || fail 'invalid kernel release record size'
+    mapfile -t lines < "$marker"
+    (( ${#lines[@]} == 1 )) || fail 'invalid kernel release record'
+    [[ ${lines[0]} =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid kernel release'
+    (( size == ${#lines[0]} + 1 )) || fail 'kernel release record must end with one newline'
+    printf '%s\n' "${lines[0]}"
+}
+
+write_status running 0
+release=$(read_release)
+modules=$base/usr/lib/modules/$release
+[[ -d $modules ]] || fail 'installed kernel module directory is missing'
+
+stage=mount
+write_status running 0
+boot=$(realpath -e -- "$2") || fail 'boot directory does not exist'
+[[ -d $boot ]] || fail 'boot is not a directory'
+reliefos-boot-preflight "$boot" 0
+
+stage=generate
+write_status running 0
+payload=$(reliefos-mkbundle --print-path --persist "$modules" "$root")
+digest=${payload##*/}
+[[ ${payload%/*} == "$base/.reliefos/kernel-bundles/$release" && $digest =~ ^[a-f0-9]{64}$ ]] ||
+    fail 'bundle generator returned an invalid persistent path'
+version=$payload/usr/lib/reliefos/kernel/$release
+destination=$boot/reliefos/versions/$release/$digest
+
+stage=space
+write_status running 0
+block=$(stat -f -c %S -- "$boot") || fail 'cannot inspect boot allocation size'
+[[ $block =~ ^[0-9]+$ ]] || fail 'invalid boot allocation size'
+(( block > 0 )) || fail 'invalid boot allocation size'
+required=0
+complete=1
+
+reserve_file() {
+    local path=$1 size=$2 existing=0
+    if [[ -e $path || -L $path ]]; then
+        [[ -f $path && ! -L $path ]] || fail "invalid boot file: $path"
+        existing=$(stat -c %s -- "$path") || fail "cannot inspect boot file: $path"
+    fi
+    if (( existing < size )); then
+        required=$((required + ((size + block - 1) / block - (existing + block - 1) / block) * block))
+    fi
+}
+
+for name in kernel.sys initramfs.cpio boot.env; do
+    source=$version/$name
+    target=$destination/$name
+    [[ -f $source && ! -L $source ]] || fail "missing generated boot file: $name"
+    size=$(stat -c %s -- "$source") || fail "cannot inspect generated boot file: $name"
+    if [[ -e $target || -L $target ]]; then
+        if [[ ! -f $target || -L $target ]] || ! cmp -s -- "$source" "$target"; then
+            fail "published boot file conflicts: $name"
+        fi
+    else
+        complete=0
+        reserve_file "$target" "$size"
+    fi
+done
+checksums=$(cd -- "$version" && sha256sum -- kernel.sys initramfs.cpio boot.env) ||
+    fail 'cannot calculate boot checksums'
+target=$destination/SHA256SUMS
+if [[ -e $target || -L $target ]]; then
+    if [[ ! -f $target || -L $target ]] || ! cmp -s -- "$target" <(printf '%s\n' "$checksums"); then
+        fail 'published boot checksums conflict'
+    fi
+else
+    complete=0
+    reserve_file "$target" "$((${#checksums} + 1))"
+fi
+
+already_selected=0
+if (( complete )) && boot_status=$(reliefos-kernel-bundle --boot-status "$payload" "$boot" 2>/dev/null); then
+    if grep -Fxq 'boot_protocol=1' <<< "$boot_status" &&
+       grep -Fxq "latest_release=$release" <<< "$boot_status" &&
+       grep -Fxq "latest_initramfs=$digest" <<< "$boot_status"; then
+        already_selected=1
+    fi
+fi
+if (( ! already_selected )); then
+    for slot in A B; do
+        reserve_file "$boot/reliefos/state/kernel-$slot.env" 1024
+        reserve_file "$boot/reliefos/state/kernel-$slot.sha256" 79
+        reserve_file "$boot/reliefos/state/kernel-$slot.health" 1024
+    done
+    reserve_file "$boot/reliefos/state/boot-health-v1" 23
+    # Allow allocation for new directories and directory entries on the ESP.
+    if (( required > 0 )); then
+        required=$((required + 8 * block))
+    fi
+fi
+reliefos-boot-preflight "$boot" "$required"
+
+stage=enable
+write_status running 0
+systemctl --root="$root" --no-reload enable reliefos-boot-confirm.service
+
+stage=publish
+write_status running 0
+[[ $(read_release) == "$release" ]] || fail 'installed kernel changed during update'
+reliefos-kernel-bundle --publish-installed "$payload" "$boot"
+[[ $(read_release) == "$release" ]] || fail 'installed kernel changed during update'
+
+stage=complete
+write_status complete 0
+trap - EXIT INT TERM
+printf 'reliefos-boot-update: published %s\n' "$release"

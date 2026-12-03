@@ -1,0 +1,2 @@
+# Preserve initialized block devices when dracut clears the initrd udev database.
+SUBSYSTEM=="block", OPTIONS+="db_persist"

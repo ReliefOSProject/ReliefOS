@@ -10,10 +10,6 @@
 #include <stdint.h>
 
 int reliefos_net_config(struct reliefos_net_config *config);
-int reliefos_net_get_dns_policy(struct reliefos_net_dns_policy *result);
-int reliefos_net_set_dns_policy(uint32_t mode, uint32_t custom_dns_ip,
-                              struct reliefos_net_dns_policy *result);
-int reliefos_net_dhcp_renew(uint32_t timeout_ms, struct reliefos_net_dhcp *result);
 int reliefos_net_ping(uint32_t target_ip, uint32_t timeout_ms,
                     struct reliefos_net_ping *result);
 int reliefos_net_dns_resolve(const char *name, uint32_t timeout_ms,

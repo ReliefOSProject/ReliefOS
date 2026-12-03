@@ -59,12 +59,12 @@ assert word.gettext("The file changed while it was being opened") == "文件在�
 assert network.gettext("Authenticating") == "正在验证身份"
 fileman_ja = gettext.translation("fileman", sys.argv[1], languages=["ja_JP"])
 taskmgr_ja = gettext.translation("taskmgr", sys.argv[1], languages=["ja_JP"])
-driverinfo_ja = gettext.translation("driverinfo", sys.argv[1], languages=["ja_JP"])
+service_ja = gettext.translation("service-controller", sys.argv[1], languages=["ja_JP"])
 assert fileman_ja.gettext("New Folder") == "新規フォルダ"
 assert taskmgr_ja.gettext("Processes") == "プロセス"
 assert fileman_ja.gettext("Cancel") == "キャンセル"
 assert taskmgr_ja.gettext("New Folder") == "New Folder"
-assert driverinfo_ja.gettext("Loaded") != "Loaded"
+assert service_ja.gettext("System services loaded.") == "システムサービスを読み込みました。"
 format_argument = re.compile(
     r'%(?:[1-9][0-9]*\$)?[-+#0]*(?:[0-9]+|\*(?:[1-9][0-9]*\$)?)?'
     r'(?:\.(?:[0-9]+|\*(?:[1-9][0-9]*\$)?))?(?:hh|ll|[hljztL])?[diouxXfFeEgGaAcspn%m]'

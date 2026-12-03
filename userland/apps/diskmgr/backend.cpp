@@ -88,7 +88,9 @@ static void collect_mounts(Snapshot &snapshot)
             if (strlen(entry->mnt_dir) >= sizeof(part.mount_path)) snapshot.mount_error = -ENAMETOOLONG;
             else if (part.mount_count == 1) strcpy(part.mount_path, entry->mnt_dir);
             if (!strcmp(entry->mnt_dir, "/") || !strcmp(entry->mnt_dir, "/boot") ||
-                !strcmp(entry->mnt_dir, "/boot/efi")) part.system = true;
+                !strcmp(entry->mnt_dir, "/usr") || !strcmp(entry->mnt_dir, "/efi") ||
+                !strncmp(entry->mnt_dir, "/boot/", 6) ||
+                !strncmp(entry->mnt_dir, "/efi/", 5)) part.system = true;
         }
     }
     if (ferror(stream)) snapshot.mount_error = -EIO;
@@ -184,7 +186,8 @@ static int mount_partition(const Disk &disk, const Partition &part)
                        part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2 ? "ext2" :
                        part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3 ? "ext3" : "ext4";
     const char *options = part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3 ? "data=ordered" : nullptr;
-    return mount(part.info.path, path, type, disk.read_only || part.read_only ? MS_RDONLY : 0, options) < 0
+    return mount(part.info.path, path, type,
+                 MS_NODEV | MS_NOSUID | (disk.read_only || part.read_only ? MS_RDONLY : 0), options) < 0
                ? -errno : 0;
 }
 
@@ -210,11 +213,11 @@ void perform_request(const Request &request, Reply &reply)
         switch (request.action) {
         case Action::Create: {
             uint32_t index = 0;
-            result = reliefos_block_gpt_create(path, request.filesystem, request.size_mib, request.label, &index);
+            result = reliefos_block_gpt_create(disk.info.path, request.filesystem, request.size_mib, request.label, &index);
             if (result) break;
             reply.created = true;
             char partition[RELIEFOS_BLOCK_PATH_LEN];
-            result = reliefos_block_partition_path(path, index, partition, sizeof(partition));
+            result = reliefos_block_partition_path(disk.info.path, index, partition, sizeof(partition));
             if (!result) {
                 strcpy(reply.result_path, partition);
                 result = reliefos_block_format(partition, request.filesystem, nullptr);

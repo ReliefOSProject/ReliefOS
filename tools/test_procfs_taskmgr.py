@@ -46,23 +46,12 @@ class ProcfsTaskmgrTests(unittest.TestCase):
         positions = [main.index(step) for step in steps]
         self.assertEqual(positions, sorted(positions))
 
-    def test_taskmgr_service_manager_entry_uses_openrc_manager(self):
+    def test_taskmgr_service_manager_entry_uses_systemd_controller(self):
         source = (ROOT / "userland/apps/taskmgr/main.cpp").read_text()
         self.assertIn('T("Service Manager")', source)
-        self.assertIn('reliefos_launch_builtin_path("openrc-controller")', source)
+        self.assertIn('/usr/bin/service-controller', source)
         self.assertIn('reliefos_launch_argv(args)', source)
         self.assertNotIn('T("Startup Apps")', source)
-
-    def test_musl_forkpty_propagates_child_setup_failure(self):
-        # forkpty now belongs to the unmodified musl provider; the removed
-        # private libc implementation is no longer the runtime under test.
-        source = (ROOT / "third_party/musl/src/misc/forkpty.c").read_text()
-        self.assertIn("if (login_tty(s))", source)
-        self.assertIn("write(p[1], &errno, sizeof errno);", source)
-        self.assertIn("waitpid(pid, &status, 0);", source)
-        self.assertIn("errno = ec;", source)
-        self.assertIn("if (pid > 0) *pm = m;", source)
-        self.assertIn("else close(m);", source)
 
 
 

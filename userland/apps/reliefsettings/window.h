@@ -30,7 +30,7 @@ class App {
     Array<KeyboardLayout> layouts_;
     Array<Text> zones_;
     Job job_;
-    ra::Process process_;
+    relief::Process process_;
     enum { Idle, QueryDisplay, Timezone } process_kind_ = Idle;
     enum { Nothing, Language, Keyboard, Display } job_kind_ = Nothing;
     bool config_ok_ = false, locale_ok_ = false;

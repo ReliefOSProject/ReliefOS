@@ -1,7 +1,7 @@
 # ReliefOS-authored X11 graphical applications only.
 # Console commands, services, and third-party applications do not get artwork.
 calc
-openrc-controller
+service-controller
 diskmgr
 doomlauncher
 fileman
@@ -12,7 +12,7 @@ minesweeper
 network-controller
 osver
 paint
-reliefapk
+reliefpackages
 reliefcapture
 reliefclipboard
 reliefexcel

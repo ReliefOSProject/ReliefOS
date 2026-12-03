@@ -14,7 +14,7 @@ from test_xorg_vm_qemu import boot, login, collect, IMAGE, OUTPUT  # noqa: E402
 from test_installer_accounts_qemu import Probe  # noqa: E402
 from test_installer_window_qemu import wait_log  # noqa: E402
 from test_vt_qemu import wait_text, ocr  # noqa: E402
-from run_gcc_probe_qemu import qmp_quit  # noqa: E402
+from qemu_control import qmp_quit  # noqa: E402
 
 
 def snap(probe, name):

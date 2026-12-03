@@ -1,6 +1,7 @@
 #ifndef RELIEFMATH_WINDOW_H
 #define RELIEFMATH_WINDOW_H
 #include "../fltk_support.h"
+#include "../clipboard/image_owner.h"
 #ifdef None
 #undef None
 #endif
@@ -54,6 +55,7 @@ class MathWindow : public Fl_Double_Window {
     Error render_error_;
     Snapshot submitted_,displayed_;
     RenderClient *renderer_=nullptr;
+    clip::ImageOwner clipboard_;
     IoJob *io_=nullptr;
     ExportQueue *exports_=nullptr;
     Text path_,notice_;

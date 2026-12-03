@@ -1,6 +1,4 @@
 calc
-network-controller
-openrc-controller
 diskmgr
 doom
 doomlauncher
@@ -11,8 +9,6 @@ leonmmcoset
 minesweeper
 osver
 paint
-reliefapk
-reliefaskpass
 reliefcapture
 reliefclipboard
 reliefdiagram
@@ -20,10 +16,13 @@ reliefexcel
 reliefmail
 reliefmath
 reliefmathpp
+reliefpackages
 reliefplayer
 reliefppt
 reliefsettings
 relieftodo
 reliefword
+network-controller
+service-controller
 taskmgr
 xiaobai

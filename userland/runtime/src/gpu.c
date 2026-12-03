@@ -26,9 +26,3 @@ int reliefos_gpu_destroy(uint64_t handle)
 {
     return gpu_sdk_destroy(handle);
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_gpu_create) leonos_gpu_create __attribute__((alias("reliefos_gpu_create")));
-extern __typeof__(reliefos_gpu_destroy) leonos_gpu_destroy __attribute__((alias("reliefos_gpu_destroy")));
-extern __typeof__(reliefos_gpu_diagnostics) leonos_gpu_diagnostics __attribute__((alias("reliefos_gpu_diagnostics")));
-extern __typeof__(reliefos_gpu_info) leonos_gpu_info __attribute__((alias("reliefos_gpu_info")));
-extern __typeof__(reliefos_gpu_render) leonos_gpu_render __attribute__((alias("reliefos_gpu_render")));

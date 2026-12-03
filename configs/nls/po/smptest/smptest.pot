@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: userland/apps/smptest/main.c:90
+msgid "Usage: smptest [workers [rounds]] (workers <= %u, rounds <= %llu)\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:78
+msgid "Usage: smptest [workers [rounds]]\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:119
+msgid "smptest: FAIL (%u workers, %u failures)\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:122
+msgid "smptest: PASS (%u workers, %u available CPUs)\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:38
+msgid "smptest: affinity"
+msgstr ""
+
+#: userland/apps/smptest/main.c:100
+msgid "smptest: fork"
+msgstr ""
+
+#: userland/apps/smptest/main.c:77
+msgid "smptest: get affinity"
+msgstr ""
+
+#: userland/apps/smptest/main.c:84
+msgid "smptest: no available CPUs\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:94
+msgid "smptest: starting %llu workers on %u available CPUs, rounds=%llu\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:42
+msgid "smptest: worker %u affinity mismatch\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:52
+msgid "smptest: worker %u expected CPU %d, observed %d\n"
+msgstr ""
+
+#: userland/apps/smptest/main.c:59
+msgid "smptest: worker=%u pid=%ld cpu=%d checksum=%016llx\n"
+msgstr ""

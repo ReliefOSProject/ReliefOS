@@ -1,0 +1,37 @@
+# Kbuild target         Pacman package                       Installation profile   Runtime (default libreliefos)
+calc                    reliefos-calc                        desktop
+diskmgr                 reliefos-diskmgr                     desktop
+doom                    reliefos-doom                        optional
+doomlauncher            reliefos-doomlauncher                optional
+driverinfo              reliefos-driverinfo                  optional               glibc
+fileman                 reliefos-fileman                     desktop
+imageview               reliefos-imageview                   desktop
+installer               reliefos-installer                   installer
+leonmmcoset             reliefos-leonmmcoset                 optional
+matrix                  reliefos-matrix                      optional               glibc
+memtest                 reliefos-memtest                     optional               glibc
+minesweeper             reliefos-minesweeper                 desktop
+osver                   reliefos-osver                       desktop
+paint                   reliefos-paint                       desktop
+reliefcapture           reliefos-reliefcapture               desktop
+reliefclipboard         reliefos-reliefclipboard             desktop
+reliefdiagram           reliefos-reliefdiagram               optional
+reliefexcel             reliefos-reliefexcel                 desktop
+reliefmail              reliefos-reliefmail                  optional
+reliefmath              reliefos-reliefmath                  optional
+reliefmathpp            reliefos-reliefmathpp                optional
+reliefpackages          reliefos-packages                    desktop
+reliefplayer            reliefos-reliefplayer                optional
+reliefppt               reliefos-reliefppt                   desktop
+reliefsettings          reliefos-settings                    desktop
+relieftodo              reliefos-relieftodo                  desktop
+reliefword              reliefos-reliefword                  desktop
+network-controller      reliefos-network-controller          desktop
+service-controller      reliefos-service-controller          desktop
+snake                   reliefos-snake                       optional               glibc
+smptest                 reliefos-smptest                     optional               glibc
+taskmgr                 reliefos-taskmgr                     desktop
+wavplay                 reliefos-wavplay                     optional
+xiaobai                 reliefos-xiaobai                     optional
+pleditor                reliefos-pleditor                    optional               glibc
+soundctl                reliefos-soundctl                    optional               glibc

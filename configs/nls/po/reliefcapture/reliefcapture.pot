@@ -203,6 +203,10 @@ msgid "Help"
 msgstr ""
 
 #: userland/apps/reliefcapture/window.cpp:263
+msgid "Could not copy the image to the clipboard"
+msgstr ""
+
+#: userland/apps/reliefcapture/window.cpp:265
 msgid "Image copied; keep ReliefCapture open while pasting"
 msgstr ""
 

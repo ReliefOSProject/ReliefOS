@@ -1,0 +1,32 @@
+# Native compiler identity targets are declared before the first product
+# directory edge so recursive Kbuilds never need to invent rules for them.
+RELIEFOS_CC_ID := $(O_META)/target-cc.identity
+RELIEFOS_CXX_ID := $(O_META)/target-cxx.identity
+RELIEFOS_LD_ID := $(O_META)/target-ld.identity
+RELIEFOS_AR_ID := $(O_META)/target-ar.identity
+export RELIEFOS_CC_ID RELIEFOS_CXX_ID RELIEFOS_LD_ID RELIEFOS_AR_ID
+RELIEFOS_TOOL_ID_SCRIPT := $(RELIEFOS_SRC)/scripts/reliefos/hostcc-identity.sh
+reliefos_tool_hash = $(if $(RELIEFOS_PASSIVE)$(RELIEFOS_INSPECT),deferred,$(shell { printf '%s\n' '$(1)'; $(1) --version 2>&1; sh '$(RELIEFOS_TOOL_ID_SCRIPT)' $(1); } | sha256sum | cut -d' ' -f1))
+RELIEFOS_CC_VERSION := $(call reliefos_tool_hash,$(TARGET_CC))
+RELIEFOS_CXX_VERSION := $(call reliefos_tool_hash,$(TARGET_CXX))
+RELIEFOS_LD_VERSION := $(call reliefos_tool_hash,$(TARGET_LD))
+RELIEFOS_AR_VERSION := $(call reliefos_tool_hash,$(TARGET_AR))
+
+quiet_cmd_reliefos_cc_identity = ID      CC $@
+      cmd_reliefos_cc_identity = printf 'tool=%s\nversion=%s\n' '$(TARGET_CC)' '$(RELIEFOS_CC_VERSION)' > $@.tmp; if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+quiet_cmd_reliefos_cxx_identity = ID      CXX $@
+      cmd_reliefos_cxx_identity = printf 'tool=%s\nversion=%s\n' '$(TARGET_CXX)' '$(RELIEFOS_CXX_VERSION)' > $@.tmp; if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+quiet_cmd_reliefos_ld_identity = ID      LD $@
+      cmd_reliefos_ld_identity = printf 'tool=%s\nversion=%s\n' '$(TARGET_LD)' '$(RELIEFOS_LD_VERSION)' > $@.tmp; if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+quiet_cmd_reliefos_ar_identity = ID      AR $@
+      cmd_reliefos_ar_identity = printf 'tool=%s\nversion=%s\n' '$(TARGET_AR)' '$(RELIEFOS_AR_VERSION)' > $@.tmp; if cmp -s $@.tmp $@; then rm -f $@.tmp; else mv $@.tmp $@; fi
+
+$(RELIEFOS_CC_ID): FORCE | $(O_META)
+	$(call if_changed,reliefos_cc_identity)
+$(RELIEFOS_CXX_ID): FORCE | $(O_META)
+	$(call if_changed,reliefos_cxx_identity)
+$(RELIEFOS_LD_ID): FORCE | $(O_META)
+	$(call if_changed,reliefos_ld_identity)
+$(RELIEFOS_AR_ID): FORCE | $(O_META)
+	$(call if_changed,reliefos_ar_identity)
+targets += $(RELIEFOS_CC_ID) $(RELIEFOS_CXX_ID) $(RELIEFOS_LD_ID) $(RELIEFOS_AR_ID)

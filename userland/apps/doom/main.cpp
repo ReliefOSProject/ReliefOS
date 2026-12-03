@@ -150,7 +150,7 @@ extern "C" void DG_SetWindowTitle(const char *title) { if (window && title) wind
 int main(int argc, char **argv)
 {
     static char arg0[] = "doom.elf", iwad_flag[] = "-iwad";
-    static char iwad[] = RELIEFOS_LAYOUT_RELIEFOS_APPS "/doom/freedoom1.wad";
+    static char iwad[] = "/usr/share/games/doom/freedoom1.wad";
     static char *defaults[] = {arg0, iwad_flag, iwad, nullptr};
     if (argc <= 1) { argc = 3; argv = defaults; }
     doomgeneric_Create(argc, argv);

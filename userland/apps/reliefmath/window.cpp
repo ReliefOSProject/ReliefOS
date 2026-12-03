@@ -12,7 +12,7 @@
 namespace rm {
 namespace {
 double now(){timespec t{};clock_gettime(CLOCK_MONOTONIC,&t);return double(t.tv_sec)+t.tv_nsec/1e9;}
-const char *worker_path(){return "/usr/lib/reliefos/apps/reliefmath/reliefmath-render.elf";}
+const char *worker_path(){return "/usr/libexec/reliefos/reliefmath-render";}
 void group_label(int x,int width,const char *label){auto *b=new Fl_Box(x,100,width,17,label);b->labelsize(12);}
 const int Sizes[]={12,14,16,18,20,24,28,32,36,48,60,72,96,128};
 }
@@ -285,7 +285,12 @@ void MathWindow::run(Command command){
         if(stale_||render_pending_||!same_snapshot(displayed_,expected)||!preview->raster().width){update_status(T("Wait for a successful current preview before copying an image"));return;}
         const Raster &r=preview->raster();Bytes rgb;if(!rgb.resize(size_t(r.width)*r.height*3)){update_status(T("Cannot allocate clipboard image"));return;}
         for(size_t n=0;n<size_t(r.width)*r.height;n++)for(size_t c=0;c<3;c++)rgb.data()[n*3+c]=uint8_t((r.rgba.data()[n*4+c]*unsigned(r.rgba.data()[n*4+3])+255u*(255-r.rgba.data()[n*4+3]))/255);
-        Fl::copy_image(rgb.data(),int(r.width),int(r.height),1);update_status(T("Rendered image copied"));return;
+        if (!clipboard_.copy(rgb.data(), r.width, r.height)) {
+            update_status(T("Clipboard image is unavailable"));
+            return;
+        }
+        update_status(T("Rendered image copied"));
+        return;
     }
     case Command::ZoomIn:zoom_*=1.25;if(zoom_>8)zoom_=8;preview->zoom(zoom_);update_status();return;
     case Command::ZoomOut:zoom_/=1.25;if(zoom_<.05)zoom_=.05;preview->zoom(zoom_);update_status();return;

@@ -1340,7 +1340,11 @@ static int block_format_ext3(int fd, const char *label)
         (void)close(errors[0]);
         int flags=fcntl(fd,F_GETFD), error=0;
         if (flags<0 || fcntl(fd,F_SETFD,flags&~FD_CLOEXEC)<0) error=errno;
-        if (!error) { execv("/usr/sbin/mke2fs",args); error=errno; }
+        if (!error) {
+            execv("/usr/bin/mke2fs",args);
+            if (errno==ENOENT) execv("/usr/sbin/mke2fs",args);
+            error=errno;
+        }
         const uint8_t *p=(const uint8_t *)&error; size_t left=sizeof(error);
         while (left) {
             ssize_t written=write(errors[1],p,left);
@@ -1491,19 +1495,3 @@ int reliefos_block_format(const char *partition_path, uint32_t filesystem, const
     (void)close(fd);
     return ret;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_block_filesystem_name) leonos_block_filesystem_name __attribute__((alias("reliefos_block_filesystem_name")));
-extern __typeof__(reliefos_block_format) leonos_block_format __attribute__((alias("reliefos_block_format")));
-extern __typeof__(reliefos_block_get_info) leonos_block_get_info __attribute__((alias("reliefos_block_get_info")));
-extern __typeof__(reliefos_block_gpt_create) leonos_block_gpt_create __attribute__((alias("reliefos_block_gpt_create")));
-extern __typeof__(reliefos_block_gpt_delete) leonos_block_gpt_delete __attribute__((alias("reliefos_block_gpt_delete")));
-extern __typeof__(reliefos_block_gpt_initialize) leonos_block_gpt_initialize __attribute__((alias("reliefos_block_gpt_initialize")));
-extern __typeof__(reliefos_block_gpt_set_name) leonos_block_gpt_set_name __attribute__((alias("reliefos_block_gpt_set_name")));
-extern __typeof__(reliefos_block_gpt_resize) leonos_block_gpt_resize __attribute__((alias("reliefos_block_gpt_resize")));
-extern __typeof__(reliefos_block_gpt_set_type) leonos_block_gpt_set_type __attribute__((alias("reliefos_block_gpt_set_type")));
-extern __typeof__(reliefos_block_gpt_type_name) leonos_block_gpt_type_name __attribute__((alias("reliefos_block_gpt_type_name")));
-extern __typeof__(reliefos_block_list_disks) leonos_block_list_disks __attribute__((alias("reliefos_block_list_disks")));
-extern __typeof__(reliefos_block_list_partitions) leonos_block_list_partitions __attribute__((alias("reliefos_block_list_partitions")));
-extern __typeof__(reliefos_block_partition_path) leonos_block_partition_path __attribute__((alias("reliefos_block_partition_path")));
-extern __typeof__(reliefos_block_partition_uuid) leonos_block_partition_uuid __attribute__((alias("reliefos_block_partition_uuid")));
-extern __typeof__(reliefos_block_probe_filesystem) leonos_block_probe_filesystem __attribute__((alias("reliefos_block_probe_filesystem")));

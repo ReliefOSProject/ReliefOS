@@ -15,13 +15,12 @@ from test_reliefmath_qemu import Session, dialog_origin, wait_focus
 from test_reliefdiagram_qemu import explicit_keys
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'out/xorg-debug'
+OUT = ROOT / 'out/arch-root/x86_64/release'
 
 
 def prepare(image, kernel, output, build_dir=OUT):
     output.mkdir(parents=True, exist_ok=False)
-    probe = fltk.target_compile_probe(output, build_dir / 'sysroot/musl', 'clang++', 'ld.lld',
-                                      build_dir=build_dir)
+    probe = fltk.target_compile_probe(output)
     template = json.loads((output / 'probe-build.command.json').read_text())
     commands = {key: list(value) for key, value in template.items()}
     source = ROOT / 'tools/tests/reliefcapture_clipboard.cpp'
@@ -38,7 +37,7 @@ if [ ! -f /home/test/capture-clipboard.pid ]; then
  /usr/lib/reliefos/tests/reliefcapture-clipboard >/dev/ttyS0 2>&1 &
  echo $! >/home/test/capture-clipboard.pid
 fi
-/usr/lib/reliefos/apps/reliefcapture/reliefcapture.elf "$@" >/dev/ttyS0 2>&1 &
+/usr/bin/reliefcapture "$@" >/dev/ttyS0 2>&1 &
 pid=$!
 echo "RC_START pid=$pid args=$*" >/dev/ttyS0
 (
@@ -53,13 +52,12 @@ status=$?
 kill "$watcher" 2>/dev/null
 echo "RC_EXIT status=$status" >/dev/ttyS0
 ''')
-    elf = build_dir / 'userland/reliefcapture.elf'
-    fltk.validate_target_elf(elf, sysroot=build_dir / 'sysroot/musl', required_needed=('libfltk.so.1.3', 'libX11.so.6'))
-    payload = [(elf, '/usr/lib/reliefos/apps/reliefcapture/reliefcapture.elf', 0o100755),
+    elf = build_dir / 'arch-package/kbuild/glibc/bin/reliefcapture'
+    fltk.validate_target_elf(elf, required_needed=('libfltk.so.', 'libX11.so.6'))
+    payload = [(elf, '/usr/bin/reliefcapture', 0o100755),
                (ROOT / 'resources/build-art/app-icons/reliefcapture.bmp', '/usr/lib/reliefos/apps/reliefcapture/reliefcapture.bmp', 0o100644),
                (ROOT / 'userland/apps/reliefcapture/reliefcapture.desktop', '/usr/share/applications/reliefos-reliefcapture.desktop', 0o100644),
                *fltk.locale_payload(build_dir),
-               (build_dir / 'upstream/x11-development/usr/lib/libX11.so', '/usr/lib/libX11.so.6', 0o100755),
                (ROOT / 'system/xorg/icewm/keys', '/etc/reliefos/icewm/keys', 0o100644),
                (runner, '/usr/bin/reliefcapture', 0o100755), (probe, fltk.PROBE_GUEST, 0o100755),
                (output / 'clipboard.elf', '/usr/lib/reliefos/tests/reliefcapture-clipboard', 0o100755)]

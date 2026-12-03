@@ -4,7 +4,6 @@
 #endif
 #include <reliefos/launch.h>
 #include <reliefos/layout.h>
-#include <reliefos/app.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -43,7 +42,6 @@ void reliefos_launch_default_shortcut_name(const char *target, char *out, uint32
     size_t n=strlen(base);
     int app=desktop_application(target,&st);
     if (app && desktop_suffix(base)) n-=8;
-    else if (app && n>=4 && !strcasecmp(base+n-4,".elf")) n-=4;
     const char *suffix=app ? ".desktop" : "";
     if (!n || n+strlen(suffix)>=capacity) { errno=ENAMETOOLONG; return; }
     memcpy(out,base,n);strcpy(out+n,suffix);
@@ -81,49 +79,9 @@ static void desktop_exec(FILE *out, const char *path)
     fputc('"',out);
 }
 
-/* Only reuse an installed entry for its exact packaged executable. A user's
- * unrelated program with the same basename must keep its own Exec target. */
-static FILE *desktop_template_in(const char *directory, size_t length,
-                                 const char *id, size_t id_length)
-{
-    if (!length || directory[0]!='/') return NULL;
-    char *path=NULL;
-    if (asprintf(&path,"%.*s/applications/reliefos-%.*s.desktop",(int)length,directory,
-                 (int)id_length,id)<0) return NULL;
-    FILE *file=fopen(path,"r");free(path);return file;
-}
-
-static FILE *desktop_template(const char *target)
-{
-    const char prefix[]=RELIEFOS_LAYOUT_RELIEFOS_APPS "/";
-    if (strncmp(target,prefix,sizeof(prefix)-1)) return NULL;
-    const char *id=target+sizeof(prefix)-1, *slash=strchr(id,'/');
-    if (!slash || slash==id) return NULL;
-    size_t n=(size_t)(slash-id);
-    if (strlen(slash+1)!=n+4 || strncmp(id,slash+1,n) || strcmp(slash+1+n,".elf")) return NULL;
-    const char *data=getenv("XDG_DATA_HOME"), *home=getenv("HOME");
-    FILE *file=NULL;
-    if (data && data[0]=='/') file=desktop_template_in(data,strlen(data),id,n);
-    else if (home && home[0]=='/') {
-        char *local=NULL;
-        if (asprintf(&local,"%s/.local/share",home)>=0) {
-            file=desktop_template_in(local,strlen(local),id,n);free(local);
-        }
-    }
-    if (file) return file;
-    data=getenv("XDG_DATA_DIRS");
-    if (!data || !*data) data="/usr/local/share:/usr/share";
-    for (;;) {
-        const char *end=strchr(data,':');size_t length=end ? (size_t)(end-data) : strlen(data);
-        file=desktop_template_in(data,length,id,n);
-        if (file || !end) return file;
-        data=end+1;
-    }
-}
-
 static int desktop_write_application(const char *destination, const char *target)
 {
-    FILE *source=desktop_suffix(target) ? fopen(target,"r") : desktop_template(target);
+    FILE *source=desktop_suffix(target) ? fopen(target,"r") : NULL;
     if (desktop_suffix(target) && !source) return -errno;
     int fd=open(destination,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC|O_NOFOLLOW,0700);
     if (fd<0) { int e=errno;if(source)fclose(source);return -e; }
@@ -138,8 +96,6 @@ static int desktop_write_application(const char *destination, const char *target
         fclose(source);
     } else {
         const char *base=desktop_basename(target);
-        struct reliefos_app_info app;
-        int terminal=reliefos_app_registry_find(target,&app)==0 && (app.flags&RELIEFOS_APP_FLAG_TERMINAL);
         fputs("[Desktop Entry]\nType=Application\nName=",out);desktop_string(out,base);
         /* Keep the executable token constant. GIO checks that token before
          * expanding %% field codes; a literal percent in the program path
@@ -150,7 +106,7 @@ static int desktop_write_application(const char *destination, const char *target
         fputc(' ',out);desktop_exec(out,"exec \"$@\"");
         fputc(' ',out);desktop_exec(out,"desktop-launch");
         fputc(' ',out);desktop_exec(out,target);fputs(" %F",out);
-        fprintf(out,"\nIcon=application-x-executable\nTerminal=%s\n",terminal ? "true" : "false");
+        fputs("\nIcon=application-x-executable\nTerminal=false\n",out);
     }
     if ((fflush(out)<0 || ferror(out)) && !error) error=errno ? errno : EIO;
     if (!error && fsync(fd)<0) error=errno;
@@ -212,7 +168,3 @@ int reliefos_launch_desktop_file(char *const arguments[])
     free(absolute);
     return result;
 }
-
-extern __typeof__(reliefos_launch_create_shortcut) leonos_launch_create_shortcut __attribute__((alias("reliefos_launch_create_shortcut")));
-extern __typeof__(reliefos_launch_create_shortcut_in_dir) leonos_launch_create_shortcut_in_dir __attribute__((alias("reliefos_launch_create_shortcut_in_dir")));
-extern __typeof__(reliefos_launch_default_shortcut_name) leonos_launch_default_shortcut_name __attribute__((alias("reliefos_launch_default_shortcut_name")));

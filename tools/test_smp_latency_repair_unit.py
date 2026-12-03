@@ -32,7 +32,7 @@ def cohort_fixture(tmp, release="5.1.2-ko1-aaaaaaaaaaaa", abi="a" * 64, generati
         path = base / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(data); return path
     def sha(data): return hashlib.sha256(data).hexdigest()
     kernel, init = b"kernel", b"initramfs"; kh, ih = sha(kernel), sha(init)
-    prefix = f"usr/lib/reliefos/kernel/{release}"; moddir = f"lib/modules/{release}"
+    prefix = f"usr/lib/reliefos/kernel/{release}"; moddir = f"usr/lib/modules/{release}"
     env = original.grub_environment({"reliefos_generation": generation, "reliefos_release": release,
                                      "reliefos_module_abi": abi, "reliefos_kernel_sha256": kh,
                                      "reliefos_initramfs_sha256": ih})
@@ -42,10 +42,6 @@ def cohort_fixture(tmp, release="5.1.2-ko1-aaaaaaaaaaaa", abi="a" * 64, generati
     files[f"{prefix}/SHA256SUMS"] = "".join(f"{sha(data)}  {name}\n" for name, data in files.items()
                                               if not name.endswith("current-release")).encode()
     for name, data in files.items(): put(root, name, data)
-    manifest = {"schema": 2, "release": release, "module_abi": abi, "kernel": f"{prefix}/kernel.sys",
-                "initramfs": f"{prefix}/initramfs.cpio", "module_directory": moddir,
-                "files": {name: {"sha256": sha(data), "size": len(data)} for name, data in files.items()}}
-    manifest_data = json.dumps(manifest).encode(); put(root, "kernel-payload.json", manifest_data); put(root, f"{prefix}/bundle.json", manifest_data)
     version = f"reliefos/versions/{release}/{ih}"
     boot = {"schema": 1, "release": release, "module_abi": abi, "kernel_sha256": kh, "initramfs_sha256": ih}
     for name, data in {"kernel.sys": kernel, "initramfs.cpio": init, "boot.env": env,
@@ -54,8 +50,6 @@ def cohort_fixture(tmp, release="5.1.2-ko1-aaaaaaaaaaaa", abi="a" * 64, generati
     for slot in ("A", "B"):
         put(esp, f"reliefos/state/kernel-{slot}.env", env)
         put(esp, f"reliefos/state/kernel-{slot}.sha256", f"{sha(env)}  kernel-{slot}.env\n".encode())
-    for brand in ("reliefos", "leonos"):
-        put(esp, f"{brand}/kernel.sys", kernel); put(esp, f"{brand}/initramfs.cpio", init)
     return root, esp, root / f"{prefix}/kernel.sys"
 
 
@@ -90,8 +84,7 @@ class CohortIdentityContract(unittest.TestCase):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as tmp:
                 root, esp, selected = cohort_fixture(tmp)
                 runner.validate_cohort(root, esp, selected)
-                manifest_path = root / "kernel-payload.json"
-                manifest = json.loads(manifest_path.read_text())
+                manifest = runner.validate_cohort(root, esp, selected)["manifest"]
                 release, ih = manifest["release"], manifest["files"][manifest["initramfs"]]["sha256"]
                 prefix = f"usr/lib/reliefos/kernel/{release}"
                 version = esp / f"reliefos/versions/{release}/{ih}"
@@ -104,10 +97,6 @@ class CohortIdentityContract(unittest.TestCase):
                     root_sums = root / prefix / "SHA256SUMS"
                     root_sums.write_text("".join(f'{record["sha256"]}  {name}\n' for name, record in manifest["files"].items()
                                                  if name not in {f"{prefix}/SHA256SUMS", "usr/lib/reliefos/kernel/current-release"}))
-                    record = manifest["files"][f"{prefix}/SHA256SUMS"]
-                    record.update(sha256=hashlib.sha256(root_sums.read_bytes()).hexdigest(), size=root_sums.stat().st_size)
-                    content = json.dumps(manifest).encode()
-                    manifest_path.write_bytes(content); (root / prefix / "bundle.json").write_bytes(content)
                     (version / "SHA256SUMS").write_text(
                         f'{manifest["files"][manifest["kernel"]]["sha256"]}  kernel.sys\n{ih}  initramfs.cpio\n'
                         f'{hashlib.sha256(bad).hexdigest()}  boot.env\n')
@@ -183,14 +172,14 @@ class ConsoleInterleavingContract(unittest.TestCase):
     # Exact first off/idle stats block from baseline-qemu-v2/serial.log.
     REAL_BLOCK = (
         "SMP_STATS_BEGIN:02c60b6b4cee4388aea680c712c9b6fa:off:idle:1\n"
-        "[   69.851328] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] busybox prepared lazy Ring-3 image entry=0x4041470 cr3=0x4381000\n"
-        "[   69.853924] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] exec pid=451 path=/bin/busybox pty=0 committed cr3=0x4381000\n"
+        "[   69.851328] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] bash prepared lazy Ring-3 image entry=0x4041470 cr3=0x4381000\n"
+        "[   69.853924] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] exec pid=451 path=/bin/bash pty=0 committed cr3=0x4381000\n"
         "reliefnt_lock_stats 1 unit=tsc_cycles enabled=0 epoch=2 histogram=log2_cycles irq=gate_masked_window\n"
-        "[   69.864438] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] scheduler task exited pid=451 name=busybox code=0\n"
+        "[   69.864438] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] scheduler task exited pid=451 name=bash code=0\n"
         "[   69.866720] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] scheduler wait reaped pid=451 by pid=265\n"
         "SMP_STATS_END:02c60b6b4cee4388aea680c712c9b6fa:off:idle:1\n"
     )
-    DEBUG = "[   69.851328] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] busybox prepared lazy Ring-3 image entry=0x4041470 cr3=0x4381000\n"
+    DEBUG = "[   69.851328] \x1b[38;2;128;144;160m[DEBUG] \x1b[0m[reliefnt] bash prepared lazy Ring-3 image entry=0x4041470 cr3=0x4381000\n"
 
     def valid_serial(self):
         text = original.serial().replace(":on:", ":off:")
@@ -341,10 +330,10 @@ class VmContract(unittest.TestCase):
                 self.assertEqual(json.loads((out / "result.json").read_text())["phase"], "image")
 
     def test_qmp_failure_never_waits_without_timeout(self):
-        from run_gcc_probe_qemu import qmp_quit
+        from qemu_control import qmp_quit
         process = mock.Mock()
         process.wait.side_effect = subprocess.TimeoutExpired("owned", 5)
-        with mock.patch("run_gcc_probe_qemu.socket.socket", side_effect=OSError("no socket")):
+        with mock.patch("qemu_control.socket.socket", side_effect=OSError("no socket")):
             with self.assertRaises(subprocess.TimeoutExpired): qmp_quit(Path("missing"), process)
         self.assertTrue(process.wait.call_args_list)
         for call in process.wait.call_args_list:

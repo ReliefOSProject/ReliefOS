@@ -2,279 +2,244 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "ReliefOS: Build image (VMDK)",
+            "label": "ReliefOS: Build packages",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "make image-vmdk"
+                "build"
             ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": [],
             "group": {
                 "kind": "build",
                 "isDefault": true
-            },
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared",
-                "clear": false
             }
+        },
+        {
+            "label": "ReliefOS: Fetch build inputs",
+            "type": "process",
+            "command": "make",
+            "args": [
+                "fetch"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         },
         {
             "label": "ReliefOS: Build all",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "make all"
+                "all"
             ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared",
-                "clear": false
-            }
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         },
         {
-            "label": "ReliefOS: Build kernel",
+            "label": "ReliefOS: Build image (VMDK)",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "make kernel"
+                "image-vmdk"
             ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared",
-                "clear": false
-            }
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         },
         {
             "label": "ReliefOS: Build installer",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "make installer"
+                "installer"
             ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared",
-                "clear": false
-            }
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         },
         {
             "label": "ReliefOS: Run QEMU",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "make run"
+                "run-only"
             ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "focus": true
-            }
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         },
         {
             "label": "ReliefOS: Start QEMU for GDB",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "ovmf='${config:leonos.wslOvmfPath}'; test -r \"$ovmf\" || { echo \"OVMF not found: $ovmf\"; exit 1; }; rm -f build/qemu-vscode.pid build/qemu-vscode-serial.log; echo 'ReliefOS QEMU GDB starting'; qemu-system-x86_64 -cpu max -machine q35 -m 512M -bios \"$ovmf\" -serial file:build/qemu-vscode-serial.log -device VGA,xres=1920,yres=1080 -netdev user,id=net0 -device e1000,netdev=net0 -audiodev driver=none,id=snd0 -device AC97,audiodev=snd0 -gdb tcp::1234 -S -no-reboot -no-shutdown -pidfile build/qemu-vscode.pid -drive file=out/x86_64/release/images/reliefos.vmdk,if=none,id=sata0 -device ich9-ahci,id=ahci -device ide-hd,drive=sata0,bus=ahci.0; code=$?; rm -f build/qemu-vscode.pid; exit $code"
+                "run-debug"
             ],
-            "dependsOn": "ReliefOS: Build image (VMDK)",
-            "dependsOrder": "sequence",
-            "isBackground": true,
-            "problemMatcher": {
-                "owner": "reliefos-qemu",
-                "pattern": {
-                    "regexp": "^$"
-                },
-                "background": {
-                    "activeOnStart": true,
-                    "beginsPattern": "^ReliefOS QEMU GDB starting$",
-                    "endsPattern": "^ReliefOS QEMU GDB starting$"
-                }
+            "options": {
+                "cwd": "${workspaceFolder}"
             },
-            "presentation": {
-                "reveal": "always",
-                "panel": "dedicated",
-                "focus": false,
-                "showReuseMessage": false,
-                "clear": true
-            }
-        },
-        {
-            "label": "ReliefOS: Stop QEMU for GDB",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "if test -s build/qemu-vscode.pid; then pid=$(cat build/qemu-vscode.pid); kill -TERM \"$pid\" 2>/dev/null || true; fi; rm -f build/qemu-vscode.pid"
-            ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "never",
-                "panel": "dedicated",
-                "showReuseMessage": false
-            }
-        },
-        {
-            "label": "ReliefOS: Test terminal (QMP)",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "python3 build.py test qmp-terminal"
-            ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared",
-                "clear": false
-            }
-        },
-        {
-            "label": "ReliefOS: Generate compile database (all regions)",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "python3 tools/vscode/generate_compile_commands.py --region all"
-            ],
-            "group": "build",
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: Generate compile database (kernel)",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/generate_compile_commands.py --region kernel"],
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: Generate compile database (libc)",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/generate_compile_commands.py --region libc"],
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: Generate compile database (userland)",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/generate_compile_commands.py --region userland"],
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: clang-tidy kernel",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/run_clang_tidy.py --region kernel"],
-            "dependsOn": "ReliefOS: Generate compile database (kernel)",
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: clang-tidy libc",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/run_clang_tidy.py --region libc"],
-            "dependsOn": "ReliefOS: Generate compile database (libc)",
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: clang-tidy userland",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/run_clang_tidy.py --region userland"],
-            "dependsOn": "ReliefOS: Generate compile database (userland)",
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: clang-tidy devtools SDK",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/run_clang_tidy.py --region devtools"],
-            "dependsOn": "ReliefOS: Generate compile database (devtools SDK)",
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "shared", "clear": false}
-        },
-        {
-            "label": "ReliefOS: clang-tidy all first-party code",
-            "type": "process",
-            "command": "wsl.exe",
-            "args": ["--cd", "${config:leonos.wslProjectRoot}", "--", "bash", "-lc", "python3 tools/vscode/run_clang_tidy.py --region all"],
-            "dependsOn": "ReliefOS: Generate compile database (all regions)",
-            "problemMatcher": [],
-            "presentation": {"reveal": "always", "panel": "dedicated", "clear": false}
+            "problemMatcher": []
         },
         {
             "label": "ReliefOS: Clean build outputs",
             "type": "process",
-            "command": "wsl.exe",
+            "command": "make",
             "args": [
-                "--cd",
-                "${config:leonos.wslProjectRoot}",
-                "--",
-                "bash",
-                "-lc",
-                "make clean"
+                "clean"
             ],
-            "problemMatcher": [],
-            "presentation": {
-                "reveal": "always",
-                "panel": "shared",
-                "clear": false
-            }
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: Generate compile database (all regions)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/generate_compile_commands.py",
+                "--region",
+                "all"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: clang-tidy (all regions)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/run_clang_tidy.py",
+                "--region",
+                "all"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: Generate compile database (kernel)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/generate_compile_commands.py",
+                "--region",
+                "kernel"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: clang-tidy (kernel)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/run_clang_tidy.py",
+                "--region",
+                "kernel"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: Generate compile database (glibc runtime)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/generate_compile_commands.py",
+                "--region",
+                "libc"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: clang-tidy (glibc runtime)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/run_clang_tidy.py",
+                "--region",
+                "libc"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: Generate compile database (userland)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/generate_compile_commands.py",
+                "--region",
+                "userland"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: clang-tidy (userland)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/run_clang_tidy.py",
+                "--region",
+                "userland"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: Generate compile database (host tools)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/generate_compile_commands.py",
+                "--region",
+                "host"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "ReliefOS: clang-tidy (host tools)",
+            "type": "process",
+            "command": "python3",
+            "args": [
+                "tools/vscode/run_clang_tidy.py",
+                "--region",
+                "host"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
         }
     ]
 }

@@ -53,7 +53,7 @@ int installer_swap_storage_supported_at(const char *sysroot,unsigned major_numbe
  * current-release identifies a fully validated swap-enabled bundle.
  */
 int installer_swap_bundle_supported(const char *payload);
-/** @brief Publish fresh fstab and, when selected, OpenRC swapfile activation.
+/** @brief Publish fresh fstab and the target's swapfile activation policy.
  * @param root Private newly formatted target root. @param root_uuid Root GPT
  * partition UUID. @param esp_uuid Boot partition UUID. @param enabled Include
  * the already prepared swapfile. @param retain_file Set when configuration

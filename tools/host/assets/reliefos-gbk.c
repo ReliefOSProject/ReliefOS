@@ -1,4 +1,4 @@
-/* Convert musl's GB18030 double-byte table into the ReliefOS GBK lookup tables. */
+/* Convert the ICU GB18030 mapping into the ReliefOS GBK lookup tables. */
 #define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
 #include <errno.h>
@@ -18,24 +18,35 @@ static int compare_entries(const void *left, const void *right)
     return (a->pointer > b->pointer) - (a->pointer < b->pointer);
 }
 
-static int parse_table(char *text, uint32_t *values)
+/** @brief Fill the double-byte lookup from ICU's Unicode:GB hexadecimal records. */
+static int parse_table(const char *text, uint32_t *values)
 {
-    char *p = text;
     size_t count = 0;
-    while (*p) {
-        while (isspace((unsigned char)*p)) ++p;
-        if (!*p) break;
-        if (*p == ',') { ++p; continue; }
-        uint32_t value;
-        if (!isdigit((unsigned char)*p)) return -1;
-        errno = 0;
+    while (*text) {
+        char *separator;
         char *end;
-        unsigned long parsed = strtoul(p, &end, 10);
-        if (errno || parsed > 0xffffUL || count >= POINTER_COUNT) return -1;
-        value = (uint32_t)parsed;
-        values[count] = value;
+        if (!isxdigit((unsigned char)*text)) return -1;
+        errno = 0;
+        unsigned long unicode = strtoul(text, &separator, 16);
+        if (errno || separator - text != 4 || *separator != ':' ||
+            (unicode >= 0xd800 && unicode <= 0xdfff)) return -1;
+
+        const char *encoding = separator + 1;
+        if (!isxdigit((unsigned char)*encoding)) return -1;
+        unsigned long bytes = strtoul(encoding, &end, 16);
+        if (errno || *end != '\n') return -1;
+        text = end + 1;
+        if (end - encoding == 2 && bytes <= 0x7f && unicode == bytes) continue;
+        if (end - encoding != 4 || unicode <= 0x7f) return -1;
+
+        unsigned int lead = (unsigned int)(bytes >> 8);
+        unsigned int trail = (unsigned int)(bytes & 0xff);
+        if (lead < 0x81 || lead > 0xfe || trail < 0x40 || trail == 0x7f ||
+            trail > 0xfe) return -1;
+        unsigned int index = (lead - 0x81) * 190 + trail - (trail < 0x7f ? 0x40 : 0x41);
+        if (values[index]) return -1;
+        values[index] = (uint32_t)unicode;
         ++count;
-        p = end;
     }
     return count == POINTER_COUNT ? 0 : -1;
 }
@@ -69,7 +80,7 @@ int main(int argc, char **argv)
     }
     if (argc != 3) { fputs("usage: reliefos-gbk TABLE OUTPUT\n", stderr); return 2; }
     struct byte_buffer source = {0};
-    uint32_t values[POINTER_COUNT];
+    uint32_t values[POINTER_COUNT] = {0};
     char *rendered = NULL;
     size_t length = 0;
     int result = 1;
@@ -77,7 +88,7 @@ int main(int argc, char **argv)
         buffer_reserve(&source, source.len + 1) < 0) goto done;
     source.data[source.len] = 0;
     if (memchr(source.data, 0, source.len) || parse_table((char *)source.data, values)) {
-        fprintf(stderr, "reliefos-gbk: expected exactly %u GB18030 table entries in %s\n",
+        fprintf(stderr, "reliefos-gbk: expected %u ICU GB18030 double-byte records in %s\n",
                 POINTER_COUNT, argv[1]);
         goto done;
     }

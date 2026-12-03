@@ -5,67 +5,32 @@
 执行入口
 ========
 
-从主仓根目录执行；临时文件放在项目输出目录::
+从主仓根执行本机回归，临时文件放在项目输出目录::
 
     mkdir -p out/tmp
     TMPDIR="$PWD/out/tmp" make -j"$(nproc)" test
-    TMPDIR="$PWD/out/tmp" make test-long
-    TMPDIR="$PWD/out/tmp" make test-legacy
-    TMPDIR="$PWD/out/tmp" make test-smoke
+    TMPDIR="$PWD/out/tmp" make test-ci-kernel
 
-test 为宿主/构建契约，test-long 包括长流程与恢复，test-legacy 显式运行
-非生产 OS 测试，test-smoke 顺序检查三类介质的 BIOS/UEFI 启动。
-test-build 包含 Pages 文档回归，宿主需要 Sphinx；普通内核和用户态编译不因此依赖它。
-按风险选择定向检查；通过已有失败之前的步骤不能称为全套通过。
-
-构建契约套件顺序运行，套件内部的递归 Make 共享上层 jobserver，避免
-每个临时构建退化为单线程；日志中的 ``TIME`` 行记录每套耗时。
-``make -n test`` 不执行测试脚本。ReliefMail 的宿主夹具在独立工作目录中
-运行，并使用 ``TMPDIR`` 创建私有目录，不依赖调用方位于源码根目录。
-CI 的下载缓存仍由依赖锁逐个校验；编译缓存只复用编译结果，镜像与签名
-产物每次构建。具体缓存范围和最终检查见仓库 ``.github/CI.md``。
-
-APK 归属测试和组件 Kconfig 维护脚本支持 Python 3.10+；3.10 另需 TOML 解析包
-``tomli``（Debian/Ubuntu 的 ``python3-tomli``），3.11+ 使用标准库
-``tomllib``。APK 夹具在测试子进程中固定 ``umask 022``，避免继承宿主
-私有权限掩码后与预期文件模式冲突。
-宿主文件写入失败测试使用子进程的文件大小限制，验证短写后报错、原文件
-保留与临时文件清理；不依赖 root 是否能绕过目录权限。
-
-``make test-audio`` 仍需要真实 ALSA 和 OPL3 构建依赖；
-``tools/test_audio_userland.py`` 的日志写入 ``out/audio-hda/qa/logs/``。
-音频产品检查需要已有内核包、rootfs 和 SDK，缺少产物必须报错。
+``make test`` 覆盖构建契约和桌面程序。``test-ci-kernel`` 委托内核测试并
+检查模块、引导载荷和 dracut 产物。各套件顺序运行，内部的递归 Make 共用
+jobserver，并记录每套耗时。CI 的宿主依赖见 ``.github/CI.md``。
 
 仓库边界
 ========
 
-ReliefOS 持有应用、运行库、SDK、APK、安装器、镜像与完整系统 QEMU/VMware
-集成测试。内核实现、驱动、文件系统、调度、内存和 Linux UAPI 的测试及原生
-系统调用探针由 ReliefNT 仓库持有，入口见其
-``Documentation/process/testing.rst``。混合套件按实现归属拆开，主仓不保留
-内核夹具副本或旧脚本转发文件。
+ReliefOS 持有应用、运行库、打包、安装器、镜像和完整系统集成测试。
+内核测试和原生 ABI 探针由 ReliefNT 持有，主仓通过内核 Make 入口或实际
+探针源码运行集成检查。``tools/test_test_ownership.py`` 检查测试归属。
 
-``tests/build/test-test-ownership.sh`` 构建契约检查测试源码归属，包括 Shell 测试
-直接引用内核私有源码和头文件的情况。旧内核桌面实现与可执行文件 GID 服务权限的
-残留检查由 ReliefNT 的 ``service_roles`` 套件持有；主仓的
-``tests/build/test-x11-only.sh`` 只检查本仓的应用、运行库与产品配置。
-主仓保留方便调用的
-``test-vdso``、``test-smp-time``、``test-page-cache-growth``、
-``test-user-return``、``test-syscall-io``、``test-kernel-host`` 与
-``test-kernel-ownership`` Make 目标，它们委托内核自己的 Make 入口，
-不在父仓复制内核测试清单。``test-legacy`` 同样先委托内核定向回归组，
-再运行主仓 Unix IPC 与用户态 syscall 头检查。
-
-来宾启动、SDK 编译和应用互操作仍由本仓编排；需要原生 ABI 探针时，直接消费
-``kernel/reliefnt/tools/tests/`` 内的源文件；公开 UAPI 的消费和完整系统的
-构建集成检查仍属于主仓。
-
+签名、安装 ISO、磁盘启动与内核滚动升级使用 ``tests/integration/arch-*``
+的实际脚本。``tools/test_arch_systemd_qemu.py`` 通过只读夹具磁盘和私有
+overlay 运行来宾检查，默认保留串口与结果。
 
 运行证据
 ========
 
 QEMU 测试使用私有磁盘，保留源镜像与注入载荷摘要、完整串口、返回码、
-截图和独立读回。界面出现不等于交互成功；编译成功不等于镜像含有新文件。
+独立读回，图形回归按需保留截图。界面出现不等于交互成功；编译成功不等于镜像含有新文件。
 Installer 还须覆盖安装后的无 ISO 启动；VT、权限、错误路径分别检查。
 QEMU 的 VMware 显卡型号不能替代 VMware 真实运行证明。
 现有失败见 :doc:`../admin-guide/limitations`；不重生成 golden 掩盖差异。

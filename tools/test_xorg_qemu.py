@@ -21,13 +21,14 @@ EVENTS = [
 def source_check():
     errors = []
     required = {
-        "Documentation/admin-guide/desktop.rst": ["IceWM", "make fetch", "NetSurf", "QEMU",
-                                                  "feature=xorg", "xdm", "v3.24"],
+        "Documentation/admin-guide/desktop.rst": ["IceWM", "make rootfs", "QEMU", "xdm.service"],
         "system/xorg/xdm-Xservers": ["/usr/lib/reliefos/xorg-tty-wrapper", "vt1", "-keeptty"],
-        "system/xorg/xdm-session": ["/usr/bin/icewm", "/usr/bin/st",
-                                    "xdg-user-dirs-update"],
+        "packages/arch/reliefos-desktop/xdm-session": ["icewm-session", "startxfce4",
+                                                       "xdg-user-dirs-update"],
+        "packages/arch/reliefos-desktop/icewm-startup": ["--autostart", "--environment ICEWM"],
+        "packages/arch/reliefos-desktop/PKGBUILD": ["xorg-xdm", "xdg-user-dirs", "icewm"],
         "system/xorg/icewm/menu": ["menu-pinned.sh"],
-        "system/xorg/icewm/menu-pinned.sh": ["fileman", "calc", "netsurf", "nedit"],
+        "system/xorg/icewm/menu-pinned.sh": ["fileman", "calc"],
         "system/xorg/icewm/theme": ["Theme="],
     }
     for relative, needles in required.items():
@@ -56,61 +57,9 @@ def source_check():
                     errors.append(f"system/xorg/xorg.conf: Device missing fixed-profile option {option}")
         if 'Option "IgnoreAbsoluteAxes" "false"' not in config:
             errors.append("system/xorg/xorg.conf: preserve absolute pointer resynchronization")
-    lock_path = ROOT / "configs/dependencies.lock.json"
-    try:
-        lock = json.loads(lock_path.read_text())
-        packages = {item["id"]: item for item in lock["dependencies"]}
-        ids = packages.keys()
-    except (OSError, KeyError, json.JSONDecodeError):
-        errors.append("configs/dependencies.lock.json: unreadable package lock")
-    else:
-        if "alpine-pcmanfm" in ids:
-            errors.append("alpine-pcmanfm must stay out of the fetch lock")
-        if "alpine-icewm" not in ids:
-            errors.append("configs/dependencies.lock.json: missing alpine-icewm")
-        if "alpine-netsurf" not in ids:
-            errors.append("configs/dependencies.lock.json: missing alpine-netsurf")
-        if ids & {"alpine-dillo", "alpine-dillo-common"}:
-            errors.append("Dillo packages must stay out of the fetch lock")
-        if "alpine-twm" in ids:
-            errors.append("alpine-twm must stay out of the fetch lock")
-        if "coreutils" not in ids:
-            errors.append("configs/dependencies.lock.json: missing coreutils package lock for dd")
-        # gdk-pixbuf 2.44 keeps only the legacy XPM module; every other image
-        # format is decoded by the glycin loaders, so GTK icon and theme
-        # pixbufs need both loaders in the fetch lock.  xdg-user-dirs supplies
-        # the user directories that GTK file libraries expect at session start.
-        for gid in ("alpine-glycin-image-rs", "alpine-glycin-svg", "alpine-xdg-user-dirs"):
-            if gid not in ids:
-                errors.append(f"configs/dependencies.lock.json: missing {gid}")
-        # The lock owns the release pins. Gallium must track the main Mesa APK.
-        mesa = packages.get("alpine-mesa")
-        gallium = packages.get("alpine-mesa-dri-gallium")
-        if mesa is None:
-            errors.append("configs/dependencies.lock.json: missing alpine-mesa")
-        if gallium is None:
-            errors.append("configs/dependencies.lock.json: missing alpine-mesa-dri-gallium")
-        else:
-            entry = "configs/dependencies.lock.json: alpine-mesa-dri-gallium"
-            if gallium.get("kind") != "apk" or gallium.get("feature") != "xorg":
-                errors.append(f"{entry} must be an xorg APK")
-            version = gallium.get("version")
-            if not isinstance(version, str) or not version:
-                errors.append(f"{entry} requires a version")
-            else:
-                if mesa is not None and version != mesa.get("version"):
-                    errors.append(f"{entry} version must match alpine-mesa")
-                filename = f"mesa-dri-gallium-{version}.apk"
-                url = gallium.get("url")
-                if not isinstance(url, str) or url.rsplit("/", 1)[-1] != filename:
-                    errors.append(f"{entry} URL must name {filename}")
-    session_path = ROOT / "system/xorg/xdm-session"
-    if session_path.is_file() and "/var/log/" in session_path.read_text():
+    session = ROOT / "packages/arch/reliefos-desktop/xdm-session"
+    if session.is_file() and "/var/log/" in session.read_text():
         errors.append("xdm-session must not write root-only logs")
-    if (ROOT / "system/xorg/twmrc").exists():
-        errors.append("system/xorg/twmrc must not exist")
-    if session_path.is_file() and re.search(r"\btwm\b", session_path.read_text()):
-        errors.append("xdm-session must not reference twm")
     return errors
 
 

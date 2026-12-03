@@ -6,7 +6,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import test_fastfetch_qemu as inventory
 import test_linux_ioctl_cloexec as ioctl
 import test_security_regressions as security
 
@@ -14,34 +13,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestDelegation(unittest.TestCase):
-    def test_guest_inventory_does_not_claim_kernel_host_pass(self):
-        evidence = inventory.inventory_evidence("example-digest", 2, Path("guest.iso"))
-        self.assertIn("Kernel host inventory: not run", evidence)
-        self.assertNotIn("Host ASan/UBSan inventory: PASS", evidence)
-        self.assertIn("VMware: not run", evidence)
-
-    def test_sdk_reference_does_not_claim_kernel_unit_pass(self):
-        with tempfile.TemporaryDirectory(prefix="ioctl-evidence-") as temporary:
-            work = Path(temporary)
-            # Evidence records a real source revision; the fixture needs its
-            # own repository when ROOT is redirected away from the checkout.
-            subprocess.run(["git", "init", "-q", str(work)], check=True)
-            subprocess.run(["git", "-C", str(work), "-c", "user.name=CI fixture",
-                            "-c", "user.email=ci@example.invalid", "commit", "-q",
-                            "--allow-empty", "-m", "fixture"], check=True)
-            probe = work / "build/ioctl-cloexec/linux-ioctl-cloexec.elf"
-            probe.parent.mkdir(parents=True)
-            probe.write_bytes(b"fixture probe")
-            kernel = work / "kernel.sys"
-            kernel.write_bytes(b"fixture kernel")
-            output = work / "evidence.txt"
-            with patch.object(ioctl, "ROOT", work):
-                ioctl.write_evidence("Linux reference fixture", {"checks": 3, "failures": 0, "skips": 0},
-                                     None, None, None, output=output, kernel=kernel)
-            evidence = output.read_text()
-            self.assertIn("kernel descriptor-table unit test: not run", evidence)
-            self.assertNotIn("kernel descriptor-table unit test (real syscall.c, ASan/UBSan): PASS", evidence)
-            self.assertIn("checks=3 failures=0 skips=0", evidence)
+    def test_reference_probe_reports_only_observed_cases(self):
+        self.assertEqual(ioctl.parse_probe("[ioctl-clex] DONE checks=3 failures=0 skips=1"),
+                         {"checks": 3, "failures": 0, "skips": 1})
+        with self.assertRaises(RuntimeError):
+            ioctl.parse_probe("[ioctl-clex] started")
 
     def test_security_dispatch_preserves_kernel_failure_categories(self):
         import json

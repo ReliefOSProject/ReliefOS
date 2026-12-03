@@ -3,25 +3,26 @@
 case ${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}} in
     ja|ja_*|ja.*|ja@*)
         terminal=端末 fileman=ファイルマネージャー calculator=電卓
-        information=システム情報 editor=テキストエディター browser=Webブラウザー
+        information=システム情報 settings=システム設定 updates=システム更新
         about=バージョン情報 logout=ログアウト ;;
     zh|zh_*|zh.*|zh@*)
         terminal=终端 fileman=文件管理器 calculator=计算器
-        information=系统信息 editor=文本编辑器 browser=网页浏览器
+        information=系统信息 settings=系统设置 updates=系统更新
         about=关于 logout=注销 ;;
     *)
         terminal=Terminal fileman='File Manager' calculator=Calculator
-        information='System information' editor='Text editor' browser='Web browser'
+        information='System information' settings='System Settings' updates='System Updates'
         about=About logout='Log out' ;;
 esac
 printf 'prog "%s" xterm sh /etc/reliefos/icewm/terminal.sh\n' "$terminal"
 printf 'prog "%s" reliefos-fileman fileman\n' "$fileman"
 printf 'prog "%s" reliefos-calc calc\n' "$calculator"
 printf 'prog "%s" reliefos-osver osver\n' "$information"
-printf 'prog "%s" file nedit\n' "$editor"
-printf 'prog "%s" app netsurf\n' "$browser"
-printf '%s\n' 'prog "xeyes" app xeyes'
+command -v reliefsettings >/dev/null 2>&1 &&
+    printf 'prog "%s" reliefos-reliefsettings reliefsettings\n' "$settings"
+command -v reliefpackages >/dev/null 2>&1 &&
+    printf 'prog "%s" reliefos-reliefpackages reliefpackages --upgrade\n' "$updates"
 printf '%s\n' 'includeprog icewm-menu-fdo --sep-before -d1400 -D1650 -S --limit-max-len=42' 'separator'
-printf 'prog "%s" about xterm -title "%s" -geometry 62x12 -e sh /etc/reliefos/icewm/about.sh\n' "$about" "$about"
+printf 'prog "%s" about st -T "%s" -g 62x12 -e sh /etc/reliefos/icewm/about.sh\n' "$about" "$about"
 printf '%s\n' 'separator'
-printf 'prog "%s" logout killall icewm\n' "$logout"
+printf 'prog "%s" logout icesh logout\n' "$logout"

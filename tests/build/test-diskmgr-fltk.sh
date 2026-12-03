@@ -10,21 +10,22 @@ test -f "$src/userland/apps/diskmgr/main.cpp" || {
 test ! -e "$src/userland/apps/diskmgr/main.c"
 ${HOSTCXX:-c++} -std=c++17 -Wall -Wextra -Werror \
     -fsanitize=address,undefined -fno-sanitize-recover=all \
-    -idirafter "$src/userland/runtime/include" \
+    -I"$src/include" -idirafter "$src/userland/runtime/include" -idirafter "$src/kernel/reliefnt/include/uapi" \
     -I"$src/userland/apps/diskmgr" \
     "$src/tests/host/test_diskmgr_model.cpp" \
     "$src/userland/apps/diskmgr/model.cpp" -o "$work/model"
 "$work/model"
 ${HOSTCXX:-c++} -std=c++17 -Wall -Wextra -Werror \
     -fsanitize=address,undefined -fno-sanitize-recover=all \
-    -idirafter "$src/userland/runtime/include" \
+    -I"$src/include" -idirafter "$src/userland/runtime/include" -idirafter "$src/kernel/reliefnt/include/uapi" \
     -I"$src/userland/apps/diskmgr" \
     "$src/tests/host/test_diskmgr_worker.cpp" \
-    "$src/userland/apps/diskmgr/worker.cpp" -o "$work/worker"
+    "$src/userland/apps/diskmgr/worker.cpp" "$src/userland/apps/diskmgr/wire.cpp" \
+    "$src/userland/apps/diskmgr/model.cpp" -o "$work/worker"
 "$work/worker"
 ${HOSTCC:-cc} -std=c11 -Wall -Wextra -Werror -Wno-address-of-packed-member \
     -fsanitize=address,undefined -fno-sanitize-recover=all \
-    -idirafter "$src/userland/runtime/include" \
+    -I"$src/include" -idirafter "$src/userland/runtime/include" -idirafter "$src/kernel/reliefnt/include/uapi" \
     "$src/tests/host/test_blockdev_names.c" -o "$work/names"
 "$work/names"
 msgfmt -c --check -o "$work/zh_CN.mo" "$src/configs/nls/po/diskmgr/zh_CN.po"

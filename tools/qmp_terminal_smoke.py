@@ -5,12 +5,14 @@ def text_keys(text: str) -> tuple[str, ...]:
     special = {
         " ": "spc",
         ".": "dot",
+        ",": "comma",
         "/": "slash",
         "\\": "backslash",
         "=": "equal",
         "-": "minus",
         "_": "shift-minus",
         ":": "shift-semicolon",
+        "@": "shift-2",
         # QEMU's HMP key name for the pipe key is the shifted backslash key.
         # `bar` is accepted by some builds but does not inject a character on
         # the guest keyboard layout used by ReliefOS.

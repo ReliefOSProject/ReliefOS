@@ -115,7 +115,7 @@ int64_t reliefos_mbedtls_time(int64_t *seconds)
     return value;
 }
 
-/* Official mbedTLS uses musl time/gmtime and its platform entropy source.
+/* Official mbedTLS uses libc time/gmtime and its platform entropy source.
  * Do not interpose ALT hooks compiled for the retired private configuration. */
 
 static int reliefos_tls_load_roots(void)
@@ -526,7 +526,3 @@ cleanup:
     mbedtls_entropy_free(&entropy);
     return ret;
 }
-/* Published libleonos.so.2 aliases; keep these in the defining translation unit. */
-extern __typeof__(reliefos_mbedtls_time) leonos_mbedtls_time __attribute__((alias("reliefos_mbedtls_time")));
-extern __typeof__(reliefos_tls_http_exchange) leonos_tls_http_exchange __attribute__((alias("reliefos_tls_http_exchange")));
-extern __typeof__(reliefos_tls_http_stream) leonos_tls_http_stream __attribute__((alias("reliefos_tls_http_stream")));

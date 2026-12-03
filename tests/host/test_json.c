@@ -1,5 +1,5 @@
 /*
- * Contract tests for the JSON reader behind configs/dependencies.lock.json.
+ * Contract tests for the JSON reader behind the dependency lockfiles.
  *
  * The lock file decides which upstream source every build unpacks and which
  * artifact digest is accepted, so a parser that "looks like it works on the
@@ -154,7 +154,7 @@ static void test_lookup_paths_and_types(void)
 
     TEST_ASSERT_EQ(0, parse(&root,
         "{\"schema_version\":1,\"dependencies\":["
-        "{\"id\":\"musl\",\"commit\":\"9fa28ec\",\"patches\":[],\"nested\":{\"ok\":true}},"
+        "{\"id\":\"grub\",\"commit\":\"9fa28ec\",\"patches\":[],\"nested\":{\"ok\":true}},"
         "{\"id\":\"zlib\",\"commit\":\"da607da\"}]}"));
 
     number = json_at(&root, "schema_version");
@@ -173,7 +173,7 @@ static void test_lookup_paths_and_types(void)
     /* A path descends objects and arrays; "[n]" indexes arrays. */
     entry = json_at(&root, "dependencies[0]");
     TEST_ASSERT(entry != NULL);
-    TEST_ASSERT_STR_EQ("musl", json_text(json_member(entry, "id")));
+    TEST_ASSERT_STR_EQ("grub", json_text(json_member(entry, "id")));
     TEST_ASSERT(json_at(&root, "dependencies[9]/id") == NULL);
     TEST_ASSERT(json_at(&root, "dependencies/nope") == NULL);
     TEST_ASSERT(json_at(&root, "missing/deeper") == NULL);

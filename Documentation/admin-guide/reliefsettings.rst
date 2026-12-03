@@ -47,23 +47,19 @@ XKB_VARIANT 记录 XKB 规则中的布局、变体标识。DISPLAY 行由空格�
 ==================
 
 时区列表来自 IANA tzdata 的 ``/usr/share/zoneinfo/zone.tab``，可输入城市或
-区域名称筛选。应用通过临时符号链接及原子重命名更新 ``/etc/localtime``，
-指向已安装的 TZif 文件。系统时钟本身不受影响。新的进程使用新时区，
+区域名称筛选。系统时钟本身不受影响。新的进程使用新时区，
 已有进程的缓存更新时间由其 C 库与应用决定。
 
-普通用户修改时区时由上游 sudo 与 ReliefAskpass 完成认证，设置中心执行
-固定的 ``--set-timezone`` 辅助入口。该入口要求有效 UID 为 root，只接受
-时区标识，目标目录固定为 ``/etc`` 与 ``/usr/share/zoneinfo``。
+设置中心调用 ``timedatectl set-timezone``，由 systemd-timedated 通过 polkit 授权。
+工具使用已安装的 IANA 时区标识，更新系统的 ``/etc/localtime``。
 
-网络和服务页启动已安装的 Network Controller 与 OpenRC Controller，
+网络和服务页启动已安装的 Network Controller 与 Service Controller，
 各管理器负责自己的认证和操作。相应组件未安装时入口禁用。
 
 构建配置
 ========
 
-``APP_RELIEFSETTINGS`` 组件默认启用，可分别控制构建、镜像成员和入口。
-原版 xrandr、setxkbmap 通过 Xorg APK 集合安装，tzdata 通过基础 APK 集合
-安装。其下载身份固定在依赖锁中。
-
-``make app-reliefsettings nls`` 构建应用与翻译。定向配置测试为
+设置中心由 RPR 的 ``reliefos-settings`` 包提供。
+显示、键盘和时区所需的工具来自 Arch 软件包。
+``make userland`` 构建应用及翻译，定向配置测试为
 ``sh tests/build/test-reliefsettings.sh``。

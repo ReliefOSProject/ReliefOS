@@ -1,0 +1,18 @@
+[Unit]
+Description=ReliefOS installer session
+After=systemd-udev-trigger.service systemd-user-sessions.service systemd-networkd.service reliefos-pacman-init.service
+
+[Service]
+Type=exec
+ExecStartPre=/usr/libexec/reliefos/installer-session --mount-media
+ExecStart=/usr/libexec/reliefos/installer-session
+ExecStopPost=-/usr/bin/umount /run/reliefosmedia
+Environment=TERM=linux
+TTYPath=/dev/tty1
+TTYReset=yes
+StandardInput=tty
+StandardOutput=tty
+StandardError=journal+console
+
+[Install]
+WantedBy=multi-user.target

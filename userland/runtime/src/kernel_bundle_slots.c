@@ -123,3 +123,22 @@ int reliefos_kernel_bundle_boot_status(const char *boot, struct reliefos_kernel_
     if (!result) *status = parsed;
     return result;
 }
+
+/** @brief Read a complete immutable slot and verify its referenced boot files.
+ * @param boot Absolute ESP directory, serialized with publication by the caller.
+ * @param name Literal A or B.
+ * @param slot Caller-owned identity, assigned only after complete validation.
+ * @return Zero or negative validation/I/O errno. Mutable trial health does not
+ * affect this inventory, so every valid slot remains a retention reference.
+ */
+int reliefos_kernel_bundle_boot_slot(const char *boot, char name, struct reliefos_kernel_slot *slot)
+{
+    if (!slot || (name != 'A' && name != 'B')) return -EINVAL;
+    int root = boot_open_directory(boot);
+    if (root < 0) return root;
+    struct reliefos_kernel_slot parsed;
+    int result = kernel_bundle_validate_slot(root, name, &parsed);
+    close(root);
+    if (!result) *slot = parsed;
+    return result;
+}

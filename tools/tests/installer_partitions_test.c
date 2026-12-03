@@ -125,13 +125,13 @@ int main(int argc, char **argv)
     if (modes & RELIEFOS_BOOT_BIOS) {
         assert(plan.bios.index == 0 && plan.bios.first_lba == 2048 && plan.bios.sector_count == 2048);
         assert(plan.esp.index == 1 && plan.esp.first_lba == 4096);
-        assert(plan.root.index == 2 && plan.root.first_lba == 266240);
+        assert(plan.root.index == 2 && plan.root.first_lba == 1052672);
     } else {
         assert(!plan.bios.sector_count && !plan.bios.first_lba);
         assert(plan.esp.index == 0 && plan.esp.first_lba == 2048);
-        assert(plan.root.index == 1 && plan.root.first_lba == 264192);
+        assert(plan.root.index == 1 && plan.root.first_lba == 1050624);
     }
-    assert(plan.esp.sector_count == 262144);
+    assert(plan.esp.sector_count == 1048576);
     assert(plan.root.first_lba + plan.root.sector_count <= disk.sector_count - 33);
     struct reliefos_block_disk_info bad = disk;
     bad.sector_size = 4096;

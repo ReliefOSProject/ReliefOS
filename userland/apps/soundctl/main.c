@@ -12,8 +12,8 @@ static void init_localization(void)
     textdomain("soundctl");
 }
 
-#include <reliefos/audio_control.h>
-#include <reliefos/audio_test.h>
+#include "audio_control.h"
+#include "audio_test.h"
 #include <alsa/asoundlib.h>
 #include <errno.h>
 #include <inttypes.h>

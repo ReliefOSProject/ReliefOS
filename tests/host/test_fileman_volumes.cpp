@@ -1,8 +1,11 @@
 #include "volumes.h"
 #include <assert.h>
 #include <errno.h>
+#include <pwd.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include <initializer_list>
 
 extern "C" int reliefos_block_probe_filesystem(const char *, uint32_t *) { return -ENOSYS; }
@@ -10,10 +13,40 @@ extern "C" int reliefos_block_probe_filesystem(const char *, uint32_t *) { retur
 int main()
 {
     using namespace fm;
+    char program[] = "fileman", auth[] = "--volume-auth", action[] = "mount";
+    char device_name_arg[] = "sdb1", sequence[] = "42", locale[] = "C";
+    char *argv[] = {program, auth, action, device_name_arg, sequence, locale, nullptr};
+    assert(volume_command(6, argv) == 2);
     uint64_t value = 7;
     assert(number("18446744073709551615", value) && value == UINT64_MAX);
     assert(!number("18446744073709551616", value) && value == UINT64_MAX);
     for (const char *text : {"", "-1", "+1", " 1", "1\n", "1x"}) assert(!number(text, value));
+    passwd *current = getpwuid(getuid());
+    assert(current);
+    uid_t expected_uid = current->pw_uid;
+    gid_t expected_gid = current->pw_gid;
+    uid_t uid;
+    gid_t gid;
+    assert(unsetenv("PKEXEC_UID") == 0);
+    assert(setenv("SUDO_UID", "1", 1) == 0);
+    assert(setenv("SUDO_GID", "1", 1) == 0);
+    assert(volume_caller_identity(uid, gid) == 0);
+    assert(uid == expected_uid && gid == expected_gid);
+    passwd *root = getpwuid(0);
+    assert(root);
+    expected_gid = root->pw_gid;
+    assert(setenv("PKEXEC_UID", "0", 1) == 0);
+    assert(volume_caller_identity(uid, gid) == 0);
+    assert(uid == 0 && gid == expected_gid);
+    for (const char *text : {"", "-1", " 0", "4294967295", "18446744073709551616"}) {
+        assert(setenv("PKEXEC_UID", text, 1) == 0);
+        assert(volume_caller_identity(uid, gid) == -EINVAL);
+    }
+    if (!getpwuid(static_cast<uid_t>(4294967294u))) {
+        assert(setenv("PKEXEC_UID", "4294967294", 1) == 0);
+        assert(volume_caller_identity(uid, gid) == -ENOENT);
+    }
+    assert(unsetenv("PKEXEC_UID") == 0);
     for (const char *text : {"sdb", "sdb1", "nvme1n1p2", "mmcblk0p1", "dm-1"}) assert(device_name(text));
     for (const char *text : {"", ".", "..", "../sda", "/dev/sda", "sda\n", "sda;id", "sda x"})
         assert(!device_name(text));

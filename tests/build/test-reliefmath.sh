@@ -5,7 +5,7 @@ suite=${1:-all}
 run() {
     case $1 in
     model|document|snippets|dialogs|recovery-flow) sh "$src/tests/build/test-reliefmath-$1.sh";;
-    renderer) sh "$src/tests/build/test-reliefmath-layout.sh" "$src/resources/reliefmath/STIXTwoMath-Regular.otf" "$src/system/fonts/simsun.ttc"; sh "$src/tests/build/test-reliefmath-backend.sh" --host;;
+    renderer) sh "$src/tests/build/test-reliefmath-layout.sh"; sh "$src/tests/build/test-reliefmath-backend.sh";;
     protocol|process) sh "$src/tests/build/test-reliefmath-protocol.sh" "$1";;
     jobs|export|ui) sh "$src/tests/build/test-reliefmath-workflows.sh" "$1";;
     *) echo "unsupported ReliefMath suite: $1" >&2; exit 2;;

@@ -1,0 +1,3 @@
+#!/bin/sh
+[ "$#" -eq 0 ] || exit 2
+exec /usr/bin/network-controller --worker

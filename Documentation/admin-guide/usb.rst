@@ -10,7 +10,7 @@ SuperSpeed BOT/SCSI 存储，以及 USB 2.0/1.x BOT 存储、boot HID 键盘和�
 鼠标。EHCI 支持 USB 2.0 高速 BOT/SCSI 存储；低速/全速键鼠可由 UHCI
 companion 提供。VMware 中可选择“USB Controller / USB Compatibility / USB
 3.x”使用 xHCI，或选择 USB 2.0 使用 EHCI；两种路径的验证结果分别记录。
-USB 的 Linux 块设备与 evdev 接口由内核提供，不需要修改 BusyBox。
+USB 的 Linux 块设备与 evdev 接口由 ReliefNT 提供。
 
 xHCI 支持 USB2／USB3 Hub、多级路由和下游设备热插拔；USB2 的 multi-TT
 Hub 使用默认 single-TT 模式。拔掉 Hub 时，下游设备一起断开，旧打开不会
@@ -37,7 +37,7 @@ FAT32、exFAT、ext2 和 ext4。分区介质与整盘文件系统均可使用。
 逻辑扇区要求仍为 512 字节。
 
 挂载点使用 ``/run/media/<数字 UID>/<设备名>-<diskseq>``，由 root 创建。
-普通用户通过现有 sudo / ReliefAskpass 密码窗口授权，需要相应 sudo 权限。
+普通用户通过 polkit 授权挂载和弹出操作。需要认证时，桌面的 polkit 代理会打开认证窗口。
 FAT32/exFAT 使用 Linux ``uid/gid/fmask/dmask`` 挂载选项，为发起用户提供读写权限。
 ext 文件系统保留介质自身的 POSIX 所有权与模式。挂载同时启用 ``nosuid,nodev``。
 设备身份通过 sysfs 和 ``BLKGETDISKSEQ`` 复核。拔插后需要重新选择新介质。

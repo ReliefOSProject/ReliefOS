@@ -3585,3 +3585,7 @@ msgstr ""
 #: configs/nls/messages/reliefmath.c
 msgid "Cannot construct formula layout"
 msgstr ""
+
+#: userland/apps/reliefmath/window.cpp
+msgid "Clipboard image is unavailable"
+msgstr ""

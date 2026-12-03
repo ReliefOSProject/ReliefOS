@@ -1,6 +1,6 @@
 #include "model.h"
 #include "worker.h"
-#include "elevation.h"
+#include "wire.h"
 #include "fltk_support.h"
 
 #include <FL/Fl_Box.H>
@@ -13,7 +13,6 @@
 #include <FL/Fl_Menu_Bar.H>
 #include <FL/Fl_Multiline_Output.H>
 #include <FL/Fl_Output.H>
-#include <FL/Fl_Secret_Input.H>
 #include <FL/Fl_Table_Row.H>
 #include <errno.h>
 #include <signal.h>
@@ -27,7 +26,8 @@ using dm::Action;
 dm::Snapshot snapshot{};
 dm::Request pending{};
 dm::Worker worker;
-dm::Elevation elevation;
+bool authorized_inspection = false;
+bool pending_inspection = false;
 Fl_Double_Window *shell;
 Fl_Menu_Bar *menus;
 Fl_Hold_Browser *disk_list;
@@ -72,9 +72,9 @@ void show_error(const char *operation, int error, bool created = false)
     set_status(text);
 }
 /** @brief Report whether any owned scan, disk operation or authentication is active. */
-bool busy() { return worker.busy() || elevation.busy(); }
+bool busy() { return worker.busy(); }
 void update_controls();
-void start_request(const dm::Request &request);
+void start_request(const dm::Request &request, bool inspect = false);
 void perform_action(Action action);
 
 class PartitionTable : public Fl_Table_Row {
@@ -185,7 +185,7 @@ void update_controls()
     menus->mode(menu_actions[0], active ? 0 : FL_MENU_INACTIVE);
     for (int i = 0; i < 5; ++i) {
         Action action = static_cast<Action>(i + 1);
-        bool allowed = active && !dm::action_allowed(snapshot, action, selected_partition, static_cast<uint32_t>(geteuid()));
+        bool allowed = active && !dm::action_allowed(snapshot, action, selected_partition, (geteuid() == 0 || authorized_inspection) ? 0U : 1U);
         if (allowed) buttons[i]->activate(); else buttons[i]->deactivate();
         menus->mode(menu_actions[i + 1], allowed ? 0 : FL_MENU_INACTIVE);
     }
@@ -194,10 +194,11 @@ void update_controls()
 }
 
 /** @brief Submit a frozen request to the independent process, leaving the X11 loop responsive. */
-void start_request(const dm::Request &request)
+void start_request(const dm::Request &request, bool inspect)
 {
     if (busy()) return;
-    int result = worker.start(request);
+    pending_inspection = request.action == Action::Refresh && (inspect || authorized_inspection);
+    int result = worker.start(request, pending_inspection);
     if (result) { show_error(action_name(request.action), result); return; }
     pending = request;
     char text[160]; snprintf(text, sizeof(text), "%s…", action_name(request.action));
@@ -300,7 +301,7 @@ bool confirm_action(dm::Request &request)
 void perform_action(Action action)
 {
     if (busy()) return;
-    int allowed = dm::action_allowed(snapshot, action, selected_partition, static_cast<uint32_t>(geteuid()));
+    int allowed = dm::action_allowed(snapshot, action, selected_partition, (geteuid() == 0 || authorized_inspection) ? 0U : 1U);
     if (allowed) { show_error(action_name(action), allowed); return; }
     dm::Request request{};
     request.action = action;
@@ -311,38 +312,13 @@ void perform_action(Action action)
     start_request(request);
 }
 
-struct PasswordDialog { Fl_Window *window; Fl_Secret_Input *input; bool accepted = false; };
-/** @brief Accept a password locally without sending it through an external input-method helper. */
-void password_accept(Fl_Widget *, void *data)
+/** @brief Ask polkit to authorize a disk scan without elevating the X11 process. */
+void inspect_disks(Fl_Widget *, void *)
 {
-    auto *dialog = static_cast<PasswordDialog *>(data);
-    if (!*dialog->input->value()) return;
-    dialog->accepted = true; dialog->window->hide();
-}
-/** @brief Cancel root relaunch before any authentication process has been started. */
-void password_cancel(Fl_Widget *, void *data) { static_cast<PasswordDialog *>(data)->window->hide(); }
-/** @brief Request standard sudo authentication and asynchronously relaunch the installed GUI. */
-void authenticate(Fl_Widget *, void *)
-{
-    if (busy() || geteuid() == 0) return;
-    Fl_Window window(500, 196, T("Administrator authentication"));
-    PasswordDialog dialog{}; dialog.window = &window;
-    auto *label = new Fl_Box(18, 14, 464, 48, T("Enter your sudo password to open Disk Manager as administrator."));
-    label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
-    dialog.input = new Fl_Secret_Input(126, 78, 350, 30, T("Password:")); dialog.input->maximum_size(255);
-    auto *ok = new Fl_Button(258, 142, 104, 32, T("Open")); ok->callback(password_accept, &dialog);
-    auto *cancel = new Fl_Button(372, 142, 104, 32, T("Cancel")); cancel->callback(password_cancel, &dialog);
-    window.end(); window.callback(password_cancel, &dialog); window.set_modal(); reliefos_fltk::style(&window);
-    window.position(shell->x() + (shell->w() - window.w()) / 2,
-                    shell->y() + (shell->h() - window.h()) / 2);
-    window.show(); dialog.input->take_focus();
-    while (window.shown()) Fl::wait();
-    if (dialog.accepted) {
-        int result = elevation.start(dialog.input->value());
-        if (result) show_error(T("Administrator authentication"), result);
-        else set_status(T("Authenticating; waiting for the administrator window…"));
-    }
-    dialog.input->value(""); update_controls();
+    dm::Request request{};
+    request.action = Action::Refresh;
+    if (snapshot.selected_disk >= 0) request.disk = snapshot.disks[snapshot.selected_disk];
+    start_request(request, true);
 }
 
 /** @brief Translate the clicked menu/toolbar command into the common action path. */
@@ -403,30 +379,27 @@ void tick(void *)
 {
     if (worker.poll()) {
         const dm::Reply &reply = worker.reply();
-        snapshot = reply.snapshot;
-        update_snapshot(reply.created && reply.result_path[0] ? reply.result_path : pending.partition.info.path);
-        if (reply.status) show_error(action_name(pending.action), reply.status, reply.created);
+        if (pending_inspection && reply.magic == dm::ReplyMagic)
+            authorized_inspection = true;
+        if (reply.magic == dm::ReplyMagic) {
+            snapshot = reply.snapshot;
+            update_snapshot(reply.created && reply.result_path[0] ? reply.result_path : pending.partition.info.path);
+        } else if (pending_inspection && (reply.status == -EACCES || reply.status == -ECANCELED)) {
+            authorized_inspection = false;
+        }
+        if (reply.status == -ECANCELED) set_status(T("Authorization canceled"));
+        else if (reply.status) show_error(action_name(pending.action), reply.status, reply.created);
         else if (pending.action == Action::Refresh && !snapshot.disk_count)
-            set_status(T("No readable disks found. Open as administrator if access is restricted."));
+            set_status(T("No readable disks found. Use Inspect disks to request access."));
         else {
             const char *messages[] = {T("Disk list refreshed"), T("Partition created and formatted"),
                                       T("Partition formatted"), T("Partition entry deleted"),
                                       T("Partition mounted"), T("Partition unmounted")};
             set_status(messages[static_cast<unsigned>(pending.action)]);
         }
-        fprintf(stderr, "[diskmgr.elf] job complete action=%u status=%d disks=%u partitions=%u\n",
+        fprintf(stderr, "[diskmgr] job complete action=%u status=%d disks=%u partitions=%u\n",
                 static_cast<unsigned>(pending.action), reply.status, snapshot.disk_count, snapshot.partition_count);
         fflush(stderr); update_controls();
-    }
-    int auth = elevation.poll();
-    if (auth == 2) {
-        fprintf(stderr, "[diskmgr.elf] administrator window started\n"); fflush(stderr);
-        shell->hide(); return;
-    }
-    if (auth == 1) {
-        fprintf(stderr, "[diskmgr.elf] administrator authentication failed\n"); fflush(stderr);
-        set_status(T("Authentication or administrator startup failed. Check your password and sudo permission."));
-        update_controls();
     }
     Fl::repeat_timeout(.05, tick);
 }
@@ -440,8 +413,8 @@ void build_window()
     char path[128];
     snprintf(path, sizeof(path), "%s/%s", T("Disk"), T("Refresh"));
     menu_actions[0] = menus->add(path, FL_CTRL + 'r', action_callback, nullptr);
-    snprintf(path, sizeof(path), "%s/%s", T("Disk"), T("Open as administrator…"));
-    admin_menu = menus->add(path, 0, authenticate);
+    snprintf(path, sizeof(path), "%s/%s", T("Disk"), T("Inspect disks…"));
+    admin_menu = menus->add(path, 0, inspect_disks);
     snprintf(path, sizeof(path), "%s/%s", T("Disk"), T("Close")); menus->add(path, FL_CTRL + 'q', close_window);
     for (int i = 0; i < 5; ++i) {
         Action action = static_cast<Action>(i + 1);
@@ -449,9 +422,9 @@ void build_window()
         menu_actions[i + 1] = menus->add(path, 0, action_callback, reinterpret_cast<void *>(static_cast<uintptr_t>(action)));
     }
     refresh_button = new Fl_Button(12, 36, 110, 32, T("Refresh")); refresh_button->callback(action_callback, nullptr);
-    privilege = new Fl_Box(134, 36, 600, 32, geteuid() == 0 ? T("Administrator") : T("Read-only view · administrator required for changes"));
+    privilege = new Fl_Box(134, 36, 600, 32, geteuid() == 0 ? T("Administrator") : T("Changes require administrator authorization"));
     privilege->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-    admin_button = new Fl_Button(832, 36, 236, 32, T("Open as administrator…")); admin_button->callback(authenticate);
+    admin_button = new Fl_Button(832, 36, 236, 32, T("Inspect disks…")); admin_button->callback(inspect_disks);
     disk_label = new Fl_Box(12, 80, 242, 22, T("Disks")); disk_label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
     disk_list = new Fl_Hold_Browser(12, 108, 242, 546); disk_list->format_char(0); disk_list->textsize(15);
     disk_list->callback(disk_callback); disk_list->when(FL_WHEN_CHANGED);
@@ -474,17 +447,15 @@ void build_window()
 }
 }
 
-/** @brief Run the X11/FLTK frontend; elevated relaunches must really have effective UID0. */
-int main(int argc, char **argv)
+/** @brief Run the desktop frontend without relaunching it as root. */
+int main(int argc, char **)
 {
-    bool elevated = argc == 2 && !strcmp(argv[1], "--elevated");
-    if ((argc != 1 && !elevated) || (elevated && geteuid() != 0)) return 126;
+    if (argc != 1) return 2;
     signal(SIGPIPE, SIG_IGN);
     reliefos_fltk::init("diskmgr");
     snapshot.selected_disk = -1;
     build_window(); shell->show(); Fl::check();
-    if (elevated) dm::elevated_ready();
-    fprintf(stderr, "[diskmgr.elf] FLTK disk manager ready uid=%u\n", static_cast<unsigned>(geteuid())); fflush(stderr);
+    fprintf(stderr, "[diskmgr] FLTK disk manager ready uid=%u\n", static_cast<unsigned>(geteuid())); fflush(stderr);
     dm::Request request{}; request.action = Action::Refresh; start_request(request);
     Fl::add_timeout(.05, tick);
     int result = Fl::run();

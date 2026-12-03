@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-reliefppt">
+    <comment>ReliefPPT presentation</comment>
+    <comment xml:lang="zh_CN">ReliefPPT 演示文稿</comment>
+    <comment xml:lang="ja">ReliefPPT プレゼンテーション</comment>
+    <glob pattern="*.rppt"/>
+    <magic priority="60"><match type="string" offset="0" value="RPPT"/></magic>
+  </mime-type>
+</mime-info>

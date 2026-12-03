@@ -39,19 +39,21 @@ static struct kernel_bundle_product *find_product(struct kernel_bundle_checked *
     return NULL;
 }
 
-/** @brief Reject checksum records outside this exact release's publication scope.
- * @param bundle Borrowed validated release identity.
+/** @brief Restrict products to this release and its merged-usr module directory.
+ * @param bundle Mutable snapshot with a validated release identity.
  * @param name Canonical relative product name.
- * @return Nonzero only for module products, current boot members or the optional legacy member.
+ * @return Nonzero only for the release's module and boot members.
  */
-static int allowed_product(const struct kernel_bundle_checked *bundle, const char *name)
+static int allowed_product(struct kernel_bundle_checked *bundle, const char *name)
 {
-    if (!strncmp(name, bundle->modules, strlen(bundle->modules))) return 1;
+    char merged[64];
+    snprintf(merged, sizeof(merged), "usr/lib/modules/%s/", bundle->identity.release);
+    if (!strncmp(name, merged, strlen(merged))) {
+        if (!bundle->modules[0]) strcpy(bundle->modules, merged);
+        return 1;
+    }
     if (strncmp(name, bundle->prefix, strlen(bundle->prefix))) return 0;
     name += strlen(bundle->prefix);
-    /* Older signed inventories include this retired product. Keep validating
-     * and retaining it so those installations remain recoverable on upgrade. */
-    if (!strcmp(name, "kerneldebug.sys")) return 1;
     return !strcmp(name, "kernel.sys") ||
            !strcmp(name, "initramfs.cpio") || !strcmp(name, "boot.env");
 }
@@ -91,6 +93,7 @@ static int checksum_list(struct kernel_bundle_checked *bundle)
         memcpy(product->hash, actual, sizeof(product->hash)); ++bundle->count;
     }
     if (ferror(stream) && !result) result = -EIO;
+    if (!result && !bundle->modules[0]) result = -EINVAL;
     free(line); fclose(stream);
     return result;
 }
@@ -174,7 +177,6 @@ int kernel_bundle_check_at(struct kernel_bundle_checked *bundle, int root, const
     bundle->root = fcntl(root, F_DUPFD_CLOEXEC, 3);
     if (bundle->root < 0) return -errno;
     snprintf(bundle->prefix, sizeof(bundle->prefix), "usr/lib/reliefos/kernel/%s/", release);
-    snprintf(bundle->modules, sizeof(bundle->modules), "lib/modules/%s/", release);
     unsigned char record[RELIEFOS_KERNEL_SLOT_SIZE]; char path[128];
     snprintf(path, sizeof(path), "%sboot.env", bundle->prefix);
     int result = kernel_bundle_read_fixed(bundle->root, path, record, sizeof(record));

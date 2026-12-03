@@ -15,56 +15,23 @@ extern "C" {
 #include "installer_setup.h"
 #include "model.h"
 
-/* The operations code drives the wizard state under the historical page and
- * mode names; the frontends use the model enums directly. */
+/* Shared page names used by the installation backend. */
 #define PAGE_CONFIRM INSTALLER_PAGE_CONFIRM
 #define PAGE_BOOTLOADERS INSTALLER_PAGE_BOOTLOADERS
 #define PAGE_PROGRESS INSTALLER_PAGE_PROGRESS
 #define PAGE_FINISH INSTALLER_PAGE_FINISH
-#define INSTALL_MODE_FRESH INSTALLER_MODE_FRESH
-#define INSTALL_MODE_UPDATE INSTALLER_MODE_UPDATE
 
-#define COPY_BUF_SIZE (32U * 1024U)
-#define COPY_ESP_WRITE_SLICE 4096U
-#define COPY_PRESENT_INTERVAL_MS 50U
-#define INSTALL_ROOT_PAYLOAD "/install/root"
-#define INSTALL_CONSOLE_ROOT_PAYLOAD "/install/root-console"
-#define INSTALL_XFCE_ROOT_PAYLOAD "/install/root-xfce"
+#define INSTALLER_PRESENT_INTERVAL_MS 50U
 #define INSTALL_ESP_PAYLOAD "/install/esp"
 #define INSTALL_ROOT_MOUNT "/target"
 #define INSTALL_ESP_MOUNT "/target/boot"
 #define INSTALL_ESP_VOLUME "/target/efi"
-
-/* Target-root path contract.  The installer payload uses the same relative
- * paths as the guest root, so each payload path is INSTALL_ROOT_PAYLOAD plus
- * the matching guest-relative name. */
-#define TARGET_RELIEFOS_APPS INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_RELIEFOS_APPS
-#define TARGET_RELIEFOS_LIB INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_RELIEFOS_LIB
-#define TARGET_RELIEFOS_DOC INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_RELIEFOS_DOC
-#define TARGET_ETC_RELIEFOS INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_ETC_RELIEFOS
-#define TARGET_VAR_LIB_RELIEFOS INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_VAR_LIB_RELIEFOS
-#define TARGET_VAR_LOG INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_VAR_LOG
-#define TARGET_VAR_TMP INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_VAR_TMP
-#define TARGET_FONTS INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_RELIEFOS_FONTS
-#define TARGET_RESOURCES INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_RELIEFOS_RESOURCES
-#define TARGET_CERTS INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_ETC_SSL_CERTS
-#define TARGET_USR_BIN INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_USR_BIN
-#define TARGET_USR_SBIN INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_USR_SBIN
-#define TARGET_USR_LIB INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_USR_LIB
-#define TARGET_USR_SHARE INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_USR_SHARE
-#define TARGET_HOME INSTALL_ROOT_MOUNT "/home"
-#define TARGET_OPT INSTALL_ROOT_MOUNT "/opt"
-#define TARGET_RUN_RELIEFOS INSTALL_ROOT_MOUNT RELIEFOS_LAYOUT_RUN_RELIEFOS
-#define TARGET_BOOT INSTALL_ROOT_MOUNT "/boot"
-#define TARGET_ESP_KERNEL TARGET_BOOT "/reliefos/kernel.sys"
-#define TARGET_ESP_KERNEL_LEGACY TARGET_BOOT "/leonos/kernel.sys"
 
 /* Wizard state shared with the frontends. */
 #ifdef __cplusplus
 extern "C" {
 #endif
 extern uint8_t page;
-extern uint8_t install_mode;
 extern struct reliefos_block_disk_info disks[RELIEFOS_BLOCK_MAX_DISKS];
 extern uint32_t disk_count;
 extern int32_t selected_disk;
@@ -95,8 +62,6 @@ int text_eq(const char *a, const char *b);
 void copy_text(char *dst, uint32_t cap, const char *src);
 void set_status(const char *status, const char *detail);
 void set_error_status(const char *prefix, int ret);
-const char *mode_action_text(void);
-const char *mode_progress_title(void);
 void set_disk_select_status(void);
 void format_disk_line(char *buf, uint32_t cap,
                       const struct reliefos_block_disk_info *disk);
@@ -108,7 +73,6 @@ void refresh_partitions(void);
  * refresh preserves it and checks that disk metadata still matches. */
 void installer_partition_reset(void);
 int installer_partition_select_disk(int32_t index);
-int installer_partition_select_mode(uint8_t mode);
 int installer_partition_error(void);
 /* Target I/O failures, excluding a partition table that can be replaced. */
 int installer_partition_disk_error(void);
@@ -132,7 +96,6 @@ int installer_partition_format(uint32_t filesystem, const char *label);
  * @return Zero on success, or the original negative errno on failure.
  */
 int perform_install(void);
-
 #ifdef __cplusplus
 }
 #endif

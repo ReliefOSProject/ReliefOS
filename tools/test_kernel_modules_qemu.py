@@ -3,7 +3,7 @@
 
 This OS integration probe consumes the kernel's actual installed manifest; it
 owns no private kernel test implementation. Each invocation is one matrix row.
-It exercises normal OpenRC/XDM startup, typed TTY login, current module identity,
+It exercises normal systemd/XDM startup, typed TTY login, current module identity,
 local TCP payload integrity, then the non-root IceWM session and a desktop app.
 """
 import argparse
@@ -356,9 +356,9 @@ def main():
             "seconds": round(roundtrip_seconds, 3),
             "measurement": "host wall time for two VT switches plus a fresh typed UID/PTY command, QMP and image/OCR sampling"}
         capture_guest(probe, serial, process, output, "NETWORK-STATE",
-                      "busybox ifconfig; busybox route -n")
+                      "ip address show; ip route show")
         with local_payload_server() as (port, expected):
-            # The full profile ships GNU wget; BusyBox's WGET applet is disabled.
+            # Exercise a real HTTP download with the installed userland.
             # Use volatile /run so this network oracle does not also time a
             # slow PIO root disk. Real-root writes were checked above. Keep
             # the complete payload, its digest and both request/process bounds.
@@ -366,7 +366,7 @@ def main():
             network = capture_guest(probe, serial, process, output, "LOCAL-TCP", body, timeout=60)
             (output / "network.txt").write_text(network + "\n")
             if not re.search(r"(?m)^" + expected + r"  /run/module-network\.bin$", network):
-                raise AssertionError("normal OpenRC network did not transfer the complete local payload")
+                raise AssertionError("normal systemd network did not transfer the complete local payload")
         print("Local TCP SHA256", flush=True)
         if args.benchmark:
             measurement = capture_guest(probe, serial, process, output, "YES-DD",

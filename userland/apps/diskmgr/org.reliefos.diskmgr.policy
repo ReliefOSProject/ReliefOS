@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>ReliefOS</vendor>
+  <action id="org.reliefos.diskmgr.inspect">
+    <description>Read disk and partition information</description>
+    <description xml:lang="zh_CN">读取磁盘和分区信息</description>
+    <description xml:lang="ja">ディスクとパーティションの情報を読み取る</description>
+    <message>Administrator authentication is required to inspect disks</message>
+    <message xml:lang="zh_CN">检查磁盘需要管理员认证</message>
+    <message xml:lang="ja">ディスクを調べるには管理者の認証が必要です</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/reliefos/diskmgr-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">inspect</annotate>
+  </action>
+  <action id="org.reliefos.diskmgr.modify">
+    <description>Modify disks or mounts</description>
+    <description xml:lang="zh_CN">修改磁盘或挂载</description>
+    <description xml:lang="ja">ディスクまたはマウントを変更する</description>
+    <message>Administrator authentication is required to modify disks or mounts</message>
+    <message xml:lang="zh_CN">修改磁盘或挂载需要管理员认证</message>
+    <message xml:lang="ja">ディスクやマウントの変更には管理者の認証が必要です</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/reliefos/diskmgr-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">modify</annotate>
+  </action>
+</policyconfig>

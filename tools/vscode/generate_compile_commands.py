@@ -73,7 +73,7 @@ def entries(root: Path, region: str, build: Path) -> list[dict[str, str | list[s
 
 def generate(root: Path, region: str, output: Path, build: Path | None = None) -> int:
     root = root.resolve()
-    build = (build or root / "out/x86_64/release").resolve()
+    build = (build or root / "out/arch-root/x86_64/release").resolve()
     commands = entries(root, region, build)
     if not commands:
         raise SystemExit(f"no built Kbuild commands for {region} in {build}; build that output first or pass --build-dir")
@@ -89,7 +89,7 @@ def main() -> int:
     parser.add_argument("--region", choices=REGIONS, default="all")
     parser.add_argument("--output", type=Path, default=Path("out/vscode/compile_commands.json"))
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
-    parser.add_argument("--build-dir", type=Path, help="completed O directory; defaults to out/x86_64/release")
+    parser.add_argument("--build-dir", type=Path, help="completed O directory; defaults to out/arch-root/x86_64/release")
     args = parser.parse_args()
     return generate(args.root, args.region, args.output, args.build_dir)
 

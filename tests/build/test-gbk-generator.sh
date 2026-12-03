@@ -8,7 +8,8 @@ cc=${HOSTCC:-cc}
 $cc -std=c11 -Wall -Wextra -Wpedantic -Werror -I"$root" \
     "$root/tools/host/assets/reliefos-gbk.c" \
     "$root/tools/host/common/io.c" "$root/tools/host/common/buffer.c" -o "$work/gen"
-"$work/gen" "$root/third_party/musl/src/locale/gb18030.h" "$work/table.h"
+source_table=$root/userland/runtime/data/gbkuni30.txt
+"$work/gen" "$source_table" "$work/table.h"
 cat > "$work/check.c" <<'EOF'
 #include <assert.h>
 #include "table.h"
@@ -30,18 +31,20 @@ int main(void) {
     /* GBK D6 D0 is U+4E2D; CE C4 is U+6587. */
     assert(reliefos_gbk_to_unicode[(0xd6 - 0x81)*190+(0xd0 - 0x41)] == 0x4e2d);
     assert(reliefos_gbk_to_unicode[(0xce - 0x81)*190+(0xc4 - 0x41)] == 0x6587);
+    assert(reliefos_gbk_to_unicode[(0xa3 - 0x81)*190+(0xa0 - 0x41)] == 0xe5e5);
+    assert(reliefos_gbk_to_unicode[(0xfe - 0x81)*190+(0xfe - 0x41)] == 0xe4c5);
 }
 EOF
 $cc -std=c11 -Wall -Werror "$work/check.c" -o "$work/check"
 "$work/check"
 before=$(stat -c '%y' "$work/table.h")
-"$work/gen" "$root/third_party/musl/src/locale/gb18030.h" "$work/table.h"
+"$work/gen" "$source_table" "$work/table.h"
 [ "$before" = "$(stat -c '%y' "$work/table.h")" ]
 cp "$work/table.h" "$work/expected"
-for invalid in 'garbage' 'int gb18030_decoder::m_index[] = { 1, null };' \
-    'int gb18030_decoder::m_index[] = { 99999999999999999999999 };'; do
-    printf '%s\n' "$invalid" > "$work/bad.cpp"
-    if "$work/gen" "$work/bad.cpp" "$work/table.h" 2>/dev/null; then
+for invalid in 'garbage' '4E02:817F' 'D800:8140' '4E02:8140'; do
+    cp "$source_table" "$work/bad.txt"
+    printf '%s\n' "$invalid" >> "$work/bad.txt"
+    if "$work/gen" "$work/bad.txt" "$work/table.h" 2>/dev/null; then
         echo 'FAIL - invalid GBK input accepted'; exit 1
     fi
     cmp "$work/table.h" "$work/expected"

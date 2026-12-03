@@ -2,7 +2,11 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: userland/apps/taskmgr/main.cpp:816
+#: userland/apps/taskmgr/main.cpp:593
+msgid "A stable handle for this process is unavailable."
+msgstr ""
+
+#: userland/apps/taskmgr/main.cpp:859
 msgid "About"
 msgstr ""
 
@@ -18,7 +22,7 @@ msgstr ""
 msgid "Add…"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:173
+#: userland/apps/taskmgr/main.cpp:196
 msgid "Admin"
 msgstr ""
 
@@ -30,15 +34,15 @@ msgstr ""
 msgid "Browse…"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "CPU"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:412
+#: userland/apps/taskmgr/main.cpp:442
 msgid "CPU Usage"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:607
+#: userland/apps/taskmgr/main.cpp:650
 msgid "CPU time:"
 msgstr ""
 
@@ -54,7 +58,7 @@ msgstr ""
 msgid "Cannot create the personal autostart directory."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:562
+#: userland/apps/taskmgr/main.cpp:588
 msgid "Cannot end protected or non-user task"
 msgstr ""
 
@@ -138,7 +142,7 @@ msgstr ""
 msgid "Desktop Entry Exec syntax. Quote paths with spaces using double quotes."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:815
+#: userland/apps/taskmgr/main.cpp:858
 msgid "Details"
 msgstr ""
 
@@ -162,7 +166,7 @@ msgstr ""
 msgid "Edit…"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:172
+#: userland/apps/taskmgr/main.cpp:195
 msgid "Elevated"
 msgstr ""
 
@@ -174,19 +178,19 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:568
+#: userland/apps/taskmgr/main.cpp:607
 msgid "End Task"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:572
+#: userland/apps/taskmgr/main.cpp:601
 msgid "End Task failed"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:567
+#: userland/apps/taskmgr/main.cpp:606
 msgid "End task %s (PID %u)?"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:837
+#: userland/apps/taskmgr/main.cpp:880
 msgid "End the selected task after confirmation."
 msgstr ""
 
@@ -206,7 +210,7 @@ msgstr ""
 msgid "Favorites"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:813
+#: userland/apps/taskmgr/main.cpp:856
 msgid "File"
 msgstr ""
 
@@ -218,15 +222,15 @@ msgstr ""
 msgid "File name:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:473
+#: userland/apps/taskmgr/main.cpp:499
 msgid "Free memory:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:426
+#: userland/apps/taskmgr/main.cpp:453
 msgid "GPU (est.)"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:426
+#: userland/apps/taskmgr/main.cpp:453
 msgid "GPU (estimated)"
 msgstr ""
 
@@ -234,7 +238,7 @@ msgstr ""
 msgid "Input is too long"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:827
+#: userland/apps/taskmgr/main.cpp:870
 msgid "Inspect running tasks and open details or end a task."
 msgstr ""
 
@@ -246,15 +250,15 @@ msgstr ""
 msgid "Invalid startup filename."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:604
+#: userland/apps/taskmgr/main.cpp:647
 msgid "Kind:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:853
+#: userland/apps/taskmgr/main.cpp:909
 msgid "Live CPU and memory history with per-core usage."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:618
+#: userland/apps/taskmgr/main.cpp:661
 msgid "Live task and performance snapshot from the system."
 msgstr ""
 
@@ -262,15 +266,15 @@ msgstr ""
 msgid "Manage Favorites"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Memory"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:419
+#: userland/apps/taskmgr/main.cpp:449
 msgid "Memory Usage"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:608
+#: userland/apps/taskmgr/main.cpp:651
 msgid "Memory:"
 msgstr ""
 
@@ -282,7 +286,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:600
+#: userland/apps/taskmgr/main.cpp:643
 msgid "Name:"
 msgstr ""
 
@@ -298,7 +302,7 @@ msgstr ""
 msgid "No startup applications. Use Add to start a program at login."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:558
+#: userland/apps/taskmgr/main.cpp:584
 msgid "No task selected"
 msgstr ""
 
@@ -322,7 +326,7 @@ msgstr ""
 msgid "Optional TryExec. Start only when this executable is available."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:817
+#: userland/apps/taskmgr/main.cpp:860
 msgid "Options"
 msgstr ""
 
@@ -330,23 +334,23 @@ msgstr ""
 msgid "Other desktop"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "PID"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:602
+#: userland/apps/taskmgr/main.cpp:645
 msgid "Parent PID:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:435
+#: userland/apps/taskmgr/main.cpp:461
 msgid "Per-core usage"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:818
+#: userland/apps/taskmgr/main.cpp:861
 msgid "Performance"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:290
+#: userland/apps/taskmgr/main.cpp:321
 msgid "Performance data unavailable"
 msgstr ""
 
@@ -366,19 +370,19 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Privileges"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:606
+#: userland/apps/taskmgr/main.cpp:649
 msgid "Privileges:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "Process"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:817
+#: userland/apps/taskmgr/main.cpp:860
 msgid "Processes"
 msgstr ""
 
@@ -394,19 +398,19 @@ msgstr ""
 msgid "Reading startup settings…"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:822
+#: userland/apps/taskmgr/main.cpp:865
 msgid "Ready"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:484
+#: userland/apps/taskmgr/main.cpp:510
 msgid "Ready "
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:813
+#: userland/apps/taskmgr/main.cpp:856
 msgid "Refresh"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:831
+#: userland/apps/taskmgr/main.cpp:874
 msgid "Refresh task and performance data now."
 msgstr ""
 
@@ -434,7 +438,7 @@ msgstr ""
 msgid "Run in terminal"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:483
+#: userland/apps/taskmgr/main.cpp:509
 msgid "Running "
 msgstr ""
 
@@ -442,15 +446,15 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:863
+#: userland/apps/taskmgr/main.cpp:906
 msgid "Scroll to see per-core CPU usage and memory totals."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:852
+#: userland/apps/taskmgr/main.cpp:895
 msgid "Select a row; press Enter for details or Delete to end the task."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:834
+#: userland/apps/taskmgr/main.cpp:877
 msgid "Show details for the selected task."
 msgstr ""
 
@@ -462,7 +466,7 @@ msgstr ""
 msgid "Show:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:485
+#: userland/apps/taskmgr/main.cpp:511
 msgid "Sleeping "
 msgstr ""
 
@@ -470,7 +474,7 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:174
+#: userland/apps/taskmgr/main.cpp:197
 msgid "Standard"
 msgstr ""
 
@@ -478,7 +482,7 @@ msgstr ""
 msgid "Start at login"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:819
+#: userland/apps/taskmgr/main.cpp:862
 msgid "Startup applications"
 msgstr ""
 
@@ -498,11 +502,11 @@ msgstr ""
 msgid "Startup settings refreshed"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "State"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:603
+#: userland/apps/taskmgr/main.cpp:646
 msgid "State:"
 msgstr ""
 
@@ -510,7 +514,7 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:166
+#: userland/apps/taskmgr/main.cpp:189
 msgid "System"
 msgstr ""
 
@@ -518,26 +522,20 @@ msgstr ""
 msgid "System entries are changed through personal overrides. Changes apply at the next login."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:611
+#: userland/apps/taskmgr/main.cpp:654
 msgid "Task Details"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:617
+#: userland/apps/taskmgr/main.cpp:660
 msgid "Task Manager"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:575
-msgid "Termination signal sent."
-msgstr ""
-
-msgid "A stable handle for this process is unavailable."
-msgstr ""
-
-msgid "The selected process has already exited."
-msgstr ""
-
-#: userland/apps/taskmgr/main.cpp:482
+#: userland/apps/taskmgr/main.cpp:508
 msgid "Tasks "
+msgstr ""
+
+#: userland/apps/taskmgr/main.cpp:619
+msgid "Termination signal sent."
 msgstr ""
 
 #: configs/nls/messages/taskmgr.c:25
@@ -560,6 +558,10 @@ msgstr ""
 msgid "The selected account has no home directory."
 msgstr ""
 
+#: userland/apps/taskmgr/main.cpp:617
+msgid "The selected process has already exited."
+msgstr ""
+
 #: configs/nls/messages/taskmgr.c:30
 msgid "The startup entry cannot be parsed. Remove it and add a new entry."
 msgstr ""
@@ -572,7 +574,7 @@ msgstr ""
 msgid "Too many startup entries (maximum 2048)."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:465
+#: userland/apps/taskmgr/main.cpp:491
 msgid "Total memory:"
 msgstr ""
 
@@ -580,11 +582,11 @@ msgstr ""
 msgid "TryExec must be an absolute path or a program name."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:166
+#: userland/apps/taskmgr/main.cpp:189
 msgid "Unknown"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:477
+#: userland/apps/taskmgr/main.cpp:503
 msgid "Uptime:"
 msgstr ""
 
@@ -596,23 +598,23 @@ msgstr ""
 msgid "Use only one file or URL field code."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:469
+#: userland/apps/taskmgr/main.cpp:495
 msgid "Used memory:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:840
+#: userland/apps/taskmgr/main.cpp:883
 msgid "User"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:605
+#: userland/apps/taskmgr/main.cpp:648
 msgid "User:"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:845
+#: userland/apps/taskmgr/main.cpp:901
 msgid "View live CPU and memory usage."
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:609
+#: userland/apps/taskmgr/main.cpp:652
 msgid "Wake tick:"
 msgstr ""
 
@@ -624,6 +626,6 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: userland/apps/taskmgr/main.cpp:595
+#: userland/apps/taskmgr/main.cpp:638
 msgid "ticks"
 msgstr ""

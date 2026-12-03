@@ -22,6 +22,7 @@ static int busy_worker(void *context, struct installer_job_packet *final)
     assert(write(ready, "x", 1) == 1);
     close(ready);
     strcpy(final->message, "complete");
+    strcpy(final->boot_file, "/EFI/ReliefOS/test/grubx64.efi");
     final->progress = 100;
     final->success = 1;
     return -ENOSPC;
@@ -87,6 +88,7 @@ int main(void)
     assert(!result && state.complete);
     assert(state.final.result == -ENOSPC && state.final.success == 1);
     assert(state.final.progress == 100 && !strcmp(state.final.message, "complete"));
+    assert(!strcmp(state.final.boot_file, "/EFI/ReliefOS/test/grubx64.efi"));
     assert(!installer_job_start(&state, failed_worker, NULL, NULL));
     do {
         result = installer_job_step(&state);

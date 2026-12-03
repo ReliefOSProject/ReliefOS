@@ -1,7 +1,0 @@
-dir /dev 0755 0 0
-nod /dev/console 0600 0 0 c 5 1
-dir /proc 0555 0 0
-dir /sys 0555 0 0
-dir /tmp 1777 0 0
-file /init build/linux-reference/reference-init 0755 0 0
-file /probe build/linux-reference/probe 0755 0 0
