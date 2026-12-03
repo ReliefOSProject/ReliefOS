@@ -21,15 +21,19 @@ The Ubuntu job uses a disposable OpenPGP identity to publish a local
 testing RPR and checks pacman install, update and signature rejection.
 It assembles the system root, disk and online installer, then runs a
 two-generation signed kernel upgrade and verifies boot confirmation,
-module reload and fallback. The job uploads the exact media for smoke
-tests and retains failing upgrade logs.
+module reload and fallback. It applies the update once, then runs the
+BIOS and UEFI checks concurrently on private disk overlays. Each firmware
+boots the new kernel before the previous one, and attempts the unconfirmed
+slot before checking automatic fallback on a separate overlay.
 
 ## Boot and status
 
-BIOS and UEFI jobs download the same media, start the online installer
-and boot the assembled system as systemd PID 1. The smoke checks cover
+The Ubuntu job also boots the generated ISO and disk locally on BIOS and
+UEFI in parallel. The smoke checks cover the online installer, systemd PID 1,
 merged-usr, packages, ext4 and the ESP, core services and boot confirmation.
-QEMU jobs retain serial logs and result records.
+The job verifies the checksums around the smoke tests and uploads the tested
+media once for download. QEMU serial logs and result records are available
+as separate artifacts.
 
 Select **CI result** as the required branch check. It reports every
 required job and treats a missing or failed result as a failure.
@@ -38,8 +42,11 @@ required job and treats a missing or failed result as a failure.
 
 A successful CI result for a push to `main` triggers the production publisher.
 To retry from Actions, run **ReliefOS CI** on `main` with **publish_pages**
-enabled. The workflow builds the verified commit, serializes production
-deployments, and skips commits already deployed or superseded on `main`.
+enabled. The publisher takes the tested unsigned packages and installer
+tools from the same CI run and checks their commit and SHA-256 before use.
+The publisher signs a production repository and assembles an ISO against
+it. The workflow serializes deployments and skips commits already deployed
+or superseded on `main`.
 
 Configure the `github-pages` environment for `main` deployments. Set the
 `RPR_SIGNING_FINGERPRINT` Actions variable to the primary fingerprint from

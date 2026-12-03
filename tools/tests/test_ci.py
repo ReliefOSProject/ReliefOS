@@ -141,12 +141,55 @@ class ArtifactTests(unittest.TestCase):
 
 
 
+class ReleaseInputsTests(unittest.TestCase):
+    def test_round_trip_and_reject_mismatched_release_inputs(self):
+        checkout = Path(ci.__file__).resolve().parents[1]
+        script = checkout / "scripts/ci/pages-inputs.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            source, target, handoff = (work / name for name in ("source", "target", "handoff"))
+            for root in (source, target):
+                root.mkdir()
+                (root / ".reliefos-arch-root").touch()
+            inputs = ("packages/arch/example-1-1-any.pkg.tar.zst", "packages/arch/example-current",
+                      "host/bin/reliefos-kernel-tools", "grub-host/bin/grub-mkimage",
+                      "grub-host/lib/grub/i386-pc/reliefos.mod", "grub-efi/bin/grub-mkstandalone",
+                      "grub-efi/lib/grub/x86_64-efi/reliefos.mod")
+            for name in (*inputs, "images/reliefos.raw", "packages/arch/repo.sig"):
+                path = source / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name)
+            (source / "grub-efi/bin/grub-mkstandalone").chmod(0o755)
+
+            def run(command, root, *, check=True):
+                return subprocess.run(["bash", script, command, root, handoff], cwd=checkout,
+                                      check=check, capture_output=True, text=True)
+
+            run("pack", source)
+            run("restore", target)
+            for name in inputs:
+                self.assertEqual((target / name).read_text(), name)
+            self.assertTrue(os.access(target / "grub-efi/bin/grub-mkstandalone", os.X_OK))
+            for name in ("images/reliefos.raw", "packages/arch/repo.sig"):
+                self.assertFalse((target / name).exists())
+
+            with (handoff / "inputs.tar").open("ab") as archive:
+                archive.write(b"changed archive")
+            error = run("restore", target, check=False)
+            self.assertNotEqual(error.returncode, 0)
+            self.assertIn("checksum mismatch", error.stderr)
+            (handoff / "source-commit").write_text("0" * 40 + "\n")
+            error = run("restore", target, check=False)
+            self.assertNotEqual(error.returncode, 0)
+            self.assertIn("different commit", error.stderr)
+
+
 class GateTests(unittest.TestCase):
     def needs(self, build=True, docs=True):
         result = {name: {"result": "success"} for name in ci.STAGES}
         result["changes"]["outputs"] = {"build": str(build).lower(), "docs": str(docs).lower()}
         if not build:
-            for name in ("arch_root", "regressions", "smoke"):
+            for name in ("arch_root", "regressions"):
                 result[name]["result"] = "skipped"
         if not docs:
             result["documentation"]["result"] = "skipped"

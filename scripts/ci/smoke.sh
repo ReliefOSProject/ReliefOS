@@ -1,22 +1,39 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root=${1:?verified artifact root required}
-firmware=${SMOKE_FIRMWARE:-}
-case "$firmware" in
-  bios) systemd_options=(--direct-root) ;;
-  uefi) systemd_options=() ;;
-  *) echo 'SMOKE_FIRMWARE must be bios or uefi' >&2; exit 2 ;;
+root=${1:?local Arch build output required}
+firmwares=${SMOKE_FIRMWARE:-both}
+case "$firmwares" in
+  bios|uefi|both) ;;
+  *) echo 'SMOKE_FIRMWARE must be bios, uefi or both' >&2; exit 2 ;;
 esac
-python3 tools/ci.py verify --root "$root"
+python3 tools/ci.py manifest --root "$root"
 export RELIEFOS_QMP_DIR=${RUNNER_TEMP:-/tmp}
-output=out/ci-smoke/$firmware
-mkdir -p "$output"
-probe=$output/systemd-compat-probe
+mkdir -p out/ci-smoke
+probe=out/ci-smoke/systemd-compat-probe
 cc -static -O2 -Wall -Wextra -Werror \
     kernel/reliefnt/tools/tests/systemd_compat_runtime_probe.c -o "$probe"
-python3 tools/test_arch_installer_iso.py --iso "$root/images/reliefos-installer.iso" \
-    --firmware "$firmware" --output "$output/installer" --timeout 600
-python3 tools/test_arch_systemd_qemu.py --disk "$root/images/reliefos.vmdk" \
-    --firmwares "$firmware" "${systemd_options[@]}" --output "$output/systemd" --timeout 600 \
-    --guest-check tests/integration/arch-systemd-compat.sh --guest-file "$probe"
+
+boot_products() {
+    local firmware=$1 output=out/ci-smoke/$1
+    local -a systemd_options=()
+    if [[ $firmware == bios ]]; then systemd_options+=(--direct-root); fi
+    python3 tools/test_arch_installer_iso.py --iso "$root/images/reliefos-installer.iso" \
+        --firmware "$firmware" --output "$output/installer" --timeout 600
+    python3 tools/test_arch_systemd_qemu.py --disk "$root/images/reliefos.vmdk" \
+        --firmwares "$firmware" "${systemd_options[@]}" --output "$output/systemd" --timeout 600 \
+        --guest-check tests/integration/arch-systemd-compat.sh --guest-file "$probe"
+}
+
+status=0
+if [[ $firmwares == both ]]; then
+    boot_products bios &
+    bios=$!
+    boot_products uefi &
+    uefi=$!
+    wait "$bios" || status=$?
+    wait "$uefi" || status=$?
+else
+    boot_products "$firmwares"
+fi
 python3 tools/ci.py verify --root "$root"
+exit "$status"

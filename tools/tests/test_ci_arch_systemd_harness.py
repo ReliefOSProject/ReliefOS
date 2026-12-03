@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Barrier
 from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, call, patch
@@ -114,12 +115,14 @@ class ArchSystemdHarnessTests(unittest.TestCase):
     def test_firmwares_boot_independent_copies_of_one_signed_upgrade(self):
         with TemporaryDirectory() as directory:
             work = Path(directory)
-            args = SimpleNamespace(disk=work / "target.qcow2")
+            fixture = work / "checks.fat"
+            fixture.write_text("shared seed")
+            args = SimpleNamespace(disk=work / "target.qcow2", parallel_firmwares=False)
             with (patch.object(upgrade, "run_phase") as phase,
                   patch.object(upgrade.subprocess, "check_output",
                                return_value='{"format": "qcow2"}'),
                   patch.object(upgrade.subprocess, "run") as run):
-                result = upgrade.verify(args, ["bios", "uefi"], work, work / "checks.fat")
+                result = upgrade.verify(args, ["bios", "uefi"], work, fixture)
 
         calls = [call.args for call in phase.call_args_list]
         self.assertEqual([(call[1], call[-1]) for call in calls],
@@ -145,6 +148,39 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         self.assertIn("reliefos.test=upgrade", command)
         self.assertNotIn("$reliefos_root_policy", command)
         self.assertNotIn("ctrl-alt-f6", probe.keys)
+
+    def test_parallel_upgrade_boots_use_private_fixtures_and_collect_both_results(self):
+        ready = Barrier(2, timeout=2)
+        observed = {"bios": [], "uefi": []}
+
+        def run_phase(args, firmware, output, fixture, overlay, action):
+            if action == "upgrade":
+                self.assertEqual(observed, {"bios": [], "uefi": []})
+                return
+            self.assertEqual(fixture.read_text(), "shared seed")
+            observed[firmware].append((fixture, overlay, action))
+            if action == "new":
+                ready.wait()
+            if firmware == "bios" and action == "fallback":
+                raise RuntimeError("BIOS failed")
+
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            fixture = work / "checks.fat"
+            fixture.write_text("shared seed")
+            args = SimpleNamespace(disk=work / "target.qcow2", parallel_firmwares=True)
+            with (patch.object(upgrade, "run_phase", side_effect=run_phase),
+                  patch.object(upgrade, "create_overlay")):
+                results = upgrade.verify(args, ["bios", "uefi"], work, fixture)
+
+        self.assertEqual(results, [{"firmware": "bios", "passed": False, "error": "BIOS failed"},
+                                   {"firmware": "uefi", "passed": True}])
+        self.assertEqual(len({checks for boots in observed.values() for checks, _, _ in boots}), 2)
+        for boots in observed.values():
+            self.assertEqual([action for _, _, action in boots], ["new", "previous", "unconfirmed", "fallback"])
+            self.assertEqual(boots[0][1], boots[1][1])
+            self.assertEqual(boots[2][1], boots[3][1])
+            self.assertNotEqual(boots[0][1], boots[2][1])
 
     def test_direct_boot_keeps_a_fallback_archive(self):
         _, commands = self.launch("direct ext4 modules=1", direct_root=True)

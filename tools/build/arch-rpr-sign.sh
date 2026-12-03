@@ -117,7 +117,7 @@ parent=$output/rpr-testing
 mkdir -p -- "$parent"
 pointer=$parent/current-$fingerprint
 previous_update=
-previous_runtime=
+previous_runtime_version=
 previous=
 kernel_archives=()
 if [[ -e $pointer || -L $pointer ]]; then
@@ -138,7 +138,6 @@ if [[ -e $pointer || -L $pointer ]]; then
     previous_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
     gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_runtimes[0]}.sig" "${previous_runtimes[0]}"
     cp -- "${previous_runtimes[0]}" "$work/previous-runtime.pkg.tar.zst"
-    previous_runtime=/rpr-work/previous-runtime.pkg.tar.zst
     for name in "${app_packages[@]}"; do
         previous_apps=("$previous"/"$name"-*-x86_64.pkg.tar.zst)
         (( ${#previous_apps[@]} <= 1 )) || fail "previous snapshot has multiple $name packages"
@@ -202,67 +201,16 @@ arch() {
         --mount "type=bind,src=$work,dst=/rpr-work,bind-recursive=disabled" \
         --mount "type=bind,src=$source_root/packages/arch/reliefos-keyring,dst=/keyring,readonly,bind-recursive=disabled" \
         --mount "type=bind,src=$source_root/tools/build/arch-rpr-kernel-check.sh,dst=/kernel-check.sh,readonly" \
+        --mount "type=bind,src=$source_root/tools/build/arch-rpr-package-check.sh,dst=/package-check.sh,readonly" \
         --workdir /rpr-work/site "$image" "$@"
 }
 arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "${kernel_archives[@]}"
-[[ $(arch pacman -Qp -- "/rpr-work/site/$runtime") == "libreliefos $runtime_version" ]] ||
-    fail 'runtime package metadata disagrees with its filename'
-if [[ -n $previous_runtime ]]; then
-    [[ $(arch pacman -Qp -- "$previous_runtime") == "libreliefos $previous_runtime_version" ]] ||
-        fail 'previous runtime package metadata disagrees with its filename'
-    comparison=$(arch vercmp "$runtime_version" "$previous_runtime_version")
-    [[ $comparison != -1 ]] || fail 'runtime package version is older than the previous snapshot'
-    if [[ $comparison == 0 ]]; then
-        cmp -s -- "$work/previous-runtime.pkg.tar.zst" "$output/packages/arch/$runtime" ||
-            fail 'runtime package version has different contents from the previous snapshot'
-    fi
-fi
+app_contracts=()
 for name in "${app_packages[@]}"; do
-    [[ $(arch pacman -Qp -- "/rpr-work/site/${app_archives[$name]}") == "$name ${app_versions[$name]}" ]] ||
-        fail "$name package metadata disagrees with its filename"
-    app_metadata=$(arch bsdtar -xOf "/rpr-work/site/${app_archives[$name]}" .PKGINFO) ||
-        fail "cannot read $name package metadata"
-    mapfile -t app_runtime_dependencies < <(printf '%s\n' "$app_metadata" |
-        awk '/^depend = libreliefos([<>=]|$)/ {sub(/^depend = /, ""); print}')
-    if [[ ${glibc_only[$name]:-} == 1 ]]; then
-        if [[ ${#app_runtime_dependencies[@]} != 0 ]] || ! grep -Fxq 'depend = glibc' <<< "$app_metadata"; then
-            fail "$name package must depend on glibc directly"
-        fi
-    else
-        app_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
-        [[ ${#app_runtime_dependencies[@]} == 1 && ${app_runtime_dependencies[0]} =~ $app_dependency_pattern ]] ||
-            fail "$name package lacks a valid minimum runtime dependency"
-        app_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
-        [[ $(arch vercmp "$runtime_version" "$app_runtime_version") != -1 ]] ||
-            fail "$name package requires a newer runtime"
-    fi
-    if [[ -n ${previous_app_versions[$name]:-} ]]; then
-        [[ $(arch pacman -Qp -- "/rpr-work/previous-$name.pkg.tar.zst") == "$name ${previous_app_versions[$name]}" ]] ||
-            fail "previous $name package metadata disagrees with its filename"
-        comparison=$(arch vercmp "${app_versions[$name]}" "${previous_app_versions[$name]}")
-        [[ $comparison != -1 ]] || fail "$name package version is older than the previous snapshot"
-        if [[ $comparison == 0 ]]; then
-            cmp -s -- "$work/previous-$name.pkg.tar.zst" "$output/packages/arch/${app_archives[$name]}" ||
-                fail "$name package version has different contents from the previous snapshot"
-        fi
-    fi
+    app_contracts+=("$name|${app_archives[$name]}|${app_versions[$name]}|${glibc_only[$name]:-0}|${previous_app_versions[$name]:-}")
 done
-[[ $(arch pacman -Qp -- "/rpr-work/site/$boot") == "reliefos-boot 1.$boot_sequence-1" ]] ||
-    fail 'boot package metadata disagrees with its filename'
-boot_metadata=$(arch bsdtar -xOf "/rpr-work/site/$boot" .PKGINFO) || fail 'cannot read boot package metadata'
-mapfile -t boot_arches < <(printf '%s\n' "$boot_metadata" | sed -n 's/^arch = //p')
-[[ ${#boot_arches[@]} == 1 && ${boot_arches[0]} == "$boot_arch" ]] ||
-    fail 'boot package architecture disagrees with its filename'
-if [[ $boot_arch == x86_64 ]]; then
-    mapfile -t boot_runtime_dependencies < <(printf '%s\n' "$boot_metadata" |
-        awk '/^depend = libreliefos([<>=]|$)/ {sub(/^depend = /, ""); print}')
-    boot_dependency_pattern='^libreliefos>=([0-9][A-Za-z0-9._+]*)-([0-9]+(\.[0-9]+)?)$'
-    [[ ${#boot_runtime_dependencies[@]} == 1 && ${boot_runtime_dependencies[0]} =~ $boot_dependency_pattern ]] ||
-        fail 'boot package lacks a valid minimum runtime dependency'
-    boot_runtime_version=${BASH_REMATCH[1]}-${BASH_REMATCH[2]}
-    comparison=$(arch vercmp "$runtime_version" "$boot_runtime_version")
-    [[ $comparison != -1 ]] || fail 'boot package requires a newer runtime'
-fi
+arch bash /package-check.sh "$runtime" "$runtime_version" "$previous_runtime_version" \
+    "$boot" "$boot_sequence" "$boot_arch" "${app_contracts[@]}"
 arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct "$source_commit")" \
     RELIEFOS_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \
