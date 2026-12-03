@@ -497,7 +497,7 @@ expected_keyring=reliefos
 if [[ $repository_url == "$(<"$work/usr/share/reliefos/rpr-production-url")" ]]; then
     expected_keyring=reliefos-production
 fi
-[[ $("$work/usr/libexec/reliefos/rpr-keyring" "$work") == "$expected_keyring" ]]
+[[ $(sh "$work/usr/libexec/reliefos/rpr-keyring" "$work") == "$expected_keyring" ]]
 test -s "$work/usr/share/pacman/keyrings/reliefos-production.gpg"
 cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
 grep -Fxq 'ParallelDownloads = 10' "$work/etc/pacman.conf"

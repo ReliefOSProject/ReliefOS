@@ -185,6 +185,21 @@ dl.meta dd {
     clear: both;
 }
 
+.rpr-package {
+    padding: 8px 0;
+    border-bottom: 1px solid #d7dde5;
+    overflow-wrap: break-word;
+}
+
+.rpr-package summary {
+    cursor: pointer;
+    color: #1a4f8a;
+}
+
+.rpr-package[open] summary {
+    margin-bottom: 10px;
+}
+
 /* A plain button-like link for the primary Download action, no gradient or
    animation, just a solid blue block. */
 a.button {

@@ -2,9 +2,13 @@
 """Exercise translated Pages against the pacman repository layout."""
 import hashlib
 from html.parser import HTMLParser
+import io
+import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
+import tarfile
 import tempfile
 import unittest
 from urllib.parse import urljoin, urlsplit
@@ -16,6 +20,20 @@ PAGES = ("index.html", "download/index.html", "rpr/index.html")
 REPOSITORY_FILES = ("rpr.gpg", "rpr.db", "rpr.db.sig", "rpr.files", "rpr.files.sig", "SHA256SUMS")
 FINGERPRINT = "0123456789ABCDEF0123456789ABCDEF01234567"
 SOURCE_COMMIT = "a14fa1e18ae96847e7315a56b455c2b2c8adb930"
+
+
+def write_database(path):
+    with tarfile.open(path, "w:gz") as archive:
+        for name, size, extra in (
+            ("reliefos-packages", 1048576,
+             "%DESC%\nPackage manager <desktop>\n\n%DEPENDS%\nlibreliefos>=5.3.4\n\n%OPTDEPENDS%\nparu: install from AUR\n\n"),
+            ("libreliefos", 8192, ""),
+        ):
+            metadata = (f"%NAME%\n{name}\n\n%VERSION%\n5.3.4-1.42\n\n%CSIZE%\n{size}\n\n"
+                        f"%BUILDDATE%\n1700000000\n\n{extra}").encode()
+            entry = tarfile.TarInfo(f"{name}-5.3.4-1.42/desc")
+            entry.size = len(metadata)
+            archive.addfile(entry, io.BytesIO(metadata))
 
 
 class Page(HTMLParser):
@@ -60,6 +78,7 @@ class SiteI18n(unittest.TestCase):
             (cls.site / directory).mkdir(parents=True)
         for name in REPOSITORY_FILES:
             (cls.site / "rpr" / name).write_bytes((name + " fixture\n").encode())
+        write_database(cls.site / "rpr/rpr.db")
         (cls.site / "rpr/source-commit").write_text(SOURCE_COMMIT + "\n")
         shutil.copyfile(ROOT / "resources/pages/css/reliefos.css", cls.site / "css/reliefos.css")
         cls.iso = cls.site / "download/reliefos-installer.iso"
@@ -128,10 +147,56 @@ class SiteI18n(unittest.TestCase):
 
     def test_rpr_does_not_guess_an_older_snapshot_commit(self):
         with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "rpr").mkdir()
+            shutil.copyfile(self.site / "rpr/rpr.db", Path(directory) / "rpr/rpr.db")
             subprocess.run(["sh", str(SCRIPTS / "rpr-index.sh"), directory, FINGERPRINT], check=True)
             page = Page(Path(directory) / "en/rpr/index.html")
             self.assertIn("Not recorded", "".join(page.text))
             self.assertFalse(any("/commit/" in anchor["href"] for _, anchor in page.anchors))
+
+    def test_catalog_describes_packages_in_all_languages(self):
+        headings = {"zh-CN": "近期更新日志", "en": "Recent source changes", "ja": "最近のソース変更"}
+        for language, prefix in LANGUAGES.items():
+            html = (self.site / prefix / "rpr/index.html").read_text()
+            with self.subTest(language=language):
+                self.assertLess(html.index('id="package-libreliefos"'), html.index('id="package-reliefos-packages"'))
+                for entry in ("5.3.4-1.42", "1.0 MiB", "8.0 KiB", headings[language],
+                              "Package manager &lt;desktop&gt;", "libreliefos&gt;=5.3.4",
+                              "paru: install from AUR", "pacman -S rpr/reliefos-packages"):
+                    self.assertIn(entry, html)
+
+    def test_changelog_respects_the_package_sources_and_build_date(self):
+        scripts = runpy.run_path(str(SCRIPTS / "rpr-packages.py"))
+        packages = scripts["read_packages"](self.site / "rpr/rpr.db")
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory)
+            manifest = source / "tools/build/arch-applications.list"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text("reliefpackages reliefos-packages desktop\n")
+            app = source / "userland/apps/reliefpackages/README"
+            app.parent.mkdir(parents=True)
+            unrelated = source / "unrelated.txt"
+
+            def git(*arguments, time=1700000000):
+                return subprocess.check_output(
+                    ["git", "-C", source, "-c", "user.name=RPR Test", "-c", "user.email=rpr@example.invalid", *arguments],
+                    env={**os.environ, "GIT_AUTHOR_DATE": f"{time} +0000", "GIT_COMMITTER_DATE": f"{time} +0000"},
+                    text=True,
+                ).strip()
+
+            git("init", "-q")
+            app.write_text("initial\n")
+            git("add", ".")
+            git("commit", "-qm", "First package update")
+            published = git("rev-parse", "HEAD")
+            unrelated.write_text("unrelated\n")
+            git("add", ".")
+            git("commit", "-qm", "Unrelated change")
+            app.write_text("future update\n")
+            git("add", ".")
+            git("commit", "-qm", "Future package update", time=1700000001)
+            changes = scripts["package_changes"](packages, source, git("rev-parse", "HEAD"))
+        self.assertEqual(changes["reliefos-packages"], [[published, "First package update"]])
 
 
 if __name__ == "__main__":

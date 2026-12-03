@@ -56,7 +56,13 @@ self-hosted snapshot and its own key.
 
 Pages serves the signed pacman repository, manuals, and a checksummed ISO
 download page. The ISO is an asset of a snapshot-specific GitHub Release
-because it exceeds the Pages site limit. The publisher verifies the previous
-signed snapshot, preserves its package URLs during the handover, and reuses
-already published package bytes for unchanged fixed package versions. Bump
-the PKGBUILD version or release when changing one of those packages.
+because it exceeds the Pages site limit. After successful deployment, the
+publisher keeps the live rolling ISO and one previous installer and prunes
+older generated rolling Releases and tags.
+
+The RPR page lists packages from the signed sync database, with installation
+commands, dependencies, and recent source commits up to each package's build
+date. The publisher verifies the previous signed snapshot, preserves its package
+URLs during the handover, and reuses already published package bytes for unchanged
+fixed package versions. Bump the PKGBUILD version or release when changing one
+of those packages.

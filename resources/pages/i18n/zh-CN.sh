@@ -16,6 +16,11 @@ site_message() {
         rpr_summary) printf '%s' '远程软件包仓库。' ;;
         rpr_source_commit) printf '%s' '仓库生成时的 Git 提交' ;;
         rpr_source_commit_missing) printf '%s' '未记录' ;;
+        rpr_download_size) printf '%s' '下载大小' ;;
+        rpr_dependencies) printf '%s' '依赖' ;;
+        rpr_optional_dependencies) printf '%s' '可选依赖' ;;
+        rpr_changes) printf '%s' '近期更新日志' ;;
+        rpr_no_changes) printf '%s' '暂无此软件包的源码变更记录。' ;;
         download_summary) printf '%s' '安装 ISO 镜像及校验和。' ;;
         source) printf '%s' '源码' ;;
         source_summary) printf '%s' '项目源码仓库。' ;;

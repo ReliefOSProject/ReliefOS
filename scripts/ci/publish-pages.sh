@@ -27,6 +27,8 @@ case $operation in
             [[ $previous =~ ^[a-f0-9]{64}$ ]]
             if [[ $(<"$output/rpr-testing/$previous/source-commit") == "$GITHUB_SHA" ]]; then
                 echo 'This source commit is already deployed.'
+                printf 'rpr-%s\n' "$previous" > "$tag_file"
+                echo 'deployed=true' >> "$GITHUB_OUTPUT"
                 exit 0
             fi
         fi

@@ -16,6 +16,11 @@ site_message() {
         rpr_summary) printf '%s' 'The Remote Package Repository.' ;;
         rpr_source_commit) printf '%s' 'Git commit at repository generation' ;;
         rpr_source_commit_missing) printf '%s' 'Not recorded' ;;
+        rpr_download_size) printf '%s' 'Download size' ;;
+        rpr_dependencies) printf '%s' 'Dependencies' ;;
+        rpr_optional_dependencies) printf '%s' 'Optional dependencies' ;;
+        rpr_changes) printf '%s' 'Recent source changes' ;;
+        rpr_no_changes) printf '%s' 'No source changes recorded for this package.' ;;
         download_summary) printf '%s' 'Installer ISO with checksums.' ;;
         source) printf '%s' 'Source' ;;
         source_summary) printf '%s' 'Project source repository.' ;;
