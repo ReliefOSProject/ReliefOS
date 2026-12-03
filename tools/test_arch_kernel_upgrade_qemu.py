@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Upgrade a real Arch disk from signed RPR and boot new, previous and fallback kernels."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -8,9 +9,11 @@ import json
 from pathlib import Path
 import re
 import shlex
+from shutil import copyfile
 import subprocess
 from tempfile import TemporaryDirectory
 import threading
+import time
 
 from test_arch_systemd_qemu import ROOT, boot, create_overlay, launch_system, serial_text, stage_grub_boot, wait_for
 
@@ -34,6 +37,7 @@ def serve_snapshot(snapshot, log):
 
 def run_phase(args, firmware, output, fixture, overlay, action):
     """Check a boot, then freeze its synced state before QEMU closes the overlay."""
+    started = time.monotonic()
     extra = "systemd.mask=reliefos-boot-confirm.service" if action == "unconfirmed" else ""
     direct_root = action == "upgrade"
     stage_grub_boot(fixture, previous=action == "previous", extra_arguments=extra,
@@ -53,20 +57,25 @@ def run_phase(args, firmware, output, fixture, overlay, action):
         assert "Kernel Panic" not in text and "KERNEL PANIC" not in text, "Kernel panic"
         probe.key("ctrl-alt-f1")
         probe.command("stop")
-    print(json.dumps({"firmware": firmware, "phase": action, "passed": True}), flush=True)
+    print(json.dumps({"firmware": firmware, "phase": action, "passed": True,
+                      "seconds": round(time.monotonic() - started, 1)}), flush=True)
 
 
 def verify_boots(args, firmware, output, fixture, upgraded, scratch):
     """Start both boot branches from the same untried, committed transaction."""
     with TemporaryDirectory(prefix=f"{firmware}-", dir=scratch) as directory:
-        successful = Path(directory) / "successful.qcow2"
-        failed = Path(directory) / "unconfirmed.qcow2"
+        work = Path(directory)
+        # stage_grub_boot rewrites the guest command file on every boot.
+        checks = work / "checks.fat"
+        copyfile(fixture, checks)
+        successful = work / "successful.qcow2"
+        failed = work / "unconfirmed.qcow2"
         create_overlay(upgraded, successful, backing_format="qcow2")
         create_overlay(upgraded, failed, backing_format="qcow2")
-        run_phase(args, firmware, output / "new", fixture, successful, "new")
-        run_phase(args, firmware, output / "previous", fixture, successful, "previous")
-        run_phase(args, firmware, output / "unconfirmed", fixture, failed, "unconfirmed")
-        run_phase(args, firmware, output / "fallback", fixture, failed, "fallback")
+        run_phase(args, firmware, output / "new", checks, successful, "new")
+        run_phase(args, firmware, output / "previous", checks, successful, "previous")
+        run_phase(args, firmware, output / "unconfirmed", checks, failed, "unconfirmed")
+        run_phase(args, firmware, output / "fallback", checks, failed, "fallback")
 
 
 def verify(args, firmwares, output, fixture):
@@ -90,14 +99,22 @@ def verify(args, firmwares, output, fixture):
             record({"firmware": first, "phase": "upgrade", "passed": False, "error": str(error)})
             return results
 
-        for firmware in firmwares:
+        def check(firmware):
             result = {"firmware": firmware, "passed": False}
             try:
                 verify_boots(args, firmware, output / firmware, fixture, upgraded, scratch)
                 result["passed"] = True
             except Exception as error:
                 result["error"] = str(error)
-            record(result)
+            return result
+
+        if args.parallel_firmwares:
+            with ThreadPoolExecutor(max_workers=2) as workers:
+                for result in workers.map(check, firmwares):
+                    record(result)
+        else:
+            for firmware in firmwares:
+                record(check(firmware))
     return results
 
 
@@ -111,6 +128,8 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--screenshot", type=Path)
     parser.add_argument("--firmwares", default="bios,uefi")
+    parser.add_argument("--parallel-firmwares", action="store_true",
+                        help="run the independent post-upgrade firmware checks concurrently")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
     parser.add_argument("--timeout", type=int, default=300,
@@ -127,8 +146,11 @@ def main():
     if args.old_release == args.new_release:
         parser.error("use two distinct kernel releases")
     firmwares = args.firmwares.split(",")
-    if any(firmware not in ("bios", "uefi") for firmware in firmwares):
-        parser.error("--firmwares must contain bios and/or uefi")
+    if (len(set(firmwares)) != len(firmwares) or
+            any(firmware not in ("bios", "uefi") for firmware in firmwares)):
+        parser.error("--firmwares must contain bios and/or uefi once")
+    if args.parallel_firmwares and args.screenshot:
+        parser.error("--screenshot requires sequential firmware checks")
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=False)
     if args.screenshot:

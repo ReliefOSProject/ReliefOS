@@ -2,11 +2,12 @@
 # Build a second signed kernel generation for the real-disk upgrade gate.
 set -euo pipefail
 source_root=$(realpath -e -- "$(dirname -- "$0")/../..")
-if (( $# != 1 )); then
-    printf 'usage: %s ARCH_OUTPUT\n' "$0" >&2
+if (( $# < 1 || $# > 2 )) || [[ $# == 2 && $2 != --parallel-firmwares ]]; then
+    printf 'usage: %s ARCH_OUTPUT [--parallel-firmwares]\n' "$0" >&2
     exit 2
 fi
 output=$(realpath -e -- "$1")
+shift
 [[ -f $output/.reliefos-arch-root && -f $output/images/reliefos.raw ]]
 mkdir -p -- "$output/ci/arch-kernel-upgrade"
 evidence=$(mktemp -d "$output/ci/arch-kernel-upgrade/run.XXXXXXXX")
@@ -59,4 +60,4 @@ test -s "$work/arch-kernel/stage/usr/lib/modules/$new_release/kernel/drivers/sto
 python3 "$source_root/tools/test_arch_kernel_upgrade_qemu.py" \
     --disk "$output/images/reliefos.raw" --snapshot "$work/rpr-testing/$snapshot" \
     --fingerprint "$RPR_SIGNING_FINGERPRINT" --old-release "$old_release" --new-release "$new_release" \
-    --timeout 600 --output "$evidence/boot"
+    --timeout 600 --output "$evidence/boot" "$@"

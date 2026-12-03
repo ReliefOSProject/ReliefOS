@@ -4,9 +4,19 @@ set -euo pipefail
 exec > /dev/console 2>&1
 trap 'printf "[arch-test] failed line=%s status=%s\n" "$LINENO" "$?"' ERR
 
+action=
+for argument in $(</proc/cmdline); do
+    case $argument in
+        reliefos.test=*) action=${argument#reliefos.test=} ;;
+    esac
+done
+
 if [[ ${1-} != copied ]]; then
     target=multi-user.target
-    if [[ -L /etc/systemd/system/display-manager.service ]]; then
+    # The package transaction and new-kernel checks exercise the desktop too.
+    # The remaining upgrade phases only require services and GRUB slot state.
+    if [[ $action != previous && $action != unconfirmed && $action != fallback &&
+          -L /etc/systemd/system/display-manager.service ]]; then
         target=graphical.target
     fi
     systemctl start "$target"
@@ -19,12 +29,6 @@ fi
 
 # The running script now lives on tmpfs, allowing the VirtIO module to unload.
 umount /run/archcheck
-action=
-for argument in $(</proc/cmdline); do
-    case $argument in
-        reliefos.test=*) action=${argument#reliefos.test=} ;;
-    esac
-done
 case $action in
     systemd)
         bash /run/arch-fixture/check.sh

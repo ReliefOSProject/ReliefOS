@@ -25,7 +25,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       ARCH_BASE_REGISTRY: docker.io
-      ARCH_JOBS: '2'
+      ARCH_JOBS: '4'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -65,12 +65,19 @@ jobs:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: Documentation/requirements.txt
-      - name: Install Sphinx and build release packages
+      - name: Download the tested build inputs from this CI run
+        if: steps.current.outputs.publish == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reliefos-release-inputs-${{ github.sha }}
+          path: ${{ runner.temp }}/release-inputs
+      - name: Prepare the release environment and verify the build inputs
         if: steps.current.outputs.publish == 'true'
         shell: bash
         run: |
           python -m pip install -r Documentation/requirements.txt 'Sphinx==9.*'
-          bash scripts/ci/arch-host.sh ubuntu-24.04 out/production-pages
+          make O=out/production-pages fetch
+          bash scripts/ci/pages-inputs.sh restore out/production-pages "$RUNNER_TEMP/release-inputs"
       - name: Sign the repository with the production subkey
         if: steps.current.outputs.publish == 'true'
         id: signed

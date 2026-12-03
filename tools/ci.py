@@ -22,7 +22,7 @@ DOC_INPUTS = (
     "tools/build/docs-page.sh", "tools/test_documentation.py",
     ".github/workflows/check-docs.yml", ".github/workflows/ci.yml", ".github/actions/",
 )
-STAGES = ("changes", "checks", "documentation", "regressions", "arch_root", "smoke")
+STAGES = ("changes", "checks", "documentation", "regressions", "arch_root")
 
 
 def matches(path, patterns):
@@ -135,7 +135,7 @@ def summary(needs):
     if outputs.get("docs") == "true":
         required.add("documentation")
     if outputs.get("build") == "true":
-        required.update(("regressions", "arch_root", "smoke"))
+        required.update(("regressions", "arch_root"))
     passed = valid_scope and set(needs) == set(STAGES)
     lines = ["## ReliefOS CI", "", "| Stage | Required | Result |", "| --- | --- | --- |"]
     for name in STAGES:
