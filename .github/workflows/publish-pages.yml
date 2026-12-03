@@ -2,6 +2,9 @@ name: Publish ReliefOS Pages
 
 on:
   workflow_call:
+    secrets:
+      RPR_SIGNING_KEY_B64:
+        required: true
 
 concurrency:
   group: reliefos-production-pages

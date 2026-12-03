@@ -45,8 +45,10 @@ Configure the `github-pages` environment for `main` deployments. Set the
 `RPR_SIGNING_FINGERPRINT` Actions variable to the primary fingerprint from
 `packages/arch/reliefos-keyring/production-fingerprint`. Set the
 `RPR_SIGNING_KEY_B64` Actions secret to a base64-encoded OpenPGP secret-subkey
-export that can sign in batch mode. Retain the primary secret key and its
-revocation certificate in project-controlled backup storage.
+export that can sign in batch mode. The caller passes this secret by name so
+the reusable publish job can resolve it from its `github-pages` environment.
+Retain the primary secret key and its revocation certificate in
+project-controlled backup storage.
 
 The default repository is `https://reliefosproject.github.io/ReliefOS/rpr`.
 The build uses the selected snapshot key to verify local packages. ISO and disk

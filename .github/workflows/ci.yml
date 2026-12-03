@@ -308,3 +308,5 @@ jobs:
       pages: write
       id-token: write
     uses: ./.github/workflows/publish-pages.yml
+    secrets:
+      RPR_SIGNING_KEY_B64: ${{ secrets.RPR_SIGNING_KEY_B64 }}
