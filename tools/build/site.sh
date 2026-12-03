@@ -8,6 +8,7 @@ iso=$output/images/reliefos-installer.iso
 fail() { printf 'pages: %s\n' "$*" >&2; exit 1; }
 # shellcheck source=/dev/null
 source "$source_root/tools/build/arch-rpr-selection.sh"
+snapshot='' fingerprint=''
 reliefos_rpr_selection "$output" || fail 'expected a signed RPR snapshot and pinned fingerprint'
 [[ -f $iso && ! -L $iso && -s $iso ]] || fail 'build the online installer before Pages'
 [[ $(<"$iso.rpr-snapshot") == "${snapshot##*/}" ]] || fail 'the installer ISO was assembled with another snapshot'
@@ -24,9 +25,10 @@ gpgv --homedir "$work/gpg" --keyring "$snapshot/rpr.gpg" -- "$snapshot/rpr.files
 manifest_digest=$(sha256sum "$snapshot/SHA256SUMS")
 [[ ${manifest_digest%% *} == "${snapshot##*/}" ]] || fail 'snapshot manifest digest mismatch'
 if [[ -e $snapshot/source-commit || -L $snapshot/source-commit ]]; then
-    [[ -f $snapshot/source-commit && ! -L $snapshot/source-commit ]] &&
-        grep -Eq '^[0-9a-f]{64}  \./source-commit$' "$snapshot/SHA256SUMS" ||
+    if [[ ! -f $snapshot/source-commit || -L $snapshot/source-commit ]] ||
+        ! grep -Eq '^[0-9a-f]{64}  \./source-commit$' "$snapshot/SHA256SUMS"; then
         fail 'source commit is not a regular, checksummed snapshot member'
+    fi
 fi
 (cd "$snapshot" && sha256sum --strict --quiet -c SHA256SUMS)
 

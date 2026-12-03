@@ -54,7 +54,7 @@ archives+=("$runtime")
 
 # shellcheck source=/dev/null
 source "$source_root/tools/build/arch-guest-packages.sh"
-glibc_only_packages=()
+declare -a application_packages=() glibc_only_packages=()
 reliefos_application_packages || fail 'invalid application package manifest'
 app_packages=("${application_packages[@]}")
 declare -A app_archives app_versions previous_app_versions glibc_only

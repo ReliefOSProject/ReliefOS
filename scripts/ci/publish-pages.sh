@@ -54,7 +54,7 @@ case $operation in
         digest=$(sha256sum -- "$iso")
         if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             notes=$output/ci/installer-release.md
-            printf 'Online installer for signed RPR snapshot `%s` built from ReliefOS `%s`.\n\nSHA-256 `%s`\n' \
+            printf 'Online installer for signed RPR snapshot %s built from ReliefOS %s.\n\nSHA-256 %s\n' \
                 "${tag#rpr-}" "$GITHUB_SHA" "${digest%% *}" > "$notes"
             gh release create "$tag" "$iso" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
                 --title "ReliefOS rolling installer ${GITHUB_SHA:0:12}" --notes-file "$notes" --latest=false
