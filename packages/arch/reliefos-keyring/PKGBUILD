@@ -25,15 +25,18 @@ sha256sums=('30f39fdb8c2642b1a30ca49746a981ed6a6814831f9254223497207a71fc2554'
 package() {
     local keyring=${RELIEFOS_KEYRING_DIR:?build via make arch-rpr-testing}
     local production_dir=$pkgdir/usr/share/pacman/keyrings
+    local gpg_home=$srcdir/rpr-gnupg
+    local -a gpg=(gpg --no-options --batch --homedir "$gpg_home")
     local fingerprint found
+    install -dm700 -- "$gpg_home"
     fingerprint=$(<"$srcdir/production-fingerprint")
-    found=$(gpg --no-options --batch --with-colons --show-keys "$srcdir/production-key.pub" |
+    found=$("${gpg[@]}" --with-colons --show-keys "$srcdir/production-key.pub" |
         awk -F: '$1 == "pub" {primary = 1} $1 == "fpr" && primary {print $10; primary = 0}')
     [[ $fingerprint =~ ^[0-9A-F]{40}$ && $found == "$fingerprint" ]] || return 1
     install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" \
         "$keyring/reliefos.gpg" "$keyring/reliefos-trusted" \
         "$keyring/reliefos-revoked"
-    gpg --no-options --batch --dearmor --output "$production_dir/reliefos-production.gpg" "$srcdir/production-key.pub"
+    "${gpg[@]}" --dearmor --output "$production_dir/reliefos-production.gpg" "$srcdir/production-key.pub"
     printf '%s:4:\n' "$fingerprint" > "$production_dir/reliefos-production-trusted"
     : > "$production_dir/reliefos-production-revoked"
     install -Dm644 "$srcdir/production-url" "$pkgdir/usr/share/reliefos/rpr-production-url"

@@ -39,9 +39,9 @@ for language in zh-CN en ja; do
     site_use_language "$language"
     page=$site/$(site_page_path "$language" download/index.html)
     mkdir -p "$(dirname "$page")"
-    download_href=${PAGES_INSTALLER_URL:-$(site_href "download/$name")}
     {
     site_page_begin download/index.html "$(site_message download_title)" "$(site_message download_title)"
+    download_href=${PAGES_INSTALLER_URL:-$(site_href "download/$name")}
     printf '<p class="subtitle">%s &middot; %s %s &middot; x86_64</p>\n' \
         "$(site_text latest_release)" "$(site_text version)" "$(printf '%s' "$version" | site_html_escape)"
     cat <<HTML
