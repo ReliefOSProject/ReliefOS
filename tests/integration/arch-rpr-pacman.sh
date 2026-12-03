@@ -4,7 +4,7 @@ set -euo pipefail
 export LC_ALL=C
 fingerprint=$1
 repo=rpr
-keyring=reliefos-testing
+keyring=reliefos
 work=$(mktemp -d /tmp/reliefos-rpr-client.XXXXXXXX)
 served=$work/served
 mkdir -p "$served" "$work/root" "$work/db" "$work/cache" "$work/hooks"

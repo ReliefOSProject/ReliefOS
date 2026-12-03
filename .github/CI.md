@@ -33,5 +33,30 @@ QEMU jobs retain serial logs and result records.
 
 Select **CI result** as the required branch check. It reports every
 required job and treats a missing or failed result as a failure.
-Production publishing is performed separately following the release
-guide, using a complete signed RPR snapshot and the matching media.
+
+## Production Pages and RPR
+
+A successful CI result for a push to `main` triggers the production publisher.
+To retry from Actions, run **ReliefOS CI** on `main` with **publish_pages**
+enabled. The workflow builds the verified commit, serializes production
+deployments, and skips commits already deployed or superseded on `main`.
+
+Configure the `github-pages` environment for `main` deployments. Set the
+`RPR_SIGNING_FINGERPRINT` Actions variable to the primary fingerprint from
+`packages/arch/reliefos-keyring/production-fingerprint`. Set the
+`RPR_SIGNING_KEY_B64` Actions secret to a base64-encoded OpenPGP secret-subkey
+export that can sign in batch mode. Retain the primary secret key and its
+revocation certificate in project-controlled backup storage.
+
+The default repository is `https://reliefosproject.github.io/ReliefOS/rpr`.
+The build uses the selected snapshot key to verify local packages. ISO and disk
+images configured for the default URL trust the packaged production public key
+for online installation and updates. Override `RPR_SERVER_URL` to use a
+self-hosted snapshot and its own key.
+
+Pages serves the signed pacman repository, manuals, and a checksummed ISO
+download page. The ISO is an asset of a snapshot-specific GitHub Release
+because it exceeds the Pages site limit. The publisher verifies the previous
+signed snapshot, preserves its package URLs during the handover, and reuses
+already published package bytes for unchanged fixed package versions. Bump
+the PKGBUILD version or release when changing one of those packages.

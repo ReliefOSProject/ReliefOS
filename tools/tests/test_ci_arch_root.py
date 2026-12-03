@@ -24,7 +24,8 @@ class ArchRootTests(unittest.TestCase):
         for name in ("Makefile", "Kconfig", "scripts/reliefos/Makefile.product",
                      "tools/build/arch-root.Dockerfile", "tools/build/arch-root.sh",
                      "tools/build/arch-image.sh", "tools/build/arch-rootfs.sh",
-                     "tools/build/arch-rpr-selection.sh", "packages/arch/reliefos-filesystem/mirrorlist"):
+                     "tools/build/arch-rpr-selection.sh", "packages/arch/reliefos-filesystem/mirrorlist",
+                     "packages/arch/reliefos-keyring/production-url"):
             path = self.source / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, path)
@@ -284,9 +285,9 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
                       "dst=/guest-mirrorlist,readonly", run)
 
         result, calls = self.make("rootfs", **options)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("RPR_SERVER_URL", result.stderr)
-        self.assertNotIn("run", [call[0] for call in calls])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        run, = [call for call in calls if call[0] == "run"]
+        self.assertEqual(run[-1], "https://reliefosproject.github.io/ReliefOS/rpr")
 
         result, calls = self.make("rootfs", **options,
                                   RPR_SERVER_URL="https://testing.example/rpr\n[extra]")

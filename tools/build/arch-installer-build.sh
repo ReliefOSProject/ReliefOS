@@ -51,7 +51,8 @@ rm -rf -- "$root/.reliefos/kernel-bundles" "$root/install/esp/reliefos/"{version
 install -Dm644 /dev/null "$root/etc/reliefos/online-installer"
 # The live session only verifies downloads. Seal the public verification
 # state into the ISO so boot does not generate a pacman signing key.
-keyring=$root/usr/share/pacman/keyrings/reliefos-testing
+keyring_name=$("$root/usr/libexec/reliefos/rpr-keyring" "$root")
+keyring=$root/usr/share/pacman/keyrings/$keyring_name
 fingerprint=$(cut -d: -f1 "$keyring-trusted")
 verification=$work/gnupg
 bash "$source_root/tools/build/arch-rpr-trust.sh" "$keyring.gpg" "$fingerprint" "$verification"

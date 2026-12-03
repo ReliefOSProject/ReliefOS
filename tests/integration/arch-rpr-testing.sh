@@ -427,7 +427,7 @@ cp -- "$output/packages/arch/$app_archive" "$history/packages/arch/$app_archive"
 printf 'testing RPR: kernel history retained, repeated and rejected conflicting or older releases\n'
 
 if [[ ${2:-} == --with-rootfs ]]; then
-    repository_url=${RPR_SERVER_URL:-https://rpr.example.invalid/testing}
+    repository_url=${RPR_SERVER_URL:-$(<"$source_root/packages/arch/reliefos-keyring/production-url")}
     repository_url=${repository_url%/}
     ARCH_DESKTOP=icewm RPR_SNAPSHOT=$snapshot RPR_SERVER_URL=$repository_url \
         make -C "$source_root" O="$output" arch-rootfs
@@ -478,6 +478,8 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./etc/resolv.conf ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf \
+    ./usr/libexec/reliefos/rpr-keyring ./usr/share/reliefos/rpr-production-url \
+    ./usr/share/pacman/keyrings/reliefos-production.gpg \
     ./etc/pacman.d/mirrorlist ./usr/share/reliefos/pacman/mirrorlist \
     ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
     ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
@@ -491,6 +493,12 @@ tar --zstd -xf /rootfs.tar.zst -C "$work" \
 grep -Fxq '[rpr]' "$work/etc/pacman.d/reliefos-rpr.conf"
 grep -Fxq 'SigLevel = Required TrustedOnly' "$work/etc/pacman.d/reliefos-rpr.conf"
 grep -Fxq "Server = $repository_url" "$work/etc/pacman.d/reliefos-rpr.conf"
+expected_keyring=reliefos
+if [[ $repository_url == "$(<"$work/usr/share/reliefos/rpr-production-url")" ]]; then
+    expected_keyring=reliefos-production
+fi
+[[ $("$work/usr/libexec/reliefos/rpr-keyring" "$work") == "$expected_keyring" ]]
+test -s "$work/usr/share/pacman/keyrings/reliefos-production.gpg"
 cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
 grep -Fxq 'ParallelDownloads = 10' "$work/etc/pacman.conf"
 grep -Fxq 'DisableSandboxFilesystem' "$work/etc/pacman.conf"

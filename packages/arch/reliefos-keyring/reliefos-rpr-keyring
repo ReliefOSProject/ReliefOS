@@ -1,0 +1,13 @@
+#!/bin/sh
+# Select the trust root for the configured RPR, including an optional sysroot.
+set -eu
+root=${1:-}
+production=$(cat -- "$root/usr/share/reliefos/rpr-production-url")
+configuration=$root/etc/pacman.d/reliefos-rpr.conf
+[ -n "$production" ]
+[ -r "$configuration" ]
+if grep -Fxq -- "Server = $production" "$configuration"; then
+    printf '%s\n' reliefos-production
+else
+    printf '%s\n' reliefos
+fi

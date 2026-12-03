@@ -112,7 +112,6 @@ fi
 if [[ $operation == all || $operation == release ]]; then
     : "${RPR_GNUPGHOME:?set a dedicated signing home, or use make build for unsigned packages}"
     : "${RPR_SIGNING_FINGERPRINT:?select an explicit full signing fingerprint}"
-    : "${RPR_SERVER_URL:?set the guest-visible repository URL for the installation media}"
 fi
 
 recipe_id=$(sha256sum "$recipe")

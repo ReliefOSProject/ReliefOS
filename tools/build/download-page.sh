@@ -4,8 +4,7 @@
 # The page is a static build artifact: the ISO hash, size and version are
 # computed here from the file that will actually be published, so what the page
 # shows can never disagree with the downloadable file (plan §28, §46.B). The
-# ISO download link is a bare relative "reliefos-installer.iso", so it works at
-# whatever base path Pages serves the site from (plan §25).
+# Local builds use a relative link. Pages can link to the same ISO on GitHub Releases.
 set -eu
 [ "$#" = 3 ] || exit 2
 iso=$1 build=$2 output=$3
@@ -23,6 +22,14 @@ printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo 'invali
 
 mkdir -p "$site/download"
 name=${iso##*/}
+if [ -n "${PAGES_INSTALLER_URL:-}" ]; then
+    case $PAGES_INSTALLER_URL in
+        *[!a-zA-Z0-9.:/_-]*) echo 'invalid external installer URL' >&2; exit 1 ;;
+    esac
+    printf '%s\n' "$PAGES_INSTALLER_URL" | grep -Eq '^https://[a-zA-Z0-9./_-]+/reliefos-installer\.iso$' || {
+        echo 'invalid external installer URL' >&2; exit 1
+    }
+fi
 size=$(stat -c %s "$iso")
 iso_hash=$(sha256sum "$iso" | cut -d' ' -f1)
 # SHA256SUMS lists the bare filename so `sha256sum -c` runs inside download/.
@@ -32,6 +39,7 @@ for language in zh-CN en ja; do
     site_use_language "$language"
     page=$site/$(site_page_path "$language" download/index.html)
     mkdir -p "$(dirname "$page")"
+    download_href=${PAGES_INSTALLER_URL:-$(site_href "download/$name")}
     {
     site_page_begin download/index.html "$(site_message download_title)" "$(site_message download_title)"
     printf '<p class="subtitle">%s &middot; %s %s &middot; x86_64</p>\n' \
@@ -45,7 +53,7 @@ for language in zh-CN en ja; do
 <dt>$(site_text size)</dt><dd>$(site_bytes_human "$size")</dd>
 <dt>SHA256</dt><dd class="hash">$(printf '%s' "$iso_hash" | site_html_escape)</dd>
 </dl>
-<p><a class="button" href="$(site_href "download/$name")">$(site_text download)</a></p>
+<p><a class="button" href="$download_href">$(site_text download)</a></p>
 <p><a href="$(site_href download/SHA256SUMS)">SHA256SUMS</a> &mdash; $(site_text checksum_help)</p>
 <pre>sha256sum -c SHA256SUMS</pre>
 </section>

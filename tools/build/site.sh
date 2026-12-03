@@ -34,11 +34,13 @@ pages=$work/pages
 mkdir -p "$pages"/{rpr,css,download}
 cp -a -- "$snapshot/." "$pages/rpr/"
 cp -- "$source_root/resources/pages/css/reliefos.css" "$pages/css/"
-cp --reflink=auto -- "$iso" "$pages/download/"
+if [[ -z ${PAGES_INSTALLER_URL:-} ]]; then
+    cp --reflink=auto -- "$iso" "$pages/download/"
+fi
 version=$(sed -n 's/^release_version=\([0-9.]*\)$/\1/p' "$source_root/configs/build-version")
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail 'invalid release version'
 printf '#define RELIEFOS_KERNEL_VERSION "%s"\n' "$version" > "$work/build_info.h"
-sh "$source_root/tools/build/download-page.sh" "$pages/download/${iso##*/}" "$work/build_info.h" "$pages"
+sh "$source_root/tools/build/download-page.sh" "$iso" "$work/build_info.h" "$pages"
 sh "$source_root/tools/build/home-page.sh" "$work/build_info.h" "$pages"
 sh "$source_root/tools/build/docs-page.sh" "$source_root/Documentation" \
     "$source_root/kernel/reliefnt/Documentation" "$pages/docs"

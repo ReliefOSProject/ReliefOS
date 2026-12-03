@@ -107,7 +107,7 @@ declare -a guest_packages local_packages
 reliefos_guest_packages "$desktop"
 
 rpr_config=/etc/pacman.d/reliefos-rpr.conf
-rpr_key=/usr/share/pacman/keyrings/reliefos-testing.gpg
+rpr_key=/usr/share/pacman/keyrings/$(/usr/libexec/reliefos/rpr-keyring).gpg
 root=${5-}
 zone=$7
 case $zone in ''|/*|*..*|*[!a-zA-Z0-9_+/-]*) fail 'invalid time zone' ;; esac
