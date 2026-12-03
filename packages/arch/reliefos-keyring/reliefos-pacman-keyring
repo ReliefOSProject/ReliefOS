@@ -5,13 +5,15 @@ ready=/var/lib/reliefos/pacman-keyring.ready
 case ${1:-initialize} in
     initialize)
         [ ! -e "$ready" ] || exit 0
+        keyring=$(/usr/libexec/reliefos/rpr-keyring)
         pacman-key --init
-        pacman-key --populate archlinux reliefos-testing
+        pacman-key --populate archlinux "$keyring"
         install -Dm644 /dev/null "$ready"
         ;;
     --if-initialized)
         [ -e "$ready" ] || exit 0
-        pacman-key --populate reliefos-testing
+        keyring=$(/usr/libexec/reliefos/rpr-keyring)
+        pacman-key --populate "$keyring"
         ;;
     *)
         printf 'usage: %s [--if-initialized]\n' "$0" >&2

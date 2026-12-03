@@ -174,7 +174,7 @@ testing RPR 收录当前版本化内核包、固定名称的更新包，以及 `
 
 客户端必须先通过独立可信渠道取得发布者的完整指纹。在 Arch 测试环境中，可用
 ``bash tools/build/arch-rpr-trust.sh PUBLIC_KEY FINGERPRINT PACMAN_GPGDIR`` 初始化一个
-新的 pacman 信任目录。已签名的 ``reliefos-testing-keyring`` 包保存公开信任数据，
+新的 pacman 信任目录。已签名的 ``reliefos-keyring`` 包保存公开信任数据，
 不能替代首次指纹核验。让 ``[rpr]`` 指向所选快照，仓库使用
 ``SigLevel = Required TrustedOnly``；testing 环境之外使用 HTTPS。此入口不配置
 系统 pacman，也不安装或切换系统组件。
@@ -220,7 +220,8 @@ ReliefOS 的 XDM 覆盖配置、会话选择和 IceWM 自启动规则见 :doc:`.
 已校验的持久内核载荷进入归档，供离线磁盘装配和安装后的启动更新使用。
 载荷发布锁文件在归档前删除。
 
-必须用 ``RPR_SERVER_URL`` 指定目标系统使用的在线仓库地址。开发测试应指定测试服务器。目标系统的
+默认在线仓库为 ``https://reliefosproject.github.io/ReliefOS/rpr``，镜像使用内置的正式 RPR 公钥。
+开发测试可用 ``RPR_SERVER_URL`` 指定其他仓库，并使用所选快照的签名公钥。目标系统的
 ``/etc/pacman.d/reliefos-rpr.conf`` 将该地址配置为 ``[rpr]``，包和数据库均须通过
 可信签名验证。首次启动时 ``reliefos-pacman-init.service`` 使用已安装的 Arch 和
 ReliefOS 公钥初始化独立的 pacman 信任目录，后续密钥包升级会更新 ReliefOS 信任数据。

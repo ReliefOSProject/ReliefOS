@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage one downloadable testing snapshot. Only host GnuPG sees private keys.
+# Stage one downloadable signed snapshot. Only host GnuPG sees private keys.
 set -euo pipefail
 export LC_ALL=C
 source_root=$1
@@ -7,7 +7,7 @@ output=$2
 image=$3
 identity=$4
 repo=rpr
-keyring=reliefos-testing
+keyring=reliefos
 
 fail() { printf 'arch-rpr-testing: %s\n' "$*" >&2; exit 1; }
 source_commit=$(git -C "$source_root" rev-parse --verify 'HEAD^{commit}') ||
@@ -15,6 +15,7 @@ source_commit=$(git -C "$source_root" rev-parse --verify 'HEAD^{commit}') ||
 for tool in gpg gpgv; do
     command -v "$tool" >/dev/null || fail "missing host tool: $tool"
 done
+fixed_archives=("${archives[@]}")
 home=$(realpath -e -- "${RPR_GNUPGHOME:?use a dedicated GnuPG signing home}")
 fingerprint=${RPR_SIGNING_FINGERPRINT:?set the full primary signing-key fingerprint}
 fingerprint=${fingerprint^^}
@@ -53,7 +54,7 @@ archives+=("$runtime")
 
 # shellcheck source=/dev/null
 source "$source_root/tools/build/arch-guest-packages.sh"
-glibc_only_packages=()
+declare -a application_packages=() glibc_only_packages=()
 reliefos_application_packages || fail 'invalid application package manifest'
 app_packages=("${application_packages[@]}")
 declare -A app_archives app_versions previous_app_versions glibc_only
@@ -117,6 +118,7 @@ mkdir -p -- "$parent"
 pointer=$parent/current-$fingerprint
 previous_update=
 previous_runtime=
+previous=
 kernel_archives=()
 if [[ -e $pointer || -L $pointer ]]; then
     [[ -f $pointer && ! -L $pointer ]] || fail 'kernel history pointer is not a regular file'
@@ -198,7 +200,7 @@ arch() {
         --cap-drop=ALL --security-opt=no-new-privileges --user "$identity" \
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp \
         --mount "type=bind,src=$work,dst=/rpr-work,bind-recursive=disabled" \
-        --mount "type=bind,src=$source_root/packages/arch/reliefos-testing-keyring,dst=/keyring,readonly,bind-recursive=disabled" \
+        --mount "type=bind,src=$source_root/packages/arch/reliefos-keyring,dst=/keyring,readonly,bind-recursive=disabled" \
         --mount "type=bind,src=$source_root/tools/build/arch-rpr-kernel-check.sh,dst=/kernel-check.sh,readonly" \
         --workdir /rpr-work/site "$image" "$@"
 }
@@ -262,13 +264,21 @@ if [[ $boot_arch == x86_64 ]]; then
     [[ $comparison != -1 ]] || fail 'boot package requires a newer runtime'
 fi
 arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct "$source_commit")" \
-    RELIEFOS_TESTING_KEYRING_DIR=/rpr-work \
+    RELIEFOS_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \
     SRCDEST=/rpr-work BUILDDIR=/rpr-work/build PKGDEST=/rpr-work/site
 
-keyrings=("$site"/reliefos-testing-keyring-*-any.pkg.tar.zst)
+keyrings=("$site"/reliefos-keyring-*-any.pkg.tar.zst)
 [[ ${#keyrings[@]} == 1 ]] || fail 'keyring packaging did not produce one archive'
 archives+=("${keyrings[0]##*/}")
+if [[ -n $previous ]]; then
+    # Keep published bytes for recipes with manually managed package versions.
+    for file in "${fixed_archives[@]}" "${keyrings[0]##*/}"; do
+        [[ -f $previous/$file ]] || continue
+        gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/$file.sig" "$previous/$file"
+        cp -- "$previous/$file" "$site/$file"
+    done
+fi
 arch repo-add --nocolor "$repo.db.tar.gz" "${archives[@]}"
 # Publish ordinary files so static HTTP hosts need not support symlink aliases.
 for kind in db files; do

@@ -6,6 +6,11 @@ on:
   push:
     branches: [main, rewrite/new-os]
   workflow_dispatch:
+    inputs:
+      publish_pages:
+        description: Publish the verified main commit to GitHub Pages and RPR
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -84,6 +89,7 @@ jobs:
             tests/integration/arch-rpr-{testing,pacman}.sh \
             tests/integration/arch-{kernel-prune,kernel-prune-container,systemd-boot,systemd-entry}.sh \
             tests/integration/arch-kernel-upgrade{,-build}.sh
+          shellcheck scripts/ci/{restore-rpr,publish-pages}.sh
           /usr/bin/python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
 
   documentation:
@@ -292,3 +298,13 @@ jobs:
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
         run: python3 tools/ci.py summary
+
+  publish:
+    name: Publish production Pages and RPR
+    needs: ci
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages))
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/publish-pages.yml

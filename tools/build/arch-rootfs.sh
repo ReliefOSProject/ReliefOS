@@ -18,7 +18,7 @@ esac
 source "$source_root/tools/build/arch-rpr-selection.sh"
 snapshot='' fingerprint=''
 reliefos_rpr_selection "$output" || fail 'select a signed snapshot and its pinned fingerprint'
-repository_url=${RPR_SERVER_URL:-}
+repository_url=${RPR_SERVER_URL:-$(<"$source_root/packages/arch/reliefos-keyring/production-url")}
 case $repository_url in
     http://?*|https://?*) ;;
     *) fail 'set RPR_SERVER_URL to the guest-visible HTTP or HTTPS repository directory' ;;

@@ -23,7 +23,7 @@ reliefos_application_packages() {
 
 reliefos_guest_packages() {
     local desktop=$1 name
-    local_packages=(reliefos-filesystem libreliefos paru reliefos-testing-keyring reliefos-kernel reliefos-boot)
+    local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot)
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
     case $desktop in
         icewm|xfce)

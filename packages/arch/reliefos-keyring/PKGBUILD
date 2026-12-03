@@ -1,0 +1,50 @@
+# The repository publisher supplies only the selected public key and trust data.
+pkgname=reliefos-keyring
+pkgver=1
+pkgrel=2
+pkgdesc='Public OpenPGP trust data for the ReliefOS package repository'
+arch=('any')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0')
+depends=('pacman')
+makedepends=('gnupg')
+provides=('reliefos-testing-keyring')
+conflicts=('reliefos-testing-keyring')
+replaces=('reliefos-testing-keyring')
+options=('!debug')
+source=('reliefos-pacman-init.service' 'reliefos-pacman-keyring' 'reliefos-keyring-update.hook'
+        'reliefos-rpr-keyring' 'production-url' 'production-fingerprint' 'production-key.pub')
+sha256sums=('30f39fdb8c2642b1a30ca49746a981ed6a6814831f9254223497207a71fc2554'
+            'fcd8edcd93aceea9524f5ec62159534316df79bf6f9d73a55eb19ae291601df3'
+            '074f6a51e422b03dcb0630b62ab8831e84ab97bb15bdc11e9c194418eedb7a77'
+            '8ed06f68a7286f4ba8dfedcd02de278259dfff108739c1897bee7a6a0ee5edda'
+            'c513a7e52e0afcd9a8831e18d3016e3aa2ef8f9b92567572206fead34563f2e5'
+            '02867c18145974c1f37d86c25fd0f9f7216ef365a264b7321f06ac9ded9783ba'
+            '663ccb5e93cb20f32542137bc9b7dc4d61ff7a1809b043a70f5fdd3cc6e3bcbe')
+
+package() {
+    local keyring=${RELIEFOS_KEYRING_DIR:?build via make arch-rpr-testing}
+    local production_dir=$pkgdir/usr/share/pacman/keyrings
+    local gpg_home=$srcdir/rpr-gnupg
+    local -a gpg=(gpg --no-options --batch --homedir "$gpg_home")
+    local fingerprint found
+    install -dm700 -- "$gpg_home"
+    fingerprint=$(<"$srcdir/production-fingerprint")
+    found=$("${gpg[@]}" --with-colons --show-keys "$srcdir/production-key.pub" |
+        awk -F: '$1 == "pub" {primary = 1} $1 == "fpr" && primary {print $10; primary = 0}')
+    [[ $fingerprint =~ ^[0-9A-F]{40}$ && $found == "$fingerprint" ]] || return 1
+    install -Dm644 -t "$pkgdir/usr/share/pacman/keyrings" \
+        "$keyring/reliefos.gpg" "$keyring/reliefos-trusted" \
+        "$keyring/reliefos-revoked"
+    "${gpg[@]}" --dearmor --output "$production_dir/reliefos-production.gpg" "$srcdir/production-key.pub"
+    printf '%s:4:\n' "$fingerprint" > "$production_dir/reliefos-production-trusted"
+    : > "$production_dir/reliefos-production-revoked"
+    install -Dm644 "$srcdir/production-url" "$pkgdir/usr/share/reliefos/rpr-production-url"
+    install -Dm755 "$srcdir/reliefos-rpr-keyring" "$pkgdir/usr/libexec/reliefos/rpr-keyring"
+    install -Dm644 "$srcdir/reliefos-pacman-init.service" \
+        "$pkgdir/usr/lib/systemd/system/reliefos-pacman-init.service"
+    install -Dm755 "$srcdir/reliefos-pacman-keyring" \
+        "$pkgdir/usr/libexec/reliefos/pacman-keyring"
+    install -Dm644 "$srcdir/reliefos-keyring-update.hook" \
+        "$pkgdir/usr/share/libalpm/hooks/reliefos-keyring-update.hook"
+}

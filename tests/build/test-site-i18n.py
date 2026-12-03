@@ -109,6 +109,8 @@ class SiteI18n(unittest.TestCase):
                         self.assertIn("pacman -Syu", "".join(page.text))
                     if logical == "download/index.html":
                         self.assertIn(hashlib.sha256(self.iso.read_bytes()).hexdigest(), "".join(page.text))
+                        download, = [item["href"] for _, item in page.anchors if item.get("class") == "button"]
+                        self.assertEqual(self.resolve(current, download), "download/reliefos-installer.iso")
 
     def test_generators_preserve_repository_and_download_checksum(self):
         for name, contents in self.before.items():

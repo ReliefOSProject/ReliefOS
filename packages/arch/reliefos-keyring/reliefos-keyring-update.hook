@@ -2,7 +2,7 @@
 Operation = Install
 Operation = Upgrade
 Type = Package
-Target = reliefos-testing-keyring
+Target = reliefos-keyring
 
 [Action]
 Description = Updating the ReliefOS package signing trust
