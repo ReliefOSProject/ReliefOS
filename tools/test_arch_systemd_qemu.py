@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import uuid
 
@@ -44,12 +45,18 @@ class Probe(AccountProbe):
 
 
 def screen_text(frame):
-    """Recognize a captured screen without using the QMP connection."""
+    """Recognize a captured screen, or allow a fresh sample after a timeout."""
     stream = io.BytesIO()
     frame.resize((frame.width * 2, frame.height * 2)).save(stream, format="PNG")
-    return subprocess.check_output(
-        ["tesseract", "stdin", "stdout", "--psm", "6"], input=stream.getvalue(),
-        stderr=subprocess.DEVNULL, timeout=15).decode(errors="replace")
+    try:
+        return subprocess.check_output(
+            ["tesseract", "stdin", "stdout", "--psm", "6"], input=stream.getvalue(),
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            stderr=subprocess.DEVNULL, timeout=15).decode(errors="replace")
+    except subprocess.TimeoutExpired as error:
+        print(f"[arch-systemd] GRUB OCR timed out after {error.timeout}s; resampling",
+              file=sys.stderr, flush=True)
+        return ""
 
 
 def wait_for(process, predicate, description, timeout):

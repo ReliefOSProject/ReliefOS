@@ -2,6 +2,9 @@
 """Check the real-disk systemd probe is started by the guest boot."""
 
 from concurrent.futures import Future
+from contextlib import redirect_stderr
+import io
+import subprocess
 import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -79,6 +82,23 @@ class ArchSystemdHarnessTests(unittest.TestCase):
                 harness.open_grub_prompt(probe, serial, process, 30)
                 submit.assert_called_once()
         probe.command.assert_called_once_with("cont")
+
+    def test_retries_ocr_timeouts_in_both_grub_screens(self):
+        probe = Mock(spec=harness.Probe)
+        probe.screenshot.return_value = harness.Image.new("RGB", (64, 64))
+        process = Mock()
+        process.poll.return_value = None
+        reads = [subprocess.TimeoutExpired("tesseract", 15), b"Advanced options",
+                 subprocess.TimeoutExpired("tesseract", 15), b"grub>"]
+        with TemporaryDirectory() as directory:
+            serial = Path(directory) / "serial.log"
+            with (patch.object(harness.subprocess, "check_output", side_effect=reads),
+                  redirect_stderr(io.StringIO()) as log):
+                harness.open_grub_prompt(probe, serial, process, 10)
+
+        self.assertEqual(probe.screenshot.call_args_list, [call("menu"), call("menu"),
+                                                          call("prompt"), call("prompt")])
+        self.assertEqual(log.getvalue().count("GRUB OCR timed out"), 2)
 
     def test_default_kernel_handoff_fails_before_waiting_for_grub_prompt(self):
         probe = Mock(spec=harness.Probe)
