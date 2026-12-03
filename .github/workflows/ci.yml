@@ -257,6 +257,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out the ReliefNT boot probe source
+        run: git submodule update --init --depth 1 -- kernel/reliefnt
       - uses: ./.github/actions/setup
         with:
           profile: smoke
