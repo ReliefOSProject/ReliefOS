@@ -16,6 +16,11 @@ site_message() {
         rpr_summary) printf '%s' 'リモートパッケージリポジトリ。' ;;
         rpr_source_commit) printf '%s' 'リポジトリ生成時の Git コミット' ;;
         rpr_source_commit_missing) printf '%s' '記録なし' ;;
+        rpr_download_size) printf '%s' 'ダウンロードサイズ' ;;
+        rpr_dependencies) printf '%s' '依存パッケージ' ;;
+        rpr_optional_dependencies) printf '%s' '任意の依存パッケージ' ;;
+        rpr_changes) printf '%s' '最近のソース変更' ;;
+        rpr_no_changes) printf '%s' 'このパッケージの変更履歴は記録されていません。' ;;
         download_summary) printf '%s' 'インストール ISO とチェックサム。' ;;
         source) printf '%s' 'ソースコード' ;;
         source_summary) printf '%s' 'プロジェクトのソースリポジトリ。' ;;

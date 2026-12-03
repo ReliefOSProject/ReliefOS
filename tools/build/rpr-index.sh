@@ -2,8 +2,9 @@
 # Render human entry points next to the unchanged pacman repository URLs.
 set -eu
 output=$1 fingerprint=$2
+scripts=$(dirname "$0")
 # shellcheck source=/dev/null
-. "$(dirname "$0")/site-common.sh"
+. "$scripts/site-common.sh"
 source_commit=
 if [ -f "$output/rpr/source-commit" ]; then
     source_commit=$(cat "$output/rpr/source-commit")
@@ -34,6 +35,13 @@ for language in zh-CN en ja; do
             printf '<li><a href="%s">%s</a></li>\n' "$(site_href "rpr/$member")" "$member"
         done
         printf '</ul><p><code>pacman -Syu</code></p>\n'
+        python3 "$scripts/rpr-packages.py" "$output/rpr/rpr.db" "$source_commit" \
+            --title "$(site_message packages)" \
+            --download-size "$(site_message rpr_download_size)" \
+            --dependencies "$(site_message rpr_dependencies)" \
+            --optional-dependencies "$(site_message rpr_optional_dependencies)" \
+            --changelog "$(site_message rpr_changes)" \
+            --no-changes "$(site_message rpr_no_changes)"
         site_page_end
     } > "$page"
 done

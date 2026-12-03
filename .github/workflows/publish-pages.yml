@@ -101,3 +101,8 @@ jobs:
         if: steps.ready.outputs.publish == 'true'
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: Prune older rolling installer releases
+        if: steps.deployment.outcome == 'success' || steps.signed.outputs.deployed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ci/prune-rpr-releases.py out/production-pages
