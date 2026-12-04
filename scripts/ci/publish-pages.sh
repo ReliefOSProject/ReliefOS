@@ -46,9 +46,11 @@ case $operation in
         make O="$output" pages
         bash scripts/ci/restore-rpr.sh retain "$output"
         [[ $(<"$output/pages/rpr/source-commit") == "$GITHUB_SHA" ]]
-        [[ $(stat -c %s -- "$iso") -lt 2147483648 ]] || { echo 'Installer exceeds the GitHub Release asset limit' >&2; exit 1; }
-        size=$(du --apparent-size --bytes -s -- "$output/pages")
-        [[ ${size%%[[:space:]]*} -le 1000000000 ]] || { echo 'Production site exceeds the GitHub Pages 1 GB limit' >&2; exit 1; }
+        iso_bytes=$(stat -c %s -- "$iso")
+        test "$iso_bytes" -lt 2147483648 || { echo 'Installer exceeds the GitHub Release asset limit' >&2; exit 1; }
+        pages_usage=$(du --apparent-size --bytes -s -- "$output/pages")
+        IFS=$'\t' read -r pages_bytes _ <<< "$pages_usage"
+        test "$pages_bytes" -le 1000000000 || { echo 'Production site exceeds the GitHub Pages 1 GB limit' >&2; exit 1; }
         ;;
     upload)
         tag=$(<"$tag_file")
