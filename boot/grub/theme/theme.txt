@@ -2,6 +2,7 @@ title-text: ""
 title-font: "Unifont Regular 16"
 title-color: "#ffffff"
 desktop-color: "#080b10"
+desktop-image: "background.png"
 terminal-font: "Unifont Regular 16"
 terminal-left: "7%"
 terminal-top: "72%"
@@ -308,7 +309,6 @@ terminal-border: "0"
   item_height = 32
   item_padding = 4
   item_spacing = 4
-  selected_item_pixmap_style = "none"
 }
 
 + label {
