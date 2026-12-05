@@ -29,6 +29,7 @@ void installer_tui_publish_progress(void)
 {
     struct installer_job_packet packet = {0};
     packet.progress = progress_value;
+    packet.packages = package_progress;
     snprintf(packet.message, sizeof(packet.message), "%s", status_text);
     snprintf(packet.detail, sizeof(packet.detail), "%s", detail_text);
     installer_job_publish(&packet);
@@ -60,6 +61,7 @@ static int run_job(void *opaque, struct installer_job_packet *packet)
     if (!result && job->kind == TUI_JOB_INSTALL && context->boot_entry_path)
         context->boot_entry_path(packet->boot_file, sizeof(packet->boot_file));
     packet->progress = progress_value;
+    packet->packages = package_progress;
     packet->selected = *context->selected_partition;
     packet->root = *context->root_partition;
     packet->esp = *context->esp_partition;
@@ -100,6 +102,18 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
         tui_text(&view, bar);
         tui_text(&view, *packet->message ? packet->message : T("Preparing operation"));
         tui_text(&view, packet->detail);
+        struct installer_package_labels labels;
+        installer_package_progress_format(&packet->packages, &labels);
+        tui_text(&view, labels.pending);
+        tui_text(&view, labels.current);
+        unsigned package_percent = packet->packages.percent > 100 ? 100 : packet->packages.percent;
+        memset(fill, ' ', 50);
+        memset(fill, '#', package_percent / 2);
+        snprintf(bar, sizeof(bar), "[%s] %3u%%", fill, package_percent);
+        tui_text(&view, bar);
+        tui_text(&view, labels.completed);
+        if (*labels.transfer) tui_text(&view, labels.transfer);
+        if (*labels.total_transfer) tui_text(&view, labels.total_transfer);
         tui_text(&view, T("Disk operations are running. Please wait for completion."));
         tui_text(&view, log_path);
         tui_button(&view, T("Show / hide log (F4)"), TUI_LOG);
@@ -114,6 +128,7 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
         return job_error(result);
     }
     const struct installer_job_packet *final = &state.final;
+    package_progress = final->packages;
     if (job->kind == TUI_JOB_INSTALL)
         tui_report_install_result(final->result, final->result == 0 && final->success);
     *context->selected_partition = final->selected;

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def compile_fixture(binary):
     sources = ["installer_tui.c", "installer_tui_job.c", "installer_job.c", "installer_log.c", "installer_tui_partitions.c", "installer_tty.c", "model.c",
-               "installer_capacity.c", "installer_partitions.c", "apache_license.S"]
+               "installer_capacity.c", "installer_partitions.c", "installer_package_progress.c", "apache_license.S"]
     subprocess.run([
         "cc", "-std=gnu11", "-D_GNU_SOURCE", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
         "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",

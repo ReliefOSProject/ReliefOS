@@ -1185,3 +1185,67 @@ msgstr ""
 #: userland/apps/installer/installer_plan.c:425
 msgid "unformatted"
 msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Waiting for download list"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Waiting for package list"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Pending downloads: %u"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Pending packages: %u"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Downloaded packages: %u"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Installed packages: %u"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Verifying downloaded packages"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Package installation complete"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Downloading: %s (%u%%)"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Installing: %s (%u%%)"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Waiting for package transaction"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Current download: %s"
+msgstr ""
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Total download: %s"
+msgstr ""
+
+#: userland/apps/installer/install_ops.c
+msgid "Running package hooks"
+msgstr ""

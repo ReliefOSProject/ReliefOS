@@ -102,6 +102,9 @@ static Fl_Box *detail_box;
 static Fl_Box *progress_text_box;
 static Fl_Box *progress_percent_box;
 static Fl_Progress *progress_bar;
+static Fl_Box *package_pending_box, *package_completed_box, *package_current_box;
+static Fl_Box *package_transfer_box, *package_total_transfer_box;
+static Fl_Progress *package_progress_bar;
 static int ui_busy;
 static int license_accepted;
 static int primary_pending;
@@ -302,6 +305,16 @@ static void refresh_status_widgets(void)
             progress_percent_box->copy_label(percent);
         }
     }
+    if (package_current_box) {
+        struct installer_package_labels labels;
+        installer_package_progress_format(&package_progress, &labels);
+        package_pending_box->copy_label(labels.pending);
+        package_completed_box->copy_label(labels.completed);
+        package_current_box->copy_label(labels.current);
+        package_transfer_box->copy_label(labels.transfer);
+        package_total_transfer_box->copy_label(labels.total_transfer);
+        package_progress_bar->value(package_progress.percent);
+    }
 }
 
 static void show_page(void);
@@ -330,6 +343,7 @@ static int run_install_worker(void *, struct installer_job_packet *packet)
     packet->automatic = installer_partition_auto;
     packet->replaced = installer_partition_table_replaced;
     packet->format_esp = setup.format_esp;
+    packet->packages = package_progress;
     copy_text(packet->message, sizeof(packet->message), status_text);
     copy_text(packet->detail, sizeof(packet->detail), detail_text);
     if (!result) installer_boot_entry_path(packet->boot_file, sizeof(packet->boot_file));
@@ -341,6 +355,7 @@ static void install_pump(void *)
     int result = installer_job_step(&install_job);
     const struct installer_job_packet *packet = result == 0 ? &install_job.final : &install_job.latest;
     progress_value = packet->progress;
+    package_progress = packet->packages;
     copy_text(status_text, sizeof(status_text), packet->message);
     copy_text(detail_text, sizeof(detail_text), packet->detail);
     snprintf(progress_text, sizeof(progress_text), "%s - %.120s", status_text, detail_text);
@@ -387,6 +402,7 @@ static void start_install_job(void)
     ui_busy = install_running = 1;
     install_success = 0;
     progress_value = 0;
+    memset(&package_progress, 0, sizeof(package_progress));
     installed_boot_file[0] = 0;
     page = INSTALLER_PAGE_PROGRESS;
     copy_text(progress_text, sizeof(progress_text), T("Preparing operation"));
@@ -1227,6 +1243,18 @@ static void build_progress_page(void)
     snprintf(percent, sizeof(percent), "%u%%", (unsigned)value);
     progress_percent_box = make_label(percent, CONTENT_X + CONTENT_W - 98,
                                       162, 72, 30, 14, 0);
+    package_pending_box = make_label("", CONTENT_X, 232, CONTENT_W / 2, 30, 14, 1);
+    package_completed_box = make_label("", CONTENT_X + CONTENT_W / 2, 232,
+                                       CONTENT_W / 2, 30, 14, 1);
+    package_current_box = make_label("", CONTENT_X, 276, CONTENT_W, 64, 14, 1);
+    package_progress_bar = new Fl_Progress(CONTENT_X, 350, CONTENT_W, 20);
+    package_progress_bar->minimum(0);
+    package_progress_bar->maximum(100);
+    package_progress_bar->color(fl_rgb_color(218, 222, 232));
+    package_progress_bar->selection_color(COLOR_SIDEBAR);
+    reliefos_fltk::style(package_progress_bar);
+    package_transfer_box = make_label("", CONTENT_X, 386, CONTENT_W, 26, 13, 1);
+    package_total_transfer_box = make_label("", CONTENT_X, 420, CONTENT_W, 28, 13, 1);
 }
 
 static void build_finish_page(void)
@@ -1277,6 +1305,9 @@ static void clear_page_widgets(void)
     progress_text_box = NULL;
     progress_percent_box = NULL;
     progress_bar = NULL;
+    package_pending_box = package_completed_box = package_current_box = nullptr;
+    package_transfer_box = package_total_transfer_box = nullptr;
+    package_progress_bar = nullptr;
     for (int i = 0; i < 5; ++i) account_inputs[i] = NULL;
 }
 

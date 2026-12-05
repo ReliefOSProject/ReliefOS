@@ -35,7 +35,9 @@ reliefos_guest_packages() {
             local -a application_packages glibc_only_packages
             reliefos_application_packages installer || return
             local_packages+=("${application_packages[@]}")
-            official_packages+=(core/grub extra/icewm extra/xorg-server extra/xorg-xinit extra/xorg-xauth
+            # FLTK creates core X11 cursors from the cursor font. TTF fonts
+            # alone do not supply it, even when the WM's pointer is visible.
+            official_packages+=(core/grub extra/icewm extra/xorg-server extra/xorg-xinit extra/xorg-xauth extra/xorg-fonts-misc
                 extra/xf86-video-fbdev extra/xf86-input-evdev extra/ttf-dejavu)
             ;;
         console) ;;

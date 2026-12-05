@@ -1264,3 +1264,67 @@ msgstr "root パスワード"
 #: userland/apps/installer/installer_plan.c:425
 msgid "unformatted"
 msgstr "未フォーマット"
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Waiting for download list"
+msgstr "ダウンロード一覧を取得しています"
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Waiting for package list"
+msgstr "パッケージ一覧を取得しています"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Pending downloads: %u"
+msgstr "未ダウンロード：%u"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Pending packages: %u"
+msgstr "未インストール：%u"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Downloaded packages: %u"
+msgstr "ダウンロード済み：%u"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Installed packages: %u"
+msgstr "インストール済み：%u"
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Verifying downloaded packages"
+msgstr "ダウンロードしたパッケージを検証しています"
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Package installation complete"
+msgstr "パッケージのインストールが完了しました"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Downloading: %s (%u%%)"
+msgstr "ダウンロード中：%s（%u%%）"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Installing: %s (%u%%)"
+msgstr "インストール中：%s（%u%%）"
+
+#: userland/apps/installer/installer_package_progress.c
+msgid "Waiting for package transaction"
+msgstr "パッケージ処理を待機しています"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Current download: %s"
+msgstr "現在のダウンロード：%s"
+
+#: userland/apps/installer/installer_package_progress.c
+#, c-format
+msgid "Total download: %s"
+msgstr "ダウンロード全体：%s"
+
+#: userland/apps/installer/install_ops.c
+msgid "Running package hooks"
+msgstr "パッケージフックを実行しています"

@@ -14,7 +14,7 @@ static int progress_spawn(pid_t *pid, const char *path, const posix_spawn_file_a
 #undef printf
 #undef posix_spawn
 
-static unsigned output_calls, refresh_calls, package_progress;
+static unsigned output_calls, refresh_calls, last_package_progress;
 static unsigned long test_time;
 
 /** @brief Count status output emitted by production progress presentation. */
@@ -31,7 +31,8 @@ unsigned long reliefos_uptime_ms(void) { return test_time; }
 void refresh_ui(void)
 {
     ++refresh_calls;
-    if (strcmp(status_text, "Installing packages") == 0) package_progress = progress_value;
+    if (strcmp(status_text, "Installing packages") == 0 || strcmp(status_text, "Running package hooks") == 0)
+        last_package_progress = progress_value;
 }
 
 /** @brief Use a short-lived child and publish the download milestone before it exits. */
@@ -44,8 +45,14 @@ static int progress_spawn(pid_t *pid, const char *path, const posix_spawn_file_a
     assert(snprintf(marker, sizeof(marker), "%s/packages-downloaded", argv[2]) < (int)sizeof(marker));
     FILE *file = fopen(marker, "w");
     assert(file && fclose(file) == 0);
-    char *const child[] = {(char *)"sleep", (char *)"0.3", NULL};
-    return posix_spawn(pid, "/bin/sleep", actions, attributes, child, envp);
+    /* Split a record across writes and leave the final snapshot immediately
+     * before exit. The production reader must retain both without waiting for
+     * a full line in its UI loop or losing the tail when waitpid succeeds. */
+    char *const child[] = {(char *)"sh", (char *)"-c", (char *)
+        "printf '@reliefos-package 3 3 1 2 2 50 100'; sleep 0.1; "
+        "printf '\talpha\t-\t-\n'; sleep 0.1; "
+        "printf '@reliefos-package 4 3 3 2 2 100 100\t-\t-\t-\n'", NULL};
+    return posix_spawn(pid, "/bin/sh", actions, attributes, child, envp);
 }
 
 /** @brief Short I/O slices must not turn either frontend into a per-slice logger. */
@@ -55,7 +62,10 @@ int main(int argc, char **argv)
     installer_tty_mode = 1;
     test_time = 1000;
     assert(installer_online_run("install", argv[1], 32, "Downloading packages") == 0);
-    assert(package_progress > 32 && package_progress < 83);
+    assert(last_package_progress > 32 && last_package_progress < 83);
+    assert(last_package_progress == 82);
+    assert(package_progress.phase == INSTALLER_PACKAGES_HOOKS);
+    assert(package_progress.completed == 3 && package_progress.total == 3);
     puts("PASS installer progress: separate download/install stages");
     return 0;
 }

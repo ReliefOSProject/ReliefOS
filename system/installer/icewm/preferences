@@ -1,6 +1,6 @@
 # A dedicated live session; do not start installed-desktop applications.
 ShowTaskBar=1
-TaskBarShowStartMenu=0
+TaskBarShowStartMenu=1
 TaskBarShowWindowListMenu=1
 TaskBarShowMailboxStatus=0
 TaskBarShowCPUStatus=0

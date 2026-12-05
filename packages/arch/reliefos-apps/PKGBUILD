@@ -83,6 +83,8 @@ package_reliefos-installer() {
     install_app installer
     install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-online-install.sh" \
         "$pkgdir/usr/libexec/reliefos/arch-online-install"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-package-progress.awk" \
+        "$pkgdir/usr/libexec/reliefos/arch-package-progress.awk"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-guest-packages.sh" \
         "$pkgdir/usr/libexec/reliefos/arch-guest-packages"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-applications.list" \

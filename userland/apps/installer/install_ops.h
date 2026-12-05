@@ -13,6 +13,7 @@ extern "C" {
 #include <stdint.h>
 
 #include "installer_setup.h"
+#include "installer_package_progress.h"
 #include "model.h"
 
 /* Shared page names used by the installation backend. */
@@ -48,6 +49,7 @@ extern char status_text[128];
 extern char detail_text[128];
 extern char progress_text[256];
 extern uint32_t progress_value;
+extern struct installer_package_progress package_progress;
 extern uint8_t install_success;
 extern uint8_t install_running;
 extern int reboot_error;
