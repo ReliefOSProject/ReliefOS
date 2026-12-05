@@ -35,7 +35,7 @@ reliefos_guest_packages() {
             local -a application_packages glibc_only_packages
             reliefos_application_packages installer || return
             local_packages+=("${application_packages[@]}")
-            official_packages+=(core/grub extra/xorg-server extra/xorg-xinit extra/xorg-xauth
+            official_packages+=(core/grub extra/icewm extra/xorg-server extra/xorg-xinit extra/xorg-xauth
                 extra/xf86-video-fbdev extra/xf86-input-evdev extra/ttf-dejavu)
             ;;
         console) ;;

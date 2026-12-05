@@ -442,3 +442,9 @@ msgstr ""
 "reported error and retry as an administrator with ``reliefos-boot-update "
 "/ /boot``. For recovery, select a retained previous kernel from GRUB. "
 "Kernel rollback does not roll back other packages."
+
+msgid "安装 ISO 的图形入口由 systemd 启动 Xorg，在专用 IceWM 会话中运行安装器， 提供窗口边框、移动、缩放和任务栏，不经过 XDM 登录界面。 关闭安装器会结束该图形会话；选择目标系统的桌面不会改变安装环境的 IceWM 会话。"
+msgstr "The graphical entry of the installation ISO starts Xorg through systemd and runs the installer in a dedicated IceWM session, providing window decorations, movement, resizing and a taskbar without an XDM login screen. Closing the installer ends this graphical session; the desktop selected for the target system does not change the installation environment’s IceWM session."
+
+msgid "图形安装器可随时通过侧栏的“查看日志 (F4)”按钮或 F4 打开独立日志窗口， 安装期间和结果页面均可使用；关闭日志窗口不会退出安装器或中断安装。 窗口显示最近约 8 KiB 日志，默认每秒刷新并跟随新内容；取消“跟随日志”可暂停阅读， 也可点击“刷新”手动更新。日志可滚动和复制，完整内容仍保存在上述日志文件中。 控制台安装器在进度页用 F4 显示或隐藏日志。"
+msgstr "In the graphical installer, use the sidebar’s “View log (F4)” button or F4 to open a separate log window at any time, including during installation and on the result page. Closing it does not exit the installer or interrupt installation. The window displays approximately the latest 8 KiB of the log, refreshing once per second and following new output by default. Clear “Follow log” to pause reading, or click “Refresh” to update manually. You can scroll and copy the log; the complete contents remain in the log file above. In the console installer, F4 shows or hides the log on the progress page."

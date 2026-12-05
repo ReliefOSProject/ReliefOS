@@ -5,6 +5,7 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+from runtime_test_dependencies import INSTALLER_HOST_INCLUDES
 ROOT=Path(__file__).resolve().parents[1]
 def run(argv):
     print('+ '+shlex.join(argv),flush=True)
@@ -15,22 +16,21 @@ def main():
     p.add_argument('--fltk-include',type=Path,required=True);a=p.parse_args();a.output.mkdir(parents=True,exist_ok=False)
     cc=shutil.which('clang');cxx=shutil.which('clang++');assert cc and cxx
     base_headers=['-idirafter','userland/runtime/include','-idirafter','include']
-    headers=base_headers+['-Ikernel/reliefnt/include','-Ikernel/reliefnt/include/uapi']
+    headers=INSTALLER_HOST_INCLUDES
     compat=(a.output/'host-mount-compat.h').resolve()
-    compat.write_text('#include <linux/mount.h>\n#undef MNT_FORCE\n#undef MNT_DETACH\n'
-                      '#undef MNT_EXPIRE\n#undef UMOUNT_NOFOLLOW\n')
+    compat.write_text('#include <sys/mount.h>\n')
     sources=['install_ops.c','installer_capacity.c','installer_swap.c','installer_swap_bundle.c',
              'installer_swap_config.c','installer_swap_prepare.c','installer_swap_storage.c','installer_tty.c',
-             'installer_tui.c','installer_tui_job.c','installer_job.c']
+             'installer_tui.c','installer_tui_job.c','installer_job.c','installer_log.c']
     for name in sources:
         selected_headers=base_headers if name=='installer_swap_storage.c' else headers
         # glibc must see the XSI feature level before the forced include.
         feature_flags=['-D_XOPEN_SOURCE=700'] if name=='installer_tui.c' else []
-        cmd=[cc,'-std=gnu11','-O1','-Wall','-Wextra',*feature_flags,*selected_headers,'-include',str(compat),'-c',
+        cmd=[cc,'-std=gnu11','-D_GNU_SOURCE','-O1','-Wall','-Wextra',*feature_flags,*selected_headers,'-include',str(compat),'-c',
              'userland/apps/installer/'+name,'-o',str((a.output/name.replace('.c','.o')).resolve())]
         if run(cmd):return 1
     # Keep the host libc's linux/limits.h ahead of ReliefNT's UAPI headers.
-    cxx_headers=base_headers+['-Ikernel/reliefnt/include','-idirafter','kernel/reliefnt/include/uapi']
+    cxx_headers=['-Iinclude','-idirafter','userland/runtime/include','-Ikernel/reliefnt/include','-idirafter','kernel/reliefnt/include/uapi']
     cmd=[cxx,'-std=gnu++17','-O1','-Wall','-Wextra','-isystem',str(a.fltk_include.resolve()),*cxx_headers,
          '-c','userland/apps/installer/main.cpp','-o',str((a.output/'main.o').resolve())]
     if run(cmd):return 1

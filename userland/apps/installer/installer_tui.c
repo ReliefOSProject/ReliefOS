@@ -1,4 +1,5 @@
 #define _XOPEN_SOURCE_EXTENDED 1
+#include "installer_log.h"
 #include <ncurses.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -602,26 +603,5 @@ void tui_message(const char *title, const char *message)
 
 void tui_read_log(const char *path, char *text, size_t capacity)
 {
-    if (!capacity) return;
-    text[0] = 0;
-    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
-    struct stat status;
-    if (fd < 0) { snprintf(text, capacity, "%s", strerror(errno)); return; }
-    if (fstat(fd, &status) < 0 || !S_ISREG(status.st_mode)) {
-        close(fd); snprintf(text, capacity, "%s", T("Cannot read installer log")); return;
-    }
-    off_t start = status.st_size > (off_t)(capacity - 1) ? status.st_size - (off_t)(capacity - 1) : 0;
-    size_t used = 0;
-    while (used < capacity - 1) {
-        ssize_t count = pread(fd, text + used, capacity - 1 - used, start + used);
-        if (count < 0 && errno == EINTR) continue;
-        if (count <= 0) break;
-        used += count;
-    }
-    text[used] = 0;
-    close(fd);
-    if (start) {
-        char *line = strchr(text, '\n');
-        if (line) memmove(text, line + 1, strlen(line + 1) + 1);
-    }
+    installer_log_read(path, text, capacity);
 }

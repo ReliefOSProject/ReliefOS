@@ -1,6 +1,24 @@
 #!/bin/bash
 set -eu
 
+if [[ ${1-} == --desktop ]]; then
+    # Keep the live desktop separate from installed-user autostart programs.
+    export ICEWM_PRIVCFG=/etc/reliefos/installer/icewm
+    export XDG_CURRENT_DESKTOP=ICEWM XDG_SESSION_TYPE=x11
+    export XDG_SESSION_DESKTOP=icewm DESKTOP_SESSION=icewm
+    /usr/bin/icewm-session &
+    window_manager=$!
+    cleanup() {
+        kill "$window_manager" 2>/dev/null || :
+        wait "$window_manager" 2>/dev/null || :
+    }
+    trap cleanup EXIT
+    # The installer owns the session lifetime. A WM exit must not interrupt an
+    # installation already writing to disk; Xorg stays up until it completes.
+    /usr/bin/installer --graphical
+    exit $?
+fi
+
 if [[ ${1-} == --mount-media ]]; then
     media=/run/reliefosmedia
     mkdir -p -- "$media"
@@ -27,7 +45,7 @@ fi
 case " $(</proc/cmdline) " in
     *' reliefos.installer=tty '*) ;;
     *)
-        if /usr/bin/xinit /usr/bin/installer --graphical -- /usr/lib/reliefos/xorg-tty-wrapper \
+        if /usr/bin/xinit /usr/libexec/reliefos/installer-session --desktop -- /usr/lib/reliefos/xorg-tty-wrapper \
             :0 vt1 -keeptty -nolisten tcp; then exit 0; fi
         ;;
 esac

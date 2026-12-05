@@ -44,6 +44,7 @@ extern "C" {
 #include "installer_tui.h"
 #include "installer_tui_partitions.h"
 #include "installer_job.h"
+#include "installer_log_view.h"
 #include "installer_label_wrap.h"
 #include "model.h"
 
@@ -77,6 +78,8 @@ static Fl_Button *sidebar_rows[INSTALLER_PAGE_COUNT];
 static Fl_Button *back_button;
 static Fl_Return_Button *primary_button;
 static Fl_Button *cancel_button;
+static Fl_Button *log_button;
+static InstallerLogWindow *log_window;
 static Fl_Hold_Browser *disk_browser;
 static Fl_Hold_Browser *partition_browser;
 static tui_partition_table partition_table{};
@@ -272,8 +275,17 @@ static void update_footer(void)
     if (primary_disabled()) primary_button->deactivate();
     else primary_button->activate();
     cancel_button->copy_label(T("Cancel"));
+    log_button->copy_label(T("View log (F4)"));
+    if (log_window) log_window->update_language();
     if (installer_model_can_cancel((enum installer_page)page, install_success) && !ui_busy) cancel_button->activate();
     else cancel_button->deactivate();
+}
+
+static void toggle_log(Fl_Widget *, void *)
+{
+    if (!log_window) log_window = new InstallerLogWindow;
+    if (log_window->shown()) log_window->hide();
+    else log_window->show();
 }
 
 static void refresh_status_widgets(void)
@@ -384,6 +396,7 @@ static void start_install_job(void)
 
 static void close_now(void)
 {
+    if (log_window) log_window->hide();
     explicit_bzero(setup.password, sizeof(setup.password));
     explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
     explicit_bzero(setup.root_password, sizeof(setup.root_password));
@@ -1302,6 +1315,10 @@ static void show_page(void)
 static int app_event_handler(int event)
 {
     if (Fl::modal()) return 0;
+    if (event == FL_SHORTCUT && Fl::event_key() == FL_F + 4) {
+        toggle_log(nullptr, nullptr);
+        return 1;
+    }
     if (event == FL_SHORTCUT && Fl::event_key() == FL_Escape) {
         if (installer_model_can_go_back((enum installer_page)page, install_success)) go_back(nullptr, nullptr);
         else cancel_setup(nullptr, nullptr);
@@ -1343,6 +1360,7 @@ public:
         Fl_Window::resize(x, y, w, h);
         if (!footer || !sidebar) return;
         sidebar->resize(0, 0, SIDEBAR_W, h);
+        log_button->resize(12, h - 56, SIDEBAR_W - 24, 38);
         content_group->resize(SIDEBAR_W, 0, w - SIDEBAR_W, h - 80);
         footer->resize(SIDEBAR_W, h - 80, w - SIDEBAR_W, 80);
         back_button->resize(CONTENT_X, h - 56, 136, 38);
@@ -1395,6 +1413,8 @@ static int run_graphical(void)
         sidebar_rows[i]->callback(sidebar_pressed);
         reliefos_fltk::style(sidebar_rows[i]);
     }
+    log_button = make_button(T("View log (F4)"), 12, height - 56,
+                             SIDEBAR_W - 24, 38, toggle_log, nullptr);
     sidebar->end();
     content_group = new Fl_Group(SIDEBAR_W, 0, width - SIDEBAR_W, height - 80);
     content_group->box(FL_FLAT_BOX);

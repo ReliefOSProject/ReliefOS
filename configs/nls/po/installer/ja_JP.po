@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version:  ReliefOS\n"
@@ -14,23 +13,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: userland/apps/installer/install_ops.c:979
-#, python-format
-msgid ""
-"\n"
-"%s (error %d)\n"
-msgstr ""
-"\n"
-"%s (エラー %d)\n"
-
-#: userland/apps/installer/install_ops.c:981
-msgid ""
-"\n"
-"Installation completed successfully."
-msgstr ""
-"\n"
-"インストールが正常に完了しました。"
-
 #: userland/apps/installer/installer_tty.c:304
 msgid "Accept and continue"
 msgstr "同意して続ける"
@@ -43,7 +25,7 @@ msgstr "アカウントとシステム設定"
 msgid "Account setup failed"
 msgstr "アカウントの設定に失敗しました"
 
-#: userland/apps/installer/main.cpp:198
+#: userland/apps/installer/main.cpp:201
 msgid "Accounts"
 msgstr "アカウント"
 
@@ -51,15 +33,15 @@ msgstr "アカウント"
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
-#: userland/apps/installer/main.cpp:793
+#: userland/apps/installer/main.cpp:805
 msgid "Add to plan"
 msgstr "計画に追加"
 
-#: userland/apps/installer/main.cpp:975
+#: userland/apps/installer/main.cpp:987
 msgid "Administrator: root"
 msgstr "管理者: root"
 
-#: userland/apps/installer/main.cpp:546
+#: userland/apps/installer/main.cpp:558
 msgid "After installation, update ReliefOS with pacman -Syu."
 msgstr "インストール後は pacman -Syu で ReliefOS を更新します。"
 
@@ -71,7 +53,7 @@ msgstr "すべてのファイル (*)"
 msgid "Another installation is already running"
 msgstr "別のインストールが実行中です"
 
-#: userland/apps/installer/installer_tui.c:575
+#: userland/apps/installer/installer_tui.c:576
 msgid "Apply"
 msgstr "適用"
 
@@ -99,13 +81,13 @@ msgstr "ミラーリストを自動選択"
 msgid "Automatic mode replaces its partition table; manual mode can preserve other partitions."
 msgstr "自動設定は分割表を置換します。他の領域を残す場合は手動設定を選択してください。"
 
-#: userland/apps/installer/main.cpp:1042
+#: userland/apps/installer/main.cpp:1054
 msgid ""
 "Automatic partitioning creates a FAT32 ESP and an ext4 root. No BIOS Boot partition is "
 "needed."
 msgstr "自動パーティション設定では FAT32 の ESP と ext4 のルートを作成します。BIOS Boot パーティションは不要です。"
 
-#: userland/apps/installer/main.cpp:1043
+#: userland/apps/installer/main.cpp:1055
 msgid ""
 "Automatic partitioning creates an unformatted BIOS Boot partition, a FAT32 ESP and an ext4 "
 "root. BIOS also uses the FAT32 partition for boot files."
@@ -113,7 +95,7 @@ msgstr ""
 "自動パーティション設定では未フォーマットの BIOS Boot パーティション、FAT32 の ESP、ext4 のルートを作成します。BIOS も起動ファイルに FAT32 "
 "パーティションを使用します。"
 
-#: userland/apps/installer/main.cpp:651
+#: userland/apps/installer/main.cpp:663
 msgid ""
 "Automatic plan: BIOS Boot 1 MiB; ESP 512 MiB FAT32; root %llu MiB ext4.\n"
 "This replaces all existing partitions only after confirmation."
@@ -121,7 +103,7 @@ msgstr ""
 "自動分割の計画：BIOS Boot 1 MiB、ESP 512 MiB（FAT32）、ルート %llu MiB（ext4）。\n"
 "インストールを確定すると、既存のすべてのパーティションを置き換えます。"
 
-#: userland/apps/installer/main.cpp:650
+#: userland/apps/installer/main.cpp:662
 msgid ""
 "Automatic plan: ESP 512 MiB FAT32; root %llu MiB ext4.\n"
 "This replaces all existing partitions only after confirmation."
@@ -129,15 +111,15 @@ msgstr ""
 "自動分割の計画：ESP 512 MiB（FAT32）、ルート %llu MiB（ext4）。\n"
 "インストールを確定すると、既存のすべてのパーティションを置き換えます。"
 
-#: userland/apps/installer/installer_tui.c:276
+#: userland/apps/installer/installer_tui.c:277
 msgid "B BIOS  E ESP  R /  D Data  . Free"
 msgstr "B BIOS  E ESP  R /  D データ  . 空き"
 
-#: userland/apps/installer/main.cpp:893
+#: userland/apps/installer/main.cpp:905
 msgid "BIOS Boot"
 msgstr "BIOS Boot"
 
-#: userland/apps/installer/installer_tui.c:496
+#: userland/apps/installer/installer_tui.c:497
 msgid "Back"
 msgstr "戻る"
 
@@ -165,15 +147,15 @@ msgstr "パーティション構成を表示できません。"
 msgid "Cannot initialize the terminal or installer log"
 msgstr "端末またはインストールログを初期化できません"
 
-#: userland/apps/installer/installer_tui.c:611
+#: userland/apps/installer/installer_log.c:36
 msgid "Cannot read installer log"
 msgstr "インストールログを読み取れません"
 
-#: userland/apps/installer/main.cpp:680
+#: userland/apps/installer/main.cpp:692
 msgid "Cannot read the partition layout"
 msgstr "パーティション構成を読み取れません"
 
-#: userland/apps/installer/main.cpp:559
+#: userland/apps/installer/main.cpp:571
 msgid "Cannot read the selected disk"
 msgstr "選択したディスクを読み取れません"
 
@@ -181,15 +163,15 @@ msgstr "選択したディスクを読み取れません"
 msgid "Cannot select the requested locale."
 msgstr "選択したロケールに切り替えられません。"
 
-#: userland/apps/installer/main.cpp:371
+#: userland/apps/installer/main.cpp:382
 msgid "Cannot start the installation worker"
 msgstr "インストール用バックグラウンドプロセスを起動できません"
 
-#: userland/apps/installer/main.cpp:717
+#: userland/apps/installer/main.cpp:729
 msgid "Cannot update the partition plan"
 msgstr "パーティションの計画を変更できません"
 
-#: userland/apps/installer/main.cpp:822
+#: userland/apps/installer/main.cpp:834
 msgid "Change added to the installation plan."
 msgstr "変更をインストール計画に追加しました。"
 
@@ -205,7 +187,7 @@ msgstr "変更はインストールを確定するまで適用されません。
 msgid "Changes remain pending until you confirm the installation. Going back keeps your choices."
 msgstr "変更はインストールを確定するまで適用されません。前の手順に戻っても設定は保持されます。"
 
-#: userland/apps/installer/main.cpp:1157
+#: userland/apps/installer/main.cpp:1169
 msgid "Check the target and planned changes. Use Back or the sidebar to change your choices."
 msgstr "対象と変更内容を確認してください。「前へ」またはサイドバーから設定を変更できます。"
 
@@ -223,7 +205,7 @@ msgid ""
 "installing."
 msgstr "言語を選び、インストールを設定してください。インストールを開始するまでは前の手順に戻れます。"
 
-#: userland/apps/installer/main.cpp:1059
+#: userland/apps/installer/main.cpp:1071
 msgid "Choose bootloaders"
 msgstr "ブートローダーを選択"
 
@@ -233,7 +215,7 @@ msgid ""
 "partition plan follows this choice."
 msgstr "このディスクの起動方法を選んでください。BIOS と UEFI の両方を選ぶと、どちらのファームウェアでも起動できます。パーティションの計画もこの選択に従います。"
 
-#: userland/apps/installer/main.cpp:1098
+#: userland/apps/installer/main.cpp:1110
 msgid "Choose the desktop and additional disk space for virtual memory."
 msgstr "デスクトップ環境と仮想メモリ用の追加ディスク領域を設定してください。"
 
@@ -249,7 +231,7 @@ msgid ""
 "review."
 msgstr "インストールするデスクトップ環境と必要に応じたスワップファイルを選んでください。設定は最終確認に表示されます。"
 
-#: userland/apps/installer/main.cpp:504
+#: userland/apps/installer/main.cpp:516
 msgid "Choose the language for Setup and the installed system."
 msgstr "セットアップとインストール後のシステムで使用する言語を選択してください。"
 
@@ -270,7 +252,7 @@ msgstr "パーティションを設定"
 msgid "Configuring installed system"
 msgstr "インストール済みシステムを設定しています"
 
-#: userland/apps/installer/main.cpp:199
+#: userland/apps/installer/main.cpp:202
 msgid "Confirm"
 msgstr "確認"
 
@@ -286,7 +268,7 @@ msgstr "root パスワードの確認"
 msgid "Console only"
 msgstr "コンソールのみ"
 
-#: userland/apps/installer/installer_tui.c:561
+#: userland/apps/installer/installer_tui.c:562
 msgid "Continue"
 msgstr "続行"
 
@@ -382,7 +364,7 @@ msgstr "無効"
 msgid "Discard changes"
 msgstr "変更を破棄"
 
-#: userland/apps/installer/main.cpp:909
+#: userland/apps/installer/main.cpp:921
 msgid "Discard edits"
 msgstr "編集内容を破棄"
 
@@ -390,7 +372,7 @@ msgstr "編集内容を破棄"
 msgid "Discard partition changes"
 msgstr "パーティションの変更を破棄"
 
-#: userland/apps/installer/main.cpp:836
+#: userland/apps/installer/main.cpp:848
 msgid "Discard pending partition edits and reload the disk?"
 msgstr "未適用のパーティション編集を破棄し、ディスクを読み直しますか？"
 
@@ -398,7 +380,7 @@ msgstr "未適用のパーティション編集を破棄し、ディスクを読
 msgid "Discard the pending partition changes and read the current disk layout again?"
 msgstr "未適用のパーティション変更を破棄し、現在のディスク構成を読み直しますか？"
 
-#: userland/apps/installer/main.cpp:194
+#: userland/apps/installer/main.cpp:197
 msgid "Disk"
 msgstr "ディスク"
 
@@ -406,19 +388,19 @@ msgstr "ディスク"
 msgid "Disk "
 msgstr "ディスク "
 
-#: userland/apps/installer/main.cpp:1175
+#: userland/apps/installer/main.cpp:1187
 msgid "Disk changes to apply"
 msgstr "適用するディスクの変更"
 
-#: userland/apps/installer/main.cpp:867
+#: userland/apps/installer/main.cpp:879
 msgid "Disk layout"
 msgstr "ディスク構成"
 
-#: userland/apps/installer/installer_tui_job.c:198
+#: userland/apps/installer/installer_tui_job.c:103
 msgid "Disk operations are running. Please wait for completion."
 msgstr "ディスク操作を実行しています。完了までお待ちください。"
 
-#: userland/apps/installer/main.cpp:1201
+#: userland/apps/installer/main.cpp:1213
 msgid "Do not turn off this machine."
 msgstr "このコンピューターの電源を切らないでください。"
 
@@ -463,7 +445,7 @@ msgstr ""
 "ESP を作成：512 MiB、FAT32 でフォーマット。\n"
 "システムのルートを作成：%llu MiB、ext4 でフォーマット。"
 
-#: userland/apps/installer/main.cpp:868
+#: userland/apps/installer/main.cpp:880
 msgid "Erase disk and install automatically"
 msgstr "ディスクを消去して自動インストール"
 
@@ -479,7 +461,7 @@ msgstr "下にフォーマットが明記されていなければ、ESP の既�
 msgid "Exit"
 msgstr "終了"
 
-#: userland/apps/installer/main.cpp:398
+#: userland/apps/installer/main.cpp:410
 msgid "Exit installer"
 msgstr "インストーラーを終了"
 
@@ -487,7 +469,7 @@ msgstr "インストーラーを終了"
 msgid "Exit the installer?"
 msgstr "インストーラーを終了しますか？"
 
-#: userland/apps/installer/main.cpp:399
+#: userland/apps/installer/main.cpp:411
 msgid "Exit the installer? Unapplied disk changes and setup choices will be discarded."
 msgstr "インストーラーを終了しますか？未適用のディスク変更とインストール設定は破棄されます。"
 
@@ -511,9 +493,13 @@ msgstr "ファイルシステム"
 msgid "Filesystem label"
 msgstr "ファイルシステムラベル"
 
-#: userland/apps/installer/main.cpp:201
+#: userland/apps/installer/main.cpp:204
 msgid "Finish"
 msgstr "完了"
+
+#: userland/apps/installer/installer_log_view.h:106
+msgid "Follow log"
+msgstr "ログを追尾"
 
 #: configs/nls/messages/installer.c:24
 msgid "Format"
@@ -535,7 +521,7 @@ msgstr "ルートファイルシステムをフォーマットしています"
 msgid "Go back to edit any option. Nothing is written until you choose Install."
 msgstr "前の手順に戻って設定を変更できます。「インストール」を選ぶまでディスクには書き込みません。"
 
-#: userland/apps/installer/main.cpp:535
+#: userland/apps/installer/main.cpp:547
 msgid "I accept the license terms"
 msgstr "ライセンス条項に同意する"
 
@@ -555,7 +541,7 @@ msgstr "入力が長すぎます"
 msgid "Install"
 msgstr "インストール"
 
-#: userland/apps/installer/main.cpp:495
+#: userland/apps/installer/main.cpp:507
 msgid "Install ReliefOS"
 msgstr "ReliefOS をインストール"
 
@@ -579,11 +565,11 @@ msgstr "UEFI ブートローダーをインストールまたは更新"
 msgid "Installation"
 msgstr "インストール"
 
-#: userland/apps/installer/main.cpp:1223
+#: userland/apps/installer/main.cpp:1235
 msgid "Installation Complete"
 msgstr "インストール完了"
 
-#: userland/apps/installer/main.cpp:1240
+#: userland/apps/installer/main.cpp:1252
 msgid "Installation Failed"
 msgstr "インストール失敗"
 
@@ -607,9 +593,13 @@ msgstr "インストール完了"
 msgid "Installation has not been confirmed"
 msgstr "インストールが確定されていません"
 
-#: userland/apps/installer/installer_tui.c:278
+#: userland/apps/installer/installer_tui.c:279
 msgid "Installation layout - changes remain pending"
 msgstr "インストール構成 — 変更は未適用"
+
+#: userland/apps/installer/installer_log_view.h:105
+msgid "Installation log"
+msgstr "インストールログ"
 
 #: configs/nls/messages/installer.c:14
 msgid "Installation mode"
@@ -623,7 +613,7 @@ msgstr "インストールの進行状況"
 msgid "Installation result"
 msgstr "インストール結果"
 
-#: userland/apps/installer/main.cpp:341
+#: userland/apps/installer/main.cpp:352
 msgid "Installation worker failed"
 msgstr "インストール用バックグラウンドプロセスでエラーが発生しました"
 
@@ -639,7 +629,7 @@ msgstr "ブートローダーをインストールしています"
 msgid "Installing packages"
 msgstr "パッケージをインストールしています"
 
-#: userland/apps/installer/main.cpp:1200
+#: userland/apps/installer/main.cpp:1212
 msgid "Installing system"
 msgstr "システムをインストール中"
 
@@ -659,11 +649,11 @@ msgstr "無効なサイズ"
 msgid "Invalid swap size"
 msgstr "スワップサイズが無効です"
 
-#: userland/apps/installer/main.cpp:835
+#: userland/apps/installer/main.cpp:847
 msgid "Keep changes"
 msgstr "変更を保持"
 
-#: userland/apps/installer/main.cpp:398
+#: userland/apps/installer/main.cpp:410
 msgid "Keep configuring"
 msgstr "設定を続ける"
 
@@ -675,7 +665,7 @@ msgstr "言語"
 msgid "License"
 msgstr "ライセンス"
 
-#: userland/apps/installer/main.cpp:524
+#: userland/apps/installer/main.cpp:536
 msgid "License agreement"
 msgstr "ライセンス契約"
 
@@ -683,11 +673,11 @@ msgstr "ライセンス契約"
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
-#: userland/apps/installer/main.cpp:659
+#: userland/apps/installer/main.cpp:671
 msgid "Manual layout: assign BIOS Boot, ESP and root roles. BIOS Boot stays unformatted."
 msgstr "手動構成: BIOS Boot、ESP、ルートの役割を割り当てます。BIOS Boot はフォーマットされません。"
 
-#: userland/apps/installer/main.cpp:658
+#: userland/apps/installer/main.cpp:670
 msgid ""
 "Manual layout: assign a FAT32 ESP and an ext4 or ext3 root. BIOS Boot is not required for "
 "the selected bootloaders."
@@ -697,7 +687,7 @@ msgstr "手動構成: FAT32 の ESP と ext4 または ext3 のルートを割�
 msgid "Manual partitioning"
 msgstr "手動構成"
 
-#: userland/apps/installer/main.cpp:869
+#: userland/apps/installer/main.cpp:881
 msgid "Manual partitioning / keep other systems"
 msgstr "手動で分割 / 他のシステムを保持"
 
@@ -709,7 +699,7 @@ msgstr "マウントに失敗しました"
 msgid "Mounting target filesystems"
 msgstr "対象ファイルシステムをマウントしています"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Name"
 msgstr "名前"
 
@@ -721,7 +711,7 @@ msgstr "新しいフォルダーを作成しますか?"
 msgid "New GPT"
 msgstr "新しい GPT"
 
-#: userland/apps/installer/main.cpp:734
+#: userland/apps/installer/main.cpp:746
 msgid "New partition table added to the plan."
 msgstr "新しいパーティションテーブルを計画に追加しました。"
 
@@ -741,7 +731,11 @@ msgstr "ブートローダーが選択されていません。新規インスト
 msgid "No disks were found"
 msgstr "ディスクが見つかりませんでした"
 
-#: userland/apps/installer/main.cpp:1241
+#: userland/apps/installer/installer_log.c:31
+msgid "No installer log yet."
+msgstr "インストールログはまだありません。"
+
+#: userland/apps/installer/main.cpp:1253
 msgid "No writes will continue after this error."
 msgstr "このエラーの後、書き込みは続行されません。"
 
@@ -753,7 +747,7 @@ msgstr "未選択"
 msgid "OK"
 msgstr "OK"
 
-#: userland/apps/installer/main.cpp:543
+#: userland/apps/installer/main.cpp:555
 msgid "Online installation"
 msgstr "オンラインインストール"
 
@@ -769,7 +763,7 @@ msgstr "パッケージのダウンロードに失敗しました"
 msgid "Package installation failed"
 msgstr "パッケージのインストールに失敗しました"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Partition"
 msgstr "パーティション"
 
@@ -778,7 +772,7 @@ msgstr "パーティション"
 msgid "Partition %u  %s  %llu MiB  %s  %s%s"
 msgstr "パーティション %u  %s  %llu MiB  %s  %s%s"
 
-#: userland/apps/installer/main.cpp:741
+#: userland/apps/installer/main.cpp:753
 msgid "Partition deletion added to the plan."
 msgstr "パーティションの削除を計画に追加しました。"
 
@@ -794,7 +788,7 @@ msgstr "パーティション名"
 msgid "Partition operation failed"
 msgstr "パーティション操作に失敗しました"
 
-#: userland/apps/installer/main.cpp:719
+#: userland/apps/installer/main.cpp:731
 msgid "Partition plan updated"
 msgstr "パーティションの計画を更新しました"
 
@@ -802,11 +796,11 @@ msgstr "パーティションの計画を更新しました"
 msgid "Partition role"
 msgstr "パーティションの用途"
 
-#: userland/apps/installer/main.cpp:856
+#: userland/apps/installer/main.cpp:868
 msgid "Partition role updated."
 msgstr "パーティションの役割を更新しました。"
 
-#: userland/apps/installer/main.cpp:196
+#: userland/apps/installer/main.cpp:199
 msgid "Partitions"
 msgstr "パーティション"
 
@@ -818,15 +812,15 @@ msgstr "パスワード"
 msgid "Password:"
 msgstr "パスワード:"
 
-#: userland/apps/installer/installer_tui.c:278
+#: userland/apps/installer/installer_tui.c:279
 msgid "Pending layout - written only after INSTALL confirmation."
 msgstr "適用予定の構成です。INSTALL の最終確認後に書き込みます。"
 
-#: userland/apps/installer/main.cpp:739
+#: userland/apps/installer/main.cpp:751
 msgid "Plan deletion"
 msgstr "削除を計画"
 
-#: userland/apps/installer/main.cpp:732
+#: userland/apps/installer/main.cpp:744
 msgid "Plan new table"
 msgstr "新しいテーブルを計画"
 
@@ -838,7 +832,7 @@ msgstr "既存のファイルを選択してください。"
 msgid "Power operation failed"
 msgstr "電源操作に失敗しました"
 
-#: userland/apps/installer/installer_tui_job.c:196
+#: userland/apps/installer/installer_tui_job.c:101
 msgid "Preparing operation"
 msgstr "操作を準備しています"
 
@@ -854,19 +848,23 @@ msgstr "「再起動」を押すと、インストールしたディスクから
 msgid "Preview"
 msgstr "プレビュー"
 
-#: userland/apps/installer/main.cpp:496
+#: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
 msgstr "前の手順"
+
+#: userland/apps/installer/installer_log_view.h:93
+msgid "Reading installer log..."
+msgstr "インストールログを読み込み中…"
 
 #: configs/nls/messages/installer.c:26
 msgid "Ready"
 msgstr "準備完了"
 
-#: userland/apps/installer/installer_tty.c:132
+#: userland/apps/installer/installer_log_view.h:107
 msgid "Refresh"
 msgstr "更新"
 
-#: userland/apps/installer/main.cpp:1224
+#: userland/apps/installer/main.cpp:1236
 msgid "ReliefOS was installed to the selected disk."
 msgstr "選択したディスクに ReliefOS をインストールしました。"
 
@@ -878,11 +876,11 @@ msgstr "続行する前にインストールメディアを取り外してくだ
 msgid "Remove the installation media before rebooting."
 msgstr "再起動する前にインストールメディアを取り外してください。"
 
-#: userland/apps/installer/main.cpp:1226
+#: userland/apps/installer/main.cpp:1238
 msgid "Remove the installation media, then restart."
 msgstr "インストールメディアを取り外してから再起動してください。"
 
-#: userland/apps/installer/main.cpp:740
+#: userland/apps/installer/main.cpp:752
 msgid "Remove the selected partition when the installation is confirmed?"
 msgstr "インストールを確定したときに、選択したパーティションを削除しますか？"
 
@@ -898,7 +896,7 @@ msgstr "パーティション名を変更"
 msgid "Replace partition table"
 msgstr "パーティションテーブルを置換"
 
-#: userland/apps/installer/main.cpp:733
+#: userland/apps/installer/main.cpp:745
 msgid ""
 "Replace this disk's partition table in the installation plan? All existing partitions will "
 "be removed when you install."
@@ -912,11 +910,11 @@ msgstr "サイズ変更"
 msgid "Resize partition"
 msgstr "パーティションのサイズを変更"
 
-#: userland/apps/installer/installer_tui.c:381
+#: userland/apps/installer/installer_tui.c:382
 msgid "Resize the terminal to at least 60 columns and 20 rows."
 msgstr "端末のサイズを 60 列、20 行以上にしてください。"
 
-#: userland/apps/installer/main.cpp:752
+#: userland/apps/installer/main.cpp:764
 msgid "Resizing changes the partition boundary. Existing filesystems cannot be shrunk here."
 msgstr "サイズ変更はパーティションの境界を変更します。既存のファイルシステムはここでは縮小できません。"
 
@@ -924,7 +922,7 @@ msgstr "サイズ変更はパーティションの境界を変更します。既
 msgid "Restart"
 msgstr "再起動"
 
-#: userland/apps/installer/main.cpp:1234
+#: userland/apps/installer/main.cpp:1246
 msgid "Restart failed"
 msgstr "再起動に失敗しました"
 
@@ -960,11 +958,11 @@ msgstr "ルートとブートのパーティション"
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/installer/main.cpp:594
+#: userland/apps/installer/main.cpp:606
 msgid "Select Installation Disk"
 msgstr "インストール先のディスクを選択"
 
-#: userland/apps/installer/main.cpp:503
+#: userland/apps/installer/main.cpp:515
 msgid "Select Language"
 msgstr "言語を選択"
 
@@ -980,7 +978,7 @@ msgstr "先にパーティションを選択してください。"
 msgid "Select a target disk and review its layout again."
 msgstr "対象のディスクを選び、構成をもう一度確認してください。"
 
-#: userland/apps/installer/main.cpp:1060
+#: userland/apps/installer/main.cpp:1072
 msgid "Select the firmware used to start this disk. You can select both BIOS and UEFI."
 msgstr "このディスクの起動に使用するファームウェアを選択してください。BIOS と UEFI の両方を選択できます。"
 
@@ -988,7 +986,7 @@ msgstr "このディスクの起動に使用するファームウェアを選択
 msgid "Select the target disk"
 msgstr "対象ディスクを選択"
 
-#: userland/apps/installer/main.cpp:595
+#: userland/apps/installer/main.cpp:607
 msgid "Select the target. The disk layout is configured in the following steps."
 msgstr "対象のディスクを選んでください。ディスク構成は次の手順で設定します。"
 
@@ -996,11 +994,11 @@ msgstr "対象のディスクを選んでください。ディスク構成は次
 msgid "Selected system does not support swap"
 msgstr "選択したシステムはスワップに対応していません"
 
-#: userland/apps/installer/main.cpp:244
+#: userland/apps/installer/main.cpp:247
 msgid "Setup"
 msgstr "セットアップ"
 
-#: userland/apps/installer/installer_tui_job.c:200
+#: userland/apps/installer/installer_tui_job.c:105
 msgid "Show / hide log (F4)"
 msgstr "ログを表示／非表示（F4）"
 
@@ -1016,11 +1014,11 @@ msgstr "表示:"
 msgid "Shut down"
 msgstr "シャットダウン"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Size"
 msgstr "容量"
 
-#: userland/apps/installer/main.cpp:761
+#: userland/apps/installer/main.cpp:773
 msgid "Size (MiB)"
 msgstr "サイズ（MiB）"
 
@@ -1028,7 +1026,7 @@ msgstr "サイズ（MiB）"
 msgid "Size in MiB"
 msgstr "サイズ（MiB）"
 
-#: userland/apps/installer/main.cpp:1169
+#: userland/apps/installer/main.cpp:1181
 msgid "Skip"
 msgstr "スキップ"
 
@@ -1045,7 +1043,7 @@ msgstr "一般ユーザーのパスワード"
 msgid "Step %d of %d"
 msgstr "手順 %d / %d"
 
-#: userland/apps/installer/main.cpp:1174
+#: userland/apps/installer/main.cpp:1186
 msgid "Swap"
 msgstr "スワップ"
 
@@ -1053,7 +1051,7 @@ msgstr "スワップ"
 msgid "Swap requires an AHCI disk"
 msgstr "スワップには AHCI ディスクが必要です"
 
-#: userland/apps/installer/main.cpp:1134
+#: userland/apps/installer/main.cpp:1146
 msgid "Swap size (MiB)"
 msgstr "スワップサイズ（MiB）"
 
@@ -1061,7 +1059,7 @@ msgstr "スワップサイズ（MiB）"
 msgid "Swap size in MiB"
 msgstr "スワップサイズ（MiB）"
 
-#: userland/apps/installer/main.cpp:1142
+#: userland/apps/installer/main.cpp:1154
 msgid ""
 "Swap uses space on the system partition and currently requires an AHCI disk. Enter a valid "
 "whole number of MiB."
@@ -1071,11 +1069,11 @@ msgstr "スワップはシステムパーティションの領域を使用し、
 msgid "Synchronizing target filesystem"
 msgstr "インストール先のファイルシステムを同期しています"
 
-#: userland/apps/installer/main.cpp:197
+#: userland/apps/installer/main.cpp:200
 msgid "System"
 msgstr "システム"
 
-#: userland/apps/installer/main.cpp:1097
+#: userland/apps/installer/main.cpp:1109
 msgid "System options"
 msgstr "システム設定"
 
@@ -1094,7 +1092,7 @@ msgstr ""
 "ESP：%s、%s。\n"
 "上記の変更を除き、他のパーティションは保持されます。"
 
-#: userland/apps/installer/installer_tui.c:495
+#: userland/apps/installer/installer_tui.c:496
 msgid "Tab / arrows: select   Space: toggle   PgUp/PgDn: scroll"
 msgstr "Tab／矢印キーで選択  Space で切替  PgUp／PgDn でスクロール"
 
@@ -1132,15 +1130,15 @@ msgstr "選択したディスクは利用できなくなりました"
 msgid "The system partition will be formatted. Review every pending change below."
 msgstr "システムパーティションをフォーマットします。以下の未適用の変更をすべて確認してください。"
 
-#: userland/apps/installer/installer_tui_job.c:202
+#: userland/apps/installer/installer_tui_job.c:107
 msgid "The terminal requested exit. Waiting for the disk operation to finish."
 msgstr "端末から終了が要求されました。ディスク操作の完了を待っています。"
 
-#: userland/apps/installer/main.cpp:1188
+#: userland/apps/installer/main.cpp:1200
 msgid "These disk changes cannot be undone. Type INSTALL to confirm."
 msgstr "これらのディスク変更は元に戻せません。確定するには INSTALL と入力してください。"
 
-#: userland/apps/installer/main.cpp:753
+#: userland/apps/installer/main.cpp:765
 msgid "This change is added to the plan. Nothing is written until installation is confirmed."
 msgstr "この変更を計画に追加します。インストールを確定するまでディスクには書き込みません。"
 
@@ -1152,19 +1150,19 @@ msgstr "タイムゾーン"
 msgid "Type INSTALL to confirm installation"
 msgstr "INSTALL と入力してインストールを確認"
 
-#: userland/apps/installer/installer_tui.c:560
+#: userland/apps/installer/installer_tui.c:561
 msgid "Type the confirmation word"
 msgstr "確認の文字列を入力"
 
-#: userland/apps/installer/main.cpp:1229
+#: userland/apps/installer/main.cpp:1241
 msgid "UEFI boot file (add it in firmware if no automatic entry appears):"
 msgstr "UEFI 起動ファイル (自動エントリが表示されない場合はファームウェアに追加):"
 
-#: userland/apps/installer/installer_tui.c:309
+#: userland/apps/installer/installer_tui.c:310
 msgid "Unallocated"
 msgstr "未割り当て"
 
-#: userland/apps/installer/main.cpp:688
+#: userland/apps/installer/main.cpp:700
 msgid "Unformatted"
 msgstr "フォーマットしない"
 
@@ -1172,11 +1170,11 @@ msgstr "フォーマットしない"
 msgid "Unnamed"
 msgstr "名前なし"
 
-#: userland/apps/installer/installer_tui.c:494
+#: userland/apps/installer/installer_tui.c:495
 msgid "Up/Down: partition   PgUp/PgDn: page   Home/End: first/last   Tab: actions"
 msgstr "上下で選択  PgUp/PgDn でページ切替  Home/End で先頭/末尾  Tab で操作"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Use"
 msgstr "用途"
 
@@ -1194,7 +1192,7 @@ msgstr "ESP として使用"
 msgid "Use as root"
 msgstr "ルートとして使用"
 
-#: userland/apps/installer/main.cpp:974
+#: userland/apps/installer/main.cpp:986
 msgid "User"
 msgstr "ユーザー"
 
@@ -1206,7 +1204,11 @@ msgstr "ユーザー名"
 msgid "View log"
 msgstr "ログを表示"
 
-#: userland/apps/installer/main.cpp:784
+#: userland/apps/installer/main.cpp:278
+msgid "View log (F4)"
+msgstr "ログを表示 (F4)"
+
+#: userland/apps/installer/main.cpp:796
 msgid "Volume label"
 msgstr "ボリュームラベル"
 
@@ -1225,6 +1227,23 @@ msgstr "XFCE（実験的）"
 #: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
+
+#: userland/apps/installer/install_ops.c:979
+#, python-format
+msgid ""
+"\n"
+"%s (error %d)\n"
+msgstr ""
+"\n"
+"%s (エラー %d)\n"
+
+#: userland/apps/installer/install_ops.c:981
+msgid ""
+"\n"
+"Installation completed successfully."
+msgstr ""
+"\n"
+"インストールが正常に完了しました。"
 
 #: userland/apps/installer/install_ops.c:384
 msgid "format FAT32 and erase existing files"

@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version: ReliefOS 1\n"
@@ -14,23 +13,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: userland/apps/installer/install_ops.c:979
-#, python-format
-msgid ""
-"\n"
-"%s (error %d)\n"
-msgstr ""
-"\n"
-"%s（错误 %d）\n"
-
-#: userland/apps/installer/install_ops.c:981
-msgid ""
-"\n"
-"Installation completed successfully."
-msgstr ""
-"\n"
-"安装已成功完成。"
-
 #: userland/apps/installer/installer_tty.c:304
 msgid "Accept and continue"
 msgstr "接受并继续"
@@ -43,7 +25,7 @@ msgstr "账户和系统选项"
 msgid "Account setup failed"
 msgstr "账户创建失败"
 
-#: userland/apps/installer/main.cpp:198
+#: userland/apps/installer/main.cpp:201
 msgid "Accounts"
 msgstr "账户"
 
@@ -51,15 +33,15 @@ msgstr "账户"
 msgid "Add to Favorites"
 msgstr "添加到收藏夹"
 
-#: userland/apps/installer/main.cpp:793
+#: userland/apps/installer/main.cpp:805
 msgid "Add to plan"
 msgstr "添加到安装计划"
 
-#: userland/apps/installer/main.cpp:975
+#: userland/apps/installer/main.cpp:987
 msgid "Administrator: root"
 msgstr "管理员：root"
 
-#: userland/apps/installer/main.cpp:546
+#: userland/apps/installer/main.cpp:558
 msgid "After installation, update ReliefOS with pacman -Syu."
 msgstr "安装后使用 pacman -Syu 更新 ReliefOS。"
 
@@ -71,7 +53,7 @@ msgstr "所有文件 (*)"
 msgid "Another installation is already running"
 msgstr "已有安装正在进行"
 
-#: userland/apps/installer/installer_tui.c:575
+#: userland/apps/installer/installer_tui.c:576
 msgid "Apply"
 msgstr "应用"
 
@@ -99,19 +81,19 @@ msgstr "自动使用镜像列表"
 msgid "Automatic mode replaces its partition table; manual mode can preserve other partitions."
 msgstr "自动模式会替换分区表；手动模式可以保留其他分区。"
 
-#: userland/apps/installer/main.cpp:1042
+#: userland/apps/installer/main.cpp:1054
 msgid ""
 "Automatic partitioning creates a FAT32 ESP and an ext4 root. No BIOS Boot partition is "
 "needed."
 msgstr "自动分区将创建 FAT32 ESP 和 ext4 根分区，无需 BIOS Boot 分区。"
 
-#: userland/apps/installer/main.cpp:1043
+#: userland/apps/installer/main.cpp:1055
 msgid ""
 "Automatic partitioning creates an unformatted BIOS Boot partition, a FAT32 ESP and an ext4 "
 "root. BIOS also uses the FAT32 partition for boot files."
 msgstr "自动分区将创建未格式化的 BIOS Boot 分区、FAT32 ESP 和 ext4 根分区。BIOS 也使用 FAT32 分区存放启动文件。"
 
-#: userland/apps/installer/main.cpp:651
+#: userland/apps/installer/main.cpp:663
 msgid ""
 "Automatic plan: BIOS Boot 1 MiB; ESP 512 MiB FAT32; root %llu MiB ext4.\n"
 "This replaces all existing partitions only after confirmation."
@@ -119,7 +101,7 @@ msgstr ""
 "自动分区计划：BIOS Boot 1 MiB；ESP 512 MiB，FAT32；根分区 %llu MiB，ext4。\n"
 "确认安装后才会替换所有现有分区。"
 
-#: userland/apps/installer/main.cpp:650
+#: userland/apps/installer/main.cpp:662
 msgid ""
 "Automatic plan: ESP 512 MiB FAT32; root %llu MiB ext4.\n"
 "This replaces all existing partitions only after confirmation."
@@ -127,15 +109,15 @@ msgstr ""
 "自动分区计划：ESP 512 MiB，FAT32；根分区 %llu MiB，ext4。\n"
 "确认安装后才会替换所有现有分区。"
 
-#: userland/apps/installer/installer_tui.c:276
+#: userland/apps/installer/installer_tui.c:277
 msgid "B BIOS  E ESP  R /  D Data  . Free"
 msgstr "B BIOS  E ESP  R /  D 数据  . 空闲"
 
-#: userland/apps/installer/main.cpp:893
+#: userland/apps/installer/main.cpp:905
 msgid "BIOS Boot"
 msgstr "BIOS Boot"
 
-#: userland/apps/installer/installer_tui.c:496
+#: userland/apps/installer/installer_tui.c:497
 msgid "Back"
 msgstr "上一步"
 
@@ -163,15 +145,15 @@ msgstr "无法显示此磁盘分区布局。"
 msgid "Cannot initialize the terminal or installer log"
 msgstr "无法初始化终端或安装日志"
 
-#: userland/apps/installer/installer_tui.c:611
+#: userland/apps/installer/installer_log.c:36
 msgid "Cannot read installer log"
 msgstr "无法读取安装日志"
 
-#: userland/apps/installer/main.cpp:680
+#: userland/apps/installer/main.cpp:692
 msgid "Cannot read the partition layout"
 msgstr "无法读取分区布局"
 
-#: userland/apps/installer/main.cpp:559
+#: userland/apps/installer/main.cpp:571
 msgid "Cannot read the selected disk"
 msgstr "无法读取选定的磁盘"
 
@@ -179,15 +161,15 @@ msgstr "无法读取选定的磁盘"
 msgid "Cannot select the requested locale."
 msgstr "无法切换到所选语言。"
 
-#: userland/apps/installer/main.cpp:371
+#: userland/apps/installer/main.cpp:382
 msgid "Cannot start the installation worker"
 msgstr "无法启动安装后台进程"
 
-#: userland/apps/installer/main.cpp:717
+#: userland/apps/installer/main.cpp:729
 msgid "Cannot update the partition plan"
 msgstr "无法修改分区计划"
 
-#: userland/apps/installer/main.cpp:822
+#: userland/apps/installer/main.cpp:834
 msgid "Change added to the installation plan."
 msgstr "更改已添加到安装计划。"
 
@@ -203,7 +185,7 @@ msgstr "更改将在确认安装后写入磁盘。"
 msgid "Changes remain pending until you confirm the installation. Going back keeps your choices."
 msgstr "更改将在确认安装后写入磁盘。返回上一步会保留当前选择。"
 
-#: userland/apps/installer/main.cpp:1157
+#: userland/apps/installer/main.cpp:1169
 msgid "Check the target and planned changes. Use Back or the sidebar to change your choices."
 msgstr "请检查目标磁盘和计划中的更改。可使用“上一步”或侧栏返回修改。"
 
@@ -221,7 +203,7 @@ msgid ""
 "installing."
 msgstr "请选择语言，然后配置安装选项。开始安装前可随时返回前面的步骤。"
 
-#: userland/apps/installer/main.cpp:1059
+#: userland/apps/installer/main.cpp:1071
 msgid "Choose bootloaders"
 msgstr "选择引导方式"
 
@@ -231,7 +213,7 @@ msgid ""
 "partition plan follows this choice."
 msgstr "请选择此磁盘的引导方式。同时选择 BIOS 和 UEFI 可兼容两种固件；分区计划会相应调整。"
 
-#: userland/apps/installer/main.cpp:1098
+#: userland/apps/installer/main.cpp:1110
 msgid "Choose the desktop and additional disk space for virtual memory."
 msgstr "请选择桌面环境，以及用于虚拟内存的额外磁盘空间。"
 
@@ -247,7 +229,7 @@ msgid ""
 "review."
 msgstr "请选择要安装的桌面环境，并按需启用交换文件。这些选项会列入最终安装摘要。"
 
-#: userland/apps/installer/main.cpp:504
+#: userland/apps/installer/main.cpp:516
 msgid "Choose the language for Setup and the installed system."
 msgstr "选择安装程序和安装后系统使用的语言。"
 
@@ -268,7 +250,7 @@ msgstr "配置分区"
 msgid "Configuring installed system"
 msgstr "正在配置已安装的系统"
 
-#: userland/apps/installer/main.cpp:199
+#: userland/apps/installer/main.cpp:202
 msgid "Confirm"
 msgstr "确认"
 
@@ -284,7 +266,7 @@ msgstr "确认 root 密码"
 msgid "Console only"
 msgstr "仅控制台"
 
-#: userland/apps/installer/installer_tui.c:561
+#: userland/apps/installer/installer_tui.c:562
 msgid "Continue"
 msgstr "继续"
 
@@ -380,7 +362,7 @@ msgstr "已禁用"
 msgid "Discard changes"
 msgstr "放弃更改"
 
-#: userland/apps/installer/main.cpp:909
+#: userland/apps/installer/main.cpp:921
 msgid "Discard edits"
 msgstr "放弃编辑"
 
@@ -388,7 +370,7 @@ msgstr "放弃编辑"
 msgid "Discard partition changes"
 msgstr "放弃分区更改"
 
-#: userland/apps/installer/main.cpp:836
+#: userland/apps/installer/main.cpp:848
 msgid "Discard pending partition edits and reload the disk?"
 msgstr "放弃尚未应用的分区编辑，并重新读取磁盘？"
 
@@ -396,7 +378,7 @@ msgstr "放弃尚未应用的分区编辑，并重新读取磁盘？"
 msgid "Discard the pending partition changes and read the current disk layout again?"
 msgstr "放弃尚未应用的分区更改，并重新读取磁盘当前的分区布局？"
 
-#: userland/apps/installer/main.cpp:194
+#: userland/apps/installer/main.cpp:197
 msgid "Disk"
 msgstr "硬盘"
 
@@ -404,19 +386,19 @@ msgstr "硬盘"
 msgid "Disk "
 msgstr "磁盘 "
 
-#: userland/apps/installer/main.cpp:1175
+#: userland/apps/installer/main.cpp:1187
 msgid "Disk changes to apply"
 msgstr "将要应用的磁盘更改"
 
-#: userland/apps/installer/main.cpp:867
+#: userland/apps/installer/main.cpp:879
 msgid "Disk layout"
 msgstr "磁盘布局"
 
-#: userland/apps/installer/installer_tui_job.c:198
+#: userland/apps/installer/installer_tui_job.c:103
 msgid "Disk operations are running. Please wait for completion."
 msgstr "正在执行磁盘操作，请等待完成。"
 
-#: userland/apps/installer/main.cpp:1201
+#: userland/apps/installer/main.cpp:1213
 msgid "Do not turn off this machine."
 msgstr "请勿关闭此计算机。"
 
@@ -461,7 +443,7 @@ msgstr ""
 "创建 ESP：512 MiB，格式化为 FAT32。\n"
 "创建系统根分区：%llu MiB，格式化为 ext4。"
 
-#: userland/apps/installer/main.cpp:868
+#: userland/apps/installer/main.cpp:880
 msgid "Erase disk and install automatically"
 msgstr "擦除整盘并自动安装"
 
@@ -477,7 +459,7 @@ msgstr "除非下方列出了格式化操作，否则会保留 ESP 中的现有�
 msgid "Exit"
 msgstr "退出"
 
-#: userland/apps/installer/main.cpp:398
+#: userland/apps/installer/main.cpp:410
 msgid "Exit installer"
 msgstr "退出安装器"
 
@@ -485,7 +467,7 @@ msgstr "退出安装器"
 msgid "Exit the installer?"
 msgstr "退出安装器？"
 
-#: userland/apps/installer/main.cpp:399
+#: userland/apps/installer/main.cpp:411
 msgid "Exit the installer? Unapplied disk changes and setup choices will be discarded."
 msgstr "退出安装器？尚未应用的磁盘更改和安装设置将被放弃。"
 
@@ -509,9 +491,13 @@ msgstr "文件系统"
 msgid "Filesystem label"
 msgstr "文件系统卷标"
 
-#: userland/apps/installer/main.cpp:201
+#: userland/apps/installer/main.cpp:204
 msgid "Finish"
 msgstr "完成"
+
+#: userland/apps/installer/installer_log_view.h:106
+msgid "Follow log"
+msgstr "跟随日志"
 
 #: configs/nls/messages/installer.c:24
 msgid "Format"
@@ -533,7 +519,7 @@ msgstr "正在格式化根文件系统"
 msgid "Go back to edit any option. Nothing is written until you choose Install."
 msgstr "可返回修改任何选项。点击“安装”前不会写入磁盘。"
 
-#: userland/apps/installer/main.cpp:535
+#: userland/apps/installer/main.cpp:547
 msgid "I accept the license terms"
 msgstr "我接受许可协议条款"
 
@@ -553,7 +539,7 @@ msgstr "输入内容过长"
 msgid "Install"
 msgstr "安装"
 
-#: userland/apps/installer/main.cpp:495
+#: userland/apps/installer/main.cpp:507
 msgid "Install ReliefOS"
 msgstr "安装 ReliefOS"
 
@@ -577,11 +563,11 @@ msgstr "安装或更新 UEFI 引导程序"
 msgid "Installation"
 msgstr "安装"
 
-#: userland/apps/installer/main.cpp:1223
+#: userland/apps/installer/main.cpp:1235
 msgid "Installation Complete"
 msgstr "安装完成"
 
-#: userland/apps/installer/main.cpp:1240
+#: userland/apps/installer/main.cpp:1252
 msgid "Installation Failed"
 msgstr "安装失败"
 
@@ -605,9 +591,13 @@ msgstr "安装完成"
 msgid "Installation has not been confirmed"
 msgstr "尚未确认安装"
 
-#: userland/apps/installer/installer_tui.c:278
+#: userland/apps/installer/installer_tui.c:279
 msgid "Installation layout - changes remain pending"
 msgstr "安装布局 — 更改尚未应用"
+
+#: userland/apps/installer/installer_log_view.h:105
+msgid "Installation log"
+msgstr "安装日志"
 
 #: configs/nls/messages/installer.c:14
 msgid "Installation mode"
@@ -621,7 +611,7 @@ msgstr "安装进度"
 msgid "Installation result"
 msgstr "安装结果"
 
-#: userland/apps/installer/main.cpp:341
+#: userland/apps/installer/main.cpp:352
 msgid "Installation worker failed"
 msgstr "安装后台进程失败"
 
@@ -637,7 +627,7 @@ msgstr "正在安装引导程序"
 msgid "Installing packages"
 msgstr "正在安装软件包"
 
-#: userland/apps/installer/main.cpp:1200
+#: userland/apps/installer/main.cpp:1212
 msgid "Installing system"
 msgstr "正在安装系统"
 
@@ -657,11 +647,11 @@ msgstr "大小无效"
 msgid "Invalid swap size"
 msgstr "交换文件大小无效"
 
-#: userland/apps/installer/main.cpp:835
+#: userland/apps/installer/main.cpp:847
 msgid "Keep changes"
 msgstr "保留更改"
 
-#: userland/apps/installer/main.cpp:398
+#: userland/apps/installer/main.cpp:410
 msgid "Keep configuring"
 msgstr "继续配置"
 
@@ -673,7 +663,7 @@ msgstr "语言"
 msgid "License"
 msgstr "许可证"
 
-#: userland/apps/installer/main.cpp:524
+#: userland/apps/installer/main.cpp:536
 msgid "License agreement"
 msgstr "许可协议"
 
@@ -681,11 +671,11 @@ msgstr "许可协议"
 msgid "Manage Favorites"
 msgstr "管理收藏夹"
 
-#: userland/apps/installer/main.cpp:659
+#: userland/apps/installer/main.cpp:671
 msgid "Manual layout: assign BIOS Boot, ESP and root roles. BIOS Boot stays unformatted."
 msgstr "手动布局：指定 BIOS 引导分区、ESP 和根分区。BIOS 引导分区不格式化。"
 
-#: userland/apps/installer/main.cpp:658
+#: userland/apps/installer/main.cpp:670
 msgid ""
 "Manual layout: assign a FAT32 ESP and an ext4 or ext3 root. BIOS Boot is not required for "
 "the selected bootloaders."
@@ -695,7 +685,7 @@ msgstr "手动布局：指定 FAT32 ESP 和 ext4 或 ext3 根分区。当前引�
 msgid "Manual partitioning"
 msgstr "手动分区"
 
-#: userland/apps/installer/main.cpp:869
+#: userland/apps/installer/main.cpp:881
 msgid "Manual partitioning / keep other systems"
 msgstr "手动分区 / 保留其他系统"
 
@@ -707,7 +697,7 @@ msgstr "挂载失败"
 msgid "Mounting target filesystems"
 msgstr "正在挂载目标文件系统"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Name"
 msgstr "名称"
 
@@ -719,7 +709,7 @@ msgstr "新建目录？"
 msgid "New GPT"
 msgstr "新建 GPT"
 
-#: userland/apps/installer/main.cpp:734
+#: userland/apps/installer/main.cpp:746
 msgid "New partition table added to the plan."
 msgstr "新的分区表已添加到安装计划。"
 
@@ -739,7 +729,11 @@ msgstr "未选择引导程序。新安装的系统需要另行配置引导程序
 msgid "No disks were found"
 msgstr "未找到硬盘"
 
-#: userland/apps/installer/main.cpp:1241
+#: userland/apps/installer/installer_log.c:31
+msgid "No installer log yet."
+msgstr "尚无安装日志。"
+
+#: userland/apps/installer/main.cpp:1253
 msgid "No writes will continue after this error."
 msgstr "出现此错误后不会继续写入。"
 
@@ -751,7 +745,7 @@ msgstr "尚未选择"
 msgid "OK"
 msgstr "确定"
 
-#: userland/apps/installer/main.cpp:543
+#: userland/apps/installer/main.cpp:555
 msgid "Online installation"
 msgstr "在线安装"
 
@@ -767,7 +761,7 @@ msgstr "软件包下载失败"
 msgid "Package installation failed"
 msgstr "软件包安装失败"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Partition"
 msgstr "分区"
 
@@ -776,7 +770,7 @@ msgstr "分区"
 msgid "Partition %u  %s  %llu MiB  %s  %s%s"
 msgstr "分区 %u  %s  %llu MiB  %s  %s%s"
 
-#: userland/apps/installer/main.cpp:741
+#: userland/apps/installer/main.cpp:753
 msgid "Partition deletion added to the plan."
 msgstr "分区删除操作已添加到安装计划。"
 
@@ -792,7 +786,7 @@ msgstr "分区名称"
 msgid "Partition operation failed"
 msgstr "分区操作失败"
 
-#: userland/apps/installer/main.cpp:719
+#: userland/apps/installer/main.cpp:731
 msgid "Partition plan updated"
 msgstr "分区计划已更新"
 
@@ -800,11 +794,11 @@ msgstr "分区计划已更新"
 msgid "Partition role"
 msgstr "分区用途"
 
-#: userland/apps/installer/main.cpp:856
+#: userland/apps/installer/main.cpp:868
 msgid "Partition role updated."
 msgstr "已更新分区用途。"
 
-#: userland/apps/installer/main.cpp:196
+#: userland/apps/installer/main.cpp:199
 msgid "Partitions"
 msgstr "分区"
 
@@ -816,15 +810,15 @@ msgstr "密码"
 msgid "Password:"
 msgstr "密码："
 
-#: userland/apps/installer/installer_tui.c:278
+#: userland/apps/installer/installer_tui.c:279
 msgid "Pending layout - written only after INSTALL confirmation."
 msgstr "待应用方案，最终确认安装后才会写入磁盘。"
 
-#: userland/apps/installer/main.cpp:739
+#: userland/apps/installer/main.cpp:751
 msgid "Plan deletion"
 msgstr "计划删除"
 
-#: userland/apps/installer/main.cpp:732
+#: userland/apps/installer/main.cpp:744
 msgid "Plan new table"
 msgstr "计划新建分区表"
 
@@ -836,7 +830,7 @@ msgstr "请选择已存在的文件！"
 msgid "Power operation failed"
 msgstr "电源操作失败"
 
-#: userland/apps/installer/installer_tui_job.c:196
+#: userland/apps/installer/installer_tui_job.c:101
 msgid "Preparing operation"
 msgstr "正在准备操作"
 
@@ -852,19 +846,23 @@ msgstr "点击重启从已安装硬盘启动。"
 msgid "Preview"
 msgstr "预览"
 
-#: userland/apps/installer/main.cpp:496
+#: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
 msgstr "上一步"
+
+#: userland/apps/installer/installer_log_view.h:93
+msgid "Reading installer log..."
+msgstr "正在读取安装日志……"
 
 #: configs/nls/messages/installer.c:26
 msgid "Ready"
 msgstr "就绪"
 
-#: userland/apps/installer/installer_tty.c:132
+#: userland/apps/installer/installer_log_view.h:107
 msgid "Refresh"
 msgstr "刷新"
 
-#: userland/apps/installer/main.cpp:1224
+#: userland/apps/installer/main.cpp:1236
 msgid "ReliefOS was installed to the selected disk."
 msgstr "ReliefOS 已安装到所选硬盘。"
 
@@ -876,11 +874,11 @@ msgstr "继续前请移除安装介质。"
 msgid "Remove the installation media before rebooting."
 msgstr "重启前请移除安装介质。"
 
-#: userland/apps/installer/main.cpp:1226
+#: userland/apps/installer/main.cpp:1238
 msgid "Remove the installation media, then restart."
 msgstr "移除安装介质，然后重启。"
 
-#: userland/apps/installer/main.cpp:740
+#: userland/apps/installer/main.cpp:752
 msgid "Remove the selected partition when the installation is confirmed?"
 msgstr "确认安装时删除选定的分区？"
 
@@ -896,7 +894,7 @@ msgstr "重命名分区"
 msgid "Replace partition table"
 msgstr "替换分区表"
 
-#: userland/apps/installer/main.cpp:733
+#: userland/apps/installer/main.cpp:745
 msgid ""
 "Replace this disk's partition table in the installation plan? All existing partitions will "
 "be removed when you install."
@@ -910,11 +908,11 @@ msgstr "调整大小"
 msgid "Resize partition"
 msgstr "调整分区大小"
 
-#: userland/apps/installer/installer_tui.c:381
+#: userland/apps/installer/installer_tui.c:382
 msgid "Resize the terminal to at least 60 columns and 20 rows."
 msgstr "请将终端调整到至少 60 列、20 行。"
 
-#: userland/apps/installer/main.cpp:752
+#: userland/apps/installer/main.cpp:764
 msgid "Resizing changes the partition boundary. Existing filesystems cannot be shrunk here."
 msgstr "调整大小会更改分区边界。此处无法缩小现有文件系统。"
 
@@ -922,7 +920,7 @@ msgstr "调整大小会更改分区边界。此处无法缩小现有文件系统
 msgid "Restart"
 msgstr "重启"
 
-#: userland/apps/installer/main.cpp:1234
+#: userland/apps/installer/main.cpp:1246
 msgid "Restart failed"
 msgstr "重启失败"
 
@@ -958,11 +956,11 @@ msgstr "根分区和引导分区"
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/installer/main.cpp:594
+#: userland/apps/installer/main.cpp:606
 msgid "Select Installation Disk"
 msgstr "选择安装硬盘"
 
-#: userland/apps/installer/main.cpp:503
+#: userland/apps/installer/main.cpp:515
 msgid "Select Language"
 msgstr "选择语言"
 
@@ -978,7 +976,7 @@ msgstr "请先选择分区。"
 msgid "Select a target disk and review its layout again."
 msgstr "请选择目标磁盘，并重新检查分区布局。"
 
-#: userland/apps/installer/main.cpp:1060
+#: userland/apps/installer/main.cpp:1072
 msgid "Select the firmware used to start this disk. You can select both BIOS and UEFI."
 msgstr "选择用于启动此磁盘的固件类型。可以同时选择 BIOS 和 UEFI。"
 
@@ -986,7 +984,7 @@ msgstr "选择用于启动此磁盘的固件类型。可以同时选择 BIOS 和
 msgid "Select the target disk"
 msgstr "请选择目标硬盘"
 
-#: userland/apps/installer/main.cpp:595
+#: userland/apps/installer/main.cpp:607
 msgid "Select the target. The disk layout is configured in the following steps."
 msgstr "请选择目标磁盘。后续步骤将配置分区布局。"
 
@@ -994,11 +992,11 @@ msgstr "请选择目标磁盘。后续步骤将配置分区布局。"
 msgid "Selected system does not support swap"
 msgstr "所选系统不支持交换空间"
 
-#: userland/apps/installer/main.cpp:244
+#: userland/apps/installer/main.cpp:247
 msgid "Setup"
 msgstr "安装"
 
-#: userland/apps/installer/installer_tui_job.c:200
+#: userland/apps/installer/installer_tui_job.c:105
 msgid "Show / hide log (F4)"
 msgstr "显示／隐藏日志（F4）"
 
@@ -1014,11 +1012,11 @@ msgstr "显示："
 msgid "Shut down"
 msgstr "关机"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Size"
 msgstr "容量"
 
-#: userland/apps/installer/main.cpp:761
+#: userland/apps/installer/main.cpp:773
 msgid "Size (MiB)"
 msgstr "大小（MiB）"
 
@@ -1026,7 +1024,7 @@ msgstr "大小（MiB）"
 msgid "Size in MiB"
 msgstr "大小（MiB）"
 
-#: userland/apps/installer/main.cpp:1169
+#: userland/apps/installer/main.cpp:1181
 msgid "Skip"
 msgstr "跳过"
 
@@ -1043,7 +1041,7 @@ msgstr "普通用户密码"
 msgid "Step %d of %d"
 msgstr "第 %d 步，共 %d 步"
 
-#: userland/apps/installer/main.cpp:1174
+#: userland/apps/installer/main.cpp:1186
 msgid "Swap"
 msgstr "交换空间"
 
@@ -1051,7 +1049,7 @@ msgstr "交换空间"
 msgid "Swap requires an AHCI disk"
 msgstr "交换文件需要 AHCI 磁盘"
 
-#: userland/apps/installer/main.cpp:1134
+#: userland/apps/installer/main.cpp:1146
 msgid "Swap size (MiB)"
 msgstr "交换空间大小（MiB）"
 
@@ -1059,7 +1057,7 @@ msgstr "交换空间大小（MiB）"
 msgid "Swap size in MiB"
 msgstr "交换文件大小（MiB）"
 
-#: userland/apps/installer/main.cpp:1142
+#: userland/apps/installer/main.cpp:1154
 msgid ""
 "Swap uses space on the system partition and currently requires an AHCI disk. Enter a valid "
 "whole number of MiB."
@@ -1069,11 +1067,11 @@ msgstr "交换文件占用系统分区的空间，目前需要 AHCI 磁盘。请
 msgid "Synchronizing target filesystem"
 msgstr "正在同步目标文件系统"
 
-#: userland/apps/installer/main.cpp:197
+#: userland/apps/installer/main.cpp:200
 msgid "System"
 msgstr "系统"
 
-#: userland/apps/installer/main.cpp:1097
+#: userland/apps/installer/main.cpp:1109
 msgid "System options"
 msgstr "系统选项"
 
@@ -1092,7 +1090,7 @@ msgstr ""
 "ESP：%s；%s。\n"
 "除上方列出的更改外，其他分区保持不变。"
 
-#: userland/apps/installer/installer_tui.c:495
+#: userland/apps/installer/installer_tui.c:496
 msgid "Tab / arrows: select   Space: toggle   PgUp/PgDn: scroll"
 msgstr "Tab／方向键选择  空格切换  PgUp／PgDn 翻页"
 
@@ -1130,15 +1128,15 @@ msgstr "选定的磁盘已不可用"
 msgid "The system partition will be formatted. Review every pending change below."
 msgstr "系统分区将被格式化。请核对下方所有待应用的更改。"
 
-#: userland/apps/installer/installer_tui_job.c:202
+#: userland/apps/installer/installer_tui_job.c:107
 msgid "The terminal requested exit. Waiting for the disk operation to finish."
 msgstr "终端已请求退出，正在等待磁盘操作完成。"
 
-#: userland/apps/installer/main.cpp:1188
+#: userland/apps/installer/main.cpp:1200
 msgid "These disk changes cannot be undone. Type INSTALL to confirm."
 msgstr "这些磁盘更改无法撤销。请输入 INSTALL 确认。"
 
-#: userland/apps/installer/main.cpp:753
+#: userland/apps/installer/main.cpp:765
 msgid "This change is added to the plan. Nothing is written until installation is confirmed."
 msgstr "此更改将添加到安装计划。确认安装前不会写入磁盘。"
 
@@ -1150,19 +1148,19 @@ msgstr "时区"
 msgid "Type INSTALL to confirm installation"
 msgstr "输入 INSTALL 确认安装"
 
-#: userland/apps/installer/installer_tui.c:560
+#: userland/apps/installer/installer_tui.c:561
 msgid "Type the confirmation word"
 msgstr "输入确认文字"
 
-#: userland/apps/installer/main.cpp:1229
+#: userland/apps/installer/main.cpp:1241
 msgid "UEFI boot file (add it in firmware if no automatic entry appears):"
 msgstr "UEFI 引导文件（若未自动出现入口，请在固件中添加）："
 
-#: userland/apps/installer/installer_tui.c:309
+#: userland/apps/installer/installer_tui.c:310
 msgid "Unallocated"
 msgstr "未分配空间"
 
-#: userland/apps/installer/main.cpp:688
+#: userland/apps/installer/main.cpp:700
 msgid "Unformatted"
 msgstr "不格式化"
 
@@ -1170,11 +1168,11 @@ msgstr "不格式化"
 msgid "Unnamed"
 msgstr "未命名"
 
-#: userland/apps/installer/installer_tui.c:494
+#: userland/apps/installer/installer_tui.c:495
 msgid "Up/Down: partition   PgUp/PgDn: page   Home/End: first/last   Tab: actions"
 msgstr "上下键选择分区  PgUp/PgDn 翻页  Home/End 首尾  Tab 操作栏"
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Use"
 msgstr "用途"
 
@@ -1192,7 +1190,7 @@ msgstr "用作 ESP"
 msgid "Use as root"
 msgstr "用作根分区"
 
-#: userland/apps/installer/main.cpp:974
+#: userland/apps/installer/main.cpp:986
 msgid "User"
 msgstr "用户"
 
@@ -1204,7 +1202,11 @@ msgstr "用户名"
 msgid "View log"
 msgstr "查看日志"
 
-#: userland/apps/installer/main.cpp:784
+#: userland/apps/installer/main.cpp:278
+msgid "View log (F4)"
+msgstr "查看日志 (F4)"
+
+#: userland/apps/installer/main.cpp:796
 msgid "Volume label"
 msgstr "卷标"
 
@@ -1223,6 +1225,23 @@ msgstr "XFCE（实验性）"
 #: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "是"
+
+#: userland/apps/installer/install_ops.c:979
+#, python-format
+msgid ""
+"\n"
+"%s (error %d)\n"
+msgstr ""
+"\n"
+"%s（错误 %d）\n"
+
+#: userland/apps/installer/install_ops.c:981
+msgid ""
+"\n"
+"Installation completed successfully."
+msgstr ""
+"\n"
+"安装已成功完成。"
 
 #: userland/apps/installer/install_ops.c:384
 msgid "format FAT32 and erase existing files"
