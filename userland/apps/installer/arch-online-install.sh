@@ -19,20 +19,19 @@ retry() {
 # Pacman verifies the cached archives as part of the install transaction. A
 # separate download-only transaction would read and verify every archive twice.
 install_packages() {
-    local marker=$work/packages-downloaded log=$work/transaction.log attempt
+    local marker=$work/packages-downloaded log=$work/transaction.log attempt command total
+    read -r total < "$work/package-count"
+    [[ $total =~ ^[1-9][0-9]{0,5}$ ]] || fail 'invalid package count'
+    # Pacman disables its progress callbacks when stdout is a pipe. A private
+    # PTY preserves the official package transaction and its exit status while
+    # the collector turns redraws into frontend telemetry and readable logs.
+    printf -v command '%q ' stdbuf -oL "${pacman[@]}" --logfile "$work/install-pacman.log" \
+        -S "${guest_packages[@]}"
     for attempt in 1 2 3; do
-        if stdbuf -oL "${pacman[@]}" --logfile "$work/install-pacman.log" \
-            -S "${guest_packages[@]}" 2>&1 | awk -v marker="$marker" '
-                /(^|\r):: Processing package changes[.][.][.]\r?$/ {
-                    printf "%s", "" > marker
-                    close(marker)
-                    print "[arch-online] package downloads verified; starting installation"
-                    writing = 1
-                }
-                writing && /(^|\r)error:/ { failed = 1 }
-                { print; fflush() }
-                END { if (failed) exit 1 }
-            ' | tee "$log"; then
+        if TERM=dumb SHELL=/bin/bash script --quiet --flush --return \
+            --command "stty cols 640 rows 24 && exec $command" /dev/null 2>&1 |
+            awk -v marker="$marker" -v total="$total" \
+                -f /usr/libexec/reliefos/arch-package-progress.awk | tee "$log"; then
             return 0
         fi
         # The download error is reported before the package transaction starts.
@@ -159,6 +158,9 @@ CONF
                  if (!packages || !bytes || bytes > 1000000000000) exit 1
                  printf "%.0f\n", 4 * bytes + 536870912
              }' "$work/package-sizes" > "$work/root-bytes"
+        awk '/^size=[0-9]+$/ { packages++ } END { print packages }' \
+            "$work/package-sizes" > "$work/package-count"
+        printf '@reliefos-package 0 %s 0 0 0 0 0\t-\t-\t-\n' "$(<"$work/package-count")"
         ;;
     install|configure)
         [[ $root == /* && -d $root && ! -L $root && $root != / ]] || fail 'invalid target'

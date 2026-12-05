@@ -70,9 +70,9 @@ jobs:
         run: '"$GOBIN/actionlint" -color'
       - name: Check CI scripts
         run: |
-          if ! command -v cpio >/dev/null || ! /usr/bin/python3 -c 'from PIL import Image' 2>/dev/null; then
+          if ! command -v cpio >/dev/null || ! command -v gawk >/dev/null || ! command -v script >/dev/null || ! /usr/bin/python3 -c 'from PIL import Image' 2>/dev/null; then
             sudo apt-get update
-            sudo apt-get install -y --no-install-recommends cpio python3-pil
+            sudo apt-get install -y --no-install-recommends cpio gawk util-linux python3-pil
           fi
           shellcheck scripts/ci/{install,smoke,arch-host}.sh tools/build/arch-{root,libreliefos,paru,desktop,filesystem,kernel,boot}.sh \
             tools/build/arch-image{,-build}.sh tools/build/arch-installer-build.sh \

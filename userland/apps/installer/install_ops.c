@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <inttypes.h>
 #include <libintl.h>
+#include <poll.h>
 #include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,6 +59,7 @@ char status_text[128] = "Ready";
 char detail_text[128] = "";
 char progress_text[256] = "Ready";
 uint32_t progress_value;
+struct installer_package_progress package_progress;
 uint8_t install_success;
 int reboot_error;
 uint8_t install_running;
@@ -997,9 +999,52 @@ static int installer_online_downloaded(const char *work)
     return n >= 0 && (size_t)n < sizeof(marker) && access(marker, F_OK) == 0;
 }
 
+/* Drain bounded helper output without blocking the worker or waiting for a
+ * newline. A partial record survives until the next read. Long diagnostics are
+ * logged in chunks and never treated as progress records. */
+struct installer_online_output {
+    char line[2048];
+    size_t used;
+    int fragmented, eof;
+};
+
+static void installer_online_line(struct installer_online_output *output)
+{
+    output->line[output->used] = 0;
+    if (output->fragmented || !installer_package_progress_parse(&package_progress, output->line)) {
+        fwrite(output->line, 1, output->used, stdout);
+        putchar('\n');
+    }
+    output->used = 0;
+    output->fragmented = 0;
+}
+
+static int installer_online_output_read(int fd, struct installer_online_output *output)
+{
+    char buffer[4096];
+    size_t budget = 32768;
+    while (budget) {
+        size_t length = budget < sizeof(buffer) ? budget : sizeof(buffer);
+        ssize_t count = read(fd, buffer, length);
+        if (count < 0 && errno == EINTR) continue;
+        if (count <= 0) { if (!count) output->eof = 1; return 0; }
+        budget -= (size_t)count;
+        for (ssize_t i = 0; i < count; ++i) {
+            if (buffer[i] == '\n') { installer_online_line(output); continue; }
+            if (output->used == sizeof(output->line) - 1) {
+                fwrite(output->line, 1, output->used, stdout);
+                output->used = 0;
+                output->fragmented = 1;
+            }
+            output->line[output->used++] = buffer[i];
+        }
+    }
+    return 1;
+}
+
 /**
- * @brief Run an online helper and publish the current phase to both frontends.
- * @param operation Fixed helper subcommand; install reports the download milestone.
+ * @brief Run an online helper and publish live package telemetry to both frontends.
+ * @param operation Fixed helper subcommand.
  * @param work Borrowed installer state directory.
  * @param progress Initial progress value.
  * @param message Initial localized display label.
@@ -1019,25 +1064,59 @@ static int installer_online_run(const char *operation, const char *work,
     pid_t child;
     int status;
     unsigned long start = reliefos_uptime_ms();
-    int downloading = text_eq(operation, "install");
+    int installing = text_eq(operation, "install");
     show_progress(progress, message, "");
-    int result = posix_spawn(&child, helper, NULL, NULL, argv, environ);
-    if (result) return -result;
+    int descriptors[2];
+    if (pipe(descriptors) < 0) return -errno;
+    int result = 0;
+    if (fcntl(descriptors[0], F_SETFL, O_NONBLOCK) < 0 ||
+        fcntl(descriptors[0], F_SETFD, FD_CLOEXEC) < 0 ||
+        fcntl(descriptors[1], F_SETFD, FD_CLOEXEC) < 0) result = errno;
+    posix_spawn_file_actions_t actions;
+    int initialized = 0;
+    if (!result) { result = posix_spawn_file_actions_init(&actions); initialized = !result; }
+    if (!result) result = posix_spawn_file_actions_addclose(&actions, descriptors[0]);
+    if (!result) result = posix_spawn_file_actions_adddup2(&actions, descriptors[1], STDOUT_FILENO);
+    if (!result) result = posix_spawn_file_actions_adddup2(&actions, descriptors[1], STDERR_FILENO);
+    if (!result) result = posix_spawn_file_actions_addclose(&actions, descriptors[1]);
+    if (!result) result = posix_spawn(&child, helper, &actions, NULL, argv, environ);
+    if (initialized) posix_spawn_file_actions_destroy(&actions);
+    close(descriptors[1]);
+    if (result) { close(descriptors[0]); return -result; }
+    struct installer_online_output output = {0};
     for (;;) {
+        installer_online_output_read(descriptors[0], &output);
         pid_t pid = waitpid(child, &status, WNOHANG);
-        if (pid == child) break;
+        if (pid == child) {
+            /* The child is reaped; consume its remaining records before final
+             * publication, without waiting on inherited daemon descriptors. */
+            while (installer_online_output_read(descriptors[0], &output)) {}
+            if (output.used) installer_online_line(&output);
+            break;
+        }
         if (pid < 0 && errno == EINTR) continue;
-        if (pid < 0) return -errno;
-        if (downloading && installer_online_downloaded(work)) {
-            downloading = 0;
-            progress = 55;
-            message = T("Installing packages");
-            start = reliefos_uptime_ms();
+        if (pid < 0) { int error = errno; close(descriptors[0]); return -error; }
+        if (installing) {
+            if (package_progress.phase >= INSTALLER_PACKAGES_INSTALL || installer_online_downloaded(work)) {
+                if (progress < 55) progress = 55;
+                message = package_progress.phase == INSTALLER_PACKAGES_HOOKS
+                    ? T("Running package hooks") : T("Installing packages");
+            } else if (package_progress.phase == INSTALLER_PACKAGES_VERIFY) {
+                message = T("Verifying downloaded packages");
+            }
+            unsigned value = installer_package_progress_value(&package_progress);
+            if (value > progress) progress = value;
         }
         char detail[96];
         snprintf(detail, sizeof(detail), T("Elapsed time: %lu s"), (reliefos_uptime_ms() - start) / 1000);
         show_progress(progress, message, detail);
-        nanosleep(&(struct timespec){.tv_sec = 1}, NULL);
+        struct pollfd descriptor = {.fd = output.eof ? -1 : descriptors[0], .events = POLLIN};
+        (void)poll(&descriptor, 1, 100);
+    }
+    close(descriptors[0]);
+    if (installing) {
+        unsigned value = installer_package_progress_value(&package_progress);
+        show_progress(value > progress ? value : progress, message, "");
     }
     if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return 0;
     fprintf(stderr, "[installer.elf] online stage %s failed (wait status %#x)\n", operation, (unsigned)status);
@@ -1180,6 +1259,7 @@ static int perform_online_install(const char **failure)
 int perform_install(void)
 {
     int ret;
+    memset(&package_progress, 0, sizeof(package_progress));
     if (!confirmation_ok()) {
         finish_install(-EPERM, T("Installation has not been confirmed"));
         return -EPERM;

@@ -21,7 +21,7 @@ def main():
     compat.write_text('#include <sys/mount.h>\n')
     sources=['install_ops.c','installer_capacity.c','installer_swap.c','installer_swap_bundle.c',
              'installer_swap_config.c','installer_swap_prepare.c','installer_swap_storage.c','installer_tty.c',
-             'installer_tui.c','installer_tui_job.c','installer_job.c','installer_log.c']
+             'installer_tui.c','installer_tui_job.c','installer_job.c','installer_log.c','installer_package_progress.c']
     for name in sources:
         selected_headers=base_headers if name=='installer_swap_storage.c' else headers
         # glibc must see the XSI feature level before the forced include.
