@@ -17,6 +17,9 @@
 # inventories and config generation bury the cause in follow-on errors (see
 # the guard below and the recipe guards).
 RELIEFNT_DIR ?= $(RELIEFOS_SRC)/kernel/reliefnt
+# Keep the kernel build identity independent of userland and website commits.
+# Explicit reproducibility overrides apply to every use of the shared child O.
+KERNEL_SOURCE_DATE_EPOCH ?= $(shell git -C '$(RELIEFNT_DIR)' show -s --format=%ct HEAD 2>/dev/null || echo 0)
 # A checkout that has not been initialized must fail once, clearly, naming
 # RELIEFNT_DIR -- a non-recursive clone otherwise died in `find` noise and a
 # missing-tool cascade long before the adapter's recipe guard could speak.
@@ -61,7 +64,7 @@ define RELIEFNT_CONFIGURE
 case "$${MAKEFLAGS%% *}" in *n*|*q*) exit 0 ;; esac; \
 exec $(RELIEFNT_CONFIG_ENV) \
     $(MAKE) -C '$(RELIEFNT_DIR)' O='$(RELIEFNT_SUBBUILD_O)' ARCH='$(ARCH)' \
-    PROFILE='$(PROFILE)' SOURCE_DATE_EPOCH='$(SOURCE_DATE_EPOCH)' \
+    PROFILE='$(PROFILE)' SOURCE_DATE_EPOCH='$(KERNEL_SOURCE_DATE_EPOCH)' \
     $(RELIEFNT_TOOL_PASSTHRU) $(RELIEFNT_VERSION_PASSTHRU) $(1)
 endef
 
@@ -158,7 +161,7 @@ $(RELIEFNT_PUBLISHED) &: FORCE $(RELIEFOS_EMIT) $(RELIEFNT_KERNEL_HEADER_ORDER_O
 	    exit 1; \
 	fi; \
 	exec $(RELIEFNT_CONFIG_ENV) $(MAKE) -C '$(RELIEFNT_DIR)' O='$(RELIEFNT_SUBBUILD_O)' ARCH='$(ARCH)' \
-	    PROFILE='$(PROFILE)' SOURCE_DATE_EPOCH='$(or $(SOURCE_DATE_EPOCH),0)' \
+	    PROFILE='$(PROFILE)' SOURCE_DATE_EPOCH='$(KERNEL_SOURCE_DATE_EPOCH)' \
 	    $(RELIEFNT_TOOL_PASSTHRU) $(RELIEFNT_VERSION_PASSTHRU) all install DESTDIR='$(RELIEFNT_SUBBUILD_DEST)'
 	$(Q)set -eu; \
 	test -f $(RELIEFNT_DEST)/manifest.txt || { \

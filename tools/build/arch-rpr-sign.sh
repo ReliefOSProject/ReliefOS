@@ -117,6 +117,7 @@ parent=$output/rpr-testing
 mkdir -p -- "$parent"
 pointer=$parent/current-$fingerprint
 previous_update=
+previous_history=
 previous_runtime_version=
 previous=
 kernel_archives=()
@@ -173,6 +174,12 @@ if [[ -e $pointer || -L $pointer ]]; then
     gpgv --homedir "$work/verify" --keyring "$public" -- "${previous_updates[0]}.sig" "${previous_updates[0]}"
     cp -- "${previous_updates[0]}" "$work/previous-update.pkg.tar.zst"
     previous_update=/rpr-work/previous-update.pkg.tar.zst
+    if [[ -e $previous/kernel-history || -L $previous/kernel-history ]]; then
+        [[ -f $previous/kernel-history && ! -L $previous/kernel-history ]] || fail 'invalid kernel history file'
+        gpgv --homedir "$work/verify" --keyring "$public" -- "$previous/kernel-history.sig" "$previous/kernel-history"
+        cp -- "$previous/kernel-history" "$work/previous-kernel-history"
+        previous_history=/rpr-work/previous-kernel-history
+    fi
     previous_payloads=("$previous"/reliefos-kernel-*-1-1-x86_64.pkg.tar.zst)
     (( ${#previous_payloads[@]} > 0 )) || fail 'previous snapshot has no versioned kernel packages'
     for file in "${previous_payloads[@]}"; do
@@ -191,7 +198,6 @@ else
     kernel_archives+=("$payload")
 fi
 cp -- "$output/packages/arch/$update" "$site/"
-archives+=("${kernel_archives[@]}" "$update")
 
 # Mount only the recipe and scratch data, not the outer O, Git, or signing home.
 arch() {
@@ -204,7 +210,9 @@ arch() {
         --mount "type=bind,src=$source_root/tools/build/arch-rpr-package-check.sh,dst=/package-check.sh,readonly" \
         --workdir /rpr-work/site "$image" "$@"
 }
-arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "${kernel_archives[@]}"
+arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "$previous_history" "${kernel_archives[@]}"
+mapfile -t kernel_archives < "$site/kernel-history"
+archives+=("${kernel_archives[@]}" "$update")
 app_contracts=()
 for name in "${app_packages[@]}"; do
     app_contracts+=("$name|${app_archives[$name]}|${app_versions[$name]}|${glibc_only[$name]:-0}|${previous_app_versions[$name]:-}")
@@ -233,7 +241,7 @@ for kind in db files; do
     mv -fT -- "$site/$repo.$kind.tar.gz" "$site/$repo.$kind"
 done
 
-for file in "${archives[@]}" "$repo.db" "$repo.files"; do
+for file in "${archives[@]}" "$repo.db" "$repo.files" kernel-history; do
     "${gpg[@]}" --local-user "$fingerprint" --output "$site/$file.sig" --detach-sign -- "$site/$file"
     gpgv --homedir "$work/verify" --keyring "$public" -- "$site/$file.sig" "$site/$file"
 done

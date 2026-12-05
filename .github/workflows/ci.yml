@@ -196,6 +196,16 @@ jobs:
             --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$boot_package,dst=/package.pkg.tar.zst,readonly" \
             --mount "type=bind,src=$PWD/tests/integration/arch-boot-hook.sh,dst=/check.sh,readonly" \
             "$image" bash /check.sh /package.pkg.tar.zst
+      - name: Verify bounded kernel package history
+        if: matrix.host == 'ubuntu-24.04'
+        run: |
+          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
+          image=reliefos-arch-build:${recipe_id%% *}
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --mount "type=bind,src=$PWD,dst=/src,readonly" --workdir /src \
+            "$image" python3 -m unittest discover -s tools/tests -p test_ci_rpr_kernel_history.py -v
       - name: Verify bootloader publication with the built GRUB tools
         if: matrix.host == 'ubuntu-24.04'
         run: |

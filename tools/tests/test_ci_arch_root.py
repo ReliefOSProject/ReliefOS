@@ -34,6 +34,11 @@ class ArchRootTests(unittest.TestCase):
         (kernel / "Makefile").touch()
         for checkout in (self.source, kernel):
             subprocess.run(["git", "init", "--quiet", "--template=", str(checkout)], check=True)
+        subprocess.run(["git", "-C", str(kernel), "-c", "user.name=Test", "-c",
+                        "user.email=test@example.invalid", "commit", "--quiet", "--allow-empty",
+                        "-m", "initial kernel"], check=True,
+                       env={**os.environ, "GIT_AUTHOR_DATE": "1700000000 +0000",
+                            "GIT_COMMITTER_DATE": "1700000000 +0000"})
         self.commit("initial")
         self.output = self.work / "arch-out"
         self.calls = self.work / "docker.jsonl"
@@ -64,7 +69,7 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
                     "TEST_DOCKER_LOG": str(self.calls)}
         for name in ("DOCKER_HOST", "DOCKER_CONTEXT", "MAKEFLAGS", "MAKEOVERRIDES", "MFLAGS",
                      "RPR_SIGNING_FINGERPRINT", "RPR_SNAPSHOT", "RPR_SERVER_URL", "ARCH_DESKTOP",
-                     "ARCH_BASE_REGISTRY"):
+                     "ARCH_BASE_REGISTRY", "KERNEL_SOURCE_DATE_EPOCH"):
             self.env.pop(name, None)
 
     def make(self, *args, **environment):
@@ -166,23 +171,47 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.assertNotIn("build", [call[0] for call in calls])
         self.assertEqual(list(target.iterdir()), [])
 
-    def test_kernel_release_tracks_reproducible_build_epoch(self):
+    def test_kernel_epoch_is_independent_of_parent_build_epoch(self):
         result, _ = self.make("fetch")
         self.assertEqual(result.returncode, 0, result.stderr)
         result, calls = self.make("build", SOURCE_DATE_EPOCH="1795933709")
         self.assertEqual(result.returncode, 0, result.stderr)
         kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
         self.assertIn("SOURCE_DATE_EPOCH=1795933709", kernel)
+        self.assertIn("KERNEL_SOURCE_DATE_EPOCH=1700000000", kernel)
 
         result, calls = self.make("build", SOURCE_DATE_EPOCH="1795933710")
         self.assertEqual(result.returncode, 0, result.stderr)
         kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
         self.assertIn("SOURCE_DATE_EPOCH=1795933710", kernel)
+        self.assertIn("KERNEL_SOURCE_DATE_EPOCH=1700000000", kernel)
+        self.commit("website update without a kernel change")
 
         result, calls = self.make("build", SOURCE_DATE_EPOCH="0001795933710")
         self.assertEqual(result.returncode, 0, result.stderr)
         kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
         self.assertIn("SOURCE_DATE_EPOCH=1795933710", kernel)
+        self.assertIn("KERNEL_SOURCE_DATE_EPOCH=1700000000", kernel)
+
+        subprocess.run(["git", "-C", str(self.source / "kernel/reliefnt"), "-c", "user.name=Test", "-c",
+                        "user.email=test@example.invalid", "commit", "--quiet", "--allow-empty",
+                        "-m", "next kernel"], check=True,
+                       env={**os.environ, "GIT_AUTHOR_DATE": "1700000002 +0000",
+                            "GIT_COMMITTER_DATE": "1700000002 +0000"})
+        result, calls = self.make("build")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
+        self.assertIn("KERNEL_SOURCE_DATE_EPOCH=1700000002", kernel)
+
+        result, calls = self.make("build", KERNEL_SOURCE_DATE_EPOCH="0001700000001")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        kernel = next(call for call in calls if call[0] == "run" and "kernel" in call)
+        self.assertIn("KERNEL_SOURCE_DATE_EPOCH=1700000001", kernel)
+
+        result, calls = self.make("build", KERNEL_SOURCE_DATE_EPOCH="invalid")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("KERNEL_SOURCE_DATE_EPOCH", result.stderr)
+        self.assertNotIn("run", [call[0] for call in calls])
 
         result, calls = self.make("build", SOURCE_DATE_EPOCH="invalid")
         self.assertNotEqual(result.returncode, 0)

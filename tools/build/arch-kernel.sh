@@ -29,6 +29,7 @@ pending=$(mktemp -d "$packages/.reliefos-kernel.XXXXXXXX")
 trap 'rm -rf -- "$pending"' EXIT
 export RELIEFOS_KERNEL_RELEASE=$release RELIEFOS_KERNEL_ABI=$abi RELIEFOS_KERNEL_STAGE=$stage
 mkdir -p -- "$pending/payload" "$pending/update"
+SOURCE_DATE_EPOCH=${KERNEL_SOURCE_DATE_EPOCH:?missing kernel build epoch} \
 makepkg --dir "$source_root/packages/arch/reliefos-kernel" --nocolor --nosign \
     BUILDDIR="$builddir" SRCDEST="$builddir" PKGDEST="$pending/payload"
 archives=("$pending/payload"/reliefos-kernel-*.pkg.tar.zst)

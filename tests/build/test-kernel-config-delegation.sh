@@ -10,6 +10,7 @@ export DELEGATION_LOG=$work/child.log
 cat > "$work/child/Makefile" <<'MAKEFILE'
 .PHONY: defconfig olddefconfig menuconfig allmodconfig
 defconfig olddefconfig menuconfig allmodconfig:
+	@test '$(SOURCE_DATE_EPOCH)' = 1700000000
 	@test '$(origin KCONFIG_CONFIG)' = undefined
 	@test '$(origin KCONFIG_AUTOHEADER)' = undefined
 	@mkdir -p '$(O)'
@@ -19,7 +20,8 @@ MAKEFILE
 cd "$src"
 run() {
     make -s -j4 O="$work/os" RELIEFNT_DIR="$work/child" \
-        RELIEFNT_O="$work/kernel" ARCH=x86_64 PROFILE=debug "$@" > "$work/make.log" 2>&1 || {
+        RELIEFNT_O="$work/kernel" ARCH=x86_64 PROFILE=debug \
+        SOURCE_DATE_EPOCH=1800000000 KERNEL_SOURCE_DATE_EPOCH=1700000000 "$@" > "$work/make.log" 2>&1 || {
         cat "$work/make.log" >&2; exit 1;
     }
 }
@@ -44,6 +46,7 @@ test "$(cat "$work/kernel/.config")" = 'CONFIG_DRIVER_FIXTURE=y'
 # changes directory into its own O= directory.
 relative=out/tmp/relative-kernel-config-$$
 make -s O="$work/relative-os" RELIEFNT_DIR="$work/child" RELIEFNT_O="$relative" \
+    SOURCE_DATE_EPOCH=1800000000 KERNEL_SOURCE_DATE_EPOCH=1700000000 \
     kernel-olddefconfig > "$work/relative.log" 2>&1 || { cat "$work/relative.log" >&2; exit 1; }
 grep -Fx "olddefconfig|$src/$relative|x86_64|release" "$DELEGATION_LOG"
 # The recording child creates only this task's owned empty directory.

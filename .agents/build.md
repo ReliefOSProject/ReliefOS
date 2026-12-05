@@ -18,7 +18,8 @@ Kbuild/Kconfig。`scripts/kbuild-source.json` 记录原版文件与许可证。�
   开发头与共享库由 `libreliefos` 包提供，明确链接直接使用的共享库。
 - 同一 `O` 的实际构建互斥，不同 `O` 可并行。构建不写源码树。
   `clean/distclean` 只清带所有权标记的输出，保留共享缓存。
-- `SOURCE_DATE_EPOCH` 默认取提交时间。发布使用递增包序号和已签名快照。
+- `SOURCE_DATE_EPOCH` 默认取主仓提交时间；内核编译、导出及实体包的
+  `KERNEL_SOURCE_DATE_EPOCH` 默认取 ReliefNT 提交时间。发布使用递增包序号和已签名快照。
   检查包的归属、内容、权限、依赖和失败清理。内核模块使用版本化目录。
 - 原生宿主回归使用 `make test`，内核独立验证委托 ReliefNT。
   签名仓库、启动、安装和升级检查使用 `tests/integration/` 与 CI 的实际流程。

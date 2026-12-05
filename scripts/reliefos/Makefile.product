@@ -7,7 +7,7 @@ reliefos_product_operation_sdk := runtime
 
 .PHONY: $(reliefos_arch_goals) $(reliefos_run_goals)
 $(reliefos_arch_goals):
-	$(Q)SOURCE_DATE_EPOCH='$(SOURCE_DATE_EPOCH)' bash '$(RELIEFOS_SRC)/tools/build/arch-root.sh' \
+	$(Q)SOURCE_DATE_EPOCH='$(SOURCE_DATE_EPOCH)' KERNEL_SOURCE_DATE_EPOCH='$(KERNEL_SOURCE_DATE_EPOCH)' bash '$(RELIEFOS_SRC)/tools/build/arch-root.sh' \
 	    '$(or $(reliefos_product_operation_$@),$(call reliefos_product_operation,$@))' \
 	    '$(RELIEFOS_SRC)' '$(abspath $(O))' '$(PROFILE)'
 
