@@ -31,7 +31,7 @@ case $operation in
             exit 0
         fi
         [[ $code == 200 ]] || fail "could not fetch the published manifest (HTTP $code)"
-        entry='^[a-f0-9]{64}  \./(source-commit|rpr\.gpg|rpr\.(db|files)(\.sig)?|[A-Za-z0-9._+-]+\.pkg\.tar\.zst(\.sig)?)$'
+        entry='^[a-f0-9]{64}  \./(source-commit|kernel-history(\.sig)?|rpr\.gpg|rpr\.(db|files)(\.sig)?|[A-Za-z0-9._+-]+\.pkg\.tar\.zst(\.sig)?)$'
         declare -A members=()
         while IFS= read -r line; do
             [[ $line =~ $entry ]] || fail 'published checksum manifest contains an invalid entry'
@@ -67,9 +67,23 @@ case $operation in
         previous=$parent/$snapshot
         current=$output/pages/rpr
         [[ -d $current && -f $current/rpr.db ]] || fail 'assemble the new Pages snapshot first'
+        kernel_history=$previous/kernel-history
+        if [[ -f $kernel_history ]]; then
+            gpgv --keyring "$previous/rpr.gpg" -- "$kernel_history.sig" "$kernel_history"
+        else
+            # First bounded publication: the new history includes the previous
+            # active kernel; do not reintroduce every legacy historical payload.
+            kernel_history=$current/kernel-history
+            [[ -f $kernel_history ]] || fail 'missing bounded kernel history'
+            gpgv --keyring "$current/rpr.gpg" -- "$kernel_history.sig" "$kernel_history"
+        fi
         shopt -s nullglob
         for package in "$previous"/*.pkg.tar.zst; do
             name=${package##*/}
+            if [[ $name =~ ^reliefos-kernel-.*-[0-9a-f]{64}-1-1-x86_64\.pkg\.tar\.zst$ ]] &&
+                ! grep -Fxq -- "$name" "$kernel_history"; then
+                continue
+            fi
             if [[ -e $current/$name ]]; then
                 cmp -s -- "$package" "$current/$name" || fail "package changed without a new filename: $name"
                 continue
