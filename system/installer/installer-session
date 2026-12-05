@@ -8,11 +8,10 @@ if [[ ${1-} == --desktop ]]; then
     export XDG_SESSION_DESKTOP=icewm DESKTOP_SESSION=icewm
     /usr/bin/icewm-session &
     window_manager=$!
-    cleanup() {
+    trap '
         kill "$window_manager" 2>/dev/null || :
         wait "$window_manager" 2>/dev/null || :
-    }
-    trap cleanup EXIT
+    ' EXIT
     # The installer owns the session lifetime. A WM exit must not interrupt an
     # installation already writing to disk; Xorg stays up until it completes.
     /usr/bin/installer --graphical
