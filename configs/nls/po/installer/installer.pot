@@ -14,7 +14,7 @@ msgstr ""
 msgid "Account setup failed"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:198
+#: userland/apps/installer/main.cpp:201
 msgid "Accounts"
 msgstr ""
 
@@ -22,15 +22,15 @@ msgstr ""
 msgid "Add to Favorites"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:793
+#: userland/apps/installer/main.cpp:805
 msgid "Add to plan"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:975
+#: userland/apps/installer/main.cpp:987
 msgid "Administrator: root"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:546
+#: userland/apps/installer/main.cpp:558
 msgid "After installation, update ReliefOS with pacman -Syu."
 msgstr ""
 
@@ -42,7 +42,7 @@ msgstr ""
 msgid "Another installation is already running"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:575
+#: userland/apps/installer/installer_tui.c:576
 msgid "Apply"
 msgstr ""
 
@@ -70,31 +70,31 @@ msgstr ""
 msgid "Automatic mode replaces its partition table; manual mode can preserve other partitions."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1042
+#: userland/apps/installer/main.cpp:1054
 msgid "Automatic partitioning creates a FAT32 ESP and an ext4 root. No BIOS Boot partition is needed."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1043
+#: userland/apps/installer/main.cpp:1055
 msgid "Automatic partitioning creates an unformatted BIOS Boot partition, a FAT32 ESP and an ext4 root. BIOS also uses the FAT32 partition for boot files."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:651
+#: userland/apps/installer/main.cpp:663
 msgid "Automatic plan: BIOS Boot 1 MiB; ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:650
+#: userland/apps/installer/main.cpp:662
 msgid "Automatic plan: ESP 512 MiB FAT32; root %llu MiB ext4.\nThis replaces all existing partitions only after confirmation."
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:276
+#: userland/apps/installer/installer_tui.c:277
 msgid "B BIOS  E ESP  R /  D Data  . Free"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:893
+#: userland/apps/installer/main.cpp:905
 msgid "BIOS Boot"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:496
+#: userland/apps/installer/installer_tui.c:497
 msgid "Back"
 msgstr ""
 
@@ -122,15 +122,15 @@ msgstr ""
 msgid "Cannot initialize the terminal or installer log"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:611
+#: userland/apps/installer/installer_log.c:36
 msgid "Cannot read installer log"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:680
+#: userland/apps/installer/main.cpp:692
 msgid "Cannot read the partition layout"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:559
+#: userland/apps/installer/main.cpp:571
 msgid "Cannot read the selected disk"
 msgstr ""
 
@@ -138,15 +138,15 @@ msgstr ""
 msgid "Cannot select the requested locale."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:371
+#: userland/apps/installer/main.cpp:382
 msgid "Cannot start the installation worker"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:717
+#: userland/apps/installer/main.cpp:729
 msgid "Cannot update the partition plan"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:822
+#: userland/apps/installer/main.cpp:834
 msgid "Change added to the installation plan."
 msgstr ""
 
@@ -162,7 +162,7 @@ msgstr ""
 msgid "Changes remain pending until you confirm the installation. Going back keeps your choices."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1157
+#: userland/apps/installer/main.cpp:1169
 msgid "Check the target and planned changes. Use Back or the sidebar to change your choices."
 msgstr ""
 
@@ -178,7 +178,7 @@ msgstr ""
 msgid "Choose a language, then configure your installation. You can return to earlier steps before installing."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1059
+#: userland/apps/installer/main.cpp:1071
 msgid "Choose bootloaders"
 msgstr ""
 
@@ -186,7 +186,7 @@ msgstr ""
 msgid "Choose how this disk will start. Selecting BIOS and UEFI supports both firmware types; the partition plan follows this choice."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1098
+#: userland/apps/installer/main.cpp:1110
 msgid "Choose the desktop and additional disk space for virtual memory."
 msgstr ""
 
@@ -198,7 +198,7 @@ msgstr ""
 msgid "Choose the installed desktop and optional swapfile. These choices are included in the final review."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:504
+#: userland/apps/installer/main.cpp:516
 msgid "Choose the language for Setup and the installed system."
 msgstr ""
 
@@ -218,7 +218,7 @@ msgstr ""
 msgid "Configuring installed system"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:199
+#: userland/apps/installer/main.cpp:202
 msgid "Confirm"
 msgstr ""
 
@@ -234,7 +234,7 @@ msgstr ""
 msgid "Console only"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:561
+#: userland/apps/installer/installer_tui.c:562
 msgid "Continue"
 msgstr ""
 
@@ -330,7 +330,7 @@ msgstr ""
 msgid "Discard changes"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:909
+#: userland/apps/installer/main.cpp:921
 msgid "Discard edits"
 msgstr ""
 
@@ -338,7 +338,7 @@ msgstr ""
 msgid "Discard partition changes"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:836
+#: userland/apps/installer/main.cpp:848
 msgid "Discard pending partition edits and reload the disk?"
 msgstr ""
 
@@ -346,7 +346,7 @@ msgstr ""
 msgid "Discard the pending partition changes and read the current disk layout again?"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:194
+#: userland/apps/installer/main.cpp:197
 msgid "Disk"
 msgstr ""
 
@@ -354,19 +354,19 @@ msgstr ""
 msgid "Disk "
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1175
+#: userland/apps/installer/main.cpp:1187
 msgid "Disk changes to apply"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:867
+#: userland/apps/installer/main.cpp:879
 msgid "Disk layout"
 msgstr ""
 
-#: userland/apps/installer/installer_tui_job.c:198
+#: userland/apps/installer/installer_tui_job.c:103
 msgid "Disk operations are running. Please wait for completion."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1201
+#: userland/apps/installer/main.cpp:1213
 msgid "Do not turn off this machine."
 msgstr ""
 
@@ -394,7 +394,7 @@ msgstr ""
 msgid "Erase all partitions on %s.\nCreate ESP: 512 MiB, format FAT32.\nCreate system root: %llu MiB, format ext4."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:868
+#: userland/apps/installer/main.cpp:880
 msgid "Erase disk and install automatically"
 msgstr ""
 
@@ -410,7 +410,7 @@ msgstr ""
 msgid "Exit"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:398
+#: userland/apps/installer/main.cpp:410
 msgid "Exit installer"
 msgstr ""
 
@@ -418,7 +418,7 @@ msgstr ""
 msgid "Exit the installer?"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:399
+#: userland/apps/installer/main.cpp:411
 msgid "Exit the installer? Unapplied disk changes and setup choices will be discarded."
 msgstr ""
 
@@ -442,8 +442,12 @@ msgstr ""
 msgid "Filesystem label"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:201
+#: userland/apps/installer/main.cpp:204
 msgid "Finish"
+msgstr ""
+
+#: userland/apps/installer/installer_log_view.h:106
+msgid "Follow log"
 msgstr ""
 
 #: configs/nls/messages/installer.c:24
@@ -466,7 +470,7 @@ msgstr ""
 msgid "Go back to edit any option. Nothing is written until you choose Install."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:535
+#: userland/apps/installer/main.cpp:547
 msgid "I accept the license terms"
 msgstr ""
 
@@ -486,7 +490,7 @@ msgstr ""
 msgid "Install"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:495
+#: userland/apps/installer/main.cpp:507
 msgid "Install ReliefOS"
 msgstr ""
 
@@ -510,11 +514,11 @@ msgstr ""
 msgid "Installation"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1223
+#: userland/apps/installer/main.cpp:1235
 msgid "Installation Complete"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1240
+#: userland/apps/installer/main.cpp:1252
 msgid "Installation Failed"
 msgstr ""
 
@@ -538,8 +542,12 @@ msgstr ""
 msgid "Installation has not been confirmed"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:278
+#: userland/apps/installer/installer_tui.c:279
 msgid "Installation layout - changes remain pending"
+msgstr ""
+
+#: userland/apps/installer/installer_log_view.h:105
+msgid "Installation log"
 msgstr ""
 
 #: configs/nls/messages/installer.c:14
@@ -554,7 +562,7 @@ msgstr ""
 msgid "Installation result"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:341
+#: userland/apps/installer/main.cpp:352
 msgid "Installation worker failed"
 msgstr ""
 
@@ -570,7 +578,7 @@ msgstr ""
 msgid "Installing packages"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1200
+#: userland/apps/installer/main.cpp:1212
 msgid "Installing system"
 msgstr ""
 
@@ -590,11 +598,11 @@ msgstr ""
 msgid "Invalid swap size"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:835
+#: userland/apps/installer/main.cpp:847
 msgid "Keep changes"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:398
+#: userland/apps/installer/main.cpp:410
 msgid "Keep configuring"
 msgstr ""
 
@@ -606,7 +614,7 @@ msgstr ""
 msgid "License"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:524
+#: userland/apps/installer/main.cpp:536
 msgid "License agreement"
 msgstr ""
 
@@ -614,11 +622,11 @@ msgstr ""
 msgid "Manage Favorites"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:659
+#: userland/apps/installer/main.cpp:671
 msgid "Manual layout: assign BIOS Boot, ESP and root roles. BIOS Boot stays unformatted."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:658
+#: userland/apps/installer/main.cpp:670
 msgid "Manual layout: assign a FAT32 ESP and an ext4 or ext3 root. BIOS Boot is not required for the selected bootloaders."
 msgstr ""
 
@@ -626,7 +634,7 @@ msgstr ""
 msgid "Manual partitioning"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:869
+#: userland/apps/installer/main.cpp:881
 msgid "Manual partitioning / keep other systems"
 msgstr ""
 
@@ -638,7 +646,7 @@ msgstr ""
 msgid "Mounting target filesystems"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Name"
 msgstr ""
 
@@ -650,7 +658,7 @@ msgstr ""
 msgid "New GPT"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:734
+#: userland/apps/installer/main.cpp:746
 msgid "New partition table added to the plan."
 msgstr ""
 
@@ -670,7 +678,11 @@ msgstr ""
 msgid "No disks were found"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1241
+#: userland/apps/installer/installer_log.c:31
+msgid "No installer log yet."
+msgstr ""
+
+#: userland/apps/installer/main.cpp:1253
 msgid "No writes will continue after this error."
 msgstr ""
 
@@ -682,7 +694,7 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:543
+#: userland/apps/installer/main.cpp:555
 msgid "Online installation"
 msgstr ""
 
@@ -698,7 +710,7 @@ msgstr ""
 msgid "Package installation failed"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Partition"
 msgstr ""
 
@@ -706,7 +718,7 @@ msgstr ""
 msgid "Partition %u  %s  %llu MiB  %s  %s%s"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:741
+#: userland/apps/installer/main.cpp:753
 msgid "Partition deletion added to the plan."
 msgstr ""
 
@@ -722,7 +734,7 @@ msgstr ""
 msgid "Partition operation failed"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:719
+#: userland/apps/installer/main.cpp:731
 msgid "Partition plan updated"
 msgstr ""
 
@@ -730,11 +742,11 @@ msgstr ""
 msgid "Partition role"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:856
+#: userland/apps/installer/main.cpp:868
 msgid "Partition role updated."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:196
+#: userland/apps/installer/main.cpp:199
 msgid "Partitions"
 msgstr ""
 
@@ -746,15 +758,15 @@ msgstr ""
 msgid "Password:"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:278
+#: userland/apps/installer/installer_tui.c:279
 msgid "Pending layout - written only after INSTALL confirmation."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:739
+#: userland/apps/installer/main.cpp:751
 msgid "Plan deletion"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:732
+#: userland/apps/installer/main.cpp:744
 msgid "Plan new table"
 msgstr ""
 
@@ -766,7 +778,7 @@ msgstr ""
 msgid "Power operation failed"
 msgstr ""
 
-#: userland/apps/installer/installer_tui_job.c:196
+#: userland/apps/installer/installer_tui_job.c:101
 msgid "Preparing operation"
 msgstr ""
 
@@ -782,19 +794,23 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:496
+#: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
+msgstr ""
+
+#: userland/apps/installer/installer_log_view.h:93
+msgid "Reading installer log..."
 msgstr ""
 
 #: configs/nls/messages/installer.c:26
 msgid "Ready"
 msgstr ""
 
-#: userland/apps/installer/installer_tty.c:132
+#: userland/apps/installer/installer_log_view.h:107
 msgid "Refresh"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1224
+#: userland/apps/installer/main.cpp:1236
 msgid "ReliefOS was installed to the selected disk."
 msgstr ""
 
@@ -806,11 +822,11 @@ msgstr ""
 msgid "Remove the installation media before rebooting."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1226
+#: userland/apps/installer/main.cpp:1238
 msgid "Remove the installation media, then restart."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:740
+#: userland/apps/installer/main.cpp:752
 msgid "Remove the selected partition when the installation is confirmed?"
 msgstr ""
 
@@ -826,7 +842,7 @@ msgstr ""
 msgid "Replace partition table"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:733
+#: userland/apps/installer/main.cpp:745
 msgid "Replace this disk's partition table in the installation plan? All existing partitions will be removed when you install."
 msgstr ""
 
@@ -838,11 +854,11 @@ msgstr ""
 msgid "Resize partition"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:381
+#: userland/apps/installer/installer_tui.c:382
 msgid "Resize the terminal to at least 60 columns and 20 rows."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:752
+#: userland/apps/installer/main.cpp:764
 msgid "Resizing changes the partition boundary. Existing filesystems cannot be shrunk here."
 msgstr ""
 
@@ -850,7 +866,7 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1234
+#: userland/apps/installer/main.cpp:1246
 msgid "Restart failed"
 msgstr ""
 
@@ -886,11 +902,11 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:594
+#: userland/apps/installer/main.cpp:606
 msgid "Select Installation Disk"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:503
+#: userland/apps/installer/main.cpp:515
 msgid "Select Language"
 msgstr ""
 
@@ -906,7 +922,7 @@ msgstr ""
 msgid "Select a target disk and review its layout again."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1060
+#: userland/apps/installer/main.cpp:1072
 msgid "Select the firmware used to start this disk. You can select both BIOS and UEFI."
 msgstr ""
 
@@ -914,7 +930,7 @@ msgstr ""
 msgid "Select the target disk"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:595
+#: userland/apps/installer/main.cpp:607
 msgid "Select the target. The disk layout is configured in the following steps."
 msgstr ""
 
@@ -922,11 +938,11 @@ msgstr ""
 msgid "Selected system does not support swap"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:244
+#: userland/apps/installer/main.cpp:247
 msgid "Setup"
 msgstr ""
 
-#: userland/apps/installer/installer_tui_job.c:200
+#: userland/apps/installer/installer_tui_job.c:105
 msgid "Show / hide log (F4)"
 msgstr ""
 
@@ -942,11 +958,11 @@ msgstr ""
 msgid "Shut down"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Size"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:761
+#: userland/apps/installer/main.cpp:773
 msgid "Size (MiB)"
 msgstr ""
 
@@ -954,7 +970,7 @@ msgstr ""
 msgid "Size in MiB"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1169
+#: userland/apps/installer/main.cpp:1181
 msgid "Skip"
 msgstr ""
 
@@ -970,7 +986,7 @@ msgstr ""
 msgid "Step %d of %d"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1174
+#: userland/apps/installer/main.cpp:1186
 msgid "Swap"
 msgstr ""
 
@@ -978,7 +994,7 @@ msgstr ""
 msgid "Swap requires an AHCI disk"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1134
+#: userland/apps/installer/main.cpp:1146
 msgid "Swap size (MiB)"
 msgstr ""
 
@@ -986,7 +1002,7 @@ msgstr ""
 msgid "Swap size in MiB"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1142
+#: userland/apps/installer/main.cpp:1154
 msgid "Swap uses space on the system partition and currently requires an AHCI disk. Enter a valid whole number of MiB."
 msgstr ""
 
@@ -994,11 +1010,11 @@ msgstr ""
 msgid "Synchronizing target filesystem"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:197
+#: userland/apps/installer/main.cpp:200
 msgid "System"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1097
+#: userland/apps/installer/main.cpp:1109
 msgid "System options"
 msgstr ""
 
@@ -1010,7 +1026,7 @@ msgstr ""
 msgid "System root: %s; format %s.\nESP: %s; %s.\nOther partitions are preserved except for the changes listed above."
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:495
+#: userland/apps/installer/installer_tui.c:496
 msgid "Tab / arrows: select   Space: toggle   PgUp/PgDn: scroll"
 msgstr ""
 
@@ -1046,15 +1062,15 @@ msgstr ""
 msgid "The system partition will be formatted. Review every pending change below."
 msgstr ""
 
-#: userland/apps/installer/installer_tui_job.c:202
+#: userland/apps/installer/installer_tui_job.c:107
 msgid "The terminal requested exit. Waiting for the disk operation to finish."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1188
+#: userland/apps/installer/main.cpp:1200
 msgid "These disk changes cannot be undone. Type INSTALL to confirm."
 msgstr ""
 
-#: userland/apps/installer/main.cpp:753
+#: userland/apps/installer/main.cpp:765
 msgid "This change is added to the plan. Nothing is written until installation is confirmed."
 msgstr ""
 
@@ -1066,19 +1082,19 @@ msgstr ""
 msgid "Type INSTALL to confirm installation"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:560
+#: userland/apps/installer/installer_tui.c:561
 msgid "Type the confirmation word"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:1229
+#: userland/apps/installer/main.cpp:1241
 msgid "UEFI boot file (add it in firmware if no automatic entry appears):"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:309
+#: userland/apps/installer/installer_tui.c:310
 msgid "Unallocated"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:688
+#: userland/apps/installer/main.cpp:700
 msgid "Unformatted"
 msgstr ""
 
@@ -1086,11 +1102,11 @@ msgstr ""
 msgid "Unnamed"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:494
+#: userland/apps/installer/installer_tui.c:495
 msgid "Up/Down: partition   PgUp/PgDn: page   Home/End: first/last   Tab: actions"
 msgstr ""
 
-#: userland/apps/installer/installer_tui.c:282
+#: userland/apps/installer/installer_tui.c:283
 msgid "Use"
 msgstr ""
 
@@ -1106,7 +1122,7 @@ msgstr ""
 msgid "Use as root"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:974
+#: userland/apps/installer/main.cpp:986
 msgid "User"
 msgstr ""
 
@@ -1118,7 +1134,11 @@ msgstr ""
 msgid "View log"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:784
+#: userland/apps/installer/main.cpp:278
+msgid "View log (F4)"
+msgstr ""
+
+#: userland/apps/installer/main.cpp:796
 msgid "Volume label"
 msgstr ""
 
