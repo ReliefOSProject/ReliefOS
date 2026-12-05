@@ -227,11 +227,14 @@ for package in "${glibc_only_packages[@]}"; do glibc_only[$package]=1; done
 mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/previous" \
     "$fixture/history-boot" "$fixture/history-incompatible-boot" \
     "$fixture/history-unconstrained-boot" "$fixture/history-wrong-arch-boot" \
-    "$fixture/history-old-update" "$fixture/history-new-update" "$fixture/history-changed-update"
+    "$fixture/history-old-update" "$fixture/history-new-update" "$fixture/history-changed-update" \
+    "$fixture/rebuilt"
+fixed_archives=()
 for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
     packages=("$output"/packages/arch/"$package"-*.pkg.tar.zst)
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"
+    fixed_archives+=("${packages[0]##*/}")
 done
 for package in "${app_packages[@]}"; do
     archive=$(<"$output/packages/arch/$package-current")
@@ -312,7 +315,20 @@ done
 cp -- "$fixture/history-new-update/.PKGINFO" "$fixture/history-changed-update/.PKGINFO"
 printf 'different package contents\n' > "$fixture/history-changed-update/changed"
 docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$history/packages/arch,dst=/archives,readonly" \
+    --env "RPR_FIXED_ARCHIVES=${fixed_archives[*]}" \
     --mount "type=bind,src=$fixture,dst=/fixture" "$image" bash -euc '
+    set -o pipefail
+    read -r -a fixed_archives <<< "$RPR_FIXED_ARCHIVES"
+    for archive in "${fixed_archives[@]}"; do
+        original=/archives/$archive
+        rebuilt=/fixture/rebuilt/$archive
+        zstd -qdc -- "$original" | zstd -q -1 --no-check -c > "$rebuilt"
+        if cmp -s -- "$original" "$rebuilt"; then
+            zstd -qdc -- "$original" | zstd -q -1 --check -c > "$rebuilt"
+        fi
+        ! cmp -s -- "$original" "$rebuilt"
+    done
     tar --zstd -cf "/fixture/$1" -C /fixture/history-payload .PKGINFO usr
     tar --zstd -cf "/fixture/$2" -C /fixture/history-old-update .PKGINFO
     tar --zstd -cf "/fixture/$3" -C /fixture/history-new-update .PKGINFO
@@ -354,6 +370,9 @@ for package in "${app_packages[@]}"; do
     printf '%s\n' "$old_app" > "$history/packages/arch/$package-current"
 done
 publish_history
+previous_snapshot=$history/rpr-testing/$(<"$history_pointer")
+# A rebuild can change the archive bytes without changing the package version.
+cp -- "$fixture"/rebuilt/*.pkg.tar.zst "$history/packages/arch/"
 printf '%s\n%s\n' "$new_payload" "$new_update" > "$history/packages/arch/reliefos-kernel-current"
 printf '%s\n' "$boot" > "$history/packages/arch/reliefos-boot-current"
 printf '%s\n' "$runtime" > "$history/packages/arch/libreliefos-current"
@@ -363,6 +382,13 @@ done
 publish_history
 published_id=$(<"$history_pointer")
 history_snapshot=$history/rpr-testing/$published_id
+mkdir -p -- "$history/ci" "$history/pages"
+printf '%s\n' "${previous_snapshot##*/}" > "$history/ci/previous-rpr"
+cp -al -- "$history_snapshot" "$history/pages/rpr"
+bash "$source_root/scripts/ci/restore-rpr.sh" retain "$history"
+for archive in "${fixed_archives[@]}"; do
+    cmp -- "$previous_snapshot/$archive" "$history/pages/rpr/$archive"
+done
 cmp -- "$fixture/$old_payload" "$history_snapshot/$old_payload"
 test -s "$history_snapshot/$old_payload.sig"
 tar -tzf "$history_snapshot/rpr.db" > "$scratch/history-db"

@@ -15,7 +15,6 @@ source_commit=$(git -C "$source_root" rev-parse --verify 'HEAD^{commit}') ||
 for tool in gpg gpgv; do
     command -v "$tool" >/dev/null || fail "missing host tool: $tool"
 done
-fixed_archives=("${archives[@]}")
 home=$(realpath -e -- "${RPR_GNUPGHOME:?use a dedicated GnuPG signing home}")
 fingerprint=${RPR_SIGNING_FINGERPRINT:?set the full primary signing-key fingerprint}
 fingerprint=${fingerprint^^}
@@ -29,7 +28,7 @@ primary=$("${gpg[@]}" --with-colons --fingerprint --list-secret-keys "$fingerpri
 
 shopt -s nullglob
 inputs=()
-archives=()
+fixed_archives=()
 for package in paru:x86_64 reliefos-filesystem:any reliefos-st:x86_64 reliefos-desktop:any; do
     name=${package%:*}
     arch=${package#*:}
@@ -38,8 +37,9 @@ for package in paru:x86_64 reliefos-filesystem:any reliefos-st:x86_64 reliefos-d
         fail "expected exactly one regular $name archive; run arch-build in this output"
     [[ ${candidates[0]##*/} =~ ^[A-Za-z0-9._+-]+$ ]] || fail 'invalid package filename'
     inputs+=("${candidates[0]}")
-    archives+=("${candidates[0]##*/}")
+    fixed_archives+=("${candidates[0]##*/}")
 done
+archives=("${fixed_archives[@]}")
 
 runtime_pointer=$output/packages/arch/libreliefos-current
 [[ -f $runtime_pointer && ! -L $runtime_pointer ]] || fail 'missing regular runtime package pointer; run arch-build'
