@@ -43,5 +43,9 @@ grep -Fxq "depend = libalpm.so=${alpm%%.*}-64" "$pending/pkginfo"
 bsdtar -xOf "$archive" usr/bin/paru > "$pending/paru"
 chmod 755 "$pending/paru"
 "$pending/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
-mv -fT -- "$archive" "$packages/${archive##*/}"
-printf 'paru package: %s/%s\n' "$packages" "${archive##*/}"
+published=$packages/${archive##*/}
+mv -fT -- "$archive" "$published"
+for stale in "$packages"/paru-*-x86_64.pkg.tar.zst{,.sig}; do
+    [[ $stale == "$published" ]] || rm -f -- "$stale"
+done
+printf 'paru package: %s\n' "$published"
