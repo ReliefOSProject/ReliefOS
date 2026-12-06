@@ -5,7 +5,7 @@ source "${RELIEFOS_SOURCE_ROOT:?build via make build}/tools/build/arch-guest-pac
 reliefos_application_packages || return 1
 pkgname=("${application_packages[@]}")
 unset application_packages
-pkgver=5.3.4
+pkgver=5.4.0
 pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS graphical applications'
 arch=('x86_64')
