@@ -10,67 +10,67 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: userland/apps/osver/main.cpp:56
+#: userland/apps/osver/main.cpp:176
 msgid "About ReliefOS"
 msgstr "ReliefOS について"
 
-#: userland/apps/osver/main.cpp:58
-msgid "About this operating system"
-msgstr "このオペレーティングシステムについて"
-
-#: userland/apps/fltk_support.h:48
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/osver/main.cpp:68
-msgid "Build and runtime components"
-msgstr "ビルドおよび実行時コンポーネント"
+#: userland/apps/osver/main.cpp:128
+msgid "Architecture"
+msgstr "アーキテクチャ"
 
-#: userland/apps/osver/main.cpp:60
-msgid "Build time"
-msgstr "ビルド日時"
+#: userland/apps/osver/main.cpp:136
+msgid "Build time (UTC)"
+msgstr "ビルド日時 (UTC)"
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/osver/main.cpp:239
 msgid "Close"
 msgstr "閉じる"
 
-#: userland/apps/osver/main.cpp:60
-msgid "Copyright"
-msgstr "著作権"
+#: userland/apps/osver/main.cpp:231
+msgid "Copy details"
+msgstr "情報をコピー"
+
+#: userland/apps/osver/main.cpp:144
+msgid "Core packages"
+msgstr "主要パッケージ"
 
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "画像をデコードできません"
 
-#: userland/apps/osver/main.cpp:46
-msgid "Could not read system version information"
-msgstr "システムのバージョン情報を読み取れませんでした"
-
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "新しいフォルダーを作成"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/osver/main.cpp:132
+msgid "Desktop session"
+msgstr "デスクトップセッション"
+
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "お気に入り"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "ファイルシステム"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "ファイル名:"
 
@@ -78,62 +78,87 @@ msgstr "ファイル名:"
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/osver/main.cpp:60
+#: userland/apps/osver/main.cpp:124
 msgid "Kernel"
 msgstr "カーネル"
 
-#: userland/apps/osver/main.cpp:60
-msgid "Kernel version"
-msgstr "カーネルのバージョン"
-
-#: userland/apps/osver/main.cpp:34
+#: userland/apps/osver/main.cpp:44
 msgid "Logo unavailable"
 msgstr "ロゴを利用できません"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新しいフォルダーを作成しますか?"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "いいえ"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "既存のファイルを選択してください。"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "隠しファイルを表示"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "表示:"
 
-#: userland/apps/osver/main.cpp:42
-msgid "System version information"
-msgstr "システムのバージョン情報"
+#: userland/apps/osver/main.cpp:140
+msgid "Source revision"
+msgstr "ソースリビジョン"
 
-#: userland/apps/osver/main.cpp:51
+#: userland/apps/osver/main.cpp:235
+msgid "System information copied"
+msgstr "システム情報をコピーしました"
+
+#: userland/apps/osver/main.cpp:82
 msgid "Unavailable"
 msgstr "利用不可"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/osver/main.cpp:185
+msgid "Version %s"
+msgstr "バージョン %s"
+
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
+
+#~ msgid "About this operating system"
+#~ msgstr "このオペレーティングシステムについて"
+
+#~ msgid "Build and runtime components"
+#~ msgstr "ビルドおよび実行時コンポーネント"
+
+#~ msgid "Build time"
+#~ msgstr "ビルド日時"
+
+#~ msgid "Copyright"
+#~ msgstr "著作権"
+
+#~ msgid "Could not read system version information"
+#~ msgstr "システムのバージョン情報を読み取れませんでした"
+
+#~ msgid "Kernel version"
+#~ msgstr "カーネルのバージョン"
+
+#~ msgid "System version information"
+#~ msgstr "システムのバージョン情報"
