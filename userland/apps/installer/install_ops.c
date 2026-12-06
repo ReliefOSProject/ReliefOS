@@ -1177,7 +1177,7 @@ static int installer_online_transaction(const char *work, const char **failure)
     if (setup.swap_enabled) {
         *failure = T("Invalid swap size");
         if (!installer_swap_size_valid(setup.swap_size_mib)) return -EINVAL;
-        *failure = T("Swap requires an AHCI disk");
+        *failure = T("Swap requires a supported AHCI, NVMe, or VirtIO-Block disk");
         result = installer_swap_storage_supported(boot.disk_path);
         if (result) return result;
     }

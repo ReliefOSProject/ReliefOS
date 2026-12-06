@@ -30,7 +30,13 @@ def fixture(root,kind):
     if kind!="platform":
         (parent/"subsystem").symlink_to("../../../bus/pci")
         if kind!="missing":
-            (parent/"class").write_text("0x010802\n" if kind=="nvme" else "0x010601\n")
+            pci_class = "0x010802\n" if kind == "nvme" else \
+                "0x010601\n" if kind == "ahci" else "0x010000\n"
+            (parent/"class").write_text(pci_class)
+        if kind in ("virtio", "virtio-unknown"):
+            (parent/"vendor").write_text("0x1af4\n")
+            device = "0x1042\n" if kind == "virtio" else "0x1043\n"
+            (parent/"device").write_text(device)
     target=os.path.relpath(disk,root/"dev/block")
     if kind=="escape":target="/etc"
     (root/"dev/block/8:0").symlink_to(target)
@@ -53,9 +59,10 @@ def main():
     result=run(command)
     if result:return result
     failures=0
-    for name in ("ahci","nvme","platform","missing","escape"):
+    for name in ("ahci", "nvme", "virtio", "virtio-unknown", "platform", "missing", "escape"):
         root=args.output/name/"sys";fixture(root,name)
-        failures+=bool(run([binary,str(root),"yes" if name=="ahci" else "no",name]))
+        supported = name in ("ahci", "nvme", "virtio")
+        failures+=bool(run([binary,str(root),"yes" if supported else "no",name]))
     return 1 if failures else 0
 
 

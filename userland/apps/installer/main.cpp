@@ -1168,7 +1168,7 @@ static void build_system_page(void)
     swap_size_input->callback(swap_size_changed);
     if (!setup.swap_enabled) swap_size_input->deactivate();
     reliefos_fltk::style(swap_size_input);
-    make_label(T("Swap uses space on the system partition and currently requires an AHCI disk. Enter a valid whole number of MiB."),
+    make_label(T("Swap uses space on the system partition and requires a supported AHCI, NVMe, or VirtIO-Block disk. Enter a valid whole number of MiB."),
         CONTENT_X, 398, CONTENT_W, 54, 14, 1);
 }
 
