@@ -86,6 +86,18 @@ for backend in virtio svga; do
     done
 done
 
+set_pci 0x8086 0x1916
+run_wrapper 'HD 520 software rendering and DRM damage updates' :0 vt1
+config=$w/run/X11/xorg-intel-hd520.conf
+expect_argv -config "$config" :0 vt1
+grep -Fq 'Driver "modesetting"' "$config" || fail 'HD 520 did not select modesetting'
+grep -Fq 'Option "AccelMethod" "none"' "$config" || fail 'HD 520 attempted glamor'
+grep -Fq 'Option "SWcursor" "true"' "$config" || fail 'HD 520 disabled its software cursor'
+grep -Fq 'Option "PageFlip" "false"' "$config" || fail 'HD 520 enabled Xorg Present flips'
+run_wrapper 'HD 520 administrator config' :0 -config '/etc/X11/custom.conf' vt1
+expect_argv :0 -config '/etc/X11/custom.conf' vt1
+[ ! -d "$w/run/X11" ] || fail 'administrator override generated a hardware configuration'
+
 set_pci 0x1af4 0xffff
 run_wrapper 'unknown PCI device' :0 vt1
 expect_defaults
@@ -120,4 +132,4 @@ for result in 0 1; do
     printf '%s\n' -fb "$w/dev/fb0" -depth 32 > "$w/expected"
     cmp "$w/expected" "$w/fbset-argv" || fail 'fbdev depth setup arguments differ'
 done
-printf 'PASS Xorg wrapper: VirtIO/SVGA cursor policy, DRM/PCI fallbacks, fbdev depth, administrator overrides\n'
+printf 'PASS Xorg wrapper: VirtIO/SVGA cursor policy, HD 520, DRM/PCI fallbacks, fbdev depth, administrator overrides\n'

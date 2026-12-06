@@ -18,14 +18,14 @@ exec <"$tty" >"$tty" 2>&1
 if test ! -c /dev/dri/card0 && test -c /dev/fb0 && command -v fbset >/dev/null; then
     fbset -fb /dev/fb0 -depth 32 || :
 fi
-# Hardware cursors let SVGA and VirtIO move the pointer without damaging the
-# scanout. VirtIO also enables fenced page flips. An explicitly selected
-# administrator configuration wins.
+# SVGA and VirtIO use hardware cursors, and VirtIO uses fenced page flips.
+# The HD 520 modesetting driver uses software rendering with DRM damage
+# updates. An explicitly selected administrator configuration wins.
 explicit_config=false
 for argument do
     case "$argument" in -config|-configdir) explicit_config=true ;; esac
 done
-backend= pageflip=
+backend= cursor= pageflip= device_options=
 pci=/sys/class/drm/card0/device
 if test "$explicit_config" = false && test -c /dev/dri/card0 &&
    test -r "$pci/vendor" && test -r "$pci/device"; then
@@ -33,10 +33,20 @@ if test "$explicit_config" = false && test -c /dev/dri/card0 &&
     read -r vendor <"$pci/vendor" || :
     read -r device <"$pci/device" || :
     case "$vendor:$device" in
-        0x15ad:0x0405) backend=svga ;;
+        0x15ad:0x0405)
+            backend=svga
+            cursor='s/Option "SWcursor" "true"/Option "SWcursor" "false"/'
+            ;;
         0x1af4:0x1050)
             backend=virtio
+            cursor='s/Option "SWcursor" "true"/Option "SWcursor" "false"/'
             pageflip='s/Option "PageFlip" "false"/Option "PageFlip" "true"/'
+            ;;
+        0x8086:0x1916)
+            backend=intel-hd520
+            device_options='/Identifier "Card0"/a\
+    Driver "modesetting"\
+    Option "AccelMethod" "none"'
             ;;
     esac
 fi
@@ -44,8 +54,7 @@ if test -n "$backend"; then
     config="/run/X11/xorg-$backend.conf"
     mkdir -p /run/X11
     temporary=$(mktemp "/run/X11/xorg-$backend.XXXXXX")
-    if sed -e 's/Option "SWcursor" "true"/Option "SWcursor" "false"/' \
-           -e "$pageflip" /etc/X11/xorg.conf >"$temporary"; then
+    if sed -e "$cursor" -e "$pageflip" -e "$device_options" /etc/X11/xorg.conf >"$temporary"; then
         mv -f "$temporary" "$config"
         set -- -config "$config" "$@"
     else
