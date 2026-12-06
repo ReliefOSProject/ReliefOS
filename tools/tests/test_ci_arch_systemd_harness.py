@@ -186,7 +186,7 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         _, commands = self.launch("direct ext4 modules=1", direct_root=True)
         command = next(line for line in commands if line.startswith("multiboot2 "))
         self.assertIn("$reliefos_root_policy", command)
-        self.assertIn("module2 $reliefos_initramfs initramfs", commands)
+        self.assertIn("module2 --nounzip $reliefos_initramfs initramfs", commands)
 
     def test_upgrade_uses_previous_slot_and_leaves_trial_unconfirmed_when_requested(self):
         _, previous = self.launch("initramfs", action="previous", previous=True)

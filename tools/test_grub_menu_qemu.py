@@ -59,7 +59,7 @@ def build_fixture(output, fallback):
     config = (ROOT / "boot/grub/grub.cfg").read_text()
     # Retain every menu argument and guard; never load a kernel in this fixture.
     config = re.sub(r"\bmultiboot2 (?=\$reliefos_)", "menu_probe_kernel ", config)
-    config = re.sub(r"\bmodule2 (?=\$reliefos_)", "menu_probe_module ", config)
+    config = re.sub(r"\bmodule2 (?=--nounzip \$reliefos_)", "menu_probe_module ", config)
     config = re.sub(r"(?m)^(\s*)boot$", r"\1menu_probe_boot", config)
     config += '''
 set timeout=-1

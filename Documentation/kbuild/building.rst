@@ -100,9 +100,9 @@ initramfs 生成，临时验证产物不进入归档。
 版本回退或同一版本的不同内容。
 
 安装系统后，可运行 ``reliefos-mkinitramfs /usr/lib/modules/<release> /boot/initramfs-<release>.img``
-为指定内核生成未压缩的通用 initramfs。命令核对内核包的文件归属、完整性和 initramfs
-配置，使用该 release 的配置和模块目录调用 dracut，并检查归档和 ``init``。成功时在
-目标目录原子替换输出，失败时保留原有文件。
+为指定内核生成通用 initramfs，并按其配置选择 Zstandard、gzip 或原始 CPIO。
+命令核对内核包的文件归属、完整性和 initramfs 配置，使用该 release 的配置和模块目录
+调用 dracut，并检查归档和 ``init``。成功时在目标目录原子替换输出，失败时保留原有文件。
 
 dracut 对支持文件名填充的内核启用增强 CPIO。重建早期内核的启动归档时使用普通 CPIO。
 

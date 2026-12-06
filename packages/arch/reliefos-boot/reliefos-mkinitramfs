@@ -166,19 +166,40 @@ else
     if grep -Fxq CONFIG_RELIEFNT_INITRAMFS_PADDED_NAMES=y "$module_source/config"; then
         cpio_format=(--enhanced-cpio)
     fi
+    compression=(--no-compress)
+    if grep -Fxq CONFIG_RD_ZSTD=y "$module_source/config"; then
+        compression=(--zstd)
+    elif grep -Fxq CONFIG_RD_GZIP=y "$module_source/config"; then
+        compression=(--gzip)
+    fi
     rule=59-reliefos-block-state.rules
     console_policy=/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf
     dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
         --include "/usr/lib/reliefos/initramfs/$rule" "/usr/lib/udev/rules.d/$rule" \
         --include "$console_policy" "$console_policy" \
-        "${cpio_format[@]}" --no-compress --no-early-microcode "$archive" || fail 'dracut generation failed'
+        "${cpio_format[@]}" "${compression[@]}" --no-early-microcode "$archive" || fail 'dracut generation failed'
 fi
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'
-magic=$(head -c 6 -- "$archive")
+magic=$(od -An -tx1 -N4 -- "$archive" | tr -d '[:space:]')
+decoded=$archive
+case $magic in
+    28b52ffd)
+        grep -Fxq CONFIG_RD_ZSTD=y "$module_source/config" || fail 'kernel does not support Zstandard initramfs'
+        decoded=$pending/decoded.cpio
+        zstd -q -d -c -- "$archive" > "$decoded" || fail 'invalid Zstandard initramfs'
+        ;;
+    1f8b*)
+        grep -Fxq CONFIG_RD_GZIP=y "$module_source/config" || fail 'kernel does not support gzip initramfs'
+        decoded=$pending/decoded.cpio
+        gzip -d -c -- "$archive" > "$decoded" || fail 'invalid gzip initramfs'
+        ;;
+esac
+magic=$(head -c 6 -- "$decoded")
 [[ $magic == 070701 || $magic == 070702 ]] || fail 'dracut produced an unsupported archive'
-cpio --quiet -it < "$archive" > "$pending/members" || fail 'dracut produced an unreadable archive'
+cpio --quiet -it < "$decoded" > "$pending/members" || fail 'dracut produced an unreadable archive'
 grep -Eq '^(\./)?init$' "$pending/members" || fail 'initramfs has no init entry'
 rm -- "$pending/members"
+if [[ $decoded != "$archive" ]]; then rm -- "$decoded"; fi
 chmod 644 -- "$archive"
 if (( bundle_mode )); then
     mv -nT -- "$pending" "$directory/$name" || fail 'cannot publish bundle preparation'

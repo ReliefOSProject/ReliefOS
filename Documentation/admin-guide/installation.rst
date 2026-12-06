@@ -42,8 +42,9 @@ ext4 分区；这不等同于安装器支持在 4Kn 磁盘上全新安装，也�
 安装介质布局
 ============
 
-安装器 ISO 使用 ReliefNT 和未压缩的 CPIO initramfs，由 systemd 启动可写的
-安装环境。ISO 光盘只读挂载，提供引导资源；目标系统的软件包不从镜像复制。
+安装器 ISO 通过 ReliefNT 加载 CPIO initramfs，由 systemd 启动可写的安装环境。
+构建时根据镜像内核配置优先选择 Zstandard，其次选择 gzip 或原始 CPIO。
+ISO 光盘只读挂载，提供引导资源；目标系统的软件包从在线仓库安装。
 安装时必须联网访问 Arch 官方仓库和 ReliefOS 软件包仓库（RPR）。
 安装器在写盘前独立验证 RPR 数据库的签名，并为所选桌面解析依赖和估算容量。
 pacman 校验软件包签名，再安装到目标磁盘。安装后的系统有自己的 pacman 信任数据库。

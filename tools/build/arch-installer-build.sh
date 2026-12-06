@@ -38,6 +38,12 @@ mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
 install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
 install -m644 -- "$root/install/esp/grub/fonts/unicode.pf2" "$work/tree/grub/fonts/"
 printf 'ReliefOS online installer v1\n' > "$work/tree/reliefos.id"
+live_compression=(cat)
+if grep -Fxq CONFIG_RD_ZSTD=y "$bundle/usr/lib/modules/$release/config"; then
+    live_compression=(zstd --quiet --check -T1 -10 -c)
+elif grep -Fxq CONFIG_RD_GZIP=y "$bundle/usr/lib/modules/$release/config"; then
+    live_compression=(gzip -n -c)
+fi
 # The already checked generic dracut archive can boot a fresh target with the
 # same kernel and early userspace. Move it before removing bundle staging.
 cache=$root/usr/lib/reliefos/installer-initramfs
@@ -76,7 +82,8 @@ for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
     install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
 done
 find "$root" -exec touch -h -d "@$epoch" {} +
-(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) > "$work/initramfs.cpio"
+(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
+    "${live_compression[@]}" > "$work/initramfs.cpio"
 
 sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \
     "$work/initramfs.cpio" "$source_root/boot/grub/arch-installer.cfg" \
