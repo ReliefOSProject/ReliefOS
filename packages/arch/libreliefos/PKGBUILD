@@ -1,7 +1,7 @@
 # Build from the current ReliefOS checkout and its initialized submodules.
 # The offline arch-build entry supplies RELIEFOS_SOURCE_ROOT and a writable BUILDDIR.
 pkgname=libreliefos
-pkgver=5.3.4
+pkgver=5.4.0
 pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS userspace runtime and development headers for glibc'
 arch=('x86_64')
