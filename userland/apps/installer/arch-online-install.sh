@@ -265,7 +265,8 @@ DEVICES
             # optional and currently unavailable, so use pacman's native knob.
             sed -i -E 's/^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 10/
                 /^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/d
-                /^[[:space:]]*\[options\][[:space:]]*$/a DisableSandboxFilesystem' \
+                /^[[:space:]]*#?[[:space:]]*(Color|ILoveCandy)[[:space:]]*$/d
+                /^[[:space:]]*\[options\][[:space:]]*$/a Color\nILoveCandy\nDisableSandboxFilesystem' \
                 "$root/etc/pacman.conf"
             if ! grep -Fxq 'Include = /etc/pacman.d/reliefos-rpr.conf' "$root/etc/pacman.conf"; then
                 grep -Eq '^\[core\][[:space:]]*$' "$root/etc/pacman.conf" ||

@@ -175,6 +175,8 @@ awk '/^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/ { next }
     "$root/etc/pacman.conf" > "$root/etc/pacman.conf.new"
 chmod --reference="$root/etc/pacman.conf" "$root/etc/pacman.conf.new"
 mv -f -- "$root/etc/pacman.conf.new" "$root/etc/pacman.conf"
+sed -i -E '/^[[:space:]]*#?[[:space:]]*(Color|ILoveCandy)[[:space:]]*$/d
+    /^[[:space:]]*\[options\][[:space:]]*$/a Color\nILoveCandy' "$root/etc/pacman.conf"
 : > "$root/etc/machine-id"
 rm -f -- "$root/var/lib/dbus/machine-id"
 rm -rf -- "$root/var/lib/pacman/sync"

@@ -527,6 +527,8 @@ fi
 test -s "$work/usr/share/pacman/keyrings/reliefos-production.gpg"
 cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
 grep -Fxq 'ParallelDownloads = 10' "$work/etc/pacman.conf"
+grep -Fxq 'Color' "$work/etc/pacman.conf"
+grep -Fxq 'ILoveCandy' "$work/etc/pacman.conf"
 grep -Fxq 'DisableSandboxFilesystem' "$work/etc/pacman.conf"
 grep -Fxq 'DownloadUser = alpm' "$work/etc/pacman.conf"
 awk '/^Include = \/etc\/pacman.d\/reliefos-rpr.conf$/ { included = 1 } /^\[core\]$/ { core = included; exit } END { if (!core) exit 1 }' "$work/etc/pacman.conf"
