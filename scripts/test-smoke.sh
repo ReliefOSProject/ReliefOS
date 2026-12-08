@@ -1,5 +1,5 @@
 #!/bin/sh
-# Check the online installation media and the installed system on both firmwares.
+# Check offline installation media and the installed system on BIOS and UEFI.
 set -eu
 src=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 build=$(realpath -e -- "${1:?pass the Arch product output directory}")

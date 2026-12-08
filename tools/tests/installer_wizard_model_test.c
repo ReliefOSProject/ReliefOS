@@ -1,4 +1,4 @@
-/* Exercise the online installer route independently of the UI and storage. */
+/* Exercise the offline installer route independently of the UI and storage. */
 #include "../../userland/apps/installer/model.h"
 #include <assert.h>
 #include <stddef.h>
@@ -36,6 +36,6 @@ int main(void)
     assert(!installer_model_can_go_back(INSTALLER_PAGE_LANGUAGE, 0));
     assert(!installer_model_can_cancel(INSTALLER_PAGE_PROGRESS, 0));
     assert(!installer_model_can_cancel(INSTALLER_PAGE_FINISH, 1));
-    puts("PASS online installer route and failed-attempt review");
+    puts("PASS offline installer route and failed-attempt review");
     return 0;
 }

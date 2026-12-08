@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check online-installer boot evidence collected from the serial console."""
+"""Check offline installer boot evidence collected from the serial console."""
 
 from pathlib import Path
 import sys

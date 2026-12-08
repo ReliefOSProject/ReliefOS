@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared by the offline Arch rootfs assembler and the online installer.
+# Shared by the Arch rootfs assembler and the offline installer.
 
 # Acknowledge only the work completed by this fresh root's offline package
 # transaction. Otherwise leave the normal first-boot conditions in place.

@@ -987,39 +987,28 @@ static void finish_install(int ret,
     refresh_ui();
 }
 
-/**
- * @brief Check the private marker that pacman has downloaded and verified all packages.
- * @param work Borrowed installer state directory, unique to this invocation.
- * @return Nonzero if the package download phase has completed.
- */
-static int installer_online_downloaded(const char *work)
-{
-    char marker[RELIEFOS_FS_PATH_LEN];
-    int n = snprintf(marker, sizeof(marker), "%s/packages-downloaded", work);
-    return n >= 0 && (size_t)n < sizeof(marker) && access(marker, F_OK) == 0;
-}
-
 /* Drain bounded helper output without blocking the worker or waiting for a
  * newline. A partial record survives until the next read. Long diagnostics are
  * logged in chunks and never treated as progress records. */
-struct installer_online_output {
+struct installer_offline_output {
     char line[2048];
     size_t used;
     int fragmented, eof;
 };
 
-static void installer_online_line(struct installer_online_output *output)
+static void installer_offline_line(struct installer_offline_output *output)
 {
     output->line[output->used] = 0;
     if (output->fragmented || !installer_package_progress_parse(&package_progress, output->line)) {
         fwrite(output->line, 1, output->used, stdout);
         putchar('\n');
+        fflush(stdout);
     }
     output->used = 0;
     output->fragmented = 0;
 }
 
-static int installer_online_output_read(int fd, struct installer_online_output *output)
+static int installer_offline_output_read(int fd, struct installer_offline_output *output)
 {
     char buffer[4096];
     size_t budget = 32768;
@@ -1030,7 +1019,7 @@ static int installer_online_output_read(int fd, struct installer_online_output *
         if (count <= 0) { if (!count) output->eof = 1; return 0; }
         budget -= (size_t)count;
         for (ssize_t i = 0; i < count; ++i) {
-            if (buffer[i] == '\n') { installer_online_line(output); continue; }
+            if (buffer[i] == '\n') { installer_offline_line(output); continue; }
             if (output->used == sizeof(output->line) - 1) {
                 fwrite(output->line, 1, output->used, stdout);
                 output->used = 0;
@@ -1043,22 +1032,21 @@ static int installer_online_output_read(int fd, struct installer_online_output *
 }
 
 /**
- * @brief Run an online helper and publish live package telemetry to both frontends.
+ * @brief Run the offline package helper and publish live package telemetry to both frontends.
  * @param operation Fixed helper subcommand.
  * @param work Borrowed installer state directory.
  * @param progress Initial progress value.
  * @param message Initial localized display label.
  * @return Zero for a completed stage, or negative errno on failure.
  */
-static int installer_online_run(const char *operation, const char *work,
+static int installer_offline_run(const char *operation, const char *work,
                                 uint32_t progress, const char *message)
 {
-    static const char helper[] = "/usr/libexec/reliefos/arch-online-install";
+    static const char helper[] = "/usr/libexec/reliefos/arch-offline-install";
     const char *desktop = setup.desktop == INSTALLER_DESKTOP_CONSOLE ? "console"
         : setup.desktop == INSTALLER_DESKTOP_XFCE ? "xfce" : "icewm";
     const char *locale = language_options[language_selection()].locale;
     char *const argv[] = {(char *)helper, (char *)operation, (char *)work, (char *)desktop,
-                          setup.geo_mirror ? (char *)"geo" : (char *)"automatic",
                           (char *)INSTALL_ROOT_MOUNT, (char *)locale,
                           setup.timezone[0] ? setup.timezone : (char *)"Etc/UTC", NULL};
     pid_t child;
@@ -1083,26 +1071,24 @@ static int installer_online_run(const char *operation, const char *work,
     if (initialized) posix_spawn_file_actions_destroy(&actions);
     close(descriptors[1]);
     if (result) { close(descriptors[0]); return -result; }
-    struct installer_online_output output = {0};
+    struct installer_offline_output output = {0};
     for (;;) {
-        installer_online_output_read(descriptors[0], &output);
+        installer_offline_output_read(descriptors[0], &output);
         pid_t pid = waitpid(child, &status, WNOHANG);
         if (pid == child) {
             /* The child is reaped; consume its remaining records before final
              * publication, without waiting on inherited daemon descriptors. */
-            while (installer_online_output_read(descriptors[0], &output)) {}
-            if (output.used) installer_online_line(&output);
+            while (installer_offline_output_read(descriptors[0], &output)) {}
+            if (output.used) installer_offline_line(&output);
             break;
         }
         if (pid < 0 && errno == EINTR) continue;
         if (pid < 0) { int error = errno; close(descriptors[0]); return -error; }
         if (installing) {
-            if (package_progress.phase >= INSTALLER_PACKAGES_INSTALL || installer_online_downloaded(work)) {
+            if (package_progress.phase >= INSTALLER_PACKAGES_INSTALL) {
                 if (progress < 55) progress = 55;
                 message = package_progress.phase == INSTALLER_PACKAGES_HOOKS
                     ? T("Running package hooks") : T("Installing packages");
-            } else if (package_progress.phase == INSTALLER_PACKAGES_VERIFY) {
-                message = T("Verifying downloaded packages");
             }
             unsigned value = installer_package_progress_value(&package_progress);
             if (value > progress) progress = value;
@@ -1119,12 +1105,12 @@ static int installer_online_run(const char *operation, const char *work,
         show_progress(value > progress ? value : progress, message, "");
     }
     if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return 0;
-    fprintf(stderr, "[installer.elf] online stage %s failed (wait status %#x)\n", operation, (unsigned)status);
+    fprintf(stderr, "[installer.elf] offline stage %s failed (wait status %#x)\n", operation, (unsigned)status);
     return -EIO;
 }
 
 /** @brief Load the package capacity estimate created by the signed preflight. */
-static int installer_online_capacity(const char *work, struct installer_capacity *capacity)
+static int installer_offline_capacity(const char *work, struct installer_capacity *capacity)
 {
     char path[128], trailing;
     snprintf(path, sizeof(path), "%s/root-bytes", work);
@@ -1142,7 +1128,7 @@ static int installer_online_capacity(const char *work, struct installer_capacity
 }
 
 /** @brief Read the verified bundle selected by the installer on the target filesystem. */
-static int installer_online_bundle(const char *work, char release[32], char path[256])
+static int installer_offline_bundle(const char *work, char release[32], char path[256])
 {
     char record[128], digest[65], trailing;
     snprintf(record, sizeof(record), "%s/kernel", work);
@@ -1158,7 +1144,7 @@ static int installer_online_bundle(const char *work, char release[32], char path
 }
 
 /** @brief Install packages, configure the new root and publish its own checked kernel bundle. */
-static int installer_online_transaction(const char *work, const char **failure)
+static int installer_offline_transaction(const char *work, const char **failure)
 {
     struct reliefos_boot_install_options boot = installer_boot_options();
     struct reliefos_boot_install_options medium = boot;
@@ -1182,10 +1168,10 @@ static int installer_online_transaction(const char *work, const char **failure)
         if (result) return result;
     }
 
-    *failure = T("Could not verify online repositories or installation settings");
-    result = installer_online_run("prepare", work, 3, T("Checking signed package repositories"));
+    *failure = T("Could not verify the installation media or settings");
+    result = installer_offline_run("prepare", work, 3, T("Checking signed packages on the installation media"));
     struct installer_capacity capacity;
-    if (!result) result = installer_online_capacity(work, &capacity);
+    if (!result) result = installer_offline_capacity(work, &capacity);
     if (result) return result;
     *failure = T("Could not prepare target filesystems");
     show_progress(10, T("Preparing target disk"), boot.disk_path);
@@ -1195,16 +1181,15 @@ static int installer_online_transaction(const char *work, const char **failure)
     result = reliefos_boot_validate_target(&boot);
     if (result) return result;
 
-    result = installer_online_run("install", work, 32, T("Downloading packages"));
+    result = installer_offline_run("install", work, 32, T("Verifying installation packages"));
     if (result) {
-        *failure = installer_online_downloaded(work) ? T("Package installation failed")
-                                                     : T("Package download failed");
+        *failure = T("Package installation failed");
         return result;
     }
     *failure = T("Could not configure installed system");
-    result = installer_online_run("configure", work, 83, T("Configuring installed system"));
+    result = installer_offline_run("configure", work, 83, T("Configuring installed system"));
     char bundle[256], release[32];
-    if (!result) result = installer_online_bundle(work, release, bundle);
+    if (!result) result = installer_offline_bundle(work, release, bundle);
     if (result) return result;
 
     *failure = T("Account setup failed");
@@ -1225,10 +1210,10 @@ static int installer_online_transaction(const char *work, const char **failure)
 }
 
 /** @brief Hold the live-media install lock for all checks and disk changes. */
-static int perform_online_install(const char **failure)
+static int perform_offline_install(const char **failure)
 {
     *failure = T("Could not create installer state");
-    int lock = open("/run/reliefos-online.lock", O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    int lock = open("/run/reliefos-install.lock", O_WRONLY | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
     if (lock < 0) return -errno;
     struct flock exclusive = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
     int result;
@@ -1239,10 +1224,10 @@ static int perform_online_install(const char **failure)
             result = -EBUSY;
         }
     } else {
-        char work[] = "/run/reliefos-online.XXXXXXXX";
+        char work[] = "/run/reliefos-install.XXXXXXXX";
         if (!mkdtemp(work)) result = -errno;
         else {
-            result = installer_online_transaction(work, failure);
+            result = installer_offline_transaction(work, failure);
             char *const args[] = {(char *)"rm", (char *)"-rf", (char *)"--", work, NULL};
             pid_t pid;
             if (posix_spawn(&pid, "/usr/bin/rm", NULL, NULL, args, environ) == 0)
@@ -1285,7 +1270,7 @@ int perform_install(void)
     install_success = 0;
     page = PAGE_PROGRESS;
     const char *failure;
-    ret = perform_online_install(&failure);
+    ret = perform_offline_install(&failure);
     explicit_bzero(setup.password, sizeof(setup.password));
     explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
     explicit_bzero(setup.root_password, sizeof(setup.root_password));

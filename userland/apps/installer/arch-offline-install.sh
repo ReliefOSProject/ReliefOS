@@ -1,25 +1,13 @@
 #!/bin/bash
-# Install into the mounted destination using the live media's signing policy.
+# Install into the mounted destination from signed packages on the boot medium.
 set -euo pipefail
 export LC_ALL=C PATH=/usr/bin:/usr/sbin
 umask 022
 
 fail() { printf 'installer: %s\n' "$*" >&2; exit 1; }
 
-# libalpm retains partially downloaded archives in the selected cache.
-retry() {
-    local attempt
-    for attempt in 1 2 3; do
-        if "$@"; then return 0; fi
-        (( attempt == 3 )) || sleep "$attempt"
-    done
-    return 1
-}
-
-# Pacman verifies the cached archives as part of the install transaction. A
-# separate download-only transaction would read and verify every archive twice.
 install_packages() {
-    local marker=$work/packages-downloaded log=$work/transaction.log attempt command total
+    local command total
     read -r total < "$work/package-count"
     [[ $total =~ ^[1-9][0-9]{0,5}$ ]] || fail 'invalid package count'
     # Pacman disables its progress callbacks when stdout is a pipe. A private
@@ -27,45 +15,34 @@ install_packages() {
     # the collector turns redraws into frontend telemetry and readable logs.
     printf -v command '%q ' stdbuf -oL "${pacman[@]}" --logfile "$work/install-pacman.log" \
         -S "${guest_packages[@]}"
-    for attempt in 1 2 3; do
-        if TERM=dumb SHELL=/bin/bash script --quiet --flush --return \
-            --command "stty cols 640 rows 24 && exec $command" /dev/null 2>&1 |
-            awk -v marker="$marker" -v total="$total" \
-                -f /usr/libexec/reliefos/arch-package-progress.awk | tee "$log"; then
-            return 0
-        fi
-        # The download error is reported before the package transaction starts.
-        # A failed install script, hook, or package write must reach the caller.
-        if [[ -e $marker ]] ||
-            ! grep -Fxq 'error: failed to commit transaction (failed to retrieve some files)' "$log"; then
-            return 1
-        fi
-        if (( attempt == 3 )); then return 2; fi
-        sleep "$attempt"
-    done
+    TERM=dumb SHELL=/bin/bash script --quiet --flush --return \
+        --command "stty cols 640 rows 24 && exec $command" /dev/null 2>&1 |
+        awk -v total="$total" -f /usr/libexec/reliefos/arch-package-progress.awk |
+        tee "$work/transaction.log"
 }
 
-# A RAM cache keeps package download, signature reads and extraction input off
-# the target disk. Keep half of the reported memory available to the live
-# system, including additional reserve for hooks and the graphical installer.
-mount_package_cache() {
-    local cache=$1 installed_capacity available_kib downloads bytes name_limit
-    read -r installed_capacity < "$work/root-bytes" || return 1
-    available_kib=$(awk '$1 == "MemAvailable:" { print $2; exit }' /proc/meminfo)
-    [[ $installed_capacity =~ ^[1-9][0-9]{0,12}$ && $available_kib =~ ^[1-9][0-9]{0,12}$ ]] || return 1
-    downloads=$(( (installed_capacity - 536870912) / 4 ))
-    (( downloads > 0 )) || return 1
-    bytes=$(( downloads + downloads / 8 + 64 * 1024 * 1024 ))
-    (( bytes + 512 * 1024 * 1024 <= available_kib * 512 )) || return 1
-    mount -t tmpfs -o "nosuid,nodev,noexec,mode=755,size=$bytes" tmpfs "$cache" || return 1
-    mounted+=("$cache")
-    if ! name_limit=$(stat -f -c %l -- "$cache") ||
-        [[ ! $name_limit =~ ^[0-9]{1,4}$ ]] || (( name_limit < 255 )); then
-        umount -- "$cache" || fail 'cannot retire incompatible in-memory package cache'
-        unset 'mounted[-1]'
-        return 1
-    fi
-    printf '[arch-online] staging downloaded packages in RAM (%s bytes)\n' "$bytes"
+# Check the links to the selected archives before passing them to pacman.
+check_media_packages() {
+    local filename extra size file count=0 bytes=0
+    local -a files=() sizes=()
+    while IFS=$'\t' read -r filename size extra; do
+        [[ $filename == ?*.pkg.tar.* && $filename != *[!a-zA-Z0-9@._+:~-]* &&
+           $size =~ ^[1-9][0-9]{0,11}$ && -z $extra ]] || fail 'invalid pacman package plan'
+        file=$work/cache/$filename
+        [[ -L $file && -L $file.sig && -f $file && -f $file.sig && -s $file.sig ]] ||
+            fail "incomplete archive or signature on installation media: $filename"
+        files+=("$file")
+        sizes+=("$size")
+        (( ++count, bytes += size ))
+    done < "$work/package-plan"
+    (( count > 0 && count <= 999999 && bytes > 0 && bytes <= 1000000000000 )) ||
+        fail 'invalid installation package set'
+    stat -Lc %s -- "${files[@]}" > "$work/archive-sizes"
+    printf '%s\n' "${sizes[@]}" | cmp -s -- - "$work/archive-sizes" ||
+        fail 'incorrect package archive size on installation media'
+    # Allow for unpacked data, filesystem metadata, and the prepared system.
+    printf '%s\n' "$((4 * bytes + 536870912))" > "$work/root-bytes"
+    printf '%s\n' "$count" > "$work/package-count"
 }
 
 # Locale data are produced by glibc's localedef. The Live system already
@@ -85,7 +62,7 @@ configure_locales() {
 
 # The boot archive belongs to the trusted Live build. Only use it with the
 # same kernel ABI and early userspace versions, with native generation as
-# the fallback when online packages have moved ahead of the ISO.
+# the fallback if the target's early userspace requires a different archive.
 copy_prepared_initramfs() {
     local release=$1 cache=/usr/lib/reliefos/installer-initramfs runtime
     [[ -s $cache/release && $(<"$cache/release") == "$release" ]] &&
@@ -96,7 +73,29 @@ copy_prepared_initramfs() {
         install -m644 -- "$cache/initramfs.cpio" "$root/run/reliefos-installer-initramfs.cpio"
 }
 
-mode=$1 work=$2 desktop=$3 mirror=$4
+# GnuPG can leave daemons running after pacman-key exits. Keep their working
+# directory and devices in the live system, and install only persistent state.
+initialize_target_keyring() (
+    local staging=$work/target-keyring installed=$root/etc/pacman.d/gnupg name item
+    name=$("$root/usr/libexec/reliefos/rpr-keyring" "$root")
+    trap 'gpgconf --homedir "$staging" --kill all' EXIT
+    pacman-key --gpgdir "$staging" --init
+    pacman-key --gpgdir "$staging" --populate-from "$root/usr/share/pacman/keyrings" \
+        --populate archlinux "$name"
+    gpgconf --homedir "$staging" --kill all
+    trap - EXIT
+    install -d -m 700 -- "$installed"
+    for item in gpg.conf gpg-agent.conf common.conf pubring.gpg pubring.kbx public-keys.d trustdb.gpg secring.gpg \
+        private-keys-v1.d openpgp-revocs.d; do
+        if [[ -e $staging/$item ]]; then
+            cp -a -- "$staging/$item" "$installed/"
+        fi
+    done
+    install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
+)
+
+(( $# == 6 )) || fail 'expected operation, state directory, desktop, target, locale and time zone'
+mode=$1 work=$2 desktop=$3 root=$4 locale=$5 zone=$6
 [[ $EUID == 0 && -d $work && ! -L $work ]] || fail 'invalid installer state directory'
 case $desktop in icewm|xfce|console) ;; *) fail 'invalid desktop profile' ;; esac
 # The installer package places this shared build input at the guest path.
@@ -105,82 +104,76 @@ source /usr/libexec/reliefos/arch-guest-packages
 declare -a guest_packages local_packages
 reliefos_guest_packages "$desktop"
 
-rpr_config=/etc/pacman.d/reliefos-rpr.conf
-rpr_key=/usr/share/pacman/keyrings/$(/usr/libexec/reliefos/rpr-keyring).gpg
-root=${5-}
-zone=$7
+media=/run/reliefosmedia/install/packages
 case $zone in ''|/*|*..*|*[!a-zA-Z0-9_+/-]*) fail 'invalid time zone' ;; esac
 pacman=(/usr/bin/pacman --config "$work/pacman.conf" --gpgdir /etc/pacman.d/gnupg
-    --noconfirm --color never)
+    --cachedir "$work/cache" --noconfirm --color never)
 
 case $mode in
     prepare)
-        [[ -s $rpr_config && -s $rpr_key ]] || fail 'missing signed RPR configuration'
-        grep -Eq '^Server = https?://[^[:space:]]+$' "$rpr_config" || fail 'RPR server must be online'
+        rm -f -- "$work/packages-verified"
+        if ! mountpoint -q -- /run/reliefosmedia || [[ ! -s $media/packages.lst ]]; then
+            fail 'missing offline installation packages'
+        fi
         [[ -f /usr/share/zoneinfo/$zone && $(head -c 4 -- "/usr/share/zoneinfo/$zone") == TZif ]] ||
             fail 'unknown time zone'
-        install -d -m 700 -- "$work/verify" "$work/db" "$work/cache"
-        case $mirror in
-            automatic) cp -- /etc/pacman.d/mirrorlist "$work/mirrorlist" ;;
-            geo)
-                # Pacman expands these placeholders when it reads the mirror list.
-                # shellcheck disable=SC2016
-                printf '%s\n' 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch' > "$work/mirrorlist"
-                ;;
-            *) fail 'invalid Arch mirror policy' ;;
-        esac
+        case $locale in en_US.UTF-8|zh_CN.UTF-8|ja_JP.UTF-8) ;; *) fail 'invalid locale' ;; esac
+        install -d -m 700 -- "$work/verify" "$work/db/sync" "$work/cache"
+        for repository in rpr core extra; do
+            cp -- "$media/$repository.db" "$work/db/sync/$repository.db"
+            if [[ $repository == rpr || -e $media/$repository.sig ]]; then
+                cp -- "$media/$repository.sig" "$work/db/sync/$repository.db.sig"
+            fi
+        done
         cat > "$work/pacman.conf" <<CONF
 [options]
 Architecture = x86_64
 SigLevel = Required DatabaseOptional TrustedOnly
-DisableDownloadTimeout
-ParallelDownloads = 10
-
-Include = $rpr_config
+[rpr]
+SigLevel = Required TrustedOnly
+Server = file://$work/cache
 
 [core]
-Include = $work/mirrorlist
+Server = file://$work/cache
 
 [extra]
-Include = $work/mirrorlist
+Server = file://$work/cache
 CONF
-        /usr/libexec/reliefos/pacman-keyring
-        pacman+=(--dbpath "$work/db" --cachedir "$work/cache" --logfile "$work/pacman.log")
-        retry "${pacman[@]}" -Sy || fail 'could not synchronize package databases'
-        # Even an Arch signing key trusted by pacman cannot sign the RPR index.
-        gpgv --homedir "$work/verify" --keyring "$rpr_key" -- \
+        pacman+=(--dbpath "$work/db" --logfile "$work/pacman.log")
+        # This key is pinned by the live image, independently of the update server.
+        gpgv --homedir "$work/verify" --keyring /usr/lib/reliefos/installer-rpr.gpg -- \
             "$work/db/sync/rpr.db.sig" "$work/db/sync/rpr.db"
-        "${pacman[@]}" -Sp --print-format 'size=%s' "${guest_packages[@]}" > "$work/package-sizes"
-        # Sync-mode %s is the download size. Reserve additional space for
-        # extraction, retained downloads, package metadata and dracut.
-        awk '/^size=[0-9]+$/ { bytes += substr($0, 6); packages++ }
-             END {
-                 if (!packages || !bytes || bytes > 1000000000000) exit 1
-                 printf "%.0f\n", 4 * bytes + 536870912
-             }' "$work/package-sizes" > "$work/root-bytes"
-        awk '/^size=[0-9]+$/ { packages++ } END { print packages }' \
-            "$work/package-sizes" > "$work/package-count"
-        printf '@reliefos-package 0 %s 0 0 0 0 0\t-\t-\t-\n' "$(<"$work/package-count")"
+        printf '[installer] resolving dependencies for %s\n' "$desktop"
+        "${pacman[@]}" -Sp --print-format $'%f\t%s' "${guest_packages[@]}" > "$work/package-plan"
+        # Prebuilt symlinks preserve the original filenames without copying
+        # any archive bytes or creating a process for each package.
+        cp -a -- /usr/lib/reliefos/installer-package-cache/. "$work/cache/"
+        check_media_packages
+        printf '[installer] checking %s package archives\n' "$(<"$work/package-count")"
+        printf '@reliefos-package 1 %s 0 0\t-\n' "$(<"$work/package-count")"
+        # Verify every selected archive with libalpm before formatting a disk.
+        "${pacman[@]}" -Sw "${guest_packages[@]}"
+        printf '%s\n' "$desktop" > "$work/packages-verified"
         ;;
     install|configure)
         [[ $root == /* && -d $root && ! -L $root && $root != / ]] || fail 'invalid target'
         mountpoint -q -- "$root" || fail 'target root is not mounted'
         mountpoint -q -- "$root/boot" || fail 'target boot directory is not mounted'
-        [[ -s $work/root-bytes ]] || fail 'package preflight must run first'
+        [[ -s $work/packages-verified && $(<"$work/packages-verified") == "$desktop" ]] ||
+            fail 'package preflight must run first'
+        if [[ $mode == configure && ! -f $work/packages-installed ]]; then
+            fail 'package installation must run first'
+        fi
         mkdir -p -- "$root"/{dev,proc,run,sys,var/lib/pacman}
         mounted=()
-        target_keyring_started=0
         keyring_pid=
+        sync=
         cleanup_mounts() {
             local i status=0
             if [[ -n $keyring_pid ]]; then
                 wait "$keyring_pid" || status=1
             fi
-            # GnuPG daemons can retain /dev/null in this target. Stop only
-            # daemons from the target pacman home while its mounts are live.
-            if (( target_keyring_started )); then
-                chroot "$root" /usr/bin/gpgconf --homedir /etc/pacman.d/gnupg --kill all || status=1
-            fi
+            if [[ -n $sync ]]; then rm -rf -- "$sync" || status=1; fi
             for ((i=${#mounted[@]}-1; i>=0; i--)); do
                 umount -- "${mounted[i]}" || status=1
             done
@@ -215,32 +208,18 @@ DEVICES
         ln -s /proc/self/fd/1 "$root/dev/stdout"
         ln -s /proc/self/fd/2 "$root/dev/stderr"
         if [[ $mode == install ]]; then
-            rm -f -- "$work/packages-downloaded" "$work/packages-installed" "$work/install-pacman.log"
-            cache=$root/var/cache/pacman/pkg
-            install -d -m 755 -- "$cache" "$work/hooks"
+            rm -f -- "$work/packages-installed"
+            install -d -m 755 -- "$work/hooks"
             ln -sf -- /dev/null "$work/hooks/60-reliefos-boot-preflight.hook"
             ln -sf -- /dev/null "$work/hooks/90-reliefos-boot-update.hook"
             db=$root/var/lib/pacman
-            install -d -m 755 -- "$db/sync"
-            cp -- "$work"/db/sync/*.db "$work"/db/sync/*.db.sig "$db/sync/"
-            pacman+=(--root "$root" --dbpath "$db" --cachedir "$cache" --hookdir "$work/hooks")
-            ram_cache=0
-            if mount_package_cache "$cache"; then ram_cache=1; fi
-            if install_packages; then
-                :
-            elif (( $? == 2 && ram_cache )); then
-                printf '[arch-online] retrying package downloads with the target disk cache\n'
-                umount -- "$cache" || fail 'cannot retire in-memory package cache'
-                unset 'mounted[-1]'
-                install_packages || fail 'package transaction with disk cache failed'
-            else
-                fail 'package transaction failed'
-            fi
+            mkdir -- "$db/sync"
+            sync=$db/sync
+            cp -- "$work"/db/sync/*.db "$work"/db/sync/*.db.sig "$sync/"
+            pacman+=(--root "$root" --dbpath "$db" --hookdir "$work/hooks")
+            install_packages || fail 'package transaction failed'
             "${pacman[@]}" --logfile "$work/install-pacman.log" -Q "${local_packages[@]}"
-            : > "$work/packages-installed"
         else
-            locale=$6
-            case $locale in en_US.UTF-8|zh_CN.UTF-8|ja_JP.UTF-8) ;; *) fail 'invalid locale' ;; esac
             [[ -f $root/usr/share/zoneinfo/$zone ]] || fail 'unknown time zone'
             ln -sfT -- "../usr/share/zoneinfo/$zone" "$root/etc/localtime"
             sed -i -E 's/^#[[:space:]]*((en_US|zh_CN|ja_JP)\.UTF-8[[:space:]]+UTF-8)[[:space:]]*$/\1/' "$root/etc/locale.gen"
@@ -259,8 +238,8 @@ DEVICES
                 fi
             fi
             ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
-            install -m 644 -- "$rpr_config" "$root/etc/pacman.d/reliefos-rpr.conf"
-            install -m 644 -- "$work/mirrorlist" "$root/etc/pacman.d/mirrorlist"
+            install -m644 -- /etc/pacman.d/reliefos-rpr.conf "$root/etc/pacman.d/reliefos-rpr.conf"
+            install -m644 -- "$root/usr/share/reliefos/pacman/mirrorlist" "$root/etc/pacman.d/mirrorlist"
             # ReliefNT supports the download user and seccomp. Landlock is
             # optional and currently unavailable, so use pacman's native knob.
             sed -i -E 's/^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 10/
@@ -280,16 +259,15 @@ DEVICES
             [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid installed kernel release'
             # The boot bundle queries the already installed package database.
             # The target's independent signing trust can initialize concurrently.
-            target_keyring_started=1
             if chroot "$root" /usr/bin/reliefos-mkinitramfs --supports-local-queries >/dev/null 2>&1; then
-                chroot "$root" /usr/libexec/reliefos/pacman-keyring &
+                initialize_target_keyring &
                 keyring_pid=$!
             else
-                chroot "$root" /usr/libexec/reliefos/pacman-keyring
+                initialize_target_keyring
             fi
             prepared=()
             if copy_prepared_initramfs "$release"; then
-                printf '[arch-online] using the matching installation media initramfs\n'
+                printf '[installer] using the matching installation media initramfs\n'
                 prepared=(--from-archive /run/reliefos-installer-initramfs.cpio)
             fi
             bundle=$(chroot "$root" /usr/bin/reliefos-mkbundle --print-path "${prepared[@]}" --persist "/usr/lib/modules/$release" /)
@@ -302,15 +280,17 @@ DEVICES
                 keyring_pid=
                 (( keyring_status == 0 )) || fail 'target keyring initialization failed'
             fi
-            if [[ -f $work/packages-installed ]]; then
-                # shellcheck source=/dev/null
-                source /usr/libexec/reliefos/arch-systemd-stamps
-                reliefos_mark_systemd_updated "$root" "$work/install-pacman.log" "$work/transaction.log"
-            fi
-            printf '%s %s\n' "$release" "$digest" > "$work/kernel"
+            # shellcheck source=/dev/null
+            source /usr/libexec/reliefos/arch-systemd-stamps
+            reliefos_mark_systemd_updated "$root" "$work/install-pacman.log" "$work/transaction.log"
         fi
         trap - EXIT
         cleanup_mounts || fail 'could not clean up target keyring or API filesystems'
+        if [[ $mode == install ]]; then
+            : > "$work/packages-installed"
+        else
+            printf '%s %s\n' "$release" "$digest" > "$work/kernel"
+        fi
         ;;
     *) fail 'unknown installer operation' ;;
 esac

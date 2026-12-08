@@ -84,7 +84,7 @@ jobs:
             packages/arch/reliefos-boot/reliefos-modules-load-prepare \
             packages/arch/reliefos-boot/reliefos-kernel-prune \
             tools/build/arch-rootfs{,-install}.sh tools/build/arch-guest-packages.sh \
-            tools/build/glibc-runtime-headers.sh userland/apps/installer/arch-online-install.sh \
+            tools/build/glibc-runtime-headers.sh userland/apps/installer/arch-offline-install.sh \
             system/installer/installer-session \
             tools/build/arch-rpr-{sign,trust,kernel-check,package-check}.sh \
             tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-boot-hook.sh \

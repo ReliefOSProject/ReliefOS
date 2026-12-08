@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run real ncurses navigation and online installation wizard regressions on a PTY."""
+"""Run ncurses navigation and offline installation wizard regressions on a PTY."""
 import argparse
 import fcntl
 import os
@@ -133,7 +133,7 @@ def wizard_tests(binary, output):
     finally:
         fresh.close()
 
-    print("PASS PTY online installation, confirmation, Back, desktop/swap/firmware choices and terminal restoration")
+    print("PASS PTY offline installation, confirmation, Back, desktop/swap/firmware choices and terminal restoration")
 
 
 def failed_install_test(binary, output):

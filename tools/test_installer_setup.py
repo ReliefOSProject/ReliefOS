@@ -1,4 +1,4 @@
-"""Validate online installer input and target account setup."""
+"""Validate installer input and target account setup."""
 import errno
 import os
 from pathlib import Path

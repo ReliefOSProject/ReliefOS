@@ -74,7 +74,7 @@ def boot(output, disk, iso=None, *, smp=2, firmware="uefi", accel="auto", firmwa
                *firmware_arguments(firmware, firmware_image),
                "-display", "none", "-serial", f"file:{serial}",
                "-vga", "std", "-device", "qemu-xhci", "-device", "usb-tablet",
-               "-netdev", "user,id=net0", "-device", "e1000,netdev=net0",
+               "-nic", "none",
                "-drive", f"file={disk},format=raw,if=ide",
                "-qmp", f"unix:{qmp},server=on,wait=off", "-no-reboot", "-no-shutdown"]
     # An installed disk has its own EFI loader. Give the optical device an
@@ -325,23 +325,30 @@ def install_gui(probe, serial, process, *, skip_xorg=False, chinese=False,
         x, y = probe.content_left, probe.sidebar_top + 152
         return frame.crop((x + 5, y + 8, x + min(420, probe.content_width - 5), y + 29))
 
-    def verify_desktop(crop, index):
+    def verify_desktop(name, index):
         if chinese and index != 1:
+            desktop_crop(name)
             return
         from test_vt_qemu import ocr
-        text = ocr(crop, psm=7).lower()
         expected = "xfce" if chinese else ("default", "experimental", "only")[index]
-        assert expected in text, f"Expected {expected} desktop option, saw {text.strip()!r}"
+        deadline = time.monotonic() + 20
+        text = ""
+        while time.monotonic() < deadline:
+            text = ocr(desktop_crop(name), psm=7).lower()
+            if expected in text:
+                return
+            time.sleep(.25)
+        raise AssertionError(f"Expected {expected} desktop option, saw {text.strip()!r}")
 
-    verify_desktop(desktop_crop("system-desktop-default"), 0)
+    verify_desktop("system-desktop-default", 0)
     choose_desktop(2)
-    verify_desktop(desktop_crop("system-desktop-console"), 2)
+    verify_desktop("system-desktop-console", 2)
     previous_page(probe, 6)
     next_page(probe, 11)
-    verify_desktop(desktop_crop("system-desktop-retained"), 2)
+    verify_desktop("system-desktop-retained", 2)
     selected = 2 if skip_xorg else 1 if desktop == "xfce" else 0
     choose_desktop(selected)
-    verify_desktop(desktop_crop("system-desktop-selected"), selected)
+    verify_desktop("system-desktop-selected", selected)
 
     swap_x, swap_y = probe.swap_indicator_point()
     probe.move(probe.width - 10, 10)
@@ -430,22 +437,18 @@ def install_tty(probe, serial, process, components="none", *, skip_xorg=False,
                                not isinstance(row, int) or row < 0 for role, row in partition_roles.items()):
         raise ValueError("invalid partition role or row")
     if select_entry:
-        from test_vt_qemu import ocr
-        deadline = time.monotonic() + 45
-        while time.monotonic() < deadline:
-            probe.key("up")
-            if "install reliefos" in ocr(probe.frame("grub-console-entry")).lower().replace("0", "o"):
-                break
-        else:
-            raise AssertionError("Installer GRUB menu did not appear")
+        # GRUB emits the menu to serial before its short countdown expires.
+        # Reading a frame with OCR can exceed that countdown under emulation.
+        wait_log(serial, "Install ReliefOS (console session)", process, timeout=45)
         probe.key("down")
         probe.key("ret")
+        wait_log(serial, "reliefos.installer=tty", process, timeout=120)
         wait_tui_page(probe, process, "Language", timeout=300)
     # The first radio always offers English, regardless of the boot locale.
     time.sleep(2)
     probe.key("spc")
     wait_tui_page(probe, process, "Language")
-    for title in ("License", "Online installation", "Target disk"):
+    for title in ("License", "Offline installation", "Target disk"):
         probe.key("f3")
         wait_tui_page(probe, process, title)
     probe.key("spc")  # explicitly select the first target disk

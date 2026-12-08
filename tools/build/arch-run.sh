@@ -46,7 +46,7 @@ case $operation in
         ;;
     run-iso|run-iso-only|run-installer|run-installer-only)
         iso=$output/images/reliefos-installer.iso
-        [[ -f $iso ]] || fail 'missing online installation ISO; run make installer'
+        [[ -f $iso ]] || fail 'missing offline installation ISO; run make installer'
         args+=(-cdrom "$iso" -boot order=d -no-reboot)
         disk=${QEMU_INSTALLER_DISK:-}
         format=${QEMU_INSTALLER_DISK_FORMAT:-qcow2}

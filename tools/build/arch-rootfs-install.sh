@@ -15,10 +15,11 @@ mkdir -p -- "$root"/{dev,proc,sys,run,var/lib/pacman} "$work/cache"
 mkdir -- "$work/hooks"
 ln -s /dev/null "$work/hooks/90-reliefos-boot-update.hook"
 
-bash /rpr-trust.sh "/rpr/$repo.gpg" "$fingerprint" "$work/gnupg"
+install -m644 -- "/rpr/$repo.gpg" "$work/rpr.gpg"
+bash /rpr-trust.sh "$work/rpr.gpg" "$fingerprint" "$work/gnupg"
 # The RPR database must be signed by the pinned key, not just any Arch key.
 mkdir -m 700 -- "$work/verify"
-gpgv --homedir "$work/verify" --keyring "/rpr/$repo.gpg" -- "/rpr/$repo.db.sig" "/rpr/$repo.db"
+gpgv --homedir "$work/verify" --keyring "$work/rpr.gpg" -- "/rpr/$repo.db.sig" "/rpr/$repo.db"
 pacman-key --gpgdir "$work/gnupg" --populate archlinux
 cat > "$work/pacman.conf" <<'CONF'
 [options]
@@ -63,7 +64,50 @@ pacman=(pacman --config "$work/pacman.conf" --root "$root" --cachedir "$work/cac
 source /guest-packages.sh
 declare -a guest_packages local_packages
 reliefos_guest_packages "$desktop" || fail "invalid desktop profile: $desktop"
-"${pacman[@]}" -Syu "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+if [[ $desktop == installer ]]; then
+    # Resolve every target against the same databases as the live system,
+    # before anything has been installed in the package resolver's root.
+    "${pacman[@]}" -Sy
+    media=$root/install/packages
+    cache=$root/usr/lib/reliefos/installer-package-cache
+    mkdir -p -- "$media" "$cache"
+    # The media snapshot and the target's update server can use different keys.
+    install -Dm644 -- "$work/rpr.gpg" "$root/install/trust/rpr.gpg"
+    printf '%s\n' "$fingerprint" > "$root/install/trust/fingerprint"
+    for repository in rpr core extra; do
+        index=$root/var/lib/pacman/sync/$repository.db
+        install -m644 -- "$index" "$media/$repository.db"
+        if [[ $repository == rpr || -s $index.sig ]]; then
+            install -m644 -- "$index.sig" "$media/$repository.sig"
+        fi
+    done
+    for target in icewm xfce console; do
+        reliefos_guest_packages "$target"
+        "${pacman[@]}" -Sp --print-format '%f' "${guest_packages[@]}" >> "$work/media-packages"
+        "${pacman[@]}" -Sw "${guest_packages[@]}"
+    done
+    sort -u -- "$work/media-packages" > "$work/media-packages.sorted"
+    # Use portable ISO9660 identifiers and small directories so readers can
+    # locate each archive without repeatedly scanning a large optical extent.
+    number=0
+    while IFS= read -r filename; do
+        [[ $filename == ?*.pkg.tar.* && $filename != *[!a-zA-Z0-9@._+:~-]* ]] ||
+            fail "invalid package filename: $filename"
+        printf -v group 'd%04d/d%02d' "$((number / 64))" "$((number / 8 % 8))"
+        printf -v id '%s/p%06d' "$group" "$((++number))"
+        mkdir -p -- "$media/$group"
+        ln -- "$work/cache/$filename" "$media/$id.pkg"
+        ln -- "$work/cache/$filename.sig" "$media/$id.sig"
+        ln -s -- "/run/reliefosmedia/install/packages/$id.pkg" "$cache/$filename"
+        ln -s -- "/run/reliefosmedia/install/packages/$id.sig" "$cache/$filename.sig"
+        printf '%s %s\n' "$id" "$filename"
+    done < "$work/media-packages.sorted" > "$media/packages.lst"
+    [[ -s $media/packages.lst ]] || fail 'empty installation package set'
+    reliefos_guest_packages "$desktop"
+    "${pacman[@]}" -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+else
+    "${pacman[@]}" -Syu "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+fi
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
@@ -101,7 +145,7 @@ done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
-        usr/libexec/reliefos/arch-online-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
+        usr/libexec/reliefos/arch-offline-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
         [[ -x $root/$file ]] || fail "missing installer executable: $file"
     done
     [[ -s $root/usr/libexec/reliefos/arch-systemd-stamps ]] ||
@@ -127,13 +171,15 @@ else
         fail 'XDM display manager alias is missing'
     systemctl --root="$root" set-default graphical.target
 fi
-if [[ $desktop != installer ]]; then systemctl --root="$root" enable reliefos-boot-confirm.service; fi
 systemctl --root="$root" enable reliefos-pacman-init.service
-systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
-for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
-    [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
-        fail "network service is not enabled: $service"
-done
+if [[ $desktop != installer ]]; then
+    systemctl --root="$root" enable reliefos-boot-confirm.service \
+        systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
+    for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
+        [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
+            fail "network service is not enabled: $service"
+    done
+fi
 # The new guest uses resolved's local stub. Arch filesystem retains ownership.
 ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 [[ $(readlink -- "$root/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]

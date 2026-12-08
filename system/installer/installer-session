@@ -29,7 +29,8 @@ if [[ ${1-} == --mount-media ]]; then
             [[ $label == RELIEFOSINST ]] || continue
         fi
         if mount -t iso9660 -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
-            if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS online installer v1' ]]; then
+            if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS offline installer v1' &&
+                  -s $media/install/packages/packages.lst ]]; then
                 printf 'Mounted ReliefOS installation medium on %s\n' "$media" >&2
                 exit 0
             fi

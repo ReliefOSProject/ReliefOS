@@ -10,7 +10,7 @@ fail() { printf 'pages: %s\n' "$*" >&2; exit 1; }
 source "$source_root/tools/build/arch-rpr-selection.sh"
 snapshot='' fingerprint=''
 reliefos_rpr_selection "$output" || fail 'expected a signed RPR snapshot and pinned fingerprint'
-[[ -f $iso && ! -L $iso && -s $iso ]] || fail 'build the online installer before Pages'
+[[ -f $iso && ! -L $iso && -s $iso ]] || fail 'build the offline installer before Pages'
 [[ $(<"$iso.rpr-snapshot") == "${snapshot##*/}" ]] || fail 'the installer ISO was assembled with another snapshot'
 [[ ! -L $site && ! -L $site.previous ]] || fail 'unsafe Pages directory'
 work=$(mktemp -d "$output/.pages.XXXXXXXX")

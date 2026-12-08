@@ -57,14 +57,6 @@ msgstr "已有安装正在进行"
 msgid "Apply"
 msgstr "应用"
 
-#: userland/apps/installer/installer_tty.c:178
-msgid "Arch geographic mirror"
-msgstr "Arch 地理位置镜像"
-
-#: userland/apps/installer/installer_tty.c:178
-msgid "Arch mirror"
-msgstr "Arch 镜像源"
-
 #: userland/apps/installer/install_ops.c:880
 msgid "Attach a disk and click Refresh."
 msgstr "连接硬盘后点击刷新。"
@@ -72,10 +64,6 @@ msgstr "连接硬盘后点击刷新。"
 #: userland/apps/installer/installer_tty.c:123
 msgid "Automatic layout"
 msgstr "自动分区"
-
-#: userland/apps/installer/installer_tty.c:178
-msgid "Automatic mirror list"
-msgstr "自动使用镜像列表"
 
 #: userland/apps/installer/install_ops.c:257
 msgid "Automatic mode replaces its partition table; manual mode can preserve other partitions."
@@ -193,10 +181,6 @@ msgstr "请检查目标磁盘和计划中的更改。可使用“上一步”或
 msgid "Check username and matching passwords (1-32 characters, no spaces)."
 msgstr "请检查用户名和两次密码（1–32 个字符，不含空格）。"
 
-#: userland/apps/installer/install_ops.c:1107
-msgid "Checking signed package repositories"
-msgstr "正在检查已签名的软件源"
-
 #: userland/apps/installer/installer_tty.c:231
 msgid ""
 "Choose a language, then configure your installation. You can return to earlier steps before "
@@ -302,10 +286,6 @@ msgstr "无法准备目标文件系统"
 msgid "Could not synchronize target filesystem"
 msgstr "无法同步目标文件系统"
 
-#: userland/apps/installer/install_ops.c:1106
-msgid "Could not verify online repositories or installation settings"
-msgstr "无法验证在线软件源或安装设置"
-
 #: userland/apps/installer/installer_tty.c:133
 msgid "Create"
 msgstr "创建"
@@ -401,10 +381,6 @@ msgstr "正在执行磁盘操作，请等待完成。"
 #: userland/apps/installer/main.cpp:1213
 msgid "Do not turn off this machine."
 msgstr "请勿关闭此计算机。"
-
-#: userland/apps/installer/install_ops.c:1119
-msgid "Downloading packages"
-msgstr "正在下载软件包"
 
 #: userland/apps/installer/install_ops.c:615
 #, c-format, python-format
@@ -542,10 +518,6 @@ msgstr "安装"
 #: userland/apps/installer/main.cpp:507
 msgid "Install ReliefOS"
 msgstr "安装 ReliefOS"
-
-#: userland/apps/installer/installer_tty.c:240
-msgid "Install ReliefOS from signed Arch and RPR repositories."
-msgstr "从已签名的 Arch 和 RPR 软件仓库安装 ReliefOS。"
 
 #: userland/apps/installer/install_ops.c:979
 msgid "Install failed"
@@ -745,17 +717,9 @@ msgstr "尚未选择"
 msgid "OK"
 msgstr "确定"
 
-#: userland/apps/installer/main.cpp:555
-msgid "Online installation"
-msgstr "在线安装"
-
 #: userland/apps/installer/installer_tty.c:24
 msgid "Operation failed"
 msgstr "操作失败"
-
-#: userland/apps/installer/install_ops.c:1122
-msgid "Package download failed"
-msgstr "软件包下载失败"
 
 #: userland/apps/installer/install_ops.c:1121
 msgid "Package installation failed"
@@ -1264,17 +1228,8 @@ msgid "unformatted"
 msgstr "未格式化"
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Waiting for download list"
-msgstr "等待下载列表"
-
-#: userland/apps/installer/installer_package_progress.c
 msgid "Waiting for package list"
 msgstr "等待软件包列表"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Pending downloads: %u"
-msgstr "待下载软件包：%u"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
@@ -1283,26 +1238,12 @@ msgstr "待安装软件包：%u"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
-msgid "Downloaded packages: %u"
-msgstr "已下载软件包：%u"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
 msgid "Installed packages: %u"
 msgstr "已安装软件包：%u"
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Verifying downloaded packages"
-msgstr "正在验证已下载的软件包"
-
-#: userland/apps/installer/installer_package_progress.c
 msgid "Package installation complete"
 msgstr "软件包安装完成"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Downloading: %s (%u%%)"
-msgstr "正在下载：%s（%u%%）"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
@@ -1313,16 +1254,26 @@ msgstr "正在安装：%s（%u%%）"
 msgid "Waiting for package transaction"
 msgstr "等待软件包事务"
 
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Current download: %s"
-msgstr "当前下载：%s"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Total download: %s"
-msgstr "下载总计：%s"
-
 #: userland/apps/installer/install_ops.c
 msgid "Running package hooks"
 msgstr "正在运行软件包钩子"
+
+#: userland/apps/installer/install_ops.c:1171
+msgid "Checking signed packages on the installation media"
+msgstr "正在检查安装介质上的已签名软件包"
+
+#: userland/apps/installer/install_ops.c:1170
+msgid "Could not verify the installation media or settings"
+msgstr "无法验证安装介质或安装设置"
+
+#: userland/apps/installer/installer_tty.c:238
+msgid "Install ReliefOS using signed packages on this installation medium."
+msgstr "使用此安装介质上的已签名软件包安装 ReliefOS。"
+
+#: userland/apps/installer/main.cpp:569
+msgid "Offline installation"
+msgstr "离线安装"
+
+#: userland/apps/installer/install_ops.c:1183
+msgid "Verifying installation packages"
+msgstr "正在验证安装包"

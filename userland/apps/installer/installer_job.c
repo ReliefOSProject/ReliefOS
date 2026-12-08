@@ -139,8 +139,6 @@ int installer_job_step(struct installer_job *job)
         job->incoming.message[sizeof(job->incoming.message) - 1] = 0;
         job->incoming.detail[sizeof(job->incoming.detail) - 1] = 0;
         job->incoming.packages.name[sizeof(job->incoming.packages.name) - 1] = 0;
-        job->incoming.packages.transfer[sizeof(job->incoming.packages.transfer) - 1] = 0;
-        job->incoming.packages.total_transfer[sizeof(job->incoming.packages.total_transfer) - 1] = 0;
         job->latest = job->incoming;
         if (job->incoming.complete == 1) {
             job->final = job->incoming;

@@ -22,8 +22,8 @@ initramfs 加载根设备与文件系统模块后通过 `switch_root` 进入系�
 | `third_party/` | `.gitmodules` 登记的上游子模块。 |
 | `out/`、`build/` | 可再生产物，手写源码保留在受跟踪源码目录。 |
 
-安装介质使用独立的 systemd 运行根。GUI/TUI 通过同一后端从官方 Arch 仓库
-和已签名 RPR 安装目标系统。默认 GPT 布局按选择创建 BIOS Boot 分区，
+安装介质使用独立的 systemd 运行根。GUI/TUI 通过同一后端读取介质内的 Arch 和 RPR
+软件包，完成验签和离线安装。默认 GPT 布局按选择创建 BIOS Boot 分区，
 保留 FAT32 ESP 和 ext4 根分区。引导身份见[安装手册](../Documentation/admin-guide/installation.rst)。
 
 ## 特权与模块

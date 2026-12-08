@@ -112,8 +112,6 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
         snprintf(bar, sizeof(bar), "[%s] %3u%%", fill, package_percent);
         tui_text(&view, bar);
         tui_text(&view, labels.completed);
-        if (*labels.transfer) tui_text(&view, labels.transfer);
-        if (*labels.total_transfer) tui_text(&view, labels.total_transfer);
         tui_text(&view, T("Disk operations are running. Please wait for completion."));
         tui_text(&view, log_path);
         tui_button(&view, T("Show / hide log (F4)"), TUI_LOG);

@@ -1,8 +1,8 @@
 #!/bin/bash
-# Package targets shared by the Arch rootfs assembler and the online installer.
+# Package targets shared by the Arch rootfs assembler and the offline installer.
 
 # Read the shared package set relative to this file: the same two files are
-# used by makepkg, the build root, and the installed online installer.
+# used by makepkg, the build root, and the live installer.
 reliefos_application_packages() {
     local selected=${1:-all} app package profile runtime extra
     local manifest=${BASH_SOURCE[0]%/*}/arch-applications.list

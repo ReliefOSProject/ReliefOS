@@ -269,7 +269,7 @@ filesystem 新归档通过原子重命名发布后，清理该包的旧归档及
 ``O/images/reliefos.vmdk``。根分区为 ext4，ESP 挂载到 ``/boot``，两者通过 PARTUUID
 写入 fstab。根分区预留后续内核更新及下载空间。
 
-离线 Arch rootfs 和在线安装目标都检查本次 pacman
+Arch rootfs 构建和离线安装都检查本次 pacman
 事务是否已生成动态链接器缓存、系统用户、日志目录和硬件数据库。仅当所需钩子、生成文件和本地 hwdb 检查全部通过时，才调用官方
 ``systemd-update-done`` 写入更新标记。证据不足时保留正常首启处理，之后的更新仍可触发对应服务。
 
@@ -279,7 +279,7 @@ filesystem 新归档通过原子重命名发布后，清理该包的旧归档及
 ``ARCH_DESKTOP=xfce`` 或 ``ARCH_DESKTOP=console`` 选择同名 rootfs 归档，默认使用 IceWM。
 此步骤需要预先准备好的构建镜像与归档，源码树和归档只读挂载，临时解包树在结束后删除。
 
-Arch 镜像和在线安装写入的 GRUB 默认项优先用内置存储驱动挂载指定 PARTUUID 的 ext4 根，
+Arch 镜像和离线安装写入的 GRUB 默认项优先用内置存储驱动挂载指定 PARTUUID 的 ext4 根，
 由 systemd 按 fstab 挂载 ESP 和实例目录。GRUB 仍校验并加载备用 initramfs。
 内核无法挂载指定根时继续使用 dracut。默认启动在屏幕和串口显示内核启动日志及 systemd
 启动状态。高级菜单保留诊断暂停和关闭内核日志颜色的选项。
@@ -306,19 +306,19 @@ Arch 镜像和在线安装写入的 GRUB 默认项优先用内置存储驱动挂
 第一代配置需要 ``CONFIG_VIRTIO_BLK=y``，宿主需要完整启动检查使用的 QEMU、OVMF、
 mtools、dosfstools、Pillow 与 Tesseract。
 
-制作在线安装 ISO
+制作离线安装 ISO
 ----------------
 
-用已签名的 testing 快照和可访问的 RPR 地址在同一个构建目录制作安装介质::
+用已签名的 testing 快照和目标系统更新时使用的 RPR 地址在同一个构建目录制作安装介质::
 
     RPR_SNAPSHOT=/path/to/output/rpr-testing/SNAPSHOT_ID RPR_SIGNING_FINGERPRINT='YOUR_FULL_FINGERPRINT' RPR_SERVER_URL=https://testing.example.org/rpr make O=/path/to/output installer
 
 输出为 ``O/images/reliefos-installer.iso``。GRUB 支持 BIOS 和 UEFI，并提供图形和文本安装入口。
-安装介质使用官方 systemd 和预置的 RPR 公钥，目标系统通过网络从 Arch 和 RPR 下载软件包。
-格式化前同步软件包索引并核对 RPR 签名。安装使用一次 pacman 事务下载、验签和写入，
-内存充足时用有上限的 tmpfs 暂存软件包。内存不足或暂存下载失败时使用目标磁盘的
-pacman 缓存。事务开始写入后由安装器报告错误。
-可选择安装后的桌面、Arch 镜像、时区、语言和 swap，完成后使用 ``pacman -Syu`` 更新。
+构建时同步 Arch 软件包索引，以同一份索引解析并收集 IceWM、Xfce 和纯控制台所需的包。
+Arch 和 RPR 的索引、软件包和签名随 ISO 发布。安装时只读挂载介质，格式化前检查
+RPR 索引签名和所选配置的包签名。pacman 随后从 ISO 读取软件包、写入目标系统并执行钩子。
+软件包位于 ISO 文件系统内，安装过程中直接从介质读取。
+可选择安装后的桌面、时区、语言和 swap，完成后联网使用 ``pacman -Syu`` 更新。
 
 安装器使用目标根的已安装软件包数据库核验内核包，并生成启动载荷。
 引导工具支持本地查询时，启动载荷生成与目标根的独立 pacman 密钥环初始化并行。

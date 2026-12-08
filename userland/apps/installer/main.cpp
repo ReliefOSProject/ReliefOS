@@ -103,7 +103,6 @@ static Fl_Box *progress_text_box;
 static Fl_Box *progress_percent_box;
 static Fl_Progress *progress_bar;
 static Fl_Box *package_pending_box, *package_completed_box, *package_current_box;
-static Fl_Box *package_transfer_box, *package_total_transfer_box;
 static Fl_Progress *package_progress_bar;
 static int ui_busy;
 static int license_accepted;
@@ -311,8 +310,6 @@ static void refresh_status_widgets(void)
         package_pending_box->copy_label(labels.pending);
         package_completed_box->copy_label(labels.completed);
         package_current_box->copy_label(labels.current);
-        package_transfer_box->copy_label(labels.transfer);
-        package_total_transfer_box->copy_label(labels.total_transfer);
         package_progress_bar->value(package_progress.percent);
     }
 }
@@ -569,8 +566,8 @@ static void build_license_page(void)
 
 static void build_welcome_page(void)
 {
-    make_heading(T("Online installation"), 20);
-    make_label(T("Install ReliefOS from signed Arch and RPR repositories."),
+    make_heading(T("Offline installation"), 20);
+    make_label(T("Install ReliefOS using signed packages on this installation medium."),
                CONTENT_X, 62, CONTENT_W, 44, 15, 1);
     make_label(T("After installation, update ReliefOS with pacman -Syu."),
                CONTENT_X, 124, CONTENT_W, 44, 15, 1);
@@ -1108,19 +1105,13 @@ static const char *desktop_label(void)
         : setup.desktop == INSTALLER_DESKTOP_CONSOLE ? T("Console only") : T("IceWM (default)");
 }
 
-/** @brief Record the Arch mirror choice selected in the online wizard. */
-static void mirror_install_changed(Fl_Widget *widget, void *)
-{
-    setup.geo_mirror = static_cast<Fl_Choice *>(widget)->value() == 1;
-}
-
-/** @brief Record the IANA time zone entered in the online wizard. */
+/** @brief Record the IANA time zone entered in the wizard. */
 static void timezone_install_changed(Fl_Widget *widget, void *)
 {
     copy_text(setup.timezone, sizeof(setup.timezone), static_cast<Fl_Input *>(widget)->value());
 }
 
-/** @brief Present desktop, swap and online settings supported by this media. */
+/** @brief Present desktop, time zone and swap settings for the target. */
 static void build_system_page(void)
 {
     make_heading(T("System options"), 20);
@@ -1134,23 +1125,13 @@ static void build_system_page(void)
     desktop_choice->value(setup.desktop);
     desktop_choice->callback(desktop_install_changed);
     reliefos_fltk::style(desktop_choice);
-    {
-        const int width = (CONTENT_W - 12) / 2, right = CONTENT_X + width + 12;
-        make_label(T("Time zone"), CONTENT_X, 192, width, 23, 14, 0);
-        auto *timezone = new Fl_Input(CONTENT_X, 220, width, 34);
-        timezone->maximum_size(sizeof(setup.timezone) - 1);
-        timezone->value(setup.timezone);
-        timezone->when(FL_WHEN_CHANGED);
-        timezone->callback(timezone_install_changed);
-        reliefos_fltk::style(timezone);
-        make_label(T("Arch mirror"), right, 192, width, 23, 14, 0);
-        auto *mirrors = new Fl_Choice(right, 220, width, 34);
-        mirrors->add(T("Automatic mirror list"));
-        mirrors->add(T("Arch geographic mirror"));
-        mirrors->value(setup.geo_mirror ? 1 : 0);
-        mirrors->callback(mirror_install_changed);
-        reliefos_fltk::style(mirrors);
-    }
+    make_label(T("Time zone"), CONTENT_X, 192, CONTENT_W, 23, 14, 0);
+    auto *timezone = new Fl_Input(CONTENT_X, 220, CONTENT_W, 34);
+    timezone->maximum_size(sizeof(setup.timezone) - 1);
+    timezone->value(setup.timezone);
+    timezone->when(FL_WHEN_CHANGED);
+    timezone->callback(timezone_install_changed);
+    reliefos_fltk::style(timezone);
     if (!swap_size_initialized) {
         if (!setup.swap_size_mib) setup.swap_size_mib = installer_swap_recommend_system();
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
@@ -1253,8 +1234,6 @@ static void build_progress_page(void)
     package_progress_bar->color(fl_rgb_color(218, 222, 232));
     package_progress_bar->selection_color(COLOR_SIDEBAR);
     reliefos_fltk::style(package_progress_bar);
-    package_transfer_box = make_label("", CONTENT_X, 386, CONTENT_W, 26, 13, 1);
-    package_total_transfer_box = make_label("", CONTENT_X, 420, CONTENT_W, 28, 13, 1);
 }
 
 static void build_finish_page(void)
@@ -1306,7 +1285,6 @@ static void clear_page_widgets(void)
     progress_percent_box = NULL;
     progress_bar = NULL;
     package_pending_box = package_completed_box = package_current_box = nullptr;
-    package_transfer_box = package_total_transfer_box = nullptr;
     package_progress_bar = nullptr;
     for (int i = 0; i < 5; ++i) account_inputs[i] = NULL;
 }

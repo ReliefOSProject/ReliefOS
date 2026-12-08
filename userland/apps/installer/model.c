@@ -147,7 +147,7 @@ const char *installer_model_page_title(enum installer_page page)
     switch (page) {
     case INSTALLER_PAGE_LANGUAGE: return gettext("Language");
     case INSTALLER_PAGE_LICENSE: return gettext("License");
-    case INSTALLER_PAGE_WELCOME: return gettext("Online installation");
+    case INSTALLER_PAGE_WELCOME: return gettext("Offline installation");
     case INSTALLER_PAGE_DISK: return gettext("Target disk");
     case INSTALLER_PAGE_BOOTLOADERS: return gettext("Bootloaders");
     case INSTALLER_PAGE_PARTITIONS: return gettext("Partition layout");
