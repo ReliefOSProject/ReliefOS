@@ -333,13 +333,6 @@ static int run_install_worker(void *, struct installer_job_packet *packet)
 {
     int result = perform_install();
     packet->progress = progress_value;
-    packet->success = install_success;
-    packet->selected = selected_partition;
-    packet->root = installer_root_partition;
-    packet->esp = installer_esp_partition;
-    packet->automatic = installer_partition_auto;
-    packet->replaced = installer_partition_table_replaced;
-    packet->format_esp = setup.format_esp;
     packet->packages = package_progress;
     copy_text(packet->message, sizeof(packet->message), status_text);
     copy_text(packet->detail, sizeof(packet->detail), detail_text);
@@ -350,31 +343,28 @@ static int run_install_worker(void *, struct installer_job_packet *packet)
 static void install_pump(void *)
 {
     int result = installer_job_step(&install_job);
-    const struct installer_job_packet *packet = result == 0 ? &install_job.final : &install_job.latest;
-    progress_value = packet->progress;
-    package_progress = packet->packages;
-    copy_text(status_text, sizeof(status_text), packet->message);
-    copy_text(detail_text, sizeof(detail_text), packet->detail);
-    snprintf(progress_text, sizeof(progress_text), "%s - %.120s", status_text, detail_text);
-    refresh_status_widgets();
-    if (result > 0) { Fl::repeat_timeout(0.08, install_pump); return; }
+    if (result > 0) {
+        const struct installer_job_packet *packet = &install_job.latest;
+        progress_value = packet->progress;
+        package_progress = packet->packages;
+        snprintf(progress_text, sizeof(progress_text), "%s%s%.120s",
+            packet->message[0] ? packet->message : T("Preparing operation"),
+            packet->detail[0] ? " - " : "", packet->detail);
+        refresh_status_widgets();
+        Fl::repeat_timeout(0.08, install_pump);
+        return;
+    }
     ui_busy = install_running = 0;
-    install_success = result == 0 && packet->result == 0 && packet->success;
-    fprintf(stderr, "[installer] transaction result=%d success=%d\n",
-            result < 0 ? result : packet->result, install_success);
     if (result < 0) set_error_status(T("Installation worker failed"), result);
-    if (result == 0) {
-        selected_partition = packet->selected;
-        installer_root_partition = packet->root;
-        installer_esp_partition = packet->esp;
-        installer_partition_auto = packet->automatic;
-        installer_partition_table_replaced = packet->replaced;
-        setup.format_esp = packet->format_esp;
+    else {
+        const struct installer_job_packet *packet = &install_job.final;
+        result = packet->result;
+        copy_text(status_text, sizeof(status_text), packet->message);
+        copy_text(detail_text, sizeof(detail_text), packet->detail);
         copy_text(installed_boot_file, sizeof(installed_boot_file), packet->boot_file);
     }
-    uint8_t previous_layout = installer_partition_auto;
-    installer_partition_reset();
-    installer_partition_auto = previous_layout;
+    installer_partition_discard();
+    install_success = result == 0;
     if (install_success) {
         explicit_bzero(setup.password, sizeof(setup.password));
         explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
@@ -383,17 +373,20 @@ static void install_pump(void *)
     }
     page = INSTALLER_PAGE_FINISH;
     show_page();
+    Fl::flush();
+    installer_log_result(result, STDERR_FILENO);
 }
 
 static void start_install_job(void)
 {
-    int error = installer_job_start(&install_job, run_install_worker, NULL, "/var/log/installer.log");
+    int error = installer_job_start(&install_job, run_install_worker, NULL, INSTALLER_LOG_PATH);
     if (error) {
         install_success = 0;
-        fprintf(stderr, "[installer] transaction result=%d success=0\n", error);
         page = INSTALLER_PAGE_FINISH;
         set_error_status(T("Cannot start the installation worker"), error);
         show_page();
+        Fl::flush();
+        installer_log_result(error, STDERR_FILENO);
         return;
     }
     ui_busy = install_running = 1;
@@ -464,9 +457,7 @@ static void go_primary_now(void *)
         start_install_job();
         return;
     case INSTALLER_ACTION_RETRY:
-        reset_confirm();
-        page = INSTALLER_PAGE_DISK;
-        show_page();
+        go_back_now(nullptr);
         return;
     case INSTALLER_ACTION_RESTART:
         fprintf(stderr, "[installer.elf] restart requested from completion page\n");
@@ -1353,7 +1344,7 @@ static void sidebar_pressed(Fl_Widget *, void *data)
     if (ui_busy || !installer_model_can_visit((enum installer_page)page, target, install_success)) return;
     reset_confirm();
     page = target;
-    if (page == INSTALLER_PAGE_PARTITIONS) refresh_partitions();
+    if (page == INSTALLER_PAGE_DISK || page == INSTALLER_PAGE_PARTITIONS) refresh_partitions();
     schedule_render();
 }
 

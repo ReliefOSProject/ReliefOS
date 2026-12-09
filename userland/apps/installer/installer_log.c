@@ -20,6 +20,35 @@ static uint64_t now_ms(void)
     return (uint64_t)now.tv_sec * 1000u + (uint64_t)now.tv_nsec / 1000000u;
 }
 
+static void write_result(int fd, const char *message, size_t size)
+{
+    while (size) {
+        ssize_t written = write(fd, message, size);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) break;
+        message += written;
+        size -= (size_t)written;
+    }
+}
+
+void installer_log_result(int result, int diagnostic_fd)
+{
+    char message[160];
+    int size = snprintf(message, sizeof(message), "%s[installer] transaction result=%d success=%d\n",
+        result == 0 ? "[installer.elf] installation completed successfully\n" : "",
+        result, result == 0);
+    if (size < 0 || (size_t)size >= sizeof(message)) return;
+    int log = open(INSTALLER_LOG_PATH,
+                   O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0600);
+    if (log >= 0) {
+        struct stat info;
+        if (fstat(log, &info) == 0 && S_ISREG(info.st_mode))
+            write_result(log, message, (size_t)size);
+        close(log);
+    }
+    if (diagnostic_fd >= 0) write_result(diagnostic_fd, message, (size_t)size);
+}
+
 void installer_log_read(const char *path, char *text, size_t capacity)
 {
     if (!capacity) return;

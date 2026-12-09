@@ -58,7 +58,6 @@ static int fixture_install(void)
 {
     if (abnormal_worker) _exit(7);
     if (install_failure) {
-        install_success = 0;
         strcpy(status_text, "Installation failed");
         strcpy(detail_text, "Copy failed ret=-30");
         return -EROFS;
@@ -68,8 +67,6 @@ static int fixture_install(void)
     refresh_ui();
     record_settings();
     strcpy(installer_root_uuid, "11111111-2222-3333-4444-555555555555");
-    install_success = 1;
-    page = INSTALLER_PAGE_FINISH;
     return 0;
 }
 static void fixture_disks(void)
@@ -100,7 +97,12 @@ static void fixture_partitions(void)
     partition_count = 3; selected_partition = 0;
     installer_root_partition = 7; installer_esp_partition = 4;
 }
-void __wrap_installer_partition_reset(void) { installer_partition_auto = 1; fixture_partitions(); }
+void __wrap_installer_partition_reset(void)
+{
+    assert(page != INSTALLER_PAGE_PROGRESS);
+    installer_partition_auto = 1;
+    fixture_partitions();
+}
 int __wrap_installer_partition_error(void) { return 0; }
 int __wrap_installer_partition_disk_error(void) { return 0; }
 int __wrap_installer_partition_select_disk(int32_t choice)
@@ -252,12 +254,12 @@ static void screen_tests(void)
     struct tui_job job = {.kind = TUI_JOB_INSTALL};
     fixture_disks();
     installer_root_uuid[0] = 0;
-    assert(tui_run_job(&fixture_context, &job) == 0 && install_success);
+    assert(tui_run_job(&fixture_context, &job) == 0);
     assert(!installer_root_uuid[0]);
     assert(!strcmp(job.boot_file,
         "/EFI/ReliefOS/11111111-2222-3333-4444-555555555555/grubx64.efi"));
     install_failure = 1;
-    assert(tui_run_job(&fixture_context, &job) == -EROFS && !install_success);
+    assert(tui_run_job(&fixture_context, &job) == -EROFS);
     assert(!strcmp(status_text, "Installation failed"));
     assert(strstr(detail_text, strerror(EROFS)));
     assert(strstr(detail_text, "Copy failed ret=-30"));

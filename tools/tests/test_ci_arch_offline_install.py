@@ -29,6 +29,8 @@ class ArchOfflineInstallTests(unittest.TestCase):
         prepare = INSTALL.read_text().split("    prepare)\n", 1)[1].split("\n        ;;", 1)[0]
         shared = INSTALL.read_text().split("install_packages()", 1)[0]
         script = INSTALL.read_text()
+        verification = "media_signature_epoch() {" + script.split(
+            "media_signature_epoch() {\n", 1)[1].split("\n(( $# == 6 ))", 1)[0]
         verify = script.split("check_media_packages() {\n", 1)[1].split("\n}\n", 1)[0]
         runner = r"""
 work=$1
@@ -42,7 +44,23 @@ pacman=(pacman_fixture)
 mountpoint() { :; }
 gpgv() {
     [[ $3 == --keyring && $4 == /usr/lib/reliefos/installer-rpr.gpg &&
-       $6 == "$work/db/sync/rpr.db.sig" && $7 == "$work/db/sync/rpr.db" && $fault != database ]]
+       $6 == "$work/db/sync/rpr.db.sig" && $7 == "$work/db/sync/rpr.db" &&
+       $fault != database && $fault != clock ]]
+}
+gpg() {
+    if [[ " $* " == *" --list-packets "* ]]; then
+        printf '%s\n' ':signature packet: algo 22, keyid 29DD321FA5947C2B' \
+            ' version 4, created 1796749927, md5len 0, sigclass 0x00'
+        return
+    fi
+    command gpg "$@"
+}
+date() {
+    if [[ $* == '-u +%s' ]]; then
+        if [[ $fault == clock ]]; then printf '1670000000\n'; else printf '1796749928\n'; fi
+        return
+    fi
+    command date "$@"
 }
 pacman_fixture() {
     case " $* " in
@@ -64,9 +82,10 @@ pacman_fixture() {
 }
 """
         prepare = prepare.replace("/usr/lib/reliefos/installer-package-cache/.", '"$media/cache/."')
-        script = shared + f"check_media_packages() {{\n{verify}\n}}\n" + runner + prepare
+        script = (shared + f"check_media_packages() {{\n{verify}\n}}\n" +
+                  verification + "\n" + runner + prepare)
         for fault in ("none", "missing", "size", "signature", "plan",
-                      "database", "package_signature"):
+                      "database", "clock", "package_signature"):
             with self.subTest(fault=fault), tempfile.TemporaryDirectory(prefix="offline-media-") as tmp:
                 media = Path(tmp) / "media"
                 state = Path(tmp) / "state"
@@ -89,6 +108,9 @@ pacman_fixture() {
                 self.assertEqual(result.returncode == 0, fault == "none", result.stdout + result.stderr)
                 self.assertEqual((state / "packages-verified").exists(), fault == "none")
                 self.assertEqual((state / "pacman-verify").exists(), fault in ("none", "package_signature"))
+                if fault == "clock":
+                    self.assertIn("machine clock is earlier than the signed installation media",
+                                  result.stderr)
                 if fault == "none":
                     self.assertEqual((state / "packages-verified").read_text(), "console\n")
 

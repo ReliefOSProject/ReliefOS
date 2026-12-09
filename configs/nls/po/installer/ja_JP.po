@@ -1244,8 +1244,8 @@ msgid "Installed packages: %u"
 msgstr "インストール済み：%u"
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Package installation complete"
-msgstr "パッケージのインストールが完了しました"
+msgid "Package files extracted"
+msgstr "パッケージファイルを展開しました"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format

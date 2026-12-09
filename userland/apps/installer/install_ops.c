@@ -296,16 +296,22 @@ static void publish_partition_draft(void)
     if (!esp_seen) installer_esp_partition = -1;
 }
 
-void installer_partition_reset(void)
+void installer_partition_discard(void)
 {
     installer_plan_dispose(&partition_draft);
-    partition_draft_error = 0;
+    partition_draft_error = -ESTALE;
     partition_count = 0;
     selected_partition = installer_root_partition = installer_esp_partition = -1;
-    installer_partition_auto = 1;
     installer_partition_table_replaced = 0;
     setup.format_esp = 0;
     reset_confirm();
+}
+
+void installer_partition_reset(void)
+{
+    installer_partition_discard();
+    partition_draft_error = 0;
+    installer_partition_auto = 1;
     if (selected_disk < 0 || (uint32_t)selected_disk >= disk_count) return;
     struct reliefos_block_disk_info info = {0};
     partition_draft_error = reliefos_block_get_info(disks[selected_disk].path, &info);
@@ -335,7 +341,10 @@ void refresh_partitions(void)
         installer_partition_reset(); return;
     }
     if (!partition_draft.loaded || strcmp(partition_draft.disk.path, disks[selected_disk].path)) {
-        installer_partition_reset(); return;
+        uint8_t automatic = installer_partition_auto;
+        installer_partition_reset();
+        installer_partition_auto = automatic;
+        return;
     }
     partition_draft_error = installer_plan_check(&partition_draft);
     publish_partition_draft();
@@ -957,34 +966,11 @@ static void installer_swap_progress(uint64_t done,uint64_t total,void *context)
     show_progress(91 + (uint32_t)(done * 3u / total), T("Creating swapfile"), T("Writing allocated space"));
 }
 
-static void finish_install(int ret,
-                           const char *prefix)
+static int install_failed(int ret, const char *prefix)
 {
-    install_running = 0;
-    page = PAGE_FINISH;
-    if (ret < 0) {
-        printf("[installer.elf] %s ret=%d\n", prefix ? prefix : "install failed", ret);
-        install_success = 0;
-        set_error_status(prefix, ret);
-        progress_value = 0;
-    } else {
-        fprintf(stderr, "[installer.elf] installation completed successfully\n");
-        printf("[installer.elf] installation completed successfully\n");
-        fflush(stdout);
-        install_success = 1;
-        progress_value = 100;
-        set_status(T("Installation completed successfully"),
-                   T("Press Restart to boot from the installed disk."));
-    }
-    if (installer_tty_mode) {
-        if (ret < 0) {
-            printf(T("\n%s (error %d)\n"), prefix ? prefix : T("Install failed"), ret);
-        } else {
-            puts(T("\nInstallation completed successfully."));
-            puts(T("Remove the installation media before rebooting."));
-        }
-    }
-    refresh_ui();
+    printf("[installer.elf] %s ret=%d\n", prefix, ret);
+    set_error_status(prefix, ret);
+    return ret;
 }
 
 /* Drain bounded helper output without blocking the worker or waiting for a
@@ -1238,43 +1224,32 @@ static int perform_offline_install(const char **failure)
     return result;
 }
 
-/** @brief Run the confirmed installation and update progress/completion state.
+/** @brief Run the confirmed installation and return its outcome to the frontend.
  * @return Zero on success, or the original negative errno on failure.
  */
 int perform_install(void)
 {
     int ret;
     memset(&package_progress, 0, sizeof(package_progress));
-    if (!confirmation_ok()) {
-        finish_install(-EPERM, T("Installation has not been confirmed"));
-        return -EPERM;
-    }
+    if (!confirmation_ok())
+        return install_failed(-EPERM, T("Installation has not been confirmed"));
     if (!partition_draft.loaded || (ret = installer_plan_check(&partition_draft)) != 0) {
         if (!partition_draft.loaded) ret = partition_draft_error ? partition_draft_error : -ENODEV;
-        finish_install(ret, T("Target disk changed; review the installation plan again"));
-        return ret;
+        return install_failed(ret, T("Target disk changed; review the installation plan again"));
     }
-    if (!installer_partition_plan_valid()) {
-        finish_install(-EINVAL, T("Invalid partition plan"));
-        return -EINVAL;
-    }
-    if (!installer_setup_valid(&setup)) {
-        finish_install(-EINVAL, T("Invalid installation settings"));
-        return -EINVAL;
-    }
-    if (selected_disk < 0 || (uint32_t)selected_disk >= disk_count) {
-        finish_install(-ENODEV, T("Invalid installation settings"));
-        return -ENODEV;
-    }
+    if (!installer_partition_plan_valid())
+        return install_failed(-EINVAL, T("Invalid partition plan"));
+    if (!installer_setup_valid(&setup))
+        return install_failed(-EINVAL, T("Invalid installation settings"));
+    if (selected_disk < 0 || (uint32_t)selected_disk >= disk_count)
+        return install_failed(-ENODEV, T("Invalid installation settings"));
     install_running = 1;
-    install_success = 0;
-    page = PAGE_PROGRESS;
     const char *failure;
     ret = perform_offline_install(&failure);
     explicit_bzero(setup.password, sizeof(setup.password));
     explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
     explicit_bzero(setup.root_password, sizeof(setup.root_password));
     explicit_bzero(setup.root_password_confirm, sizeof(setup.root_password_confirm));
-    finish_install(ret, failure);
-    return ret;
+    install_running = 0;
+    return ret < 0 ? install_failed(ret, failure) : ret;
 }

@@ -1242,8 +1242,8 @@ msgid "Installed packages: %u"
 msgstr "已安装软件包：%u"
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Package installation complete"
-msgstr "软件包安装完成"
+msgid "Package files extracted"
+msgstr "软件包文件已解包"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format

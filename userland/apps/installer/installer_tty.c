@@ -213,10 +213,11 @@ int installer_tty_main(const struct installer_tty_context *context)
     snprintf(swap_text, sizeof(swap_text), "%llu", (unsigned long long)(context->setup->swap_size_mib
         ? context->setup->swap_size_mib : installer_swap_recommend_system()));
     int exit_code = 1, finished = 0, review_error = 0;
+    int install_result = 0, report_result = 0;
     context->refresh_disks();
     disk_choice = *context->selected_disk;
     while (!finished) {
-        if (installer_tui_signal) break;
+        if (installer_tui_signal && !report_result) break;
         *context->page = current;
         tui_begin(&view, installer_model_page_title(current));
         char text[768];
@@ -279,10 +280,11 @@ int installer_tty_main(const struct installer_tty_context *context)
             break;
         case INSTALLER_PAGE_FINISH:
             tui_text(&view, *context->install_success ? T("Installation completed successfully.") : T("Operation failed"));
-            if (!*context->install_success)
+            if (!*context->install_success) {
                 tui_text(&view, T("Review the configuration before trying again. Changes already written to disk may remain."));
-            tui_text(&view, status_text);
-            tui_text(&view, detail_text);
+                tui_text(&view, status_text);
+                tui_text(&view, detail_text);
+            }
             tui_text(&view, "/var/log/installer.log");
             tui_button(&view, T("View log"), TUI_LOG);
             if (*context->install_success) {
@@ -301,6 +303,11 @@ int installer_tty_main(const struct installer_tty_context *context)
             : current == INSTALLER_PAGE_LICENSE ? T("Accept and continue") : T("Next");
         int action = tui_step(&view, primary, installer_model_can_go_back(current, *context->install_success),
             installer_model_can_cancel(current, *context->install_success), 200);
+        if (report_result) {
+            tui_report_install_result(install_result);
+            report_result = 0;
+            if (installer_tui_signal) break;
+        }
         context->setup->skip_bios = !bios;
         context->setup->skip_uefi = !uefi;
         context->setup->desktop = desktop;
@@ -357,6 +364,8 @@ int installer_tty_main(const struct installer_tty_context *context)
             int failed_attempt = current == INSTALLER_PAGE_FINISH;
             current = installer_model_prev(current);
             if (failed_attempt) {
+                context->refresh_disks();
+                disk_choice = *context->selected_disk;
                 previous_disk = -1;
             }
             reset_confirm();
@@ -405,18 +414,17 @@ int installer_tty_main(const struct installer_tty_context *context)
                 snprintf(view.status, sizeof(view.status), "%s", T("Review the disk layout and account settings before installing."));
                 continue;
             }
-            int automatic_before_install = *context->partition_auto;
             *context->page = INSTALLER_PAGE_PROGRESS;
             struct tui_job job = {.kind = TUI_JOB_INSTALL};
-            int result = tui_run_job(context, &job);
+            install_result = tui_run_job(context, &job);
+            report_result = 1;
             copy_text(boot_file, sizeof(boot_file), job.boot_file);
-            installer_partition_reset();
-            *context->partition_auto = automatic_before_install;
+            installer_partition_discard();
             chosen = *context->selected_partition;
-            scheme = !*context->partition_auto;
             format_esp = context->setup->format_esp;
-            *context->install_success = result == 0;
-            if (result && !*status_text) snprintf(status_text, sizeof(status_text), "%s", strerror(-result));
+            *context->install_success = install_result == 0;
+            if (install_result && !*status_text)
+                snprintf(status_text, sizeof(status_text), "%s", strerror(-install_result));
             current = INSTALLER_PAGE_FINISH;
         } else if (current == INSTALLER_PAGE_FINISH) {
             if (*context->install_success) { exit_code = 0; finished = 1; }

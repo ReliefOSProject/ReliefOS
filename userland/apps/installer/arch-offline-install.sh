@@ -94,6 +94,36 @@ initialize_target_keyring() (
     install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 )
 
+media_signature_epoch() {
+    local signature=$1
+    gpg --no-options --batch --list-packets -- "$signature" 2>/dev/null |
+        awk '/version 4, created [0-9]+,/ {
+            for (i = 1; i <= NF; ++i) {
+                if ($i == "created") {
+                    timestamp = $(i + 1)
+                    sub(/,$/, "", timestamp)
+                    print timestamp
+                    exit
+                }
+            }
+        }'
+}
+
+verify_media_database() {
+    local signature=$1 database=$2 timestamp current
+    if gpgv --homedir "$work/verify" \
+        --keyring /usr/lib/reliefos/installer-rpr.gpg -- "$signature" "$database"; then
+        return 0
+    fi
+    timestamp=$(media_signature_epoch "$signature")
+    current=$(date -u +%s)
+    if [[ $timestamp =~ ^[0-9]{9,11}$ && $current =~ ^[0-9]{9,11}$ ]] &&
+        (( current < timestamp )); then
+        fail 'the machine clock is earlier than the signed installation media; set the correct date and time in firmware, then restart the installer'
+    fi
+    fail 'cannot verify the signed installation package database'
+}
+
 (( $# == 6 )) || fail 'expected operation, state directory, desktop, target, locale and time zone'
 mode=$1 work=$2 desktop=$3 root=$4 locale=$5 zone=$6
 [[ $EUID == 0 && -d $work && ! -L $work ]] || fail 'invalid installer state directory'
@@ -141,8 +171,7 @@ Server = file://$work/cache
 CONF
         pacman+=(--dbpath "$work/db" --logfile "$work/pacman.log")
         # This key is pinned by the live image, independently of the update server.
-        gpgv --homedir "$work/verify" --keyring /usr/lib/reliefos/installer-rpr.gpg -- \
-            "$work/db/sync/rpr.db.sig" "$work/db/sync/rpr.db"
+        verify_media_database "$work/db/sync/rpr.db.sig" "$work/db/sync/rpr.db"
         printf '[installer] resolving dependencies for %s\n' "$desktop"
         "${pacman[@]}" -Sp --print-format $'%f\t%s' "${guest_packages[@]}" > "$work/package-plan"
         # Prebuilt symlinks preserve the original filenames without copying

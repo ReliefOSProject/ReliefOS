@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def compile_fixture(binary):
     sources = ["installer_tui.c", "installer_tui_job.c", "installer_job.c", "installer_log.c", "installer_tui_partitions.c", "installer_tty.c", "model.c",
-               "installer_capacity.c", "installer_partitions.c", "installer_package_progress.c", "apache_license.S"]
+               "installer_capacity.c", "installer_partitions.c", "installer_plan.c",
+               "installer_package_progress.c", "apache_license.S"]
     subprocess.run([
         "cc", "-std=gnu11", "-D_GNU_SOURCE", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
         "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
@@ -125,6 +126,7 @@ def wizard_tests(binary, output):
         fresh.drain(0.5)
         assert fresh.result.read_text() == "user=alice xorg=0 bios=1 uefi=1 swap=1 size=2049\n"
         assert "11111111-2222-3333-4444-555555555555" in fresh.screen.read_text()
+        assert "[installer] transaction result=0 success=1\n" in fresh.log.read_text()
         assert b"user-secret" not in fresh.data and b"root-secret" not in fresh.data
         assert "user-secret" not in fresh.log.read_text() and "root-secret" not in fresh.log.read_text()
         fresh.next()  # exit completion page
@@ -150,6 +152,8 @@ def failed_install_test(binary, output):
         session.drain(0.4)
         assert "Review settings" in session.screen.read_text()
         assert "Installation failed" in session.screen.read_text()
+        assert "[installer] transaction result=-30 success=0\n" in session.log.read_text()
+        assert "installation completed successfully" not in session.log.read_text()
         session.next()
         assert "Target disk" in session.screen.read_text()
         assert not session.result.exists()

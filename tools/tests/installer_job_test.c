@@ -2,6 +2,7 @@
 #include "../../userland/apps/installer/installer_job.h"
 #include <assert.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
@@ -24,7 +25,6 @@ static int busy_worker(void *context, struct installer_job_packet *final)
     strcpy(final->message, "complete");
     strcpy(final->boot_file, "/EFI/ReliefOS/test/grubx64.efi");
     final->progress = 100;
-    final->success = 1;
     return -ENOSPC;
 }
 
@@ -69,6 +69,36 @@ static int finish(struct installer_job *job)
     return result;
 }
 
+static void test_completion_with_open_writer(int status)
+{
+    int progress[2], release[2];
+    assert(!pipe2(progress, O_NONBLOCK));
+    assert(!pipe(release));
+    pid_t child = fork();
+    assert(child >= 0);
+    if (child == 0) {
+        close(release[1]);
+        struct installer_job_packet packet = {.complete = 1, .progress = 100};
+        assert(write(progress[1], &packet, sizeof(packet)) == sizeof(packet));
+        char command;
+        assert(read(release[0], &command, 1) == 1);
+        _exit(status);
+    }
+    close(release[0]);
+    struct installer_job state = {.pid = child, .fd = progress[0]};
+    struct pollfd ready = {.fd = progress[0], .events = POLLIN};
+    assert(poll(&ready, 1, 2000) == 1);
+    assert(installer_job_step(&state) == 1 && state.complete);
+    unsigned pending_progress = state.latest.progress;
+    assert(write(release[1], "q", 1) == 1);
+    close(release[1]);
+    /* An inherited writer keeps the pipe open after the direct child exits. */
+    assert(finish(&state) == (status ? -EIO : 0));
+    assert(pending_progress == 0);
+    assert(state.final.progress == 100);
+    close(progress[1]);
+}
+
 int main(void)
 {
     int notify[2];
@@ -86,7 +116,7 @@ int main(void)
         if (result > 0) usleep(1000);
     } while (result > 0);
     assert(!result && state.complete);
-    assert(state.final.result == -ENOSPC && state.final.success == 1);
+    assert(state.final.result == -ENOSPC);
     assert(state.final.progress == 100 && !strcmp(state.final.message, "complete"));
     assert(!strcmp(state.final.boot_file, "/EFI/ReliefOS/test/grubx64.efi"));
     assert(!installer_job_start(&state, failed_worker, NULL, NULL));
@@ -122,5 +152,7 @@ int main(void)
         assert(now_ms() - started < 3000);
     } while (!observed.si_pid);
     assert(finish(&state) < 0);
+    test_completion_with_open_writer(0);
+    test_completion_with_open_writer(7);
     puts("PASS nonblocking progress, bounded final delivery, cancellation cleanup and abnormal worker exit");
 }

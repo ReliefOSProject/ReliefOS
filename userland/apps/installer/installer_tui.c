@@ -71,7 +71,7 @@ int tui_open(void)
     }
     /* ncurses owns duplicate terminal streams. Backend diagnostics go to the
      * log, including output from child utilities, without corrupting the UI. */
-    int log = open("/var/log/installer.log", O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    int log = open(INSTALLER_LOG_PATH, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
     struct stat status;
     if (log < 0) { tui_close(); return -1; }
     if (fstat(log, &status) < 0 || !S_ISREG(status.st_mode)) {
@@ -106,14 +106,9 @@ void tui_close(void)
     if (terminal_input) { fclose(terminal_input); terminal_input = NULL; }
 }
 
-/** @brief Report the final transaction result without overwriting the TUI.
- * @param result Backend result, zero on success.
- * @param success Nonzero when the installation completed successfully.
- */
-void tui_report_install_result(int result, int success)
+void tui_report_install_result(int result)
 {
-    if (saved_error >= 0 && !isatty(saved_error))
-        dprintf(saved_error, "[installer] transaction result=%d success=%d\n", result, !!success);
+    installer_log_result(result, saved_error >= 0 && !isatty(saved_error) ? saved_error : -1);
 }
 
 void tui_begin(struct tui_view *view, const char *title)

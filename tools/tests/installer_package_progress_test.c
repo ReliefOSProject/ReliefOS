@@ -53,6 +53,8 @@ int main(int argc, char **argv)
     assert(installer_package_progress_parse(&state,
         "@reliefos-package 3 3 3 100\t-"));
     assert(installer_package_progress_value(&state) == 82);
+    installer_package_progress_format(&state, &labels);
+    assert(!strcmp(labels.current, "Package files extracted"));
     puts("PASS package progress: verification, counters, fractions and malformed records");
     return 0;
 }

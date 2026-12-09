@@ -1165,7 +1165,7 @@ msgid "Installed packages: %u"
 msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Package installation complete"
+msgid "Package files extracted"
 msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c

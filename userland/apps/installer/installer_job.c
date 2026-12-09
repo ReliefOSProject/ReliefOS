@@ -102,13 +102,13 @@ int installer_job_start(struct installer_job *job, installer_job_fn run,
         final.result = run(context, &final);
         final.complete = 1;
         final.progress = final.result ? final.progress : 100;
+        fflush(stdout);
+        fflush(stderr);
         int error = flush_packet(1);
         if (!error) {
             pending = final; pending_size = sizeof(pending);
             error = flush_packet(1);
         }
-        close(progress_fd);
-        fflush(NULL);
         _exit(error ? 1 : 0);
     }
     close(descriptors[1]);
@@ -121,6 +121,16 @@ int installer_job_start(struct installer_job *job, installer_job_fn run,
 int installer_job_step(struct installer_job *job)
 {
     if (!job || job->fd < 0) return -EINVAL;
+    if (!job->exited) {
+        pid_t result = waitpid(job->pid, &job->status, WNOHANG);
+        if (result == job->pid) job->exited = 1;
+        else if (result < 0 && errno != EINTR) {
+            job->exited = 1;
+            job->error = errno;
+        }
+    }
+    /* Once the worker is reaped, its last write is already in the pipe.
+     * Drain those bytes without waiting for EOF from inherited descriptors. */
     size_t budget = sizeof(job->incoming) * 8;
     while (!job->eof && budget) {
         size_t size = sizeof(job->incoming) - job->received;
@@ -129,38 +139,30 @@ int installer_job_step(struct installer_job *job)
         if (count < 0 && errno == EINTR) continue;
         if (count < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
         if (count <= 0) {
-            if (count < 0) job->error = errno;
+            if (count < 0 && !job->error) job->error = errno;
             job->eof = 1; break;
         }
         budget -= (size_t)count;
         job->received += (size_t)count;
         if (job->received != sizeof(job->incoming)) continue;
-        if (job->complete || job->incoming.progress > 100) job->error = EPROTO;
-        job->incoming.message[sizeof(job->incoming.message) - 1] = 0;
-        job->incoming.detail[sizeof(job->incoming.detail) - 1] = 0;
-        job->incoming.packages.name[sizeof(job->incoming.packages.name) - 1] = 0;
-        job->latest = job->incoming;
-        if (job->incoming.complete == 1) {
-            job->final = job->incoming;
-            job->complete = 1;
-        } else if (job->incoming.complete) job->error = EPROTO;
         job->received = 0;
-    }
-    if (!job->exited) {
-        pid_t result = waitpid(job->pid, &job->status, WNOHANG);
-        if (result == job->pid) { job->exited = 1; job->exited_ms = monotonic_ms(); }
-        else if (result < 0 && errno != EINTR) {
-            job->exited = 1; job->exited_ms = monotonic_ms(); job->error = errno;
+        struct installer_job_packet *packet = &job->incoming;
+        if (job->complete || packet->progress > 100 || packet->complete > 1) {
+            if (!job->error) job->error = EPROTO;
+            continue;
+        }
+        packet->message[sizeof(packet->message) - 1] = 0;
+        packet->detail[sizeof(packet->detail) - 1] = 0;
+        packet->packages.name[sizeof(packet->packages.name) - 1] = 0;
+        packet->boot_file[sizeof(packet->boot_file) - 1] = 0;
+        if (packet->complete) {
+            job->final = *packet;
+            job->complete = 1;
+        } else {
+            job->latest = *packet;
         }
     }
-    if (job->exited && !job->eof) {
-        uint64_t now = monotonic_ms();
-        if (now < job->exited_ms || now - job->exited_ms >= INSTALLER_JOB_FINISH_TIMEOUT_MS) {
-            job->eof = 1;
-            job->error = EPIPE;
-        }
-    }
-    if (!job->exited || !job->eof) return 1;
+    if (!job->exited || !budget) return 1;
     close(job->fd); job->fd = -1;
     if (job->error || job->received || !job->complete ||
         !WIFEXITED(job->status) || WEXITSTATUS(job->status))

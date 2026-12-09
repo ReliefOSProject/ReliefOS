@@ -59,7 +59,7 @@ void installer_package_progress_format(const struct installer_package_progress *
     if (state->phase == INSTALLER_PACKAGES_VERIFY)
         snprintf(labels->current, sizeof(labels->current), "%s", T("Verifying installation packages"));
     else if (state->phase == INSTALLER_PACKAGES_HOOKS)
-        snprintf(labels->current, sizeof(labels->current), "%s", T("Package installation complete"));
+        snprintf(labels->current, sizeof(labels->current), "%s", T("Package files extracted"));
     else if (*state->name)
         snprintf(labels->current, sizeof(labels->current), T("Installing: %s (%u%%)"),
                  state->name, state->percent);
