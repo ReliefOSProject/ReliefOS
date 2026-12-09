@@ -144,7 +144,9 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
+        usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/libexec/reliefos/arch-offline-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
         [[ -x $root/$file ]] || fail "missing installer executable: $file"
     done
