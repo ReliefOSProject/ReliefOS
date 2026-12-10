@@ -7,6 +7,7 @@
 #include <wchar.h>
 #include <locale.h>
 #include "../../userland/apps/installer/install_ops.c"
+#include "../../userland/apps/installer/installer_timezone.h"
 #include "../../userland/apps/installer/installer_tui.h"
 
 int __real_open(const char *, int, ...);
@@ -49,9 +50,9 @@ static void record_settings(void)
     if (!path) return;
     FILE *file = fopen(path, "w");
     assert(file);
-    fprintf(file, "user=%s xorg=%u bios=%u uefi=%u swap=%u size=%llu\n", setup.username,
+    fprintf(file, "user=%s xorg=%u bios=%u uefi=%u swap=%u size=%llu tz=%s\n", setup.username,
         setup.desktop != INSTALLER_DESKTOP_CONSOLE, !setup.skip_bios, !setup.skip_uefi, setup.swap_enabled,
-        (unsigned long long)setup.swap_size_mib);
+        (unsigned long long)setup.swap_size_mib, setup.timezone);
     fclose(file);
 }
 static int fixture_install(void)
@@ -276,6 +277,7 @@ int main(int argc, char **argv)
     assert(setlocale(LC_ALL, "C.UTF-8"));
     if (argc == 2 && !strcmp(argv[1], "--interactive")) {
         install_failure = getenv("INSTALLER_TEST_INSTALL_FAILURE") != NULL;
+        strcpy(setup.timezone, INSTALLER_TIMEZONE_DEFAULT);
         return installer_tty_main(&fixture_context);
     }
     partition_snapshot_tests(); edit_tests(); screen_tests();

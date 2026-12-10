@@ -186,6 +186,10 @@ msgstr ""
 msgid "Choose the language for Setup and the installed system."
 msgstr ""
 
+#: userland/apps/installer/installer_tty.c:292 userland/apps/installer/installer_tty.c:355
+msgid "Choose time zone"
+msgstr ""
+
 #: userland/apps/installer/installer_plan.c:444
 msgid "Clear all contents of BIOS Boot partition %u (%llu bytes).\n"
 msgstr ""
@@ -610,6 +614,10 @@ msgstr ""
 msgid "Manual partitioning / keep other systems"
 msgstr ""
 
+#: userland/apps/installer/installer_tui.c:589
+msgid "More choices"
+msgstr ""
+
 #: configs/nls/messages/installer.c:6
 msgid "Mount failed"
 msgstr ""
@@ -760,6 +768,10 @@ msgstr ""
 
 #: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
+msgstr ""
+
+#: userland/apps/installer/installer_tui.c:588
+msgid "Previous choices"
 msgstr ""
 
 #: userland/apps/installer/installer_log_view.h:93

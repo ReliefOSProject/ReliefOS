@@ -40,6 +40,8 @@ extern "C" {
 #include "install_ops.h"
 #include "installer_capacity.h"
 #include "installer_partitions.h"
+#include "installer_timezone.h"
+#include "installer_timezone_choice.h"
 #include "installer_tty.h"
 #include "installer_tui.h"
 #include "installer_tui_partitions.h"
@@ -1096,10 +1098,14 @@ static const char *desktop_label(void)
         : setup.desktop == INSTALLER_DESKTOP_CONSOLE ? T("Console only") : T("IceWM (default)");
 }
 
-/** @brief Record the IANA time zone entered in the wizard. */
+/** @brief Store the selected IANA time zone. */
 static void timezone_install_changed(Fl_Widget *widget, void *)
 {
-    copy_text(setup.timezone, sizeof(setup.timezone), static_cast<Fl_Input *>(widget)->value());
+    int count;
+    const auto *zones = installer_timezones(&count);
+    int index = static_cast<Fl_Choice *>(widget)->value();
+    if (index >= 0 && index < count)
+        copy_text(setup.timezone, sizeof(setup.timezone), zones[index].name);
 }
 
 /** @brief Present desktop, time zone and swap settings for the target. */
@@ -1116,13 +1122,21 @@ static void build_system_page(void)
     desktop_choice->value(setup.desktop);
     desktop_choice->callback(desktop_install_changed);
     reliefos_fltk::style(desktop_choice);
+    int zone_count;
+    const auto *zones = installer_timezones(&zone_count);
+    static Fl_Menu_Item zone_menu[INSTALLER_TIMEZONE_MAX + 1]{};
+    // A flat menu table preserves slashes in IANA names as literal text.
+    if (!zone_menu[0].label())
+        for (int i = 0; i < zone_count; ++i) zone_menu[i].label(zones[i].label);
     make_label(T("Time zone"), CONTENT_X, 192, CONTENT_W, 23, 14, 0);
-    auto *timezone = new Fl_Input(CONTENT_X, 220, CONTENT_W, 34);
-    timezone->maximum_size(sizeof(setup.timezone) - 1);
-    timezone->value(setup.timezone);
-    timezone->when(FL_WHEN_CHANGED);
-    timezone->callback(timezone_install_changed);
-    reliefos_fltk::style(timezone);
+    auto *timezone_choice = new InstallerTimezoneChoice(CONTENT_X, 220, CONTENT_W, 34);
+    timezone_choice->menu(zone_menu);
+    int timezone_index = installer_timezone_find(zones, zone_count, setup.timezone);
+    if (timezone_index < 0)
+        timezone_index = installer_timezone_find(zones, zone_count, INSTALLER_TIMEZONE_DEFAULT);
+    timezone_choice->value(timezone_index);
+    timezone_choice->callback(timezone_install_changed);
+    reliefos_fltk::style(timezone_choice);
     if (!swap_size_initialized) {
         if (!setup.swap_size_mib) setup.swap_size_mib = installer_swap_recommend_system();
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
@@ -1458,7 +1472,7 @@ int main(int argc, char **argv)
         fputs("usage: installer [--graphical|--text]\n", stderr);
         return 2;
     }
-    copy_text(setup.timezone, sizeof(setup.timezone), "Etc/UTC");
+    copy_text(setup.timezone, sizeof(setup.timezone), INSTALLER_TIMEZONE_DEFAULT);
     if (text_mode || (!graphical && isatty(STDIN_FILENO))) {
         installer_tty_mode = 1;
         tty_context.setup = &setup;

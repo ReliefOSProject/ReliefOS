@@ -576,13 +576,24 @@ int tui_edit(const char *title, const char *label, char *text, size_t capacity)
 
 int tui_pick(const char *title, const char *const *options, int count, int initial)
 {
-    struct tui_view view = {.previous_focus = -1}; int selected = initial;
+    enum { PAGE_SIZE = 40, PICK_PREVIOUS = 1, PICK_NEXT };
+    if (!options || count <= 0) return -1;
+    int selected = initial >= 0 && initial < count ? initial : 0;
+    int start = selected / PAGE_SIZE * PAGE_SIZE;
+    struct tui_view view = {.focus = selected - start, .previous_focus = -1};
     for (;;) {
+        int end = count - start > PAGE_SIZE ? start + PAGE_SIZE : count;
         tui_begin(&view, title);
-        for (int i = 0; i < count; ++i) tui_radio(&view, options[i], &selected, i);
+        for (int i = start; i < end; ++i) tui_radio(&view, options[i], &selected, i);
+        if (start) tui_compact_button(&view, T("Previous choices"), PICK_PREVIOUS);
+        if (end < count) tui_compact_button(&view, T("More choices"), PICK_NEXT);
         int action = tui_step(&view, T("Apply"), 0, 1, 200);
         if (action == TUI_CANCEL) return -1;
         if (action == TUI_NEXT) return selected;
+        if (action != PICK_PREVIOUS && action != PICK_NEXT) continue;
+        start = action == PICK_PREVIOUS ? start - PAGE_SIZE : end;
+        view.focus = view.scroll = 0;
+        view.previous_focus = -1;
     }
 }
 

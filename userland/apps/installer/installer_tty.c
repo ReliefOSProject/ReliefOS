@@ -8,6 +8,7 @@
 #include "installer_tui.h"
 #include "installer_partitions.h"
 #include "installer_capacity.h"
+#include "installer_timezone.h"
 #include "install_ops.h"
 #include "../locale_settings.h"
 
@@ -15,7 +16,7 @@
 extern const char installer_license_text[];
 enum page_action {
     REFRESH = 10, AUTO_NOW, INIT_GPT, CREATE, RESIZE, RENAME, FORMAT, DELETE_PART,
-    SET_ROLE, REBOOT, SHUTDOWN, DISCARD_PLAN
+    SET_ROLE, REBOOT, SHUTDOWN, DISCARD_PLAN, SELECT_TIMEZONE
 };
 
 static void error_message(int error, const char *detail)
@@ -201,6 +202,9 @@ int installer_tty_main(const struct installer_tty_context *context)
         return 1;
     }
     struct tui_view view = {.previous_focus = -1};
+    const struct installer_timezone *zones = NULL;
+    const char *timezone_choices[INSTALLER_TIMEZONE_MAX];
+    int timezone_count = 0, selected_timezone = 0;
     unsigned current = INSTALLER_PAGE_LANGUAGE;
     int language = language_selection();
     int bios = !context->setup->skip_bios, uefi = !context->setup->skip_uefi;
@@ -266,6 +270,16 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_input(&view, T("Confirm root password"), context->setup->root_password_confirm, sizeof(context->setup->root_password_confirm), 1);
             break;
         case INSTALLER_PAGE_SYSTEM:
+            if (!zones) {
+                zones = installer_timezones(&timezone_count);
+                for (int i = 0; i < timezone_count; ++i)
+                    timezone_choices[i] = zones[i].label;
+                selected_timezone = installer_timezone_find(zones, timezone_count,
+                                                             context->setup->timezone);
+                if (selected_timezone < 0)
+                    selected_timezone = installer_timezone_find(zones, timezone_count,
+                                                                 INSTALLER_TIMEZONE_DEFAULT);
+            }
             tui_text(&view, T("Choose the installed desktop and optional swapfile. These choices are included in the final review."));
             tui_text(&view, T("Desktop environment"));
             tui_compact_radio(&view, T("IceWM (default)"), &desktop, INSTALLER_DESKTOP_ICEWM);
@@ -273,7 +287,9 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_compact_radio(&view, T("Console only"), &desktop, INSTALLER_DESKTOP_CONSOLE);
             tui_check(&view, T("Create a swapfile"), &swap);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);
-            tui_input(&view, T("Time zone"), context->setup->timezone, sizeof(context->setup->timezone), 0);
+            snprintf(text, sizeof(text), "%s: %s", T("Time zone"), zones[selected_timezone].label);
+            tui_text(&view, text);
+            tui_button(&view, T("Choose time zone"), SELECT_TIMEZONE);
             break;
         case INSTALLER_PAGE_CONFIRM:
             review_error = review_page(&view, context, &bios, &uefi, swap_text);
@@ -333,6 +349,16 @@ int installer_tty_main(const struct installer_tty_context *context)
             char log[16384];
             tui_read_log("/var/log/installer.log", log, sizeof(log));
             tui_message(T("Installer log"), log);
+            continue;
+        }
+        if (current == INSTALLER_PAGE_SYSTEM && action == SELECT_TIMEZONE) {
+            int selected = tui_pick(T("Choose time zone"), timezone_choices,
+                                    timezone_count, selected_timezone);
+            if (selected >= 0) {
+                selected_timezone = selected;
+                snprintf(context->setup->timezone, sizeof(context->setup->timezone),
+                         "%s", zones[selected].name);
+            }
             continue;
         }
         if (action == TUI_CANCEL) {

@@ -219,6 +219,10 @@ msgstr "インストールするデスクトップ環境と必要に応じたス
 msgid "Choose the language for Setup and the installed system."
 msgstr "セットアップとインストール後のシステムで使用する言語を選択してください。"
 
+#: userland/apps/installer/installer_tty.c:292 userland/apps/installer/installer_tty.c:355
+msgid "Choose time zone"
+msgstr "タイムゾーンを選択"
+
 #: userland/apps/installer/installer_plan.c:444
 #, python-format
 msgid "Clear all contents of BIOS Boot partition %u (%llu bytes).\n"
@@ -663,6 +667,10 @@ msgstr "手動構成"
 msgid "Manual partitioning / keep other systems"
 msgstr "手動で分割 / 他のシステムを保持"
 
+#: userland/apps/installer/installer_tui.c:589
+msgid "More choices"
+msgstr "次の候補"
+
 #: configs/nls/messages/installer.c:6
 msgid "Mount failed"
 msgstr "マウントに失敗しました"
@@ -815,6 +823,10 @@ msgstr "プレビュー"
 #: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
 msgstr "前の手順"
+
+#: userland/apps/installer/installer_tui.c:588
+msgid "Previous choices"
+msgstr "前の候補"
 
 #: userland/apps/installer/installer_log_view.h:93
 msgid "Reading installer log..."

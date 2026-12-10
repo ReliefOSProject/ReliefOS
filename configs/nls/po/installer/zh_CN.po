@@ -217,6 +217,10 @@ msgstr "请选择要安装的桌面环境，并按需启用交换文件。这些
 msgid "Choose the language for Setup and the installed system."
 msgstr "选择安装程序和安装后系统使用的语言。"
 
+#: userland/apps/installer/installer_tty.c:292 userland/apps/installer/installer_tty.c:355
+msgid "Choose time zone"
+msgstr "选择时区"
+
 #: userland/apps/installer/installer_plan.c:444
 #, python-format
 msgid "Clear all contents of BIOS Boot partition %u (%llu bytes).\n"
@@ -661,6 +665,10 @@ msgstr "手动分区"
 msgid "Manual partitioning / keep other systems"
 msgstr "手动分区 / 保留其他系统"
 
+#: userland/apps/installer/installer_tui.c:589
+msgid "More choices"
+msgstr "更多选项"
+
 #: configs/nls/messages/installer.c:6
 msgid "Mount failed"
 msgstr "挂载失败"
@@ -813,6 +821,10 @@ msgstr "预览"
 #: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
 msgstr "上一步"
+
+#: userland/apps/installer/installer_tui.c:588
+msgid "Previous choices"
+msgstr "上一组选项"
 
 #: userland/apps/installer/installer_log_view.h:93
 msgid "Reading installer log..."
