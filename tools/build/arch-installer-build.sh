@@ -79,6 +79,7 @@ install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
 install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
 install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
+install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"
 install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme,toolbar}
 install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root/usr/lib/systemd/system/reliefos-installer.service"
 # systemd can select a console getty in addition to the VT-specific one.

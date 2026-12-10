@@ -1,0 +1,167 @@
+--- a/grub-core/commands/acpi.c
++++ b/grub-core/commands/acpi.c
+@@ -32,6 +32,7 @@
+ #ifdef GRUB_MACHINE_EFI
+ #include <grub/efi/efi.h>
+ #include <grub/efi/api.h>
++#include <grub/procfs.h>
+ #endif
+ 
+ #pragma GCC diagnostic ignored "-Wcast-align"
+@@ -801,6 +802,138 @@
+   return GRUB_ERR_NONE;
+ }
+ 
++#if defined (GRUB_MACHINE_EFI) && defined (__x86_64__)
++/* Preserve Ventoy's transient EFI data in the same ACPI form as its GRUB2
++   mode. The installer validates the contents and selects the disk. */
++#define VENTOY_PARAM_SIZE 512
++#define VENTOY_CHECKSUM 16
++#define VENTOY_LOCATION_ADDRESS 437
++#define VENTOY_LOCATION_SIZE 445
++#define VENTOY_MAP_LIMIT (1024 * 1024)
++
++static const grub_guid_t ventoy_guid =
++  {0x77772020, 0x2e77, 0x6576, {0x6e, 0x74, 0x6f, 0x79, 0x2e, 0x6e, 0x65, 0x74}};
++
++static int
++ventoy_runtime_data (grub_uint64_t first, grub_uint32_t count)
++{
++  grub_efi_uintn_t map_size = grub_efi_find_mmap_size ();
++  grub_efi_uintn_t stride;
++  grub_efi_memory_descriptor_t *map = grub_malloc (map_size);
++  grub_uint64_t end = first + count;
++
++  if (!map)
++    return 0;
++  if (grub_efi_get_memory_map (&map_size, map, 0, &stride, 0) != 1
++      || stride < sizeof (*map) || map_size % stride)
++    {
++      grub_free (map);
++      return 0;
++    }
++
++  while (first < end)
++    {
++      grub_uint64_t next = first;
++      grub_efi_uintn_t offset;
++      for (offset = 0; offset < map_size; offset += stride)
++        {
++          const grub_efi_memory_descriptor_t *desc =
++            (const void *) ((const char *) map + offset);
++          if (desc->type != GRUB_EFI_RUNTIME_SERVICES_DATA
++              || !(desc->attribute & GRUB_EFI_MEMORY_RUNTIME)
++              || desc->physical_start > first
++              || desc->num_pages > ((~(grub_uint64_t) 0 - desc->physical_start) >> 12))
++            continue;
++          grub_uint64_t limit = desc->physical_start + (desc->num_pages << 12);
++          if (limit > next)
++            next = limit;
++        }
++      if (next == first)
++        break;
++      first = next;
++    }
++  grub_free (map);
++  return first >= end;
++}
++
++static struct grub_acpi_table_header *ventoy_table;
++
++static char *
++ventoy_table_contents (grub_size_t *size)
++{
++  struct grub_acpi_table_header *table = ventoy_table;
++  if (!table)
++    {
++      grub_error (GRUB_ERR_FILE_NOT_FOUND, N_("Ventoy ACPI snapshot is unavailable"));
++      return 0;
++    }
++  ventoy_table = 0; /* procfs frees the returned buffer on close. */
++  *size = table->length;
++  return (char *) table;
++}
++
++static grub_err_t
++grub_cmd_ventoy_efi (grub_command_t command __attribute__ ((unused)),
++                     int argc __attribute__ ((unused)), char **argv __attribute__ ((unused)))
++{
++  grub_uint8_t parameter[VENTOY_PARAM_SIZE];
++  grub_efi_uintn_t param_size = sizeof (parameter);
++  grub_efi_uint32_t attributes;
++  grub_efi_runtime_services_t *runtime = grub_efi_system_table->runtime_services;
++  static struct grub_procfs_entry entry = {
++    .name = "reliefos-ventoy-acpi", .get_contents = ventoy_table_contents
++  };
++  static const grub_efi_char16_t variable[] =
++    {'V','e','n','t','o','y','O','s','P','a','r','a','m',0};
++  grub_efi_status_t status = runtime->get_variable (variable, &ventoy_guid,
++                                                 &attributes, &param_size, parameter);
++  if (status == GRUB_EFI_NOT_FOUND)
++    return GRUB_ERR_NONE;
++  if (status != GRUB_EFI_SUCCESS || param_size != sizeof (parameter)
++      || attributes != 6 || grub_memcmp (parameter, &ventoy_guid, sizeof (ventoy_guid))
++      || grub_byte_checksum (parameter, sizeof (parameter)))
++    return grub_error (GRUB_ERR_BAD_OS, N_("invalid Ventoy EFI boot parameter"));
++
++  grub_uint64_t address;
++  grub_uint32_t length;
++  grub_memcpy (&address, parameter + VENTOY_LOCATION_ADDRESS, sizeof (address));
++  grub_memcpy (&length, parameter + VENTOY_LOCATION_SIZE, sizeof (length));
++  if (!address || length < 28 || length > VENTOY_MAP_LIMIT
++      || address > ~(grub_uint64_t) 0 - length || !ventoy_runtime_data (address, length))
++    return grub_error (GRUB_ERR_BAD_OS, N_("invalid Ventoy EFI memory range"));
++
++  grub_size_t total = sizeof (*ventoy_table) + sizeof (parameter) + length;
++  ventoy_table = grub_zalloc (total);
++  if (!ventoy_table)
++    return grub_errno;
++  grub_memcpy (ventoy_table->signature, "VTOY", 4);
++  ventoy_table->length = total;
++  ventoy_table->revision = 1;
++  grub_memcpy (ventoy_table->oemid, "VENTOY", 6);
++  grub_memcpy (ventoy_table->oemtable, "OSPARAMS", 8);
++  ventoy_table->oemrev = 1;
++  grub_memcpy (ventoy_table->creator_id, "GRUB", 4);
++  ventoy_table->creator_rev = 1;
++  grub_memset (parameter + VENTOY_LOCATION_ADDRESS, 0, sizeof (address));
++  parameter[VENTOY_CHECKSUM] = 0;
++  parameter[VENTOY_CHECKSUM] = -grub_byte_checksum (parameter, sizeof (parameter));
++  char *payload = (char *) (ventoy_table + 1);
++  grub_memcpy (payload, parameter, sizeof (parameter));
++  grub_memcpy (payload + sizeof (parameter), (const void *) (grub_addr_t) address, length);
++  ventoy_table->checksum = -grub_byte_checksum (ventoy_table, total);
++
++  char *arguments[] = {"--exclude=VTOY", "(proc)/reliefos-ventoy-acpi"};
++  grub_procfs_register (entry.name, &entry);
++  grub_err_t result = grub_command_execute ("acpi", ARRAY_SIZE (arguments), arguments);
++  grub_procfs_unregister (&entry);
++  grub_free (ventoy_table);
++  ventoy_table = 0;
++  return result;
++}
++
++static grub_command_t cmd_ventoy_efi;
++#endif
++
+ static grub_extcmd_t cmd;
+ 
+ GRUB_MOD_INIT(acpi)
+@@ -812,9 +945,17 @@
+                                        N_("Load host ACPI tables and tables "
+                                           "specified by arguments."),
+                                        options);
++#if defined (GRUB_MACHINE_EFI) && defined (__x86_64__)
++  cmd_ventoy_efi = grub_register_command_lockdown ("reliefos_ventoy_efi",
++                                                   grub_cmd_ventoy_efi, 0,
++                                                   N_("Preserve the Ventoy EFI boot handoff."));
++#endif
+ }
+ 
+ GRUB_MOD_FINI(acpi)
+ {
++#if defined (GRUB_MACHINE_EFI) && defined (__x86_64__)
++  grub_unregister_command (cmd_ventoy_efi);
++#endif
+   grub_unregister_extcmd (cmd);
+ }

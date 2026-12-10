@@ -19,7 +19,7 @@ mkdir -p "$tree/install" "$tree/boot/grub" "$work/efi/EFI/BOOT"
 marker=reliefos-$volume.marker
 sed "s/@RELIEFOS_ISO_MARKER@/$marker/g" "$src/boot/grub/installer_embedded.cfg" > "$work/embedded.cfg"
 "${GRUB_MKSTANDALONE:-grub-mkstandalone}" -d "$modules" -O x86_64-efi -o "$work/efi/EFI/BOOT/BOOTX64.EFI" \
- --modules='part_gpt part_msdos ext2 chain ntfs linux gzio reboot search_fs_uuid search_label fat iso9660 multiboot2 normal cmp search search_fs_file configfile echo serial terminal video video_bochs video_cirrus efi_gop all_video font gfxterm gfxmenu' \
+ --modules='part_gpt part_msdos ext2 chain ntfs linux gzio reboot search_fs_uuid search_label fat iso9660 multiboot2 normal cmp search search_fs_file configfile echo serial terminal video video_bochs video_cirrus efi_gop all_video font gfxterm gfxmenu acpi' \
  "boot/grub/grub.cfg=$work/embedded.cfg"
 "$mkimage" -O i386-pc-eltorito -d "$bios" -p /grub \
     -c "$work/embedded.cfg" -o "$tree/boot/grub/bios.img" \
