@@ -48,6 +48,10 @@ ISO 只读挂载，包含引导资源、软件包索引以及三个安装配置�
 安装期间可以断开网络。安装器在格式化前验证 RPR 数据库签名，解析所选配置的依赖，
 并让 pacman 检查所需软件包的完整性和签名。pacman 从介质读取软件包并安装到目标磁盘。
 
+在 UEFI 下使用 Ventoy 时，将 ISO 文件复制到 Ventoy 的数据分区，可选择
+Normal Mode 或 GRUB2 Mode。安装环境通过 Ventoy 提供的区段映射从原介质读取
+软件包，承载 ISO 的磁盘在本次安装会话中受只读保护。安装完成前请保持该磁盘连接。
+
 新系统使用自己的 pacman 信任数据库和在线软件源。联网后运行 ``sudo pacman -Syu``
 可完成全量更新。并行下载数可以通过 ``/etc/pacman.conf`` 中的
 ``ParallelDownloads`` 调整。

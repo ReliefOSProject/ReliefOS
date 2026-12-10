@@ -21,21 +21,27 @@ fi
 if [[ ${1-} == --mount-media ]]; then
     media=/run/reliefosmedia
     mkdir -p -- "$media"
-    for device in /dev/sr* /dev/sd* /dev/vd* /dev/nvme*n*; do
-        [[ -b $device ]] || continue
-        # Optical media can be available before udev publishes a label alias.
-        if [[ $device != /dev/sr* ]]; then
-            label=$(blkid --probe --match-tag LABEL --output value -- "$device" 2>/dev/null) || continue
-            [[ $label == RELIEFOSINST ]] || continue
-        fi
-        if mount -t iso9660 -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
-            if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS offline installer v1' &&
-                  -s $media/install/packages/packages.lst ]]; then
-                printf 'Mounted ReliefOS installation medium on %s\n' "$media" >&2
-                exit 0
+    deadline=$((SECONDS + 20))
+    while :; do
+        for device in /dev/sr* /dev/sd* /dev/vd* /dev/nvme*n*; do
+            [[ -b $device ]] || continue
+            # Optical media can be available before udev publishes a label alias.
+            if [[ $device != /dev/sr* ]]; then
+                label=$(blkid --probe --match-tag LABEL --output value -- "$device" 2>/dev/null) || continue
+                [[ $label == RELIEFOSINST ]] || continue
             fi
-            umount -- "$media"
-        fi
+            if mount -t iso9660 -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
+                if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS offline installer v1' &&
+                      -s $media/install/packages/packages.lst ]]; then
+                    printf 'Mounted ReliefOS installation medium on %s from %s\n' "$media" "$device" >&2
+                    exit 0
+                fi
+                umount -- "$media"
+            fi
+        done
+        # The block driver publishes USB media after asynchronous discovery.
+        (( SECONDS < deadline )) || break
+        sleep 0.25
     done
     printf 'Could not find the ReliefOS installation medium\n' >&2
     exit 1
