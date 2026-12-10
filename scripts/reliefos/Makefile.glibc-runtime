@@ -137,7 +137,7 @@ RELIEFMATH_WORKER_FLAGS := $(USERLAND_CXX_FLAGS) $(GLIBC_MATH_CFLAGS)
 export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX_EXTRA_taskmgr
 export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
 
-GLIBC_CONSOLE_APPS := driverinfo fileman-volume-helper matrix memtest pleditor smptest snake soundctl wavplay
+GLIBC_CONSOLE_APPS := driverinfo fileman-volume-helper linuxuname matrix memtest pleditor smptest snake soundctl wavplay
 GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)

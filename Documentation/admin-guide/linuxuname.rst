@@ -34,5 +34,6 @@ Linux 系统名兼容启动命令
 ``linuxuname --help`` 显示用法。没有指定程序或内核不支持该选择时返回
 125；程序无法执行时返回 126；程序不存在时返回 127。
 
-组件默认构建并随系统镜像安装，在 Menuconfig 的 System applications
-中可关闭 Linux uname launcher；安装后的命令入口为 ``/usr/bin/linuxuname``。
+标准桌面配置通过 ``reliefos-linuxuname`` 软件包提供此命令，入口为
+``/usr/bin/linuxuname``。该程序使用 glibc 工具链构建，运行内核须实现本页介绍的
+ReliefOS ``prctl`` 扩展。

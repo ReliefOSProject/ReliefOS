@@ -31,5 +31,5 @@ msgstr "エラー処理"
 msgid "``linuxuname --help`` 显示用法。没有指定程序或内核不支持该选择时返回 125；程序无法执行时返回 126；程序不存在时返回 127。"
 msgstr "``linuxuname --help`` は使用方法を表示します。プログラムの指定がない場合やカーネルがこの選択に対応しない場合は 125、プログラムを実行できない場合は 126、存在しない場合は 127 を返します。"
 
-msgid "组件默认构建并随系统镜像安装，在 Menuconfig 的 System applications 中可关闭 Linux uname launcher；安装后的命令入口为 ``/usr/bin/linuxuname``。"
-msgstr "このコンポーネントは既定でビルドされ、システムイメージに含まれます。省略するには Menuconfig の System applications にある Linux uname launcher を無効にします。インストール後のコマンドは ``/usr/bin/linuxuname`` です。"
+msgid "标准桌面配置通过 ``reliefos-linuxuname`` 软件包提供此命令，入口为 ``/usr/bin/linuxuname``。该程序使用 glibc 工具链构建，运行内核须实现本页介绍的 ReliefOS ``prctl`` 扩展。"
+msgstr "標準デスクトップ構成では、``reliefos-linuxuname`` パッケージがこのコマンドを提供します。コマンドのパスは ``/usr/bin/linuxuname`` です。glibc ツールチェーンでビルドされ、実行中のカーネルにはこのページで説明する ReliefOS ``prctl`` 拡張が必要です。"

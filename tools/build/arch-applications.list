@@ -7,6 +7,7 @@ driverinfo              reliefos-driverinfo                  optional           
 fileman                 reliefos-fileman                     desktop
 imageview               reliefos-imageview                   desktop
 installer               reliefos-installer                   installer
+linuxuname              reliefos-linuxuname                  desktop                glibc
 leonmmcoset             reliefos-leonmmcoset                 optional
 matrix                  reliefos-matrix                      optional               glibc
 memtest                 reliefos-memtest                     optional               glibc

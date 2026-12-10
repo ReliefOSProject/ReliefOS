@@ -319,6 +319,14 @@ package_reliefos-driverinfo() {
     install_command driverinfo
 }
 
+package_reliefos-linuxuname() {
+    pkgdesc='Run a command with the Linux kernel name on ReliefOS'
+    depends=('glibc')
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/linuxuname" "$pkgdir/usr/bin/linuxuname"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        "$RELIEFOS_SOURCE_ROOT/LICENSE" "$RELIEFOS_SOURCE_ROOT/NOTICE"
+}
+
 package_reliefos-memtest() {
     pkgdesc='ReliefOS user memory diagnostic'
     depends=('glibc')
