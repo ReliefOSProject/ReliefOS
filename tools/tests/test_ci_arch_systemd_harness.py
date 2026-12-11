@@ -44,8 +44,7 @@ class ArchSystemdHarnessTests(unittest.TestCase):
                 harness.stage_grub_boot(fixture, **options)
             with (patch.object(harness, "open_grub_prompt"),
                   patch.object(harness, "wait_for")):
-                harness.launch_system(args, "bios", probe, serial, process,
-                                      direct_root=options.get("direct_root", False))
+                harness.launch_system(args, "bios", probe, serial, process)
         self.assertEqual(mcopy.call_args.args[0][-2:], ["-", "::/reliefos-qa.cfg"])
         self.assertEqual(probe.commands, ["terminal_output gfxterm serial",
                                          "search --no-floppy --file --set=qa /reliefos-qa.cfg",
@@ -146,7 +145,6 @@ class ArchSystemdHarnessTests(unittest.TestCase):
         self.assertIn("systemd.run_success_action=none", command)
         self.assertIn("systemd.run_failure_action=none", command)
         self.assertIn("reliefos.test=upgrade", command)
-        self.assertNotIn("$reliefos_root_policy", command)
         self.assertNotIn("ctrl-alt-f6", probe.keys)
 
     def test_parallel_upgrade_boots_use_private_fixtures_and_collect_both_results(self):
@@ -181,12 +179,6 @@ class ArchSystemdHarnessTests(unittest.TestCase):
             self.assertEqual(boots[0][1], boots[1][1])
             self.assertEqual(boots[2][1], boots[3][1])
             self.assertNotEqual(boots[0][1], boots[2][1])
-
-    def test_direct_boot_keeps_a_fallback_archive(self):
-        _, commands = self.launch("direct ext4 modules=1", direct_root=True)
-        command = next(line for line in commands if line.startswith("multiboot2 "))
-        self.assertIn("$reliefos_root_policy", command)
-        self.assertIn("module2 --nounzip $reliefos_initramfs initramfs", commands)
 
     def test_upgrade_uses_previous_slot_and_leaves_trial_unconfirmed_when_requested(self):
         _, previous = self.launch("initramfs", action="previous", previous=True)

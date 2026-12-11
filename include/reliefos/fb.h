@@ -10,17 +10,6 @@
 #define RELIEFOS_FB_BACKEND_VMWARE_SVGA 2U
 
 /* /dev/fb0 hardware limits; fbdev's visible geometry is not a mode limit. */
-#define RELIEFOS_FBIOGET_CAPABILITIES 0x46f0UL
-#define RELIEFOS_FBIOUPDATE_REGION 0x46f1UL
-#define RELIEFOS_FBIOBLIT 0x46f2UL
-
-/* Atomic presentation by the active graphical controlling VT. Inactive callers
- * receive EAGAIN. pixels == 0 fills color; otherwise stride counts RGB32 pixels. */
-struct reliefos_fb_present {
-    uint32_t x, y, width, height, stride, color;
-    uint64_t pixels;
-};
-
 struct reliefos_fb_capabilities {
     uint8_t bytes_per_pixel;
     uint8_t reserved;
@@ -41,31 +30,6 @@ struct reliefos_fb_info {
 struct reliefos_fb_mode {
     uint32_t width;
     uint32_t height;
-};
-
-struct reliefos_fb_rect {
-    uint32_t x;
-    uint32_t y;
-    uint32_t width;
-    uint32_t height;
-    uint32_t color;
-};
-
-struct reliefos_fb_text {
-    uint32_t x;
-    uint32_t y;
-    uint32_t fg;
-    uint32_t bg;
-    const char *text;
-};
-
-struct reliefos_fb_blit {
-    uint32_t x;
-    uint32_t y;
-    uint32_t width;
-    uint32_t height;
-    uint32_t stride;
-    const uint32_t *pixels;
 };
 
 int reliefos_fb_info(struct reliefos_fb_info *info);

@@ -13,82 +13,169 @@
 #include <sys/mman.h>
 #include <unistd.h>
 
-static int fb_fd(void)
+struct fb_layout {
+    struct fb_var_screeninfo var;
+    struct fb_fix_screeninfo fix;
+};
+
+static int read_layout(int fd, struct fb_layout *layout)
 {
-    static int fd = -1;
-    if (fd < 0) fd = open(RELIEFOS_DEV_FB0, O_RDWR, 0);
-    return fd;
+    memset(layout, 0, sizeof(*layout));
+    if (ioctl(fd, FBIOGET_VSCREENINFO, &layout->var) < 0)
+        return -1;
+    return ioctl(fd, FBIOGET_FSCREENINFO, &layout->fix);
 }
 
-static void *fb_mapping;
-static size_t fb_mapping_bytes;
-static struct reliefos_fb_info fb_mapped_info;
-
-static void fb_unmap(void)
+static int close_result(int fd, int result)
 {
-    if (fb_mapping) munmap(fb_mapping, fb_mapping_bytes);
-    fb_mapping = 0;
-    fb_mapping_bytes = 0;
-}
-
-static void *fb_map(struct reliefos_fb_info *info)
-{
-    if (reliefos_fb_info(info) < 0) return 0;
-    if (fb_mapping &&
-        (info->width != fb_mapped_info.width || info->height != fb_mapped_info.height ||
-         info->pitch != fb_mapped_info.pitch || info->bpp != fb_mapped_info.bpp))
-        fb_unmap();
-    if (fb_mapping) return fb_mapping;
-    fb_mapping_bytes = (size_t)info->pitch * info->height;
-    fb_mapping = mmap(0, fb_mapping_bytes,
-                          PROT_READ, MAP_SHARED, fb_fd(), 0);
-    /* mmap failure reports MAP_FAILED ((void*)-1), which is nonzero: a bare
-     * truthiness check would hand memcpy an invalid destination. */
-    if (fb_mapping == MAP_FAILED) fb_mapping = 0;
-    fb_mapped_info = *info;
-    return fb_mapping;
+    int error = errno;
+    close(fd);
+    errno = error;
+    return result;
 }
 
 int reliefos_fb_info(struct reliefos_fb_info *info)
 {
-    struct fb_var_screeninfo variable;
-    struct fb_fix_screeninfo fixed;
-    int fd = fb_fd();
-    if (!info || fd < 0) return -1;
-    memset(&variable, 0, sizeof(variable));
-    memset(&fixed, 0, sizeof(fixed));
-    if (ioctl(fd, FBIOGET_VSCREENINFO, &variable) < 0) return -1;
-    if (ioctl(fd, FBIOGET_FSCREENINFO, &fixed) < 0) return -1;
-    info->width = variable.xres;
-    info->height = variable.yres;
-    info->pitch = fixed.line_length;
-    info->bpp = (uint8_t)variable.bits_per_pixel;
-    return 0;
+    if (!info) { errno = EINVAL; return -1; }
+    int fd = open(RELIEFOS_DEV_FB0, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return -1;
+    struct fb_layout layout;
+    int result = read_layout(fd, &layout);
+    if (!result)
+        *info = (struct reliefos_fb_info){layout.var.xres, layout.var.yres,
+                                        layout.fix.line_length, layout.var.bits_per_pixel};
+    return close_result(fd, result);
 }
 
 int reliefos_fb_capabilities(struct reliefos_fb_capabilities *caps)
 {
-    int fd = fb_fd();
-    if (!caps || fd < 0) return -1;
-    memset(caps, 0, sizeof(*caps));
-    return ioctl(fd, RELIEFOS_FBIOGET_CAPABILITIES, caps);
+    if (!caps) { errno = EINVAL; return -1; }
+    int fd = open(RELIEFOS_DEV_FB0, O_RDWR | O_CLOEXEC);
+    if (fd < 0) return -1;
+    struct fb_layout layout;
+    if (read_layout(fd, &layout) < 0) return close_result(fd, -1);
+    *caps = (struct reliefos_fb_capabilities){
+        .bytes_per_pixel = (layout.var.bits_per_pixel + 7u) / 8u,
+        .max_width = layout.var.xres,
+        .max_height = layout.var.yres,
+        .max_bytes = layout.fix.smem_len,
+    };
+    struct fb_var_screeninfo test = layout.var;
+    if (test.xres > 1) {
+        test.xres_virtual = --test.xres;
+        test.xoffset = 0;
+        test.activate = FB_ACTIVATE_TEST;
+        if (!ioctl(fd, FBIOPUT_VSCREENINFO, &test) && test.xres < layout.var.xres)
+            caps->capabilities |= RELIEFOS_FB_CAP_MODE_SET;
+    }
+    return close_result(fd, 0);
 }
 
 int reliefos_fb_set_mode(uint32_t width, uint32_t height)
 {
-    struct fb_var_screeninfo variable;
-    int fd = fb_fd();
-    if (fd < 0 || !width || !height) return -1;
-    memset(&variable, 0, sizeof(variable));
-    if (ioctl(fd, FBIOGET_VSCREENINFO, &variable) < 0) return -1;
-    variable.xres = width;
-    variable.yres = height;
-    variable.xres_virtual = width;
-    variable.yres_virtual = height;
-    if (ioctl(fd, FBIOPUT_VSCREENINFO, &variable) < 0) return -1;
-    /* The visible span and the device's framebuffer offset may both change. */
-    fb_unmap();
-    return 0;
+    if (!width || !height) { errno = EINVAL; return -1; }
+    int fd = open(RELIEFOS_DEV_FB0, O_RDWR | O_CLOEXEC);
+    if (fd < 0) return -1;
+    struct fb_var_screeninfo var = {0};
+    int result = ioctl(fd, FBIOGET_VSCREENINFO, &var);
+    if (!result) {
+        var.xres = var.xres_virtual = width;
+        var.yres = var.yres_virtual = height;
+        var.xoffset = var.yoffset = 0;
+        var.activate = FB_ACTIVATE_NOW;
+        result = ioctl(fd, FBIOPUT_VSCREENINFO, &var);
+    }
+    return close_result(fd, result);
+}
+
+static uint32_t channel_max(struct fb_bitfield field)
+{
+    return (1u << field.length) - 1u;
+}
+
+static int valid_channel(struct fb_bitfield field, uint32_t bpp)
+{
+    return field.length && field.length <= 16u && field.offset < bpp &&
+           field.length <= bpp - field.offset && !field.msb_right;
+}
+
+static void *map_pixels(int fd, struct fb_layout *layout, int prot, size_t *length)
+{
+    if (read_layout(fd, layout) < 0) return MAP_FAILED;
+    const struct fb_var_screeninfo *var = &layout->var;
+    const struct fb_fix_screeninfo *fix = &layout->fix;
+    if (fix->type != FB_TYPE_PACKED_PIXELS || fix->visual != FB_VISUAL_TRUECOLOR ||
+        (var->bits_per_pixel != 24 && var->bits_per_pixel != 32) ||
+        !valid_channel(var->red, var->bits_per_pixel) ||
+        !valid_channel(var->green, var->bits_per_pixel) ||
+        !valid_channel(var->blue, var->bits_per_pixel)) {
+        errno = EOPNOTSUPP;
+        return MAP_FAILED;
+    }
+    uint64_t end_row = (uint64_t)var->yoffset + var->yres;
+    uint64_t end_pixel = (uint64_t)var->xoffset + var->xres;
+    if (!var->xres || !var->yres ||
+        end_pixel * (var->bits_per_pixel / 8u) > fix->line_length ||
+        end_row > fix->smem_len / fix->line_length) {
+        errno = EIO;
+        return MAP_FAILED;
+    }
+    *length = end_row * fix->line_length;
+    return mmap(NULL, *length, prot, MAP_SHARED, fd, 0);
+}
+
+static uint32_t pack_channel(unsigned value, struct fb_bitfield field)
+{
+    return ((value * channel_max(field) + 127u) / 255u) << field.offset;
+}
+
+static uint32_t unpack_channel(uint32_t pixel, struct fb_bitfield field)
+{
+    uint32_t mask = channel_max(field);
+    return (((pixel >> field.offset) & mask) * 255u + mask / 2u) / mask;
+}
+
+static int fb_draw(uint32_t x, uint32_t y, uint32_t width, uint32_t height,
+                   uint32_t color, uint32_t stride, const uint32_t *pixels)
+{
+    int fd = open(RELIEFOS_DEV_FB0, O_RDWR | O_CLOEXEC);
+    if (fd < 0) return -1;
+    struct fb_layout layout;
+    size_t length;
+    unsigned char *mapping = map_pixels(fd, &layout, PROT_READ | PROT_WRITE, &length);
+    if (mapping == MAP_FAILED) return close_result(fd, -1);
+    const struct fb_var_screeninfo *var = &layout.var;
+    int result = 0;
+    if (!width || !height || x >= var->xres || y >= var->yres) goto out;
+    if (width > var->xres - x) width = var->xres - x;
+    if (height > var->yres - y) height = var->yres - y;
+    if (pixels && ((uint64_t)(height - 1u) * stride + width > SIZE_MAX / sizeof(*pixels))) {
+        errno = EOVERFLOW;
+        result = -1;
+        goto out;
+    }
+    unsigned bytes = var->bits_per_pixel / 8u;
+    for (uint32_t row = 0; row < height; ++row) {
+        size_t offset = ((size_t)y + var->yoffset + row) * layout.fix.line_length +
+                        ((size_t)x + var->xoffset) * bytes;
+        for (uint32_t col = 0; col < width; ++col) {
+            uint32_t rgb = pixels ? pixels[(size_t)row * stride + col] : color;
+            uint32_t packed = pack_channel((rgb >> 16) & 255u, var->red) |
+                              pack_channel((rgb >> 8) & 255u, var->green) |
+                              pack_channel(rgb & 255u, var->blue);
+            memcpy(mapping + offset + (size_t)col * bytes, &packed, bytes);
+        }
+    }
+    result = ioctl(fd, FBIOPAN_DISPLAY, var);
+    /* Fixed framebuffers can expose a direct mapping without a pan callback. */
+    if (result < 0 && (errno == EINVAL || errno == ENOTTY)) result = 0;
+out:
+    {
+        int error = errno;
+        munmap(mapping, length);
+        errno = error;
+    }
+    return close_result(fd, result);
 }
 
 int reliefos_fb_fill(uint32_t color)
@@ -101,9 +188,7 @@ int reliefos_fb_fill(uint32_t color)
 int reliefos_fb_rect(uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                    uint32_t color)
 {
-    struct reliefos_fb_present update = { .x = x, .y = y, .width = width,
-        .height = height, .color = color };
-    return ioctl(fb_fd(), RELIEFOS_FBIOBLIT, &update);
+    return fb_draw(x, y, width, height, color, 0, NULL);
 }
 
 int reliefos_fb_text(uint32_t x, uint32_t y, const char *text, uint32_t fg, uint32_t bg)
@@ -134,19 +219,31 @@ int reliefos_fb_text(uint32_t x, uint32_t y, const char *text, uint32_t fg, uint
 
 uint32_t reliefos_fb_pixel(uint32_t x, uint32_t y)
 {
-    struct reliefos_fb_info info;
-    void *mapping = fb_map(&info);
-    if (!mapping) return 0;
-    if (x >= info.width || y >= info.height) return 0;
-    return *(uint32_t *)((uint8_t *)mapping + y * info.pitch + x * 4u);
+    int fd = open(RELIEFOS_DEV_FB0, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) return 0;
+    struct fb_layout layout;
+    size_t length;
+    unsigned char *mapping = map_pixels(fd, &layout, PROT_READ, &length);
+    uint32_t rgb = 0;
+    if (mapping != MAP_FAILED) {
+        const struct fb_var_screeninfo *var = &layout.var;
+        if (x < var->xres && y < var->yres) {
+            unsigned bytes = var->bits_per_pixel / 8u;
+            uint32_t pixel = 0;
+            memcpy(&pixel, mapping + ((size_t)y + var->yoffset) * layout.fix.line_length +
+                          ((size_t)x + var->xoffset) * bytes, bytes);
+            rgb = (unpack_channel(pixel, var->red) << 16) |
+                  (unpack_channel(pixel, var->green) << 8) | unpack_channel(pixel, var->blue);
+        }
+        munmap(mapping, length);
+    }
+    close(fd);
+    return rgb;
 }
 
 int reliefos_fb_blit(uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                    uint32_t stride, const uint32_t *pixels)
 {
     if (!pixels || stride < width) { errno = EINVAL; return -1; }
-    struct reliefos_fb_present update = { .x = x, .y = y, .width = width,
-        .height = height, .stride = stride, .pixels = (uintptr_t)pixels };
-    /* Kernel validation and copying share the VT switch transaction. */
-    return ioctl(fb_fd(), RELIEFOS_FBIOBLIT, &update);
+    return fb_draw(x, y, width, height, 0, stride, pixels);
 }

@@ -4,7 +4,9 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <limits.h>
+#include <linux/dm-ioctl.h>
 #include <linux/fs.h>
 #include <linux/mount.h>
 #include <stdbool.h>
@@ -90,7 +92,7 @@ static bool has_installer_label(int fd, const struct ventoy_map *map)
          ++volume) {
         size_t written = 0;
         while (written < sizeof(data) && index < map->count) {
-            const struct reliefos_block_extent *extent = &map->extents[index];
+            const struct ventoy_extent *extent = &map->extents[index];
             uint64_t bytes = extent->count * VENTOY_DISK_SECTOR_SIZE;
             if (offset - logical >= bytes) {
                 logical += bytes;
@@ -168,18 +170,65 @@ static bool mounted_installer(const char *target)
     return valid;
 }
 
-static int mount_map(uint64_t number, const char *target, char path[32])
+static void dm_init(struct dm_ioctl *io, size_t size, const char *name)
 {
-    snprintf(path, 32, "/dev/sr%u", minor((dev_t)number));
+    memset(io, 0, sizeof(*io));
+    io->version[0] = 4;
+    io->version[1] = 27; /* DM_DEFERRED_REMOVE */
+    io->data_size = size;
+    io->data_start = sizeof(*io);
+    snprintf(io->name, sizeof(io->name), "%s", name);
+}
+
+static int dm_remove(int control, const char *name)
+{
+    struct dm_ioctl io;
+    dm_init(&io, sizeof(io), name);
+    io.flags = DM_DEFERRED_REMOVE;
+    return ioctl(control, DM_DEV_REMOVE, &io);
+}
+
+static int dm_load(int control, const char *name, dev_t backing,
+                   const struct ventoy_map *map)
+{
+    /* decimal major, minor and a 64-bit start sector fit within 40 bytes */
+    const size_t params_size = 40;
+    const size_t step = sizeof(struct dm_target_spec) + params_size;
+    size_t size = sizeof(struct dm_ioctl) + map->count * step;
+    struct dm_ioctl *io = calloc(1, size);
+    if (!io) return -1;
+    dm_init(io, size, name);
+    io->flags = DM_READONLY_FLAG;
+    io->target_count = map->count;
+    uint64_t logical = 0;
+    for (uint32_t i = 0; i < map->count; ++i) {
+        struct dm_target_spec *target = (void *)((char *)(io + 1) + i * step);
+        target->sector_start = logical;
+        target->length = map->extents[i].count;
+        target->next = step;
+        memcpy(target->target_type, "linear", sizeof("linear"));
+        snprintf((char *)(target + 1), params_size, "%u:%u %" PRIu64,
+                 major(backing), minor(backing), map->extents[i].first);
+        logical += target->length;
+    }
+    int result = ioctl(control, DM_TABLE_LOAD, io), error = errno;
+    free(io);
+    errno = error;
+    return result;
+}
+
+static int open_map(dev_t number, char path[32])
+{
+    snprintf(path, 32, "/dev/dm-%u", minor(number));
     for (unsigned attempt = 0; attempt < 20; ++attempt) {
-        struct stat st;
-        if (!stat(path, &st)) {
-            if (!S_ISBLK(st.st_mode) || st.st_rdev != (dev_t)number) {
-                errno = ENODEV;
-                return -1;
-            }
-            return syscall(SYS_mount, path, target, "iso9660",
-                           (unsigned long)(MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC), NULL);
+        int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+        if (fd >= 0) {
+            struct stat st;
+            if (!fstat(fd, &st) && S_ISBLK(st.st_mode) && st.st_rdev == number)
+                return fd;
+            close(fd);
+            errno = ENODEV;
+            return -1;
         }
         if (errno != ENOENT) return -1;
         nanosleep(&(struct timespec){.tv_nsec = 50000000}, NULL);
@@ -211,32 +260,72 @@ int main(int argc, char **argv)
         free(map);
         return result;
     }
-    struct reliefos_block_map request = {.extents = (uintptr_t)map->extents, .count = map->count};
-    char mapped_path[32];
-    if (ioctl(source, RELIEFOS_BLK_MAP_CREATE, &request)) {
+    bool created = false, mounted = false;
+    int control = -1, mapped = -1;
+    char name[DM_NAME_LEN], mapped_path[32];
+    snprintf(name, sizeof(name), "reliefos-installer-%ld", (long)getpid());
+    struct stat backing;
+    if (fstat(source, &backing) ||
+        (control = open("/dev/mapper/control", O_RDWR | O_CLOEXEC)) < 0) {
+        perror("Ventoy: open block mapper");
+        goto cleanup;
+    }
+
+    struct dm_ioctl io;
+    dm_init(&io, sizeof(io), name);
+    if (ioctl(control, DM_DEV_CREATE, &io)) {
+        perror("Ventoy: create image device");
+        result = 1;
+        goto cleanup;
+    }
+    created = true;
+    if (dm_load(control, name, backing.st_rdev, map)) {
+        perror("Ventoy: load image mapping");
+        result = 1;
+        goto cleanup;
+    }
+    dm_init(&io, sizeof(io), name);
+    if (ioctl(control, DM_DEV_SUSPEND, &io)) {
         if (errno != ENODEV && errno != EBUSY && errno != EAGAIN) {
-            perror("Ventoy: create read-only image map");
+            perror("Ventoy: activate image mapping");
             result = 1;
         }
-    } else if (!matches_disk(source, map) || !has_installer_label(source, map)) {
-        /* A write could have raced the first probe. Verify again under the guard. */
+        goto cleanup;
+    }
+    if (!matches_disk(source, map) || !has_installer_label(source, map)) {
         fprintf(stderr, "Ventoy: backing disk changed while mapping the image\n");
-    } else if (mount_map(request.device, argv[1], mapped_path)) {
+        goto cleanup;
+    }
+    mapped = open_map((dev_t)io.dev, mapped_path);
+    if (mapped < 0 || syscall(SYS_mount, mapped_path, argv[1], "iso9660",
+                              (unsigned long)(MS_RDONLY | MS_NOSUID | MS_NODEV | MS_NOEXEC), NULL)) {
         if (errno != ENODEV && errno != ENOENT && errno != EAGAIN) {
             perror("Ventoy: mount mapped ISO");
             result = 1;
         }
-    } else if (mounted_installer(argv[1])) {
-        fprintf(stderr, "Mounted ReliefOS installation medium on %s from %s (Ventoy, %s, %u extents)\n",
-                argv[1], mapped_path, source_path, map->count);
-        result = 0;
-    } else {
-        fprintf(stderr, "Ventoy: invalid ReliefOS installation medium\n");
-        if (syscall(SYS_umount2, argv[1], 0UL)) perror("Ventoy: unmount invalid installation medium");
-        result = 1;
+        goto cleanup;
     }
-    /* Closing the backing descriptor releases an unsuccessful map immediately.
-     * A successful mount keeps the device and the write guard until unmount. */
+    mounted = true;
+    if (!mounted_installer(argv[1])) {
+        fprintf(stderr, "Ventoy: invalid ReliefOS installation medium\n");
+        result = 1;
+        goto cleanup;
+    }
+    if (dm_remove(control, name)) {
+        perror("Ventoy: schedule image device removal");
+        result = 1;
+        goto cleanup;
+    }
+    created = false;
+    fprintf(stderr, "Mounted ReliefOS installation medium on %s from %s (Ventoy, %s, %u extents)\n",
+            argv[1], mapped_path, source_path, map->count);
+    result = 0;
+cleanup:
+    if (mounted && result && syscall(SYS_umount2, argv[1], 0UL))
+        perror("Ventoy: unmount invalid installation medium");
+    if (mapped >= 0) close(mapped);
+    if (created && dm_remove(control, name)) perror("Ventoy: remove image device");
+    if (control >= 0) close(control);
     close(source);
     free(map);
     return result;

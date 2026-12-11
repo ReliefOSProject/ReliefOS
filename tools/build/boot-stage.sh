@@ -1,8 +1,8 @@
 #!/bin/sh
 # Assemble shared boot files, the EFI application and the BIOS module inputs.
 set -eu
-[ "$#" = 9 ] || { echo 'usage: boot-stage SRC EFI_MODULES BIOS_MODULES KERNEL INITRAMFS FONT DISPLAY STAGE EPOCH' >&2; exit 2; }
-src=$1 modules=$2 bios=$3 kernel=$4 initramfs=$5 font=$6 display=$7 stage=$8 epoch=$9
+[ "$#" = 8 ] || { echo 'usage: boot-stage SRC EFI_MODULES BIOS_MODULES KERNEL INITRAMFS FONT STAGE EPOCH' >&2; exit 2; }
+src=$1 modules=$2 bios=$3 kernel=$4 initramfs=$5 font=$6 stage=$7 epoch=$8
 export SOURCE_DATE_EPOCH=$epoch TZ=UTC LC_ALL=C
 for name in $(cat "$src/boot/grub/bios-modules.list"); do
     [ -s "$bios/$name.mod" ] || { echo "missing required GRUB BIOS input: $name.mod" >&2; exit 1; }
@@ -23,7 +23,6 @@ printf 'set prefix=($root)/grub\nconfigfile $prefix/grub.cfg\n' > "$work/EFI/BOO
 : "${RELIEFOS_BOOT_ENV:?set RELIEFOS_BOOT_ENV to the verified boot pair manifest}"
 "$RELIEFOS_KERNEL_TOOLS" boot-payload "$RELIEFOS_BOOT_ENV" "$kernel" "$initramfs" "$work"
 cp "$font" "$work/grub/fonts/unicode.pf2"
-cp "$display" "$work/reliefos/config/display.conf"
 cp "$src/boot/grub/grub.cfg" "$work/grub/grub.cfg"
 cp "$src/boot/grub/kernel-slots.cfg" "$work/grub/kernel-slots.cfg"
 cp "$src/boot/grub/other-systems.cfg" "$work/grub/other-systems.cfg"

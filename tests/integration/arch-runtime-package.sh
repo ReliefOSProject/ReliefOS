@@ -40,7 +40,7 @@ cat > "$work/consumer.c" <<'C'
 #include <linux/input.h>
 #include <signal.h>
 #include <termios.h>
-#include <reliefos/net_control.h>
+#include <reliefos/net.h>
 #include <reliefos/pty_abi.h>
 #include <reliefos/signal_abi.h>
 #include <reliefos/syscall.h>

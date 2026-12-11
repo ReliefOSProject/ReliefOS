@@ -3,7 +3,6 @@
 
 #include <reliefos/fs.h>
 #include <reliefos/auth.h>
-#include <reliefos/startup.h>
 #include <reliefos/syscall_abi.h>
 #include <linux/mman.h>
 #include <stddef.h>

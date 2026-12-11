@@ -24,10 +24,7 @@ trap 'report_failure "$LINENO" "$?"' ERR
 [[ $(findmnt -n -o FSTYPE --mountpoint /) == ext4 ]]
 [[ $(findmnt -n -o FSTYPE --mountpoint /boot) == vfat ]]
 [[ ! -e /etc/initrd-release ]]
-case " $(</proc/cmdline) " in
-    *' reliefos.direct_root=1 '*) ;;
-    *) [[ -d /run/initramfs ]] ;;
-esac
+[[ -d /run/initramfs ]]
 for path in /bin /sbin /usr/sbin /lib /lib64; do
     [[ -L $path ]]
 done

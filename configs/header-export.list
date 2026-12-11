@@ -3,19 +3,16 @@
 include/uapi/reliefos/audio_abi.h
 include/uapi/reliefos/auth_abi.h
 include/uapi/reliefos/auth_user.h
-include/uapi/reliefos/block_map.h
 include/uapi/reliefos/device_abi.h
 include/uapi/reliefos/driver_abi.h
 include/uapi/reliefos/fs_abi.h
 include/uapi/reliefos/gpu_abi.h
 include/uapi/reliefos/inputm_abi.h
 include/uapi/reliefos/net_abi.h
-include/uapi/reliefos/net_control.h
 include/uapi/reliefos/prctl.h
 include/uapi/reliefos/pty_abi.h
 include/uapi/reliefos/rootfs.h
 include/uapi/reliefos/signal_abi.h
-include/uapi/reliefos/startup_abi.h
 include/uapi/reliefos/syscall_abi.h
 include/uapi/reliefos/system_abi.h
 include/uapi/linux/arch_prctl.h
@@ -24,6 +21,7 @@ include/uapi/linux/dirent.h
 include/uapi/linux/epoll.h
 include/uapi/linux/errno.h
 include/uapi/linux/eventfd.h
+include/uapi/linux/dm-ioctl.h
 include/uapi/linux/fb.h
 include/uapi/linux/fcntl.h
 include/uapi/linux/fs.h

@@ -16,7 +16,6 @@ cc -static -O2 -Wall -Wextra -Werror \
 boot_products() {
     local firmware=$1 output=out/ci-smoke/$1
     local -a systemd_options=()
-    if [[ $firmware == bios ]]; then systemd_options+=(--direct-root); fi
     python3 tools/test_arch_installer_iso.py --iso "$root/images/reliefos-installer.iso" \
         --firmware "$firmware" --output "$output/installer" --timeout 600
     python3 tools/test_arch_systemd_qemu.py --disk "$root/images/reliefos.vmdk" \

@@ -39,11 +39,10 @@ def run_phase(args, firmware, output, fixture, overlay, action):
     """Check a boot, then freeze its synced state before QEMU closes the overlay."""
     started = time.monotonic()
     extra = "systemd.mask=reliefos-boot-confirm.service" if action == "unconfirmed" else ""
-    direct_root = action == "upgrade"
     stage_grub_boot(fixture, previous=action == "previous", extra_arguments=extra,
-                    action=action, direct_root=direct_root)
+                    action=action)
     with boot(args, firmware, output, fixture, overlay=overlay) as (probe, serial, process):
-        launch_system(args, firmware, probe, serial, process, direct_root=direct_root)
+        launch_system(args, firmware, probe, serial, process)
         marker = f"[arch-upgrade] action={action} complete failures=0"
         # The signed transaction also generates, verifies and persists a boot bundle.
         deadline = args.timeout * 2 if action == "upgrade" else args.timeout

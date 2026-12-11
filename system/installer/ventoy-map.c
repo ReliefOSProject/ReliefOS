@@ -76,7 +76,7 @@ struct ventoy_map *ventoy_map_parse(const void *table, size_t size)
     if (memcmp(location->guid, ventoy_guid, sizeof(location->guid)) ||
         le32toh(location->disk_sector_bytes) != VENTOY_DISK_SECTOR_SIZE ||
         (unit != VENTOY_DISK_SECTOR_SIZE && unit != VENTOY_ISO_SECTOR_SIZE) ||
-        !count || count > RELIEFOS_BLK_MAP_MAX_EXTENTS ||
+        !count || count > VENTOY_MAX_EXTENTS ||
         location_bytes != sizeof(*location) + count * sizeof(*location->regions))
         return NULL;
 
@@ -98,7 +98,7 @@ struct ventoy_map *ventoy_map_parse(const void *table, size_t size)
             errno = EINVAL;
             return NULL;
         }
-        map->extents[i] = (struct reliefos_block_extent){.first = start, .count = sectors};
+        map->extents[i] = (struct ventoy_extent){.first = start, .count = sectors};
         consumed += span;
     }
     if (consumed == image_sectors) return map;

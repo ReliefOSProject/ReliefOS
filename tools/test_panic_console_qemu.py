@@ -7,6 +7,7 @@ that VM's RAM, after normal boot; no panic trigger is added to the product.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,7 +18,6 @@ import unicodedata
 
 from PIL import Image
 from qemu_control import qmp_quit
-from test_boot_logo_qemu import digest, run
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
 from test_vt_qemu import wait_text, ocr
@@ -25,6 +25,16 @@ import test_vdso_qemu as disk
 import test_xorg_vm_qemu as xorg
 
 ROOT = Path(__file__).resolve().parents[1]
+
+def run(command, **kwargs):
+    return subprocess.run([str(value) for value in command], cwd=ROOT,
+                          check=True, **kwargs)
+
+
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
 
 def inspect_overlay(before, after, report):
     """Check actual pixels against terminal cells derived from the serial report."""

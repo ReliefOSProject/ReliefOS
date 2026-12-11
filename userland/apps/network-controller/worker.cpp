@@ -6,7 +6,6 @@
 #include <net/if.h>
 #include <netdb.h>
 #include <poll.h>
-#include <reliefos/net_control.h>
 #include <signal.h>
 #include <stdio.h>
 #include <sys/ioctl.h>
@@ -74,69 +73,6 @@ bool get_input(Text &input, bool &eof) {
   }
   return n < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK);
 }
-bool management(unsigned op, struct reliefos_net_control &c) {
-  int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
-  if (fd < 0)
-    return false;
-  c.version = RELIEFOS_NET_CONTROL_VERSION;
-  c.operation = op;
-  int ret = ioctl(fd, RELIEFOS_NET_CONTROL_IOCTL, &c), saved = errno;
-  close(fd);
-  errno = saved;
-  if (ret < 0)
-    return false;
-  if (c.result < 0) {
-    errno = -c.result;
-    return false;
-  }
-  return true;
-}
-int native_ping(const Request &r) {
-  struct reliefos_net_control capability{};
-  if (!management(RELIEFOS_NET_CONTROL_CONFIG, capability)) {
-    if (errno == ENOTTY || errno == EOPNOTSUPP || errno == ENOSYS)
-      return -2;
-    dprintf(1, "Network query failed: %s\n", strerror(errno));
-    return 1;
-  }
-  struct addrinfo hint{}, *list = nullptr;
-  hint.ai_family = AF_INET;
-  hint.ai_socktype = SOCK_DGRAM;
-  int error = getaddrinfo(r.a.c_str(), nullptr, &hint, &list);
-  if (error) {
-    dprintf(1, "DNS lookup failed: %s\n", gai_strerror(error));
-    return 1;
-  }
-  uint32_t address = ntohl(
-      reinterpret_cast<struct sockaddr_in *>(list->ai_addr)->sin_addr.s_addr);
-  freeaddrinfo(list);
-  unsigned received = 0;
-  char ip[16];
-  format_ip(address, ip);
-  for (unsigned n = 0; n < 4; ++n) {
-    struct reliefos_net_control c{};
-    c.data.ping.target_ip = address;
-    c.data.ping.timeout_ms = 2000;
-    if (!management(RELIEFOS_NET_CONTROL_PING, c)) {
-      if (!n && (errno == ENOTTY || errno == EOPNOTSUPP || errno == ENOSYS))
-        return -2;
-      dprintf(1, "Ping failed: %s\n", strerror(errno));
-      return 1;
-    }
-    if (c.data.ping.status == RELIEFOS_NET_STATUS_OK && c.data.ping.received) {
-      ++received;
-      dprintf(1, "Reply from %s: sequence=%u RTT=%u ms\n", ip,
-              c.data.ping.sequence, c.data.ping.rtt_ms);
-    } else
-      dprintf(1, "Ping to %s failed: network status=%u\n", ip,
-              c.data.ping.status);
-    if (n < 3)
-      usleep(250000);
-  }
-  dprintf(1, "Ping statistics: sent=4 received=%u lost=%u\n", received,
-          4 - received);
-  return received ? 0 : 1;
-}
 int tcp_probe(const Request &);
 int run(const Request &r, unsigned id, Text &input, bool &quit,
         bool reconfigure = false) {
@@ -181,11 +117,6 @@ int run(const Request &r, unsigned id, Text &input, bool &quit,
       _exit(125);
     if (nullfd > 2)
       close(nullfd);
-    if (r.op == Op::Ping) {
-      int result = native_ping(r);
-      if (result != -2)
-        _exit(result);
-    }
     if (r.op == Op::Tcp)
       _exit(tcp_probe(r));
     execv(argv[0], argv);
@@ -519,18 +450,9 @@ bool snapshot(Text &out) {
       if (s)
         ++s;
     }
-  } else {
-    struct reliefos_net_control config{};
-    if (management(RELIEFOS_NET_CONTROL_CONFIG, config) &&
-        config.data.config.gateway_ip) {
-      char ip[16];
-      format_ip(config.data.config.gateway_ip, ip);
-      snprintf(b, sizeof(b), "G\teth0\t%s\n", ip);
-      if (!append(out, b))
-        return false;
-    }
   }
-  if (read_text("/run/systemd/resolve/resolv.conf", bytes, 16384)) {
+  if (read_text("/run/systemd/resolve/resolv.conf", bytes, 16384) ||
+      read_text("/etc/resolv.conf", bytes, 16384)) {
     const char *s = bytes.c_str();
     while (s && *s) {
       char word[64], value[64];
@@ -549,85 +471,12 @@ bool snapshot(Text &out) {
   }
   return true;
 }
-bool native_information(const Text &what, Text &text) {
-  struct reliefos_net_control c{};
-  char b[512];
-  text.clear();
-  if (what == "routes") {
-    if (!management(RELIEFOS_NET_CONTROL_CONFIG, c))
-      return false;
-    text.set(
-        "Effective IPv4 routes (ReliefOS network management "
-        "interface)\nDestination              Gateway          Interface\n");
-    if (c.data.config.local_ip) {
-      Subnet s{};
-      unsigned prefix = 0;
-      uint32_t mask = c.data.config.subnet_mask;
-      while (mask & 0x80000000u) {
-        ++prefix;
-        mask <<= 1;
-      }
-      subnet(c.data.config.local_ip, prefix, s);
-      char net[16], gateway[16];
-      format_ip(s.network, net);
-      snprintf(b, sizeof(b), "%s/%u        on-link          eth0\n", net,
-               prefix);
-      append(text, b);
-      if (c.data.config.gateway_ip) {
-        format_ip(c.data.config.gateway_ip, gateway);
-        snprintf(b, sizeof(b), "0.0.0.0/0                %s       eth0\n",
-                 gateway);
-        append(text, b);
-      }
-    } else
-      append(text, "No configured IPv4 address.\n");
-    return true;
-  }
-  if (what == "connections") {
-    if (!management(RELIEFOS_NET_CONTROL_CONNECTIONS, c))
-      return false;
-    text.set("Active TCP connections (ReliefOS network management "
-             "interface)\nPID      State          Local                   "
-             "Remote                  TX / RX bytes\n");
-    if (c.data.connections.count > RELIEFOS_NET_SOCKET_MAX)
-      return false;
-    for (unsigned n = 0; n < c.data.connections.count; ++n) {
-      const auto &e = c.data.connections.entries[n];
-      char local[16], remote[16];
-      format_ip(e.local_ip, local);
-      format_ip(e.remote_ip, remote);
-      const char *state = e.state == RELIEFOS_NET_TCP_ESTABLISHED
-                              ? "ESTABLISHED"
-                          : e.state == RELIEFOS_NET_TCP_SYN_SENT  ? "SYN_SENT"
-                          : e.state == RELIEFOS_NET_TCP_TIME_WAIT ? "TIME_WAIT"
-                                                                  : "CLOSED";
-      snprintf(b, sizeof(b), "%-8u %-14s %s:%u     %s:%u     %u / %u\n",
-               e.owner_pid, state, local, e.local_port, remote, e.remote_port,
-               e.tx_bytes, e.rx_bytes);
-      if (!append(text, b))
-        return false;
-    }
-    if (!c.data.connections.count)
-      append(text, "No active TCP connections.\n");
-    return true;
-  }
-  return false;
-}
 int view(const Request &r, unsigned id, Text &input, bool &quit) {
   if (r.a == "lease" || r.a == "log" || r.a == "resolver")
     return run(r, id, input, quit);
   Text bytes;
   const char *path = r.a == "routes" ? "/proc/net/route" :
                      r.a == "arp" ? "/proc/net/arp" : "/proc/net/tcp";
-  if (r.a == "routes" && read_text("/proc/net/route", bytes, 65536, true)) {
-    output(id, bytes.c_str());
-    return 0;
-  }
-  if ((r.a == "routes" || r.a == "connections") &&
-      native_information(r.a, bytes)) {
-    output(id, bytes.c_str());
-    return 0;
-  }
   if (r.a == "report") {
     output(id, "Network Controller diagnostics\n\nAdapters (live ioctl and "
                "counters):\n");

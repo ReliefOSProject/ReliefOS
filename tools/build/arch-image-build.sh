@@ -38,7 +38,7 @@ export GRUB_MKSTANDALONE=$output/grub-efi/bin/grub-mkstandalone
 sh "$source_root/tools/build/boot-stage.sh" "$source_root" \
     "$output/grub-efi/lib/grub/x86_64-efi" "$output/grub-host/lib/grub/i386-pc" \
     "$bundle/$version/kernel.sys" "$bundle/$version/initramfs.cpio" \
-    /usr/share/grub/unicode.pf2 "$source_root/system/config/display.conf" "$work/esp" "$epoch"
+    /usr/share/grub/unicode.pf2 "$work/esp" "$epoch"
 
 root_uuid=$(sh "$source_root/tools/build/image-identity.sh" root)
 esp_uuid=$(sh "$source_root/tools/build/image-identity.sh" esp)
@@ -64,7 +64,7 @@ E2FSPROGS_FAKE_TIME=$epoch mke2fs -q -t ext4 -F -b 4096 -I 256 \
     -m 0 -E "root_owner=0:0,hash_seed=$root_uuid" -U "$root_uuid" -N "$inodes" \
     -d "$root" "$work/root.ext4"
 e2fsck -f -n "$work/root.ext4"
-RELIEFOS_DISK_DIRECT_ROOT=1 sh "$source_root/tools/build/disk.sh" "$work/esp" "$work/root.ext4" \
+sh "$source_root/tools/build/disk.sh" "$work/esp" "$work/root.ext4" \
     "$artifacts/reliefos.raw" "$artifacts/reliefos.vmdk" "$epoch" \
     "$output/grub-host/lib/grub/i386-pc" "$output/grub-host/bin/grub-mkimage" "$output/grub-host/bin/grub-bios-setup"
 chown -- "$uid:$gid" "$artifacts" "$artifacts/reliefos.raw" "$artifacts/reliefos.vmdk"
