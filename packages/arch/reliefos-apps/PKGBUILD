@@ -14,7 +14,7 @@ license=('Apache-2.0')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
              'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman'
-             'pango' 'gdk-pixbuf2' 'json-c' 'librsvg')
+             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg')
 options=('!debug' '!lto' '!strip')
 
 build() {
@@ -34,7 +34,7 @@ package_reliefos-xj380layer() {
     pkgdesc='Userspace runtime for native XJ380 applications'
     url='https://github.com/ReliefOSProject/XJ380Layer'
     license=('Apache-2.0' 'ISC' 'MIT' 'LicenseRef-XJ380-Bundle')
-    depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'sqlite' 'cairo' 'pango' 'gdk-pixbuf2'
+    depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'sqlite' 'cairo' 'pango' 'fontconfig' 'gdk-pixbuf2'
              'glib2' 'json-c' 'alsa-lib' 'librsvg' 'libpng')
     make -C "$RELIEFOS_SOURCE_ROOT/third_party/xj380layer" O="$BUILDDIR/xj380layer" DESTDIR="$pkgdir" install
 }
