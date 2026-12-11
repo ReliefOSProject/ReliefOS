@@ -21,7 +21,7 @@ class KernelHistoryTests(unittest.TestCase):
         self.site = self.root / "site"
         self.site.mkdir()
 
-    def package(self, destination, name, version="1-1", date=0, dependency=None, extra=""):
+    def package(self, destination, name, version="1-1", date=0, dependency=None, extra="", *, members=None):
         source = self.root / "package"
         source.mkdir(exist_ok=True)
         text = (f"pkgname = {name}\npkgbase = {name}\npkgver = {version}\n"
@@ -29,22 +29,29 @@ class KernelHistoryTests(unittest.TestCase):
         if dependency:
             text += f"depend = {dependency}=1-1\n"
         (source / ".PKGINFO").write_text(text + extra)
-        subprocess.run(["tar", "--zstd", "-cf", destination, "-C", source, ".PKGINFO"], check=True)
+        members = members or {}
+        for path, contents in members.items():
+            member = source / path
+            member.parent.mkdir(parents=True, exist_ok=True)
+            member.write_text(contents)
+        subprocess.run(["tar", "--zstd", "--mtime=@0", "-cf", destination,
+                        "-C", source, ".PKGINFO", *members], check=True)
         return destination
 
-    def payload(self, release, date):
+    def payload(self, release, date, *, members=None):
         abi = hashlib.sha256(release.encode()).hexdigest()
         name = f"reliefos-kernel-{release}-{abi}"
-        return self.package(self.site / f"{name}-1-1-x86_64.pkg.tar.zst", name, date=date)
+        return self.package(self.site / f"{name}-1-1-x86_64.pkg.tar.zst", name, date=date, members=members)
 
     def update(self, payload, sequence, *, previous=False):
         path = self.root / "previous.pkg.tar.zst" if previous else self.site / f"reliefos-kernel-1.{sequence}-1-x86_64.pkg.tar.zst"
         return self.package(path, "reliefos-kernel", f"1.{sequence}-1", dependency=payload.name[:-len("-1-1-x86_64.pkg.tar.zst")])
 
-    def run_check(self, current, update, previous=None, history=None, success=True):
+    def run_check(self, current, update, previous=None, history=None, success=True, *, rebuilt=None):
         files = sorted(self.site.glob("reliefos-kernel-*-1-1-x86_64.pkg.tar.zst"))
         result = subprocess.run(["bash", SCRIPT, current.name, update.name,
-                                 str(previous or ""), str(history or ""), *(p.name for p in files)],
+                                 str(previous or ""), str(history or ""), str(rebuilt or ""),
+                                 *(p.name for p in files)],
                                 cwd=self.site, text=True, capture_output=True)
         if not success:
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -62,6 +69,30 @@ class KernelHistoryTests(unittest.TestCase):
         history = self.root / "history"
         history.write_text(current.name + "\n")
         self.assertEqual(self.run_check(current, update, previous, history), [current.name])
+
+    def test_rebuilt_kernel_keeps_published_bytes_only_when_package_contents_match(self):
+        published_members = {".BUILDINFO": "old environment", ".MTREE": "old index",
+                             "usr/kernel.sys": "kernel", "usr/.BUILDINFO": "installed file"}
+        current = self.payload("current", 1, members=published_members)
+        published = current.read_bytes()
+        previous = self.update(current, 1, previous=True)
+        update = self.update(current, 2)
+        name = current.name.removesuffix("-1-1-x86_64.pkg.tar.zst")
+        rebuilt_members = {**published_members, ".BUILDINFO": "new environment", ".MTREE": "new index"}
+        destination = self.root / "rebuilt.pkg.tar.zst"
+        rebuilt = self.package(destination, name, date=1, members=rebuilt_members)
+        self.assertNotEqual(rebuilt.read_bytes(), published)
+        self.assertEqual(self.run_check(current, update, previous, rebuilt=rebuilt), [current.name])
+        self.assertEqual(current.read_bytes(), published)
+
+        for members, extra in (({**rebuilt_members, "usr/kernel.sys": "changed kernel"}, ""),
+                               ({**rebuilt_members, "usr/.BUILDINFO": "changed file"}, ""),
+                               (rebuilt_members, "provides = another-package\n")):
+            with self.subTest(members=members, metadata=extra):
+                rebuilt = self.package(destination, name, date=1, extra=extra, members=members)
+                result = self.run_check(current, update, previous, success=False, rebuilt=rebuilt)
+                self.assertIn("kernel package identity has different contents", result.stderr)
+                self.assertEqual(current.read_bytes(), published)
 
     def test_migration_keeps_previously_selected_not_newest_timestamp(self):
         old = self.payload("previous", 1)

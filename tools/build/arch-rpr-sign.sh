@@ -190,12 +190,13 @@ if [[ -e $pointer || -L $pointer ]]; then
     done
 fi
 
-if [[ -e $site/$payload ]]; then
-    cmp -s -- "$site/$payload" "$output/packages/arch/$payload" ||
-        fail 'kernel package identity has different contents from the previous snapshot'
-else
+rebuilt_payload=
+if [[ ! -e $site/$payload ]]; then
     cp -- "$output/packages/arch/$payload" "$site/"
     kernel_archives+=("$payload")
+elif ! cmp -s -- "$site/$payload" "$output/packages/arch/$payload"; then
+    cp -- "$output/packages/arch/$payload" "$work/rebuilt-kernel.pkg.tar.zst"
+    rebuilt_payload=/rpr-work/rebuilt-kernel.pkg.tar.zst
 fi
 cp -- "$output/packages/arch/$update" "$site/"
 
@@ -210,7 +211,8 @@ arch() {
         --mount "type=bind,src=$source_root/tools/build/arch-rpr-package-check.sh,dst=/package-check.sh,readonly" \
         --workdir /rpr-work/site "$image" "$@"
 }
-arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "$previous_history" "${kernel_archives[@]}"
+arch bash /kernel-check.sh "$payload" "$update" "$previous_update" "$previous_history" \
+    "$rebuilt_payload" "${kernel_archives[@]}"
 mapfile -t kernel_archives < "$site/kernel-history"
 archives+=("${kernel_archives[@]}" "$update")
 app_contracts=()
