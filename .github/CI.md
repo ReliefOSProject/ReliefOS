@@ -74,4 +74,7 @@ commands, dependencies, and recent source commits up to each package's build
 date. The publisher verifies the previous signed snapshot, preserves its package
 URLs during the handover, and reuses already published package bytes for unchanged
 fixed package versions. Bump the PKGBUILD version or release when changing one
-of those packages.
+of those packages. For a versioned kernel package with the same filename, the
+publisher keeps the already signed archive when package metadata and installed
+contents match. Changes to Arch build provenance alone can change the archive
+checksum between builds.
