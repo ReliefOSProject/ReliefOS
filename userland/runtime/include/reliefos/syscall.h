@@ -3,7 +3,6 @@
 
 #include <reliefos/fs.h>
 #include <reliefos/auth.h>
-#include <reliefos/syscall_abi.h>
 #include <linux/mman.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -23,7 +22,6 @@
 
 #define SYS_send SYS_sendto
 #define SYS_recv SYS_recvfrom
-#define SYS_nice RELIEFOS_SYS_NICE
 
 #define RELIEFOS_PROT_READ LINUX_PROT_READ
 #define RELIEFOS_PROT_WRITE LINUX_PROT_WRITE

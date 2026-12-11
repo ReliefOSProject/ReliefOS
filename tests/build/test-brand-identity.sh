@@ -32,7 +32,7 @@ test -f "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 BASH
 
 layout=$root/include/reliefos/layout.h
-rootfs=$root/kernel/reliefnt/include/uapi/reliefos/rootfs.h
+rootfs=$root/include/reliefos/rootfs.h
 grep -Fq 'RELIEFOS_PATH_GLIBC_INTERP "/lib64/ld-linux-x86-64.so.2"' "$layout"
 grep -Fq 'X("/bin", "usr/bin")' "$rootfs"
 grep -Fq 'X("/lib", "usr/lib")' "$rootfs"
