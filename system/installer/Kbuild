@@ -1,0 +1,6 @@
+# Installer-only program built against glibc in the Arch build root.
+hostprogs += host/bin/reliefos-ventoy-media
+host/bin/reliefos-ventoy-media-objs := system/installer/ventoy-map.o system/installer/ventoy-media.o
+HOSTCFLAGS_system/installer/ventoy-map.o += -iquote $(HEADER_EXPORT_INCLUDE)
+HOSTCFLAGS_system/installer/ventoy-media.o += -iquote $(HEADER_EXPORT_INCLUDE)
+$(obj)/system/installer/ventoy-map.o $(obj)/system/installer/ventoy-media.o: $(HEADER_EXPORT_INCLUDE)/reliefos/block_map.h

@@ -13,6 +13,6 @@ RUN pacman -Syu --noconfirm --needed libx11 libxft && pacman -Scc --noconfirm
 # Self-developed graphical applications use the distribution's FLTK ABI.
 RUN pacman -Syu --noconfirm --needed fltk glib2 cairo freetype2 ffmpeg sqlite alsa-lib && pacman -Scc --noconfirm
 # Offline disk composition uses upstream filesystem and BIOS/UEFI tools.
-RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio \
+RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio gzip zstd \
     && pacman -Scc --noconfirm
 RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg && pacman -Scc --noconfirm

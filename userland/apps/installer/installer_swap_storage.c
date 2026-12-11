@@ -22,9 +22,9 @@ static int path_join(char *out,size_t size,const char *base,const char *suffix)
     return n<0 || (size_t)n>=size ? -ENAMETOOLONG : 0;
 }
 
-/** @brief Resolve a dev_t to a verified PCI AHCI ancestor under one sysfs root.
+/** @brief Resolve a dev_t to a swap-capable PCI block transport under sysfs.
  * @param sysroot Absolute sysfs root. @param major_number Block major.
- * @param minor_number Block minor. @return Zero for AHCI or negative errno.
+ * @param minor_number Block minor. @return Zero for AHCI, NVMe or VirtIO-Block.
  */
 int installer_swap_storage_supported_at(const char *sysroot,unsigned major_number,unsigned minor_number)
 {
@@ -51,9 +51,31 @@ int installer_swap_storage_supported_at(const char *sysroot,unsigned major_numbe
             if (rc) return rc;
             FILE *file=fopen(class_path,"r");
             if (!file) return -errno;
-            int good=fgets(line,sizeof(line),file)!=NULL && !strcmp(line,"0x010601\n");
+            int good=fgets(line,sizeof(line),file)!=NULL &&
+                (!strcmp(line,"0x010601\n") || !strcmp(line,"0x010802\n"));
             if (fclose(file)) return -errno;
-            return good ? 0 : -EOPNOTSUPP;
+            if (good) return 0;
+
+            /* VirtIO-Block has vendor-specific PCI programming interfaces.
+             * Admit only the two device IDs this kernel's driver implements. */
+            char vendor_path[PATH_MAX],device_path[PATH_MAX];
+            rc=path_join(vendor_path,sizeof(vendor_path),current,"vendor");
+            if (!rc) rc=path_join(device_path,sizeof(device_path),current,"device");
+            if (rc) return rc;
+            FILE *vendor_file=fopen(vendor_path,"r");
+            if (!vendor_file) return -errno;
+            char vendor[32],device[32];
+            int vendor_ok=fgets(vendor,sizeof(vendor),vendor_file)!=NULL;
+            int vendor_error=fclose(vendor_file);
+            if (!vendor_ok || vendor_error) return -EIO;
+            FILE *device_file=fopen(device_path,"r");
+            if (!device_file) return -errno;
+            int device_ok=fgets(device,sizeof(device),device_file)!=NULL;
+            int device_error=fclose(device_file);
+            if (!device_ok || device_error) return -EIO;
+            return !strcmp(vendor,"0x1af4\n") &&
+                (!strcmp(device,"0x1001\n") || !strcmp(device,"0x1042\n")) ?
+                0 : -EOPNOTSUPP;
         }
         char *slash=strrchr(current,'/');
         if (!slash || (size_t)(slash-current)<prefix) return -EOPNOTSUPP;
@@ -63,7 +85,7 @@ int installer_swap_storage_supported_at(const char *sysroot,unsigned major_numbe
 }
 
 /** @brief Check the selected block device against the running sysfs topology.
- * @param disk_path Selected device path. @return Zero for AHCI or negative errno.
+ * @param disk_path Selected device path. @return Zero for a supported transport.
  */
 int installer_swap_storage_supported(const char *disk_path)
 {

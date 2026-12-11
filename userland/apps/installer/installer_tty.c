@@ -8,6 +8,7 @@
 #include "installer_tui.h"
 #include "installer_partitions.h"
 #include "installer_capacity.h"
+#include "installer_timezone.h"
 #include "install_ops.h"
 #include "../locale_settings.h"
 
@@ -15,7 +16,7 @@
 extern const char installer_license_text[];
 enum page_action {
     REFRESH = 10, AUTO_NOW, INIT_GPT, CREATE, RESIZE, RENAME, FORMAT, DELETE_PART,
-    SET_ROLE, REBOOT, SHUTDOWN, DISCARD_PLAN
+    SET_ROLE, REBOOT, SHUTDOWN, DISCARD_PLAN, SELECT_TIMEZONE
 };
 
 static void error_message(int error, const char *detail)
@@ -174,8 +175,7 @@ static int review_page(struct tui_view *view, const struct installer_tty_context
                 context->setup->desktop == INSTALLER_DESKTOP_XFCE ? T("XFCE (experimental)") : T("IceWM (default)"),
             T("Swap size in MiB"), context->setup->swap_enabled ? swap_size : T("Disabled"));
         tui_text(view, text);
-        snprintf(text, sizeof(text), "%s: %s\n%s: %s", T("Time zone"), context->setup->timezone,
-            T("Arch mirror"), context->setup->geo_mirror ? T("Arch geographic mirror") : T("Automatic mirror list"));
+        snprintf(text, sizeof(text), "%s: %s", T("Time zone"), context->setup->timezone);
         tui_text(view, text);
         snprintf(text, sizeof(text), "XJ380Layer: %s", context->setup->install_xj380layer ? T("Yes") : T("No"));
         tui_text(view, text);
@@ -204,11 +204,13 @@ int installer_tty_main(const struct installer_tty_context *context)
         return 1;
     }
     struct tui_view view = {.previous_focus = -1};
+    const struct installer_timezone *zones = NULL;
+    const char *timezone_choices[INSTALLER_TIMEZONE_MAX];
+    int timezone_count = 0, selected_timezone = 0;
     unsigned current = INSTALLER_PAGE_LANGUAGE;
     int language = language_selection();
     int bios = !context->setup->skip_bios, uefi = !context->setup->skip_uefi;
     int desktop = context->setup->desktop, swap = context->setup->swap_enabled;
-    int geo_mirror = context->setup->geo_mirror;
     int xj380layer = context->setup->install_xj380layer;
     int scheme = !*context->partition_auto, chosen = *context->selected_partition;
     struct tui_partition_table partition_table = {0};
@@ -218,10 +220,11 @@ int installer_tty_main(const struct installer_tty_context *context)
     snprintf(swap_text, sizeof(swap_text), "%llu", (unsigned long long)(context->setup->swap_size_mib
         ? context->setup->swap_size_mib : installer_swap_recommend_system()));
     int exit_code = 1, finished = 0, review_error = 0;
+    int install_result = 0, report_result = 0;
     context->refresh_disks();
     disk_choice = *context->selected_disk;
     while (!finished) {
-        if (installer_tui_signal) break;
+        if (installer_tui_signal && !report_result) break;
         *context->page = current;
         tui_begin(&view, installer_model_page_title(current));
         char text[768];
@@ -240,7 +243,7 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_document(&view, installer_license_text);
             break;
         case INSTALLER_PAGE_WELCOME:
-            tui_text(&view, T("Install ReliefOS from signed Arch and RPR repositories."));
+            tui_text(&view, T("Install ReliefOS using signed packages on this installation medium."));
             tui_text(&view, T("Review the disk model, size and partitions before applying changes."));
             tui_text(&view, T("Use Tab and the arrow keys to select controls. F3 continues and F2 returns to the previous step."));
             break;
@@ -270,6 +273,16 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_input(&view, T("Confirm root password"), context->setup->root_password_confirm, sizeof(context->setup->root_password_confirm), 1);
             break;
         case INSTALLER_PAGE_SYSTEM:
+            if (!zones) {
+                zones = installer_timezones(&timezone_count);
+                for (int i = 0; i < timezone_count; ++i)
+                    timezone_choices[i] = zones[i].label;
+                selected_timezone = installer_timezone_find(zones, timezone_count,
+                                                             context->setup->timezone);
+                if (selected_timezone < 0)
+                    selected_timezone = installer_timezone_find(zones, timezone_count,
+                                                                 INSTALLER_TIMEZONE_DEFAULT);
+            }
             tui_text(&view, T("Choose the desktop and optional components."));
             tui_text(&view, T("Desktop environment"));
             tui_compact_radio(&view, T("IceWM (default)"), &desktop, INSTALLER_DESKTOP_ICEWM);
@@ -278,18 +291,20 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_check(&view, T("Create a swapfile"), &swap);
             tui_check(&view, T("Install XJ380Layer"), &xj380layer);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);
-            tui_input(&view, T("Time zone"), context->setup->timezone, sizeof(context->setup->timezone), 0);
-            tui_check(&view, T("Arch geographic mirror"), &geo_mirror);
+            snprintf(text, sizeof(text), "%s: %s", T("Time zone"), zones[selected_timezone].label);
+            tui_text(&view, text);
+            tui_button(&view, T("Choose time zone"), SELECT_TIMEZONE);
             break;
         case INSTALLER_PAGE_CONFIRM:
             review_error = review_page(&view, context, &bios, &uefi, swap_text);
             break;
         case INSTALLER_PAGE_FINISH:
             tui_text(&view, *context->install_success ? T("Installation completed successfully.") : T("Operation failed"));
-            if (!*context->install_success)
+            if (!*context->install_success) {
                 tui_text(&view, T("Review the configuration before trying again. Changes already written to disk may remain."));
-            tui_text(&view, status_text);
-            tui_text(&view, detail_text);
+                tui_text(&view, status_text);
+                tui_text(&view, detail_text);
+            }
             tui_text(&view, "/var/log/installer.log");
             tui_button(&view, T("View log"), TUI_LOG);
             if (*context->install_success) {
@@ -308,11 +323,15 @@ int installer_tty_main(const struct installer_tty_context *context)
             : current == INSTALLER_PAGE_LICENSE ? T("Accept and continue") : T("Next");
         int action = tui_step(&view, primary, installer_model_can_go_back(current, *context->install_success),
             installer_model_can_cancel(current, *context->install_success), 200);
+        if (report_result) {
+            tui_report_install_result(install_result);
+            report_result = 0;
+            if (installer_tui_signal) break;
+        }
         context->setup->skip_bios = !bios;
         context->setup->skip_uefi = !uefi;
         context->setup->desktop = desktop;
         context->setup->swap_enabled = swap;
-        context->setup->geo_mirror = geo_mirror;
         context->setup->install_xj380layer = xj380layer;
         context->setup->format_esp = format_esp;
         *context->partition_auto = !scheme;
@@ -335,6 +354,16 @@ int installer_tty_main(const struct installer_tty_context *context)
             char log[16384];
             tui_read_log("/var/log/installer.log", log, sizeof(log));
             tui_message(T("Installer log"), log);
+            continue;
+        }
+        if (current == INSTALLER_PAGE_SYSTEM && action == SELECT_TIMEZONE) {
+            int selected = tui_pick(T("Choose time zone"), timezone_choices,
+                                    timezone_count, selected_timezone);
+            if (selected >= 0) {
+                selected_timezone = selected;
+                snprintf(context->setup->timezone, sizeof(context->setup->timezone),
+                         "%s", zones[selected].name);
+            }
             continue;
         }
         if (action == TUI_CANCEL) {
@@ -366,6 +395,8 @@ int installer_tty_main(const struct installer_tty_context *context)
             int failed_attempt = current == INSTALLER_PAGE_FINISH;
             current = installer_model_prev(current);
             if (failed_attempt) {
+                context->refresh_disks();
+                disk_choice = *context->selected_disk;
                 previous_disk = -1;
             }
             reset_confirm();
@@ -414,18 +445,17 @@ int installer_tty_main(const struct installer_tty_context *context)
                 snprintf(view.status, sizeof(view.status), "%s", T("Review the disk layout and account settings before installing."));
                 continue;
             }
-            int automatic_before_install = *context->partition_auto;
             *context->page = INSTALLER_PAGE_PROGRESS;
             struct tui_job job = {.kind = TUI_JOB_INSTALL};
-            int result = tui_run_job(context, &job);
+            install_result = tui_run_job(context, &job);
+            report_result = 1;
             copy_text(boot_file, sizeof(boot_file), job.boot_file);
-            installer_partition_reset();
-            *context->partition_auto = automatic_before_install;
+            installer_partition_discard();
             chosen = *context->selected_partition;
-            scheme = !*context->partition_auto;
             format_esp = context->setup->format_esp;
-            *context->install_success = result == 0;
-            if (result && !*status_text) snprintf(status_text, sizeof(status_text), "%s", strerror(-result));
+            *context->install_success = install_result == 0;
+            if (install_result && !*status_text)
+                snprintf(status_text, sizeof(status_text), "%s", strerror(-install_result));
             current = INSTALLER_PAGE_FINISH;
         } else if (current == INSTALLER_PAGE_FINISH) {
             if (*context->install_success) { exit_code = 0; finished = 1; }

@@ -37,14 +37,14 @@ int installer_swap_create_owned(const char *root,uint64_t bytes,installer_swap_p
  * @return Zero or negative errno, including directory sync and close errors.
  */
 int installer_swap_remove_owned(const char *root,const struct installer_swap_identity *identity);
-/** @brief Accept only a block disk under a verified SATA/AHCI PCI parent.
+/** @brief Accept a block disk under a verified AHCI, NVMe or VirtIO-Block PCI parent.
  * @param disk_path Existing selected block device. @return Zero or negative
  * errno when its standard sysfs identity is missing, unsupported or invalid.
  */
 int installer_swap_storage_supported(const char *disk_path);
 /** @brief Resolve a block dev_t below a specified sysfs root for inspection.
  * @param sysroot Sysfs root. @param major_number Device major. @param minor_number
- * Device minor. @return Zero only for an AHCI-class PCI parent, negative errno
+ * Device minor. @return Zero only for a supported PCI transport, negative errno
  * otherwise. Exposed separately for controlled host topology fixtures.
  */
 int installer_swap_storage_supported_at(const char *sysroot,unsigned major_number,unsigned minor_number);

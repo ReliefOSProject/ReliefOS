@@ -22,6 +22,8 @@ struct installer_log_reader {
 };
 
 void installer_log_read(const char *path, char *text, size_t capacity);
+/* Record the result accepted by the frontend. A negative fd omits service output. */
+void installer_log_result(int result, int diagnostic_fd);
 void installer_log_reader_init(struct installer_log_reader *reader);
 /* Start at most one read per second. Returns zero or negative errno. */
 int installer_log_reader_start(struct installer_log_reader *reader, const char *path);

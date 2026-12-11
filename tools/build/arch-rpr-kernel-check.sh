@@ -6,10 +6,29 @@ payload=$1
 update=$2
 previous=$3
 history=$4
-shift 4
+rebuilt=$5
+shift 5
 site=$PWD
 
 fail() { printf 'arch-rpr-testing: %s\n' "$*" >&2; exit 1; }
+
+package_payload_digest() {
+    # Keep package metadata and installed members. The build environment in
+    # .BUILDINFO also changes the checksum index in .MTREE.
+    zstd -dc -- "$1" |
+        tar --delete --anchored --blocking-factor=1 --file=- -- .BUILDINFO .MTREE |
+        sha256sum
+}
+
+if [[ -n $rebuilt ]]; then
+    published_digest=$(package_payload_digest "$site/$payload") ||
+        fail "cannot read previously published kernel package: $payload"
+    rebuilt_digest=$(package_payload_digest "$rebuilt") ||
+        fail "cannot read rebuilt kernel package: $payload"
+    [[ $published_digest == "$rebuilt_digest" ]] ||
+        fail "kernel package identity has different contents from the previous snapshot: $payload"
+fi
+
 for archive in "$@"; do
     name=${archive%-1-1-x86_64.pkg.tar.zst}
     [[ $(pacman -Qp -- "$site/$archive") == "$name 1-1" ]] ||

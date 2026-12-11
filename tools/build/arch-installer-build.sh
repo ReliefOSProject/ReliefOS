@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start the online installer in its own merged-usr systemd initramfs.
+# Boot a merged-usr systemd initramfs with packages on the read-only medium.
 set -euo pipefail
 source_root=$1 output=$2 uid=$3 gid=$4
 export LC_ALL=C TZ=UTC
@@ -35,9 +35,17 @@ sh "$source_root/tools/build/boot-stage.sh" "$source_root" "$efi" "$bios" \
 # The live boot needs its own kernel and userspace. Only reusable loader
 # resources belong in the installer's target boot source.
 mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
+mkdir -- "$work/tree/install"
+mv -- "$root/install/packages" "$work/tree/install/"
 install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
 install -m644 -- "$root/install/esp/grub/fonts/unicode.pf2" "$work/tree/grub/fonts/"
-printf 'ReliefOS online installer v1\n' > "$work/tree/reliefos.id"
+printf 'ReliefOS offline installer v1\n' > "$work/tree/reliefos.id"
+live_compression=(cat)
+if grep -Fxq CONFIG_RD_ZSTD=y "$bundle/usr/lib/modules/$release/config"; then
+    live_compression=(zstd --quiet --check -T1 -10 -c)
+elif grep -Fxq CONFIG_RD_GZIP=y "$bundle/usr/lib/modules/$release/config"; then
+    live_compression=(gzip -n -c)
+fi
 # The already checked generic dracut archive can boot a fresh target with the
 # same kernel and early userspace. Move it before removing bundle staging.
 cache=$root/usr/lib/reliefos/installer-initramfs
@@ -48,14 +56,15 @@ printf '%s\n' "$release" > "$cache/release"
 pacman --root "$root" -Q glibc systemd systemd-libs dracut kmod reliefos-boot > "$cache/runtime"
 (cd -- "$cache" && sha256sum -- initramfs.cpio > SHA256SUMS)
 rm -rf -- "$root/.reliefos/kernel-bundles" "$root/install/esp/reliefos/"{versions,state}
-install -Dm644 /dev/null "$root/etc/reliefos/online-installer"
-# The live session only verifies downloads. Seal the public verification
-# state into the ISO so boot does not generate a pacman signing key.
-keyring_name=$("$root/usr/libexec/reliefos/rpr-keyring" "$root")
-keyring=$root/usr/share/pacman/keyrings/$keyring_name
-fingerprint=$(cut -d: -f1 "$keyring-trusted")
+# Seal the snapshot's pinned trust into the live image. The target selects
+# its own keyring from its update configuration after installing packages.
+trust=$root/install/trust
+fingerprint=$(<"$trust/fingerprint")
 verification=$work/gnupg
-bash "$source_root/tools/build/arch-rpr-trust.sh" "$keyring.gpg" "$fingerprint" "$verification"
+bash "$source_root/tools/build/arch-rpr-trust.sh" "$trust/rpr.gpg" "$fingerprint" "$verification"
+install -Dm644 -- "$trust/rpr.gpg" "$root/usr/lib/reliefos/installer-rpr.gpg"
+rm -- "$trust/rpr.gpg" "$trust/fingerprint"
+rmdir -- "$trust"
 pacman-key --gpgdir "$verification" --populate archlinux
 gpgconf --homedir "$verification" --kill gpg-agent
 install -d -m 700 "$root/etc/pacman.d/gnupg"
@@ -64,19 +73,27 @@ for item in gpg.conf pubring.gpg pubring.kbx trustdb.gpg; do
         install -m 600 "$verification/$item" "$root/etc/pacman.d/gnupg/$item"
     fi
 done
+# The live keyring verifies against the public keys shipped on the medium.
+printf '%s\n' no-auto-key-retrieve disable-dirmngr >> "$root/etc/pacman.d/gnupg/gpg.conf"
 install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
 install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
 install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
-install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme}
+install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"
+install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme,toolbar}
 install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root/usr/lib/systemd/system/reliefos-installer.service"
-systemctl --root="$root" mask getty@tty1.service
+# systemd can select a console getty in addition to the VT-specific one.
+# The installer session is the sole owner of the live console.
+systemctl --root="$root" mask getty@tty1.service console-getty.service \
+    archlinux-keyring-wkd-sync.timer archlinux-keyring-wkd-sync.service dirmngr@.socket
 systemctl --root="$root" enable reliefos-installer.service
 for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
     install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
 done
 find "$root" -exec touch -h -d "@$epoch" {} +
-(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) > "$work/initramfs.cpio"
+(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
+    "${live_compression[@]}" > "$work/initramfs.cpio"
+rm -rf -- "$root"
 
 sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \
     "$work/initramfs.cpio" "$source_root/boot/grub/arch-installer.cfg" \

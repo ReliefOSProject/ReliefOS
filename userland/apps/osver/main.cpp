@@ -3,13 +3,13 @@
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Box.H>
-#include <FL/Fl_Output.H>
 #include <generated/build_info.h>
 #include <stdio.h>
+#include <string.h>
+#include <string>
 #include <sys/utsname.h>
 extern "C" {
 #include <reliefos/png.h>
-#include <reliefos/system.h>
 }
 
 class Logo : public Fl_Widget {
@@ -17,60 +17,232 @@ class Logo : public Fl_Widget {
     uint32_t width_ = 0, height_ = 0;
     int draw_width_ = 0, draw_height_ = 0;
 public:
-    Logo(int x, int y) : Fl_Widget(x, y, 180, 180)
+    Logo(int x, int y, int size) : Fl_Widget(x, y, size, size)
     {
-        if (reliefos_png_decode_file(RELIEFOS_PATH_LOGO_PNG, &pixels_, &width_, &height_) == 0 && width_ && height_) {
-            draw_width_ = 180;
-            draw_height_ = (uint64_t)height_ * 180 / width_;
-            if (draw_height_ > 180) { draw_height_ = 180; draw_width_ = (uint64_t)width_ * 180 / height_; }
+        if (reliefos_png_decode_file(RELIEFOS_PATH_LOGO_PNG, &pixels_, &width_, &height_) == 0 &&
+            width_ && height_) {
+            draw_width_ = w();
+            draw_height_ = (uint64_t)height_ * draw_width_ / width_;
+            if (draw_height_ > h()) {
+                draw_height_ = h();
+                draw_width_ = (uint64_t)width_ * draw_height_ / height_;
+            }
         }
     }
     ~Logo() override { reliefos_png_free(pixels_); }
     void draw() override
     {
-        fl_color(FL_WHITE); fl_rectf(x(), y(), w(), h());
-        if (pixels_) reliefos_fltk::draw_pixels(pixels_, width_, height_, x() + (w()-draw_width_)/2,
-            y() + (h()-draw_height_)/2, draw_width_, draw_height_);
-        else { fl_font(FL_HELVETICA, 15); fl_color(FL_FOREGROUND_COLOR); fl_draw(T("Logo unavailable"), x(), y(), w(), h(), FL_ALIGN_CENTER); }
+        fl_color(FL_WHITE);
+        fl_rectf(x(), y(), w(), h());
+        if (pixels_) {
+            reliefos_fltk::draw_pixels(pixels_, width_, height_,
+                x() + (w() - draw_width_) / 2, y() + (h() - draw_height_) / 2,
+                draw_width_, draw_height_);
+        } else {
+            fl_font(FL_HELVETICA, 13);
+            fl_color(FL_FOREGROUND_COLOR);
+            fl_draw(T("Logo unavailable"), x(), y(), w(), h(), FL_ALIGN_CENTER);
+        }
     }
 };
+
+struct CopyContext {
+    const std::string *text;
+    Fl_Box *status;
+};
+
+static std::string read_os_release_value(const char *key)
+{
+    FILE *file = fopen("/etc/os-release", "r");
+    if (!file) return {};
+
+    const size_t key_length = strlen(key);
+    char line[512];
+    std::string result;
+    while (fgets(line, sizeof(line), file)) {
+        if (strncmp(line, key, key_length) || line[key_length] != '=') continue;
+        char *value = line + key_length + 1;
+        value[strcspn(value, "\r\n")] = 0;
+        size_t length = strlen(value);
+        if (length >= 2 && (value[0] == '"' || value[0] == '\'') &&
+            value[length - 1] == value[0]) {
+            value[length - 1] = 0;
+            ++value;
+        }
+        result = value;
+        break;
+    }
+    fclose(file);
+    return result;
+}
+
+static std::string desktop_session()
+{
+    FILE *file = fopen("/etc/reliefos/desktop-session", "r");
+    if (!file) return T("Unavailable");
+
+    char value[64];
+    if (!fgets(value, sizeof(value), file)) {
+        fclose(file);
+        return T("Unavailable");
+    }
+    fclose(file);
+    value[strcspn(value, "\r\n")] = 0;
+    if (!strcmp(value, "icewm")) return "IceWM";
+    if (!strcmp(value, "xfce")) return "Xfce";
+    return *value ? value : T("Unavailable");
+}
+
+static std::string core_package_versions()
+{
+    FILE *query = popen("/usr/bin/pacman -Q glibc systemd pacman 2>/dev/null", "r");
+    if (!query) return T("Unavailable");
+
+    char line[256];
+    std::string result;
+    while (fgets(line, sizeof(line), query)) {
+        char package[64], version[128];
+        if (sscanf(line, "%63s %127s", package, version) != 2) continue;
+        if (!result.empty()) result += "  |  ";
+        result += package;
+        result += " ";
+        result += version;
+    }
+    (void)pclose(query);
+    return result.empty() ? std::string(T("Unavailable")) : result;
+}
+
+static std::string system_details(const std::string &release,
+                                 const std::string &kernel,
+                                 const std::string &architecture,
+                                 const std::string &desktop,
+                                 const std::string &components)
+{
+    std::string text = "ReliefOS ";
+    text += release;
+    text += "\n";
+    text += T("Kernel");
+    text += ": ";
+    text += kernel;
+    text += "\n";
+    text += T("Architecture");
+    text += ": ";
+    text += architecture;
+    text += "\n";
+    text += T("Desktop session");
+    text += ": ";
+    text += desktop;
+    text += "\n";
+    text += T("Build time (UTC)");
+    text += ": ";
+    text += RELIEFOS_BUILD_TIME;
+    text += "\n";
+    text += T("Source revision");
+    text += ": ";
+    text += RELIEFOS_SOURCE_ID;
+    text += "\n";
+    text += T("Core packages");
+    text += ": ";
+    text += components;
+    return text;
+}
 
 int main()
 {
     reliefos_fltk::init("osver");
-    struct reliefos_system_info info{};
-    const char *status = T("System version information");
-    if (reliefos_system_info(&info) < 0) {
-        snprintf(info.kernel_name, sizeof(info.kernel_name), "unknown");
-        snprintf(info.kernel_version, sizeof(info.kernel_version), "unknown");
-        status = T("Could not read system version information");
+
+    std::string release = read_os_release_value("VERSION_ID");
+    if (release.empty()) release = RELIEFOS_KERNEL_VERSION;
+    if (release.empty()) release = T("Unavailable");
+
+    utsname uts{};
+    std::string kernel = T("Unavailable");
+    std::string architecture = T("Unavailable");
+    if (uname(&uts) == 0) {
+        kernel = uts.sysname;
+        kernel += " ";
+        kernel += uts.release;
+        architecture = uts.machine;
     }
-    if (!info.build_time[0]) {
-        utsname uts{};
-        if (uname(&uts) == 0) snprintf(info.build_time, sizeof(info.build_time), "%.*s", (int)sizeof(info.build_time)-1, uts.version);
-        if (!info.build_time[0]) snprintf(info.build_time, sizeof(info.build_time), "%s", T("Unavailable"));
+
+    const std::string desktop = desktop_session();
+    const std::string components = core_package_versions();
+    const std::string build_time = RELIEFOS_BUILD_TIME;
+    const std::string source_revision = RELIEFOS_SOURCE_ID;
+    const std::string copyright = RELIEFOS_COPYRIGHT;
+    const std::string report = system_details(
+        release, kernel, architecture, desktop, components);
+
+    Fl_Double_Window window(680, 420, T("About ReliefOS"));
+    new Logo(34, 30, 96);
+
+    Fl_Box *title = new Fl_Box(154, 35, 492, 40, "ReliefOS");
+    title->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    title->labelfont(FL_HELVETICA_BOLD);
+    title->labelsize(25);
+
+    char version_label[128];
+    snprintf(version_label, sizeof(version_label), T("Version %s"), release.c_str());
+    Fl_Box *version = new Fl_Box(156, 77, 490, 28, version_label);
+    version->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    version->labelsize(17);
+
+    Fl_Box *header_rule = new Fl_Box(26, 132, 628, 2);
+    header_rule->box(FL_THIN_UP_BOX);
+
+    const char *labels[] = {
+        T("Kernel"),
+        T("Architecture"),
+        T("Desktop session"),
+        T("Build time (UTC)"),
+        T("Source revision"),
+        T("Core packages"),
+    };
+    const std::string values[] = {
+        kernel,
+        architecture,
+        desktop,
+        build_time,
+        source_revision,
+        components,
+    };
+    for (int index = 0; index < 6; ++index) {
+        const int y = 148 + index * 31;
+        Fl_Box *label = new Fl_Box(34, y, 142, 25, labels[index]);
+        label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+
+        Fl_Box *value = new Fl_Box(180, y, 464, 25, values[index].c_str());
+        value->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+        if (index == 5) value->labelsize(13);
     }
-    if (!info.copyright[0]) snprintf(info.copyright, sizeof(info.copyright), "%s", RELIEFOS_COPYRIGHT);
-    info.kernel_name[sizeof(info.kernel_name)-1] = info.kernel_version[sizeof(info.kernel_version)-1] = 0;
-    info.build_time[sizeof(info.build_time)-1] = info.copyright[sizeof(info.copyright)-1] = 0;
-    Fl_Double_Window window(790, 390, T("About ReliefOS"));
-    new Fl_Box(20, 12, 750, 32, "ReliefOS");
-    new Fl_Box(20, 46, 750, 28, T("About this operating system"));
-    new Logo(22, 98);
-    const char *names[] = {T("Kernel"), T("Kernel version"), T("Build time"), T("Copyright")};
-    const char *values[] = {info.kernel_name, info.kernel_version, info.build_time, info.copyright};
-    for (int i = 0; i < 4; ++i) {
-        Fl_Box *name = new Fl_Box(220, 96 + i * 48, 140, 36, names[i]);
-        name->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-        Fl_Output *value = new Fl_Output(364, 96 + i * 48, 406, 36);
-        value->value(values[i]); value->textsize(14);
-    }
-    new Fl_Box(220, 292, 550, 28, T("Build and runtime components"));
-    Fl_Box *status_label = new Fl_Box(20, 340, 630, 32, status);
-    status_label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-    Fl_Button *close = new Fl_Button(664, 340, 106, 32, T("Close"));
+
+    Fl_Box *footer_rule = new Fl_Box(26, 341, 628, 2);
+    footer_rule->box(FL_THIN_UP_BOX);
+
+    Fl_Box *copyright_label = new Fl_Box(28, 348, 624, 20, copyright.c_str());
+    copyright_label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    copyright_label->labelsize(11);
+
+    Fl_Box *status = new Fl_Box(28, 379, 380, 26);
+    status->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    status->labelsize(12);
+
+    CopyContext copy_context{&report, status};
+    Fl_Button *copy = new Fl_Button(420, 376, 145, 30, T("Copy details"));
+    copy->callback([](Fl_Widget *, void *data) {
+        auto *context = static_cast<CopyContext *>(data);
+        Fl::copy(context->text->c_str(), static_cast<int>(context->text->size()), 1);
+        context->status->copy_label(T("System information copied"));
+        context->status->redraw();
+    }, &copy_context);
+
+    Fl_Button *close = new Fl_Button(576, 376, 76, 30, T("Close"));
     close->callback([](Fl_Widget *widget, void *) { widget->window()->hide(); });
-    window.end(); reliefos_fltk::style(&window); window.show();
-    printf("[osver.elf] FLTK system information ready kernel=%s version=%s build=%s\n", info.kernel_name, info.kernel_version, info.build_time);
+
+    window.end();
+    reliefos_fltk::style(&window);
+    window.show();
+    printf("[osver.elf] FLTK system information ready release=%s kernel=%s\n",
+           release.c_str(), kernel.c_str());
     return Fl::run();
 }

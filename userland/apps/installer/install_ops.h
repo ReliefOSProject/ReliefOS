@@ -71,6 +71,8 @@ void reset_confirm(void);
 int confirmation_ok(void);
 void refresh_disks(void);
 void refresh_partitions(void);
+/* Invalidate the draft after a transaction without accessing the disk. */
+void installer_partition_discard(void);
 /* Draft edits never write media. Reset explicitly discards the pending plan;
  * refresh preserves it and checks that disk metadata still matches. */
 void installer_partition_reset(void);
@@ -94,7 +96,7 @@ int installer_partition_set_type(uint32_t type);
 int installer_partition_delete(void);
 int installer_partition_format(uint32_t filesystem, const char *label);
 
-/** @brief Run the confirmed installation and update progress/completion state.
+/** @brief Run the confirmed installation and return its outcome to the frontend.
  * @return Zero on success, or the original negative errno on failure.
  */
 int perform_install(void);

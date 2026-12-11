@@ -354,6 +354,17 @@ static int block_open_info(const char *path, int writable, int *out_fd,
     return block_open_geometry(path, writable, 0, out_fd, out_sectors, out_sector_size);
 }
 
+/** @brief Query Linux block-device write protection without opening for writes. */
+static int block_disk_writable(const char *path)
+{
+    int fd = open(path, O_RDONLY | O_CLOEXEC, 0);
+    if (fd < 0) return -errno;
+    int read_only = 0;
+    int result = ioctl(fd, BLKROGET, &read_only) < 0 ? -errno : !read_only;
+    (void)close(fd);
+    return result;
+}
+
 static int block_disk_index(const char *path, uint32_t *out_index)
 {
     const char *p;
@@ -750,6 +761,11 @@ int reliefos_block_list_disks(struct reliefos_block_disk_info *disks, uint32_t c
                 if (ret != -BLOCK_ENOENT && !first_error) first_error = ret;
                 continue;
             }
+            ret = block_disk_writable(path);
+            if (ret <= 0) {
+                if (ret < 0 && ret != -BLOCK_ENOENT && !first_error) first_error = ret;
+                continue;
+            }
             info.id = count;
             if (count < capacity) disks[count] = info;
             ++count;
@@ -764,6 +780,11 @@ int reliefos_block_list_disks(struct reliefos_block_disk_info *disks, uint32_t c
             int ret = reliefos_block_get_info(path, &info);
             if (ret < 0) {
                 if (ret != -BLOCK_ENOENT && !first_error) first_error = ret;
+                continue;
+            }
+            ret = block_disk_writable(path);
+            if (ret <= 0) {
+                if (ret < 0 && ret != -BLOCK_ENOENT && !first_error) first_error = ret;
                 continue;
             }
             info.id = count;

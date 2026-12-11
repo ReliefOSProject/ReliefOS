@@ -66,6 +66,28 @@ msgstr ""
 "virtio.conf`` を生成し、ハードウェアカーソルと page flip を有効にします。明示された ``-config`` または "
 "``-configdir`` を優先します。デバイス名だけでなく、Xorg と Mesa のログや描画結果も確認してください。"
 
+msgid "鼠标与游戏"
+msgstr "ゲームでのマウス入力"
+
+msgid ""
+"Xorg 从 ``/dev/input/event1`` 读取 PS/2 和 USB 鼠标的相对位移。VMware 集成指针通过 "
+"``/dev/input/event2`` 提供独立的绝对坐标，滚轮在相对设备上报。 升级时使用随 ``reliefos-desktop`` 提供的新配置。"
+"保留自定义 ``/etc/X11/xorg.conf`` 的系统可从 ``.pacnew`` 合并 VMware 输入设备定义。"
+msgstr ""
+"Xorg は ``/dev/input/event1`` から PS/2 と USB マウスの相対移動量を読み取ります。"
+"VMware のポインター統合は別のデバイス ``/dev/input/event2`` で絶対座標を通知します。"
+"ホイールイベントは相対入力デバイスから通知されます。アップグレード時は ``reliefos-desktop`` "
+"に同梱された新しい設定を使用してください。独自の ``/etc/X11/xorg.conf`` を使う場合は、"
+"``.pacnew`` から VMware 入力デバイスの定義を取り込めます。"
+
+msgid ""
+"如果虚拟机只传入绝对坐标，依赖 X11 光标回中的游戏需要切换到相对鼠标输入。 在默认内建鼠标驱动下，可通过内核启动参数 "
+"``mouse.vmmouse=0`` 关闭 VMware 绝对指针集成并使用 PS/2 相对输入，游戏运行时由虚拟机捕获鼠标。"
+msgstr ""
+"仮想マシンから絶対座標だけが渡される場合、X11 のカーソルを中央に戻すゲームには相対マウス入力が必要です。"
+"既定の組み込みマウスドライバーでは、カーネルの起動パラメーターに ``mouse.vmmouse=0`` を指定すると "
+"VMware の絶対ポインター統合が無効になり、PS/2 の相対入力を使えます。プレイ中は仮想マシンがマウスをキャプチャします。"
+
 msgid "VirtIO-GPU 运行"
 msgstr "VirtIO-GPU の起動"
 

@@ -318,6 +318,7 @@ printf 'different package contents\n' > "$fixture/history-changed-update/changed
 docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g)" \
     --mount "type=bind,src=$history/packages/arch,dst=/archives,readonly" \
     --env "RPR_FIXED_ARCHIVES=${fixed_archives[*]}" \
+    --env "RPR_KERNEL_PAYLOAD=$new_payload" \
     --mount "type=bind,src=$fixture,dst=/fixture" "$image" bash -euc '
     set -o pipefail
     read -r -a fixed_archives <<< "$RPR_FIXED_ARCHIVES"
@@ -330,6 +331,9 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
         fi
         ! cmp -s -- "$original" "$rebuilt"
     done
+    zstd -qdc -- "/archives/$RPR_KERNEL_PAYLOAD" > /fixture/changed-kernel.pkg.tar
+    tar -rf /fixture/changed-kernel.pkg.tar -C /fixture/history-changed-update changed
+    zstd -q --rm /fixture/changed-kernel.pkg.tar
     tar --zstd -cf "/fixture/$1" -C /fixture/history-payload .PKGINFO usr
     tar --zstd -cf "/fixture/$2" -C /fixture/history-old-update .PKGINFO
     tar --zstd -cf "/fixture/$3" -C /fixture/history-new-update .PKGINFO
@@ -401,8 +405,10 @@ published_id=$(<"$history_pointer")
 cp -- "$fixture/changed.pkg.tar.zst" "$history/packages/arch/$new_update"
 expect_history_failure 'kernel update version has different contents'
 cp -- "$fixture/$new_update" "$history/packages/arch/$new_update"
-printf 'different package contents\n' >> "$history/packages/arch/$new_payload"
+cp -- "$fixture/changed-kernel.pkg.tar.zst" "$history/packages/arch/$new_payload"
 expect_history_failure 'kernel package identity has different contents'
+printf 'damaged package contents\n' >> "$history/packages/arch/$new_payload"
+expect_history_failure 'cannot read rebuilt kernel package'
 cp -- "$output/packages/arch/$new_payload" "$history/packages/arch/$new_payload"
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 expect_history_failure 'kernel update version is older'
@@ -528,6 +534,8 @@ fi
 test -s "$work/usr/share/pacman/keyrings/reliefos-production.gpg"
 cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
 grep -Fxq 'ParallelDownloads = 10' "$work/etc/pacman.conf"
+grep -Fxq 'Color' "$work/etc/pacman.conf"
+grep -Fxq 'ILoveCandy' "$work/etc/pacman.conf"
 grep -Fxq 'DisableSandboxFilesystem' "$work/etc/pacman.conf"
 grep -Fxq 'DownloadUser = alpm' "$work/etc/pacman.conf"
 awk '/^Include = \/etc\/pacman.d\/reliefos-rpr.conf$/ { included = 1 } /^\[core\]$/ { core = included; exit } END { if (!core) exit 1 }' "$work/etc/pacman.conf"
@@ -575,4 +583,12 @@ DEFAULTS
     RPR_SNAPSHOT=$snapshot RPR_SERVER_URL=$repository_url \
         make -C "$source_root" O="$output" arch-installer
     test -s "$output/images/reliefos-installer.iso"
+    installer_archive=$output/arch-rootfs/reliefos-systemd-rootfs-installer.tar.zst
+    docker run --rm --pull=never --log-driver=none --read-only --network none \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
+        "$image" tar --zstd -xOf /rootfs.tar.zst ./install/packages/packages.lst > "$scratch/installer-packages"
+    xj380layer_archive=$(<"$output/packages/arch/reliefos-xj380layer-current")
+    awk -v package="$xj380layer_archive" '$2 == package { found = 1 } END { exit !found }' \
+        "$scratch/installer-packages" || { printf 'installer media is missing XJ380Layer\n' >&2; exit 1; }
 fi

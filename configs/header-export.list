@@ -3,6 +3,7 @@
 include/uapi/reliefos/audio_abi.h
 include/uapi/reliefos/auth_abi.h
 include/uapi/reliefos/auth_user.h
+include/uapi/reliefos/block_map.h
 include/uapi/reliefos/device_abi.h
 include/uapi/reliefos/driver_abi.h
 include/uapi/reliefos/fs_abi.h

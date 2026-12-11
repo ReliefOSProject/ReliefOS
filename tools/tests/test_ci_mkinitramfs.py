@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the installed initramfs entry with real cpio archives."""
+import gzip
 import json
 import os
 from pathlib import Path
@@ -144,6 +145,34 @@ else:
         dracut, = [call for call in calls if call[0] == "dracut"]
         self.assertNotIn("--enhanced-cpio", dracut)
         self.assertIn("--no-compress", dracut)
+
+    def test_compressed_archives_follow_selected_kernel_capabilities(self):
+        data = self.good_archive.read_bytes()
+        for option, compressed in (
+            ("gzip", gzip.compress(data, mtime=0)),
+            ("zstd", subprocess.run(["zstd", "-q", "--check", "-c"], input=data,
+                                    stdout=subprocess.PIPE, check=True).stdout),
+        ):
+            with self.subTest(codec=option):
+                self.log.unlink(missing_ok=True)
+                archive = self.work / f"{option}.cpio"
+                archive.write_bytes(compressed)
+                config = self.modules / "config"
+                config.write_text(f"CONFIG_BLK_DEV_INITRD=y\nCONFIG_RD_{option.upper()}=y\n")
+                result, calls = self.run_entry(TEST_ARCHIVE=str(archive))
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.output.read_bytes(), compressed)
+                dracut, = [call for call in calls if call[0] == "dracut"]
+                self.assertIn(f"--{option}", dracut)
+                archive.write_bytes(compressed[:-2])
+                result, _ = self.run_entry(TEST_ARCHIVE=str(archive))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.output.read_bytes(), compressed)
+                archive.write_bytes(compressed)
+                config.write_text("CONFIG_BLK_DEV_INITRD=y\n")
+                result, _ = self.run_entry(TEST_ARCHIVE=str(archive))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(self.output.read_bytes(), compressed)
 
     def test_dracut_keeps_its_default_scratch_if_run_is_small_or_not_tmpfs(self):
         for overrides in ({"TEST_RUN_STATFS": "tmpfs 8192 4096"},

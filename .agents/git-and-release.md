@@ -31,5 +31,5 @@ Linux CI 与 QEMU、VMware 交互各自报告验证结果。
 - 先推内核版本提交，再更新父仓 gitlink。标签与 GitHub Release 固定到各自精确版本提交，
   用 `gh` 和审阅过的正文文件发布，随后回读核对。重写标签、Release 或合并分支需明确授权。
 - `/etc/os-release` 的 `VERSION_ID` 与主仓版本一致，保留品牌显示规则。预发布标记 prerelease。
-- 发布检查 VMDK、在线安装 ISO、签名 RPR、开发包、校验和与第三方归属，
+- 发布检查 VMDK、离线安装 ISO、签名 RPR、开发包、校验和与第三方归属，
   实际组件由当前 profile 决定。二进制按用户明确要求从本版本重建，附校验和，禁止上传旧产物。

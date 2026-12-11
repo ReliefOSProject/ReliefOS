@@ -9,6 +9,7 @@ include $(srctree)/scripts/reliefos/Makefile.kernel
 include $(srctree)/scripts/reliefos/Makefile.headers
 include $(srctree)/scripts/reliefos/Makefile.tool-identity
 include $(srctree)/tools/host/Kbuild
+include $(srctree)/system/installer/Kbuild
 include $(srctree)/scripts/reliefos/Makefile.nls
 include $(srctree)/scripts/reliefos/Makefile.grub
 include $(srctree)/scripts/reliefos/Makefile.tests

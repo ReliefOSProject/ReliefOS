@@ -1,8 +1,8 @@
 #!/bin/bash
-# Package targets shared by the Arch rootfs assembler and the online installer.
+# Package targets shared by the Arch rootfs assembler and the offline installer.
 
 # Read the shared package set relative to this file: the same two files are
-# used by makepkg, the build root, and the installed online installer.
+# used by makepkg, the build root, and the live installer.
 reliefos_application_packages() {
     local selected=${1:-all} app package profile runtime origin extra
     local manifest=${BASH_SOURCE[0]%/*}/arch-applications.list
@@ -23,7 +23,7 @@ reliefos_application_packages() {
 }
 
 reliefos_guest_packages() {
-    local desktop=$1 xj380layer=${2:-0} name
+    local desktop=$1 xj380layer=${2-0} name
     case $xj380layer in 0|1) ;; *) return 2 ;; esac
     local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot)
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
@@ -36,7 +36,8 @@ reliefos_guest_packages() {
         installer)
             local -a application_packages glibc_only_packages
             reliefos_application_packages installer || return
-            local_packages+=("${application_packages[@]}")
+            local_packages+=(reliefos-st "${application_packages[@]}")
+            official_packages+=(core/bash core/coreutils core/pacman core/less extra/busybox extra/strace)
             # FLTK creates core X11 cursors from the cursor font. TTF fonts
             # alone do not supply it, even when the WM's pointer is visible.
             official_packages+=(core/grub extra/icewm extra/xorg-server extra/xorg-xinit extra/xorg-xauth extra/xorg-fonts-misc

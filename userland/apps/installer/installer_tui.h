@@ -31,11 +31,10 @@ struct tui_view {
 extern volatile sig_atomic_t installer_tui_signal;
 int tui_open(void);
 void tui_close(void);
-/** @brief Report an installation transaction to the service's original stderr.
+/** @brief Log an installation result without writing over the terminal.
  * @param result Backend result, zero on success.
- * @param success Nonzero when the installation completed successfully.
  */
-void tui_report_install_result(int result, int success);
+void tui_report_install_result(int result);
 void tui_begin(struct tui_view *view, const char *title);
 void tui_text(struct tui_view *view, const char *text);
 void tui_document(struct tui_view *view, const char *text);

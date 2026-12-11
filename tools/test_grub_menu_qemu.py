@@ -23,9 +23,9 @@ from PIL import Image
 from qemu_control import qmp_quit
 
 ROOT = Path(__file__).resolve().parents[1]
-TITLES = ("Start with dracut and show startup messages", "Pause after startup diagnostics",
-          "Start without kernel log colors", "Previous complete kernel")
-OPTIONS = ("systemd.show_status=yes", "bootlog-pause=1", "logcolor=0", "reliefos.boot_slot=A")
+TITLES = ("Pause after startup diagnostics", "Start without kernel log colors",
+          "Previous complete kernel")
+OPTIONS = ("bootlog-pause=1", "logcolor=0", "reliefos.boot_slot=A")
 
 
 def selector_fixture(fallback):
@@ -59,7 +59,7 @@ def build_fixture(output, fallback):
     config = (ROOT / "boot/grub/grub.cfg").read_text()
     # Retain every menu argument and guard; never load a kernel in this fixture.
     config = re.sub(r"\bmultiboot2 (?=\$reliefos_)", "menu_probe_kernel ", config)
-    config = re.sub(r"\bmodule2 (?=\$reliefos_)", "menu_probe_module ", config)
+    config = re.sub(r"\bmodule2 (?=--nounzip \$reliefos_)", "menu_probe_module ", config)
     config = re.sub(r"(?m)^(\s*)boot$", r"\1menu_probe_boot", config)
     config += '''
 set timeout=-1
@@ -133,7 +133,7 @@ class Monitor:
 
 
 def check(args, firmware, iso, index, fallback):
-    name = "fallback" if fallback else str(index)
+    name = "fallback" if fallback else "default" if index < 0 else str(index)
     output = args.output / (firmware + "-" + name)
     output.mkdir()
     qmp, serial = output / "qmp.sock", output / "serial.log"
@@ -163,19 +163,21 @@ def check(args, firmware, iso, index, fallback):
                 if time.monotonic() > deadline:
                     raise AssertionError(f"main menu missing: {output}: {text}")
                 time.sleep(.3)
-            for visit in range(2):
+            monitor.key("down")
+            monitor.key("ret")
+            time.sleep(.4)
+            text = monitor.screen(output, "submenu")
+            assert all(title in text for title in TITLES), (output, text)
+            assert "show startup messages" not in text.lower(), (output, text)
+            assert "error:" not in text.lower() and "Press any key" not in text, (output, text)
+            monitor.key("esc")
+            # GRUB remembers the selected main-menu entry.
+            monitor.key("up")
+            if index >= 0:
                 monitor.key("down")
                 monitor.key("ret")
-                time.sleep(.4)
-                text = monitor.screen(output, f"submenu-{visit}")
-                assert all(title in text for title in TITLES), (output, text)
-                assert "error:" not in text.lower() and "Press any key" not in text, (output, text)
-                if visit == 0:
-                    monitor.key("esc")
-                    # GRUB remembers the selected main-menu entry.
-                    monitor.key("up")
-            for _ in range(index):
-                monitor.key("down")
+                for _ in range(index):
+                    monitor.key("down")
             monitor.key("ret")
             deadline = time.monotonic() + 5
             while True:
@@ -188,13 +190,17 @@ def check(args, firmware, iso, index, fallback):
                 time.sleep(.1)
             # GRUB's serial terminal may wrap in the middle of a pathname.
             compact = "".join(text.split())
-            old = fallback or index == 3
+            old = fallback or index == 2
             release, digest, slot = (("confirmed-0123456789ab", "aaa", "A") if old else
                                      ("active-fedcba987654", "bbb", "B"))
             assert f"/versions/{release}/{digest}/kernel.sys" in compact, compact
             assert f"/versions/{release}/{digest}/initramfs.cpio" in compact, compact
             assert f"reliefos.boot_slot={slot}" in compact, compact
-            assert OPTIONS[index] in compact, compact
+            if index < 0:
+                assert "systemd.show_status=yes" in compact, compact
+                assert "rd.systemd.show_status=yes" in compact, compact
+            else:
+                assert OPTIONS[index] in compact, compact
             assert "log=screen,serial" in compact, compact
             print(f"PASS {firmware}: {name}: navigation, theme, selected kernel and boot arguments", flush=True)
         finally:
@@ -222,9 +228,9 @@ def main():
     fallback.mkdir()
     images = build_fixture(normal, False), build_fixture(fallback, True)
     for firmware in (("bios", "uefi") if args.firmware == "both" else (args.firmware,)):
-        for index in range(4):
+        for index in (-1, 0, 1, 2):
             check(args, firmware, images[0], index, False)
-        check(args, firmware, images[1], 0, True)
+        check(args, firmware, images[1], -1, True)
 
 
 if __name__ == "__main__":

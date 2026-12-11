@@ -5,7 +5,7 @@ pkgdesc='ReliefOS boot preparation tools'
 arch=('x86_64')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
-depends=('bash' 'coreutils' 'cpio' 'diffutils' 'dracut' 'findutils' 'grep' 'kmod' "libreliefos>=${RELIEFOS_GLIBC_RUNTIME_VERSION:?build via make arch-build}" 'pacman' 'systemd' 'util-linux')
+depends=('bash' 'coreutils' 'cpio' 'diffutils' 'dracut' 'findutils' 'grep' 'gzip' 'kmod' "libreliefos>=${RELIEFOS_GLIBC_RUNTIME_VERSION:?build via make arch-build}" 'pacman' 'systemd' 'util-linux' 'zstd')
 options=('!debug' '!strip')
 
 package() {

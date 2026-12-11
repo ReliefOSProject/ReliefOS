@@ -31,5 +31,5 @@ msgstr "Error handling"
 msgid "``linuxuname --help`` 显示用法。没有指定程序或内核不支持该选择时返回 125；程序无法执行时返回 126；程序不存在时返回 127。"
 msgstr "``linuxuname --help`` prints usage. The command returns 125 when no program is specified or the kernel does not support the selection, 126 when the program cannot execute, and 127 when it does not exist."
 
-msgid "组件默认构建并随系统镜像安装，在 Menuconfig 的 System applications 中可关闭 Linux uname launcher；安装后的命令入口为 ``/usr/bin/linuxuname``。"
-msgstr "The component is built and included in system images by default. Disable Linux uname launcher under System applications in Menuconfig to omit it. The installed command is ``/usr/bin/linuxuname``."
+msgid "标准桌面配置通过 ``reliefos-linuxuname`` 软件包提供此命令，入口为 ``/usr/bin/linuxuname``。该程序使用 glibc 工具链构建，运行内核须实现本页介绍的 ReliefOS ``prctl`` 扩展。"
+msgstr "The standard desktop configuration provides this command through the ``reliefos-linuxuname`` package. Its path is ``/usr/bin/linuxuname``. It is built with the glibc toolchain and requires the running kernel to implement the ReliefOS ``prctl`` extension described on this page."

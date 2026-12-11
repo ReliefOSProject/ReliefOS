@@ -3,7 +3,8 @@
 #include "../../userland/runtime/src/blockdev.c"
 _Static_assert(BLKROGET == 0x125e, "Linux BLKROGET uses the historical _IO encoding");
 
-static int fail_open, fail_ioctl, fail_seek, fail_io, virtio, partition;
+static int fail_open, fail_ioctl, fail_read_only_ioctl, fail_seek, fail_io;
+static int virtio, partition, fixture_read_only;
 static off_t read_offset;
 static uint8_t gpt4k[6 * 4096], fs4k[4096];
 int open(const char *path, int flags, ...)
@@ -26,7 +27,10 @@ int ioctl(int fd, unsigned long request, ...)
     if (request == BLKGETSIZE64)
         *va_arg(args, uint64_t *) = partition ? 12000ULL * 4096 : 2ULL * 1024 * 1024 * 1024;
     else if (request == BLKSSZGET) *va_arg(args, int *) = virtio ? 4096 : 512;
-    else if (request == BLKROGET) *va_arg(args, int *) = 0;
+    else if (request == BLKROGET) {
+        if (fail_read_only_ioctl) { errno = EIO; va_end(args); return -1; }
+        *va_arg(args, int *) = fixture_read_only;
+    }
     else assert(request == BLKRRPART);
     va_end(args);
     return 0;
@@ -68,6 +72,14 @@ int main(void)
     uint32_t count = 0;
     assert(reliefos_block_list_disks(disks, RELIEFOS_BLOCK_MAX_DISKS, &count) == 0);
     assert(count == 1 && disks[0].sector_count == 4194304 && disks[0].sector_size == 512);
+    fixture_read_only = 1;
+    assert(reliefos_block_list_disks(disks, RELIEFOS_BLOCK_MAX_DISKS, &count) == 0);
+    assert(count == 0);
+    fixture_read_only = 0;
+    fail_read_only_ioctl = 1;
+    assert(reliefos_block_list_disks(disks, RELIEFOS_BLOCK_MAX_DISKS, &count) == -EIO);
+    assert(count == 0);
+    fail_read_only_ioctl = 0;
     fail_open = 1;
     assert(reliefos_block_get_info("/dev/sda", disks) == -EACCES);
     fail_open = 0; fail_ioctl = 1;

@@ -92,8 +92,8 @@ package_reliefos-installer() {
     pkgdesc='ReliefOS graphical and terminal installer'
     depends+=('ncurses' 'pacman' 'gnupg' 'e2fsprogs' 'dosfstools' 'util-linux')
     install_app installer
-    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-online-install.sh" \
-        "$pkgdir/usr/libexec/reliefos/arch-online-install"
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-offline-install.sh" \
+        "$pkgdir/usr/libexec/reliefos/arch-offline-install"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/installer/arch-package-progress.awk" \
         "$pkgdir/usr/libexec/reliefos/arch-package-progress.awk"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-guest-packages.sh" \
@@ -328,6 +328,14 @@ package_reliefos-driverinfo() {
     pkgdesc='ReliefOS kernel module and PCI device information'
     depends=('glibc')
     install_command driverinfo
+}
+
+package_reliefos-linuxuname() {
+    pkgdesc='Run a command with the Linux kernel name on ReliefOS'
+    depends=('glibc')
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/linuxuname" "$pkgdir/usr/bin/linuxuname"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        "$RELIEFOS_SOURCE_ROOT/LICENSE" "$RELIEFOS_SOURCE_ROOT/NOTICE"
 }
 
 package_reliefos-memtest() {

@@ -21,47 +21,31 @@ class InstallerInputTests(unittest.TestCase):
             ], cwd=ROOT, check=True)
             subprocess.run([executable], cwd=ROOT, check=True, timeout=10)
 
-    def test_pacman_redraws_report_parallel_downloads_and_failed_hooks(self):
-        with tempfile.TemporaryDirectory(prefix="installer-pacman-") as tmp:
-            marker = Path(tmp) / "downloaded"
-            collector = ["awk", "-v", "total=3", "-v", f"marker={marker}",
-                         "-f", "userland/apps/installer/arch-package-progress.awk"]
-            trace = (
-                ":: Retrieving packages...\r\n"
-                " Total (0/2) 0.0 KiB 0 KiB/s 00:00 [---] 0%\r"
-                "\033[2A alpha-1.0-1-x86_64 2.0 MiB 1.0 MiB/s 00:02 [#--] 25%\r"
-                " Total (0/2) 6.0 MiB 2.0 MiB/s 00:02 [##-] 60%\r"
-                " beta-1.0-1-x86_64 1.0 MiB 1.0 MiB/s 00:00 [###] 100%\r"
-                " Total (1/2) 7.0 MiB 2.0 MiB/s 00:01 [##-] 70%\r"
-                " alpha-1.0-1-x86_64 9.0 MiB 2.0 MiB/s 00:00 [###] 100%\r"
-                " Total (2/2) 10.0 MiB 2.0 MiB/s 00:00 [###] 100%\r"
-                "(3/3) checking package integrity [###] 100%\r\n"
-                ":: Processing package changes...\r\n"
-                "(1/3) installing alpha [---] 0%\r"
-                "(1/3) installing alpha [#--] 50%\r"
-                "(1/3) installing alpha [###] 100%\r\n"
-                "(2/3) installing beta [###] 100%\r\n"
-                "(3/3) installing cached [###] 100%\r\n"
-                ":: Running post-transaction hooks...\r\n"
-            )
-            result = subprocess.run(collector, input=trace, capture_output=True, text=True,
-                                    cwd=ROOT, check=True)
-            self.assertNotIn("\x1b", result.stdout)
-            records = [line.split("\t") for line in result.stdout.splitlines()
-                       if line.startswith("@reliefos-package ")]
-            self.assertTrue(marker.is_file())
-            self.assertTrue(any(row[0] == "@reliefos-package 1 3 0 2 0 25 60"
-                                and row[1] == "alpha-1.0-1-x86_64" for row in records))
-            self.assertTrue(any(row[0] == "@reliefos-package 3 3 0 2 2 50 100"
-                                and row[1] == "alpha" for row in records))
-            self.assertEqual(records[-1][0], "@reliefos-package 4 3 3 2 2 100 100")
-            single = subprocess.run(collector, input=" solo 2.0 MiB 1.0 MiB/s 00:00 [###] 100%\r",
-                                    capture_output=True, text=True, cwd=ROOT, check=True)
-            self.assertIn("@reliefos-package 1 3 0 1 1 100 100", single.stdout)
-            failed = subprocess.run(collector, input=trace + "error: hook failed\r\n",
-                                    capture_output=True, text=True, cwd=ROOT)
-            self.assertNotEqual(failed.returncode, 0)
-            self.assertIn("error: hook failed", failed.stdout)
+    def test_pacman_redraws_report_verification_progress_and_failed_hooks(self):
+        collector = ["awk", "-v", "total=3", "-f", "userland/apps/installer/arch-package-progress.awk"]
+        trace = (
+            "\033[2K(2/3) checking package integrity [##-] 60%\r"
+            "(3/3) checking package integrity [###] 100%\r\n"
+            ":: Processing package changes...\r\n"
+            "(1/3) installing alpha [---] 0%\r"
+            "(1/3) installing alpha [#--] 50%\r"
+            "(1/3) installing alpha [###] 100%\r\n"
+            "(2/3) installing beta [###] 100%\r\n"
+            "(3/3) installing last [###] 100%\r\n"
+            ":: Running post-transaction hooks...\r\n"
+        )
+        result = subprocess.run(collector, input=trace, capture_output=True, text=True,
+                                cwd=ROOT, check=True)
+        self.assertNotIn("\x1b", result.stdout)
+        records = [line.split("\t") for line in result.stdout.splitlines()
+                   if line.startswith("@reliefos-package ")]
+        self.assertIn(["@reliefos-package 1 3 0 60", "-"], records)
+        self.assertIn(["@reliefos-package 2 3 0 50", "alpha"], records)
+        self.assertEqual(records[-1], ["@reliefos-package 3 3 3 100", "-"])
+        failed = subprocess.run(collector, input=trace + "error: hook failed\r\n",
+                                capture_output=True, text=True, cwd=ROOT)
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("error: hook failed", failed.stdout)
 
     def test_wrapped_labels_preserve_words_utf8_and_reflow(self):
         """Keep all label text visible as width, language and font metrics change."""
@@ -132,8 +116,8 @@ class InstallerInputTests(unittest.TestCase):
             subprocess.run([executable, tmp], cwd=ROOT, check=True, timeout=20)
 
 
-    def test_installer_progress_tracks_online_packages(self):
-        """Move to installation after the package download completes."""
+    def test_installer_progress_tracks_offline_packages(self):
+        """Continue through verification, extraction and hooks."""
         with tempfile.TemporaryDirectory(prefix="installer-progress-") as tmp:
             executable = str(Path(tmp) / "progress")
             subprocess.run([

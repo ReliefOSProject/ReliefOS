@@ -23,7 +23,6 @@ struct installer_setup {
     bool swap_enabled;
     uint8_t install_xj380layer;
     uint64_t swap_size_mib;
-    bool geo_mirror;
     char timezone[64];
 };
 

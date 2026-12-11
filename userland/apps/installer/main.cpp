@@ -40,6 +40,8 @@ extern "C" {
 #include "install_ops.h"
 #include "installer_capacity.h"
 #include "installer_partitions.h"
+#include "installer_timezone.h"
+#include "installer_timezone_choice.h"
 #include "installer_tty.h"
 #include "installer_tui.h"
 #include "installer_tui_partitions.h"
@@ -103,7 +105,6 @@ static Fl_Box *progress_text_box;
 static Fl_Box *progress_percent_box;
 static Fl_Progress *progress_bar;
 static Fl_Box *package_pending_box, *package_completed_box, *package_current_box;
-static Fl_Box *package_transfer_box, *package_total_transfer_box;
 static Fl_Progress *package_progress_bar;
 static int ui_busy;
 static int license_accepted;
@@ -311,8 +312,6 @@ static void refresh_status_widgets(void)
         package_pending_box->copy_label(labels.pending);
         package_completed_box->copy_label(labels.completed);
         package_current_box->copy_label(labels.current);
-        package_transfer_box->copy_label(labels.transfer);
-        package_total_transfer_box->copy_label(labels.total_transfer);
         package_progress_bar->value(package_progress.percent);
     }
 }
@@ -336,13 +335,6 @@ static int run_install_worker(void *, struct installer_job_packet *packet)
 {
     int result = perform_install();
     packet->progress = progress_value;
-    packet->success = install_success;
-    packet->selected = selected_partition;
-    packet->root = installer_root_partition;
-    packet->esp = installer_esp_partition;
-    packet->automatic = installer_partition_auto;
-    packet->replaced = installer_partition_table_replaced;
-    packet->format_esp = setup.format_esp;
     packet->packages = package_progress;
     copy_text(packet->message, sizeof(packet->message), status_text);
     copy_text(packet->detail, sizeof(packet->detail), detail_text);
@@ -353,31 +345,28 @@ static int run_install_worker(void *, struct installer_job_packet *packet)
 static void install_pump(void *)
 {
     int result = installer_job_step(&install_job);
-    const struct installer_job_packet *packet = result == 0 ? &install_job.final : &install_job.latest;
-    progress_value = packet->progress;
-    package_progress = packet->packages;
-    copy_text(status_text, sizeof(status_text), packet->message);
-    copy_text(detail_text, sizeof(detail_text), packet->detail);
-    snprintf(progress_text, sizeof(progress_text), "%s - %.120s", status_text, detail_text);
-    refresh_status_widgets();
-    if (result > 0) { Fl::repeat_timeout(0.08, install_pump); return; }
+    if (result > 0) {
+        const struct installer_job_packet *packet = &install_job.latest;
+        progress_value = packet->progress;
+        package_progress = packet->packages;
+        snprintf(progress_text, sizeof(progress_text), "%s%s%.120s",
+            packet->message[0] ? packet->message : T("Preparing operation"),
+            packet->detail[0] ? " - " : "", packet->detail);
+        refresh_status_widgets();
+        Fl::repeat_timeout(0.08, install_pump);
+        return;
+    }
     ui_busy = install_running = 0;
-    install_success = result == 0 && packet->result == 0 && packet->success;
-    fprintf(stderr, "[installer] transaction result=%d success=%d\n",
-            result < 0 ? result : packet->result, install_success);
     if (result < 0) set_error_status(T("Installation worker failed"), result);
-    if (result == 0) {
-        selected_partition = packet->selected;
-        installer_root_partition = packet->root;
-        installer_esp_partition = packet->esp;
-        installer_partition_auto = packet->automatic;
-        installer_partition_table_replaced = packet->replaced;
-        setup.format_esp = packet->format_esp;
+    else {
+        const struct installer_job_packet *packet = &install_job.final;
+        result = packet->result;
+        copy_text(status_text, sizeof(status_text), packet->message);
+        copy_text(detail_text, sizeof(detail_text), packet->detail);
         copy_text(installed_boot_file, sizeof(installed_boot_file), packet->boot_file);
     }
-    uint8_t previous_layout = installer_partition_auto;
-    installer_partition_reset();
-    installer_partition_auto = previous_layout;
+    installer_partition_discard();
+    install_success = result == 0;
     if (install_success) {
         explicit_bzero(setup.password, sizeof(setup.password));
         explicit_bzero(setup.password_confirm, sizeof(setup.password_confirm));
@@ -386,17 +375,20 @@ static void install_pump(void *)
     }
     page = INSTALLER_PAGE_FINISH;
     show_page();
+    Fl::flush();
+    installer_log_result(result, STDERR_FILENO);
 }
 
 static void start_install_job(void)
 {
-    int error = installer_job_start(&install_job, run_install_worker, NULL, "/var/log/installer.log");
+    int error = installer_job_start(&install_job, run_install_worker, NULL, INSTALLER_LOG_PATH);
     if (error) {
         install_success = 0;
-        fprintf(stderr, "[installer] transaction result=%d success=0\n", error);
         page = INSTALLER_PAGE_FINISH;
         set_error_status(T("Cannot start the installation worker"), error);
         show_page();
+        Fl::flush();
+        installer_log_result(error, STDERR_FILENO);
         return;
     }
     ui_busy = install_running = 1;
@@ -467,9 +459,7 @@ static void go_primary_now(void *)
         start_install_job();
         return;
     case INSTALLER_ACTION_RETRY:
-        reset_confirm();
-        page = INSTALLER_PAGE_DISK;
-        show_page();
+        go_back_now(nullptr);
         return;
     case INSTALLER_ACTION_RESTART:
         fprintf(stderr, "[installer.elf] restart requested from completion page\n");
@@ -569,8 +559,8 @@ static void build_license_page(void)
 
 static void build_welcome_page(void)
 {
-    make_heading(T("Online installation"), 20);
-    make_label(T("Install ReliefOS from signed Arch and RPR repositories."),
+    make_heading(T("Offline installation"), 20);
+    make_label(T("Install ReliefOS using signed packages on this installation medium."),
                CONTENT_X, 62, CONTENT_W, 44, 15, 1);
     make_label(T("After installation, update ReliefOS with pacman -Syu."),
                CONTENT_X, 124, CONTENT_W, 44, 15, 1);
@@ -1108,19 +1098,17 @@ static const char *desktop_label(void)
         : setup.desktop == INSTALLER_DESKTOP_CONSOLE ? T("Console only") : T("IceWM (default)");
 }
 
-/** @brief Record the Arch mirror choice selected in the online wizard. */
-static void mirror_install_changed(Fl_Widget *widget, void *)
-{
-    setup.geo_mirror = static_cast<Fl_Choice *>(widget)->value() == 1;
-}
-
-/** @brief Record the IANA time zone entered in the online wizard. */
+/** @brief Store the selected IANA time zone. */
 static void timezone_install_changed(Fl_Widget *widget, void *)
 {
-    copy_text(setup.timezone, sizeof(setup.timezone), static_cast<Fl_Input *>(widget)->value());
+    int count;
+    const auto *zones = installer_timezones(&count);
+    int index = static_cast<Fl_Choice *>(widget)->value();
+    if (index >= 0 && index < count)
+        copy_text(setup.timezone, sizeof(setup.timezone), zones[index].name);
 }
 
-/** @brief Present desktop, swap and online settings supported by this media. */
+/** @brief Present desktop, time zone and swap settings for the target. */
 static void build_system_page(void)
 {
     make_heading(T("System options"), 20);
@@ -1134,23 +1122,21 @@ static void build_system_page(void)
     desktop_choice->value(setup.desktop);
     desktop_choice->callback(desktop_install_changed);
     reliefos_fltk::style(desktop_choice);
-    {
-        const int width = (CONTENT_W - 12) / 2, right = CONTENT_X + width + 12;
-        make_label(T("Time zone"), CONTENT_X, 192, width, 23, 14, 0);
-        auto *timezone = new Fl_Input(CONTENT_X, 220, width, 34);
-        timezone->maximum_size(sizeof(setup.timezone) - 1);
-        timezone->value(setup.timezone);
-        timezone->when(FL_WHEN_CHANGED);
-        timezone->callback(timezone_install_changed);
-        reliefos_fltk::style(timezone);
-        make_label(T("Arch mirror"), right, 192, width, 23, 14, 0);
-        auto *mirrors = new Fl_Choice(right, 220, width, 34);
-        mirrors->add(T("Automatic mirror list"));
-        mirrors->add(T("Arch geographic mirror"));
-        mirrors->value(setup.geo_mirror ? 1 : 0);
-        mirrors->callback(mirror_install_changed);
-        reliefos_fltk::style(mirrors);
-    }
+    int zone_count;
+    const auto *zones = installer_timezones(&zone_count);
+    static Fl_Menu_Item zone_menu[INSTALLER_TIMEZONE_MAX + 1]{};
+    // A flat menu table preserves slashes in IANA names as literal text.
+    if (!zone_menu[0].label())
+        for (int i = 0; i < zone_count; ++i) zone_menu[i].label(zones[i].label);
+    make_label(T("Time zone"), CONTENT_X, 192, CONTENT_W, 23, 14, 0);
+    auto *timezone_choice = new InstallerTimezoneChoice(CONTENT_X, 220, CONTENT_W, 34);
+    timezone_choice->menu(zone_menu);
+    int timezone_index = installer_timezone_find(zones, zone_count, setup.timezone);
+    if (timezone_index < 0)
+        timezone_index = installer_timezone_find(zones, zone_count, INSTALLER_TIMEZONE_DEFAULT);
+    timezone_choice->value(timezone_index);
+    timezone_choice->callback(timezone_install_changed);
+    reliefos_fltk::style(timezone_choice);
     if (!swap_size_initialized) {
         if (!setup.swap_size_mib) setup.swap_size_mib = installer_swap_recommend_system();
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
@@ -1176,7 +1162,7 @@ static void build_system_page(void)
     swap_size_input->callback(swap_size_changed);
     if (!setup.swap_enabled) swap_size_input->deactivate();
     reliefos_fltk::style(swap_size_input);
-    make_label(T("Swap uses space on the system partition and currently requires an AHCI disk. Enter a valid whole number of MiB."),
+    make_label(T("Swap uses space on the system partition and requires a supported AHCI, NVMe, or VirtIO-Block disk. Enter a valid whole number of MiB."),
         CONTENT_X, 398, CONTENT_W, 54, 14, 1);
 }
 
@@ -1262,8 +1248,6 @@ static void build_progress_page(void)
     package_progress_bar->color(fl_rgb_color(218, 222, 232));
     package_progress_bar->selection_color(COLOR_SIDEBAR);
     reliefos_fltk::style(package_progress_bar);
-    package_transfer_box = make_label("", CONTENT_X, 386, CONTENT_W, 26, 13, 1);
-    package_total_transfer_box = make_label("", CONTENT_X, 420, CONTENT_W, 28, 13, 1);
 }
 
 static void build_finish_page(void)
@@ -1315,7 +1299,6 @@ static void clear_page_widgets(void)
     progress_percent_box = NULL;
     progress_bar = NULL;
     package_pending_box = package_completed_box = package_current_box = nullptr;
-    package_transfer_box = package_total_transfer_box = nullptr;
     package_progress_bar = nullptr;
     for (int i = 0; i < 5; ++i) account_inputs[i] = NULL;
 }
@@ -1384,7 +1367,7 @@ static void sidebar_pressed(Fl_Widget *, void *data)
     if (ui_busy || !installer_model_can_visit((enum installer_page)page, target, install_success)) return;
     reset_confirm();
     page = target;
-    if (page == INSTALLER_PAGE_PARTITIONS) refresh_partitions();
+    if (page == INSTALLER_PAGE_DISK || page == INSTALLER_PAGE_PARTITIONS) refresh_partitions();
     schedule_render();
 }
 
@@ -1498,7 +1481,7 @@ int main(int argc, char **argv)
         fputs("usage: installer [--graphical|--text]\n", stderr);
         return 2;
     }
-    copy_text(setup.timezone, sizeof(setup.timezone), "Etc/UTC");
+    copy_text(setup.timezone, sizeof(setup.timezone), INSTALLER_TIMEZONE_DEFAULT);
     if (text_mode || (!graphical && isatty(STDIN_FILENO))) {
         installer_tty_mode = 1;
         tty_context.setup = &setup;

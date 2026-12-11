@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Run real ncurses navigation and online installation wizard regressions on a PTY."""
+"""Run ncurses navigation and offline installation wizard regressions on a PTY."""
 import argparse
 import fcntl
 import os
 from pathlib import Path
 import pty
+import re
 import select
 import signal
 import struct
@@ -19,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def compile_fixture(binary):
-    sources = ["installer_tui.c", "installer_tui_job.c", "installer_job.c", "installer_log.c", "installer_tui_partitions.c", "installer_tty.c", "model.c",
-               "installer_capacity.c", "installer_partitions.c", "installer_package_progress.c", "apache_license.S"]
+    sources = ["installer_tui.c", "installer_tui_job.c", "installer_job.c", "installer_log.c", "installer_tui_partitions.c", "installer_timezone.c", "installer_tty.c", "model.c",
+               "installer_capacity.c", "installer_partitions.c", "installer_plan.c",
+               "installer_package_progress.c", "apache_license.S"]
     subprocess.run([
         "cc", "-std=gnu11", "-D_GNU_SOURCE", "-O1", "-g", "-Wall", "-Wextra", "-Werror",
         "-fsanitize=address,undefined", "-fno-omit-frame-pointer", "-fno-pie", "-no-pie",
@@ -109,6 +111,22 @@ def wizard_tests(binary, output):
         fresh.key(b"\t\t ")  # select the third desktop option: console-only
         fresh.key(b"\t ")  # enable swap
         fresh.key(b"\t\x152049")  # replace suggestion
+        fresh.key(b"\t\r")  # open the time zone picker
+        assert "(*) UTC+00:00  Etc/UTC" in fresh.screen.read_text()
+        fresh.key(b"\x1bOF\x1b[Z\x1b[Z\r")  # End, Shift+Tab twice, activate More choices
+        zones = re.findall(r"\( \) (UTC[+-]\d\d:\d\d(?::\d\d)?  \S+)",
+                           fresh.screen.read_text())
+        assert len(zones) >= 2, fresh.screen.read_text()
+        chosen = zones[1]
+        fresh.key(b"\t ")  # move to the second time zone and select it
+        assert f"(*) {chosen}" in fresh.screen.read_text()
+        fresh.key(b"\x1b")
+        fresh.drain(0.25)
+        assert "Time zone: UTC+00:00  Etc/UTC" in fresh.screen.read_text()
+        fresh.key(b"\r\x1bOF\x1b[Z\x1b[Z\r\t ")  # reopen, choose the same zone
+        fresh.next()  # Apply
+        assert f"Time zone: {chosen}" in fresh.screen.read_text()
+        timezone = chosen.split()[-1]
         fresh.next()  # system options -> accounts
         for value in (b"alice", b"user-secret", b"user-secret", b"root-secret", b"root-secret"):
             fresh.key(value + b"\t")
@@ -118,13 +136,15 @@ def wizard_tests(binary, output):
         fresh.back()  # account values survive returning from review
         fresh.back()  # system choices also survive
         assert "System options" in fresh.screen.read_text()
+        assert f"Time zone: {chosen}" in fresh.screen.read_text()
         fresh.next()
         fresh.next()
         fresh.key(b"INSTALL")
         fresh.next()
         fresh.drain(0.5)
-        assert fresh.result.read_text() == "user=alice xorg=0 bios=1 uefi=1 swap=1 size=2049\n"
+        assert fresh.result.read_text() == f"user=alice xorg=0 bios=1 uefi=1 swap=1 size=2049 tz={timezone}\n"
         assert "11111111-2222-3333-4444-555555555555" in fresh.screen.read_text()
+        assert "[installer] transaction result=0 success=1\n" in fresh.log.read_text()
         assert b"user-secret" not in fresh.data and b"root-secret" not in fresh.data
         assert "user-secret" not in fresh.log.read_text() and "root-secret" not in fresh.log.read_text()
         fresh.next()  # exit completion page
@@ -133,7 +153,7 @@ def wizard_tests(binary, output):
     finally:
         fresh.close()
 
-    print("PASS PTY online installation, confirmation, Back, desktop/swap/firmware choices and terminal restoration")
+    print("PASS PTY offline installation, confirmation, Back, time zone/desktop/swap/firmware choices and terminal restoration")
 
 
 def failed_install_test(binary, output):
@@ -150,6 +170,8 @@ def failed_install_test(binary, output):
         session.drain(0.4)
         assert "Review settings" in session.screen.read_text()
         assert "Installation failed" in session.screen.read_text()
+        assert "[installer] transaction result=-30 success=0\n" in session.log.read_text()
+        assert "installation completed successfully" not in session.log.read_text()
         session.next()
         assert "Target disk" in session.screen.read_text()
         assert not session.result.exists()

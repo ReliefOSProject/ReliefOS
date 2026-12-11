@@ -62,13 +62,6 @@ static int run_job(void *opaque, struct installer_job_packet *packet)
         context->boot_entry_path(packet->boot_file, sizeof(packet->boot_file));
     packet->progress = progress_value;
     packet->packages = package_progress;
-    packet->selected = *context->selected_partition;
-    packet->root = *context->root_partition;
-    packet->esp = *context->esp_partition;
-    packet->automatic = *context->partition_auto;
-    packet->replaced = installer_partition_table_replaced;
-    packet->format_esp = context->setup->format_esp;
-    packet->success = *context->install_success;
     snprintf(packet->message, sizeof(packet->message), "%s", status_text);
     snprintf(packet->detail, sizeof(packet->detail), "%s", detail_text);
     return result;
@@ -78,12 +71,9 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
 {
     struct installer_job state;
     struct run_context run = {context, job};
-    const char *log_path = "/var/log/installer.log";
+    const char *log_path = INSTALLER_LOG_PATH;
     int result = installer_job_start(&state, run_job, &run, NULL);
-    if (result) {
-        if (job->kind == TUI_JOB_INSTALL) tui_report_install_result(result, 0);
-        return job_error(result);
-    }
+    if (result) return job_error(result);
     struct tui_view view = {.previous_focus = -1};
     int show_log = 0;
     installer_log_reader_step(&log_reader);
@@ -112,8 +102,6 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
         snprintf(bar, sizeof(bar), "[%s] %3u%%", fill, package_percent);
         tui_text(&view, bar);
         tui_text(&view, labels.completed);
-        if (*labels.transfer) tui_text(&view, labels.transfer);
-        if (*labels.total_transfer) tui_text(&view, labels.total_transfer);
         tui_text(&view, T("Disk operations are running. Please wait for completion."));
         tui_text(&view, log_path);
         tui_button(&view, T("Show / hide log (F4)"), TUI_LOG);
@@ -123,21 +111,9 @@ int tui_run_job(const struct installer_tty_context *context, struct tui_job *job
         if (action == TUI_LOG) show_log = !show_log;
     }
     installer_log_reader_stop(&log_reader);
-    if (result < 0) {
-        if (job->kind == TUI_JOB_INSTALL) tui_report_install_result(result, 0);
-        return job_error(result);
-    }
+    if (result < 0) return job_error(result);
     const struct installer_job_packet *final = &state.final;
     package_progress = final->packages;
-    if (job->kind == TUI_JOB_INSTALL)
-        tui_report_install_result(final->result, final->result == 0 && final->success);
-    *context->selected_partition = final->selected;
-    *context->root_partition = final->root;
-    *context->esp_partition = final->esp;
-    *context->partition_auto = final->automatic;
-    installer_partition_table_replaced = final->replaced;
-    context->setup->format_esp = final->format_esp;
-    if (job->kind == TUI_JOB_INSTALL) *context->install_success = final->success;
     copy_text(job->boot_file, sizeof(job->boot_file), final->boot_file);
     copy_text(status_text, sizeof(status_text), final->message);
     copy_text(detail_text, sizeof(detail_text), final->detail);

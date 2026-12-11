@@ -57,14 +57,6 @@ msgstr "別のインストールが実行中です"
 msgid "Apply"
 msgstr "適用"
 
-#: userland/apps/installer/installer_tty.c:178
-msgid "Arch geographic mirror"
-msgstr "Arch の地域別ミラー"
-
-#: userland/apps/installer/installer_tty.c:178
-msgid "Arch mirror"
-msgstr "Arch ミラー"
-
 #: userland/apps/installer/install_ops.c:880
 msgid "Attach a disk and click Refresh."
 msgstr "ディスクを接続し、「更新」をクリックしてください。"
@@ -72,10 +64,6 @@ msgstr "ディスクを接続し、「更新」をクリックしてください
 #: userland/apps/installer/installer_tty.c:123
 msgid "Automatic layout"
 msgstr "自動構成"
-
-#: userland/apps/installer/installer_tty.c:178
-msgid "Automatic mirror list"
-msgstr "ミラーリストを自動選択"
 
 #: userland/apps/installer/install_ops.c:257
 msgid "Automatic mode replaces its partition table; manual mode can preserve other partitions."
@@ -195,10 +183,6 @@ msgstr "対象と変更内容を確認してください。「前へ」または
 msgid "Check username and matching passwords (1-32 characters, no spaces)."
 msgstr "ユーザー名とパスワードの一致を確認してください (1～32 文字、スペース不可)。"
 
-#: userland/apps/installer/install_ops.c:1107
-msgid "Checking signed package repositories"
-msgstr "署名付きパッケージリポジトリを確認しています"
-
 #: userland/apps/installer/installer_tty.c:231
 msgid ""
 "Choose a language, then configure your installation. You can return to earlier steps before "
@@ -234,6 +218,10 @@ msgstr "インストールするデスクトップ環境と必要に応じたス
 #: userland/apps/installer/main.cpp:516
 msgid "Choose the language for Setup and the installed system."
 msgstr "セットアップとインストール後のシステムで使用する言語を選択してください。"
+
+#: userland/apps/installer/installer_tty.c:292 userland/apps/installer/installer_tty.c:355
+msgid "Choose time zone"
+msgstr "タイムゾーンを選択"
 
 #: userland/apps/installer/installer_plan.c:444
 #, python-format
@@ -303,10 +291,6 @@ msgstr "対象のファイルシステムを準備できませんでした"
 #: userland/apps/installer/install_ops.c:937
 msgid "Could not synchronize target filesystem"
 msgstr "インストール先のファイルシステムを同期できませんでした"
-
-#: userland/apps/installer/install_ops.c:1106
-msgid "Could not verify online repositories or installation settings"
-msgstr "オンラインリポジトリまたはインストール設定を検証できませんでした"
 
 #: userland/apps/installer/installer_tty.c:133
 msgid "Create"
@@ -403,10 +387,6 @@ msgstr "ディスク操作を実行しています。完了までお待ちくだ
 #: userland/apps/installer/main.cpp:1213
 msgid "Do not turn off this machine."
 msgstr "このコンピューターの電源を切らないでください。"
-
-#: userland/apps/installer/install_ops.c:1119
-msgid "Downloading packages"
-msgstr "パッケージをダウンロードしています"
 
 #: userland/apps/installer/install_ops.c:615
 #, c-format, python-format
@@ -544,10 +524,6 @@ msgstr "インストール"
 #: userland/apps/installer/main.cpp:507
 msgid "Install ReliefOS"
 msgstr "ReliefOS をインストール"
-
-#: userland/apps/installer/installer_tty.c:240
-msgid "Install ReliefOS from signed Arch and RPR repositories."
-msgstr "署名付きの Arch および RPR リポジトリから ReliefOS をインストールします。"
 
 #: userland/apps/installer/install_ops.c:979
 msgid "Install failed"
@@ -691,6 +667,10 @@ msgstr "手動構成"
 msgid "Manual partitioning / keep other systems"
 msgstr "手動で分割 / 他のシステムを保持"
 
+#: userland/apps/installer/installer_tui.c:589
+msgid "More choices"
+msgstr "次の候補"
+
 #: configs/nls/messages/installer.c:6
 msgid "Mount failed"
 msgstr "マウントに失敗しました"
@@ -747,17 +727,9 @@ msgstr "未選択"
 msgid "OK"
 msgstr "OK"
 
-#: userland/apps/installer/main.cpp:555
-msgid "Online installation"
-msgstr "オンラインインストール"
-
 #: userland/apps/installer/installer_tty.c:24
 msgid "Operation failed"
 msgstr "操作に失敗しました"
-
-#: userland/apps/installer/install_ops.c:1122
-msgid "Package download failed"
-msgstr "パッケージのダウンロードに失敗しました"
 
 #: userland/apps/installer/install_ops.c:1121
 msgid "Package installation failed"
@@ -851,6 +823,10 @@ msgstr "プレビュー"
 #: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
 msgstr "前の手順"
+
+#: userland/apps/installer/installer_tui.c:588
+msgid "Previous choices"
+msgstr "前の候補"
 
 #: userland/apps/installer/installer_log_view.h:93
 msgid "Reading installer log..."
@@ -1266,17 +1242,8 @@ msgid "unformatted"
 msgstr "未フォーマット"
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Waiting for download list"
-msgstr "ダウンロード一覧を取得しています"
-
-#: userland/apps/installer/installer_package_progress.c
 msgid "Waiting for package list"
 msgstr "パッケージ一覧を取得しています"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Pending downloads: %u"
-msgstr "未ダウンロード：%u"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
@@ -1285,26 +1252,12 @@ msgstr "未インストール：%u"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
-msgid "Downloaded packages: %u"
-msgstr "ダウンロード済み：%u"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
 msgid "Installed packages: %u"
 msgstr "インストール済み：%u"
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Verifying downloaded packages"
-msgstr "ダウンロードしたパッケージを検証しています"
-
-#: userland/apps/installer/installer_package_progress.c
-msgid "Package installation complete"
-msgstr "パッケージのインストールが完了しました"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Downloading: %s (%u%%)"
-msgstr "ダウンロード中：%s（%u%%）"
+msgid "Package files extracted"
+msgstr "パッケージファイルを展開しました"
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
@@ -1315,19 +1268,29 @@ msgstr "インストール中：%s（%u%%）"
 msgid "Waiting for package transaction"
 msgstr "パッケージ処理を待機しています"
 
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Current download: %s"
-msgstr "現在のダウンロード：%s"
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Total download: %s"
-msgstr "ダウンロード全体：%s"
-
 #: userland/apps/installer/install_ops.c
 msgid "Running package hooks"
 msgstr "パッケージフックを実行しています"
+
+#: userland/apps/installer/install_ops.c:1171
+msgid "Checking signed packages on the installation media"
+msgstr "インストールメディア上の署名済みパッケージを確認しています"
+
+#: userland/apps/installer/install_ops.c:1170
+msgid "Could not verify the installation media or settings"
+msgstr "インストールメディアまたは設定を確認できませんでした"
+
+#: userland/apps/installer/installer_tty.c:238
+msgid "Install ReliefOS using signed packages on this installation medium."
+msgstr "このインストールメディア上の署名済みパッケージから ReliefOS をインストールします。"
+
+#: userland/apps/installer/main.cpp:569
+msgid "Offline installation"
+msgstr "オフラインインストール"
+
+#: userland/apps/installer/install_ops.c:1183
+msgid "Verifying installation packages"
+msgstr "インストールパッケージを検証しています"
 
 msgid "Choose the desktop and optional components."
 msgstr "デスクトップ環境とオプションのコンポーネントを選択します。"

@@ -9,21 +9,18 @@ extern "C" {
 
 enum installer_package_phase {
     INSTALLER_PACKAGES_WAITING,
-    INSTALLER_PACKAGES_DOWNLOAD,
     INSTALLER_PACKAGES_VERIFY,
     INSTALLER_PACKAGES_INSTALL,
     INSTALLER_PACKAGES_HOOKS,
 };
 
 struct installer_package_progress {
-    unsigned phase, total, completed, download_total, downloaded;
-    unsigned percent, download_percent;
-    char name[256], transfer[128], total_transfer[128];
+    unsigned phase, total, completed, percent;
+    char name[256];
 };
 
 struct installer_package_labels {
     char pending[128], completed[128], current[384];
-    char transfer[192], total_transfer[192];
 };
 
 /* Parse one complete helper record. Reject malformed records without changing

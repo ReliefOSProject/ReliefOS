@@ -35,23 +35,23 @@ void refresh_ui(void)
         last_package_progress = progress_value;
 }
 
-/** @brief Use a short-lived child and publish the download milestone before it exits. */
+/** @brief Use a short-lived child to simulate the offline package transaction. */
 static int progress_spawn(pid_t *pid, const char *path, const posix_spawn_file_actions_t *actions,
                           const posix_spawnattr_t *attributes, char *const argv[], char *const envp[])
 {
-    assert(strcmp(path, "/usr/libexec/reliefos/arch-online-install") == 0);
+    assert(strcmp(path, "/usr/libexec/reliefos/arch-offline-install") == 0);
     assert(strcmp(argv[1], "install") == 0);
-    char marker[512];
-    assert(snprintf(marker, sizeof(marker), "%s/packages-downloaded", argv[2]) < (int)sizeof(marker));
-    FILE *file = fopen(marker, "w");
-    assert(file && fclose(file) == 0);
+    assert(strcmp(argv[6], "Etc/UTC") == 0);
+    assert(strcmp(argv[7], "1") == 0);
+    assert(argv[8] == NULL);
     /* Split a record across writes and leave the final snapshot immediately
      * before exit. The production reader must retain both without waiting for
      * a full line in its UI loop or losing the tail when waitpid succeeds. */
     char *const child[] = {(char *)"sh", (char *)"-c", (char *)
-        "printf '@reliefos-package 3 3 1 2 2 50 100'; sleep 0.1; "
-        "printf '\talpha\t-\t-\n'; sleep 0.1; "
-        "printf '@reliefos-package 4 3 3 2 2 100 100\t-\t-\t-\n'", NULL};
+        "printf '@reliefos-package 1 3 0 60\t-\n'; "
+        "printf '@reliefos-package 2 3 1 50'; sleep 0.1; "
+        "printf '\talpha\n'; sleep 0.1; "
+        "printf '@reliefos-package 3 3 3 100\t-\n'", NULL};
     return posix_spawn(pid, "/bin/sh", actions, attributes, child, envp);
 }
 
@@ -60,12 +60,13 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     installer_tty_mode = 1;
+    setup.install_xj380layer = 1;
     test_time = 1000;
-    assert(installer_online_run("install", argv[1], 32, "Downloading packages") == 0);
+    assert(installer_offline_run("install", argv[1], 32, "Verifying installation packages") == 0);
     assert(last_package_progress > 32 && last_package_progress < 83);
     assert(last_package_progress == 82);
     assert(package_progress.phase == INSTALLER_PACKAGES_HOOKS);
     assert(package_progress.completed == 3 && package_progress.total == 3);
-    puts("PASS installer progress: separate download/install stages");
+    puts("PASS installer progress: verification, installation and hooks");
     return 0;
 }

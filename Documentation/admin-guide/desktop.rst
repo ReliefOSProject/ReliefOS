@@ -34,6 +34,18 @@ Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/gla
 开启硬件光标和 page flip。显式指定 ``-config`` 或 ``-configdir`` 时尊重
 管理员配置。检查实际 Xorg/Mesa 日志与绘制结果，不能只看显卡名称。
 
+鼠标与游戏
+==========
+
+Xorg 从 ``/dev/input/event1`` 读取 PS/2 和 USB 鼠标的相对位移。VMware
+集成指针通过 ``/dev/input/event2`` 提供独立的绝对坐标，滚轮在相对设备上报。
+升级时使用随 ``reliefos-desktop`` 提供的新配置。保留自定义
+``/etc/X11/xorg.conf`` 的系统可从 ``.pacnew`` 合并 VMware 输入设备定义。
+
+如果虚拟机只传入绝对坐标，依赖 X11 光标回中的游戏需要切换到相对鼠标输入。
+在默认内建鼠标驱动下，可通过内核启动参数 ``mouse.vmmouse=0`` 关闭 VMware
+绝对指针集成并使用 PS/2 相对输入，游戏运行时由虚拟机捕获鼠标。
+
 VirtIO-GPU 运行
 ==================
 

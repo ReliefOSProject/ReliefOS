@@ -56,6 +56,6 @@ int main(int argc, char **argv)
     assert(install_boot_after_root_sync(argv[1], &options, "/verified/bundle",
                                         "test-release", &failure) == 0);
     assert(publish_calls == 1 && filesystem_sync_calls == 2);
-    puts("PASS online installation sync failure blocks boot publication");
+    puts("PASS installation sync failure blocks boot publication");
     return 0;
 }

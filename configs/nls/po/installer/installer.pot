@@ -46,24 +46,12 @@ msgstr ""
 msgid "Apply"
 msgstr ""
 
-#: userland/apps/installer/installer_tty.c:178
-msgid "Arch geographic mirror"
-msgstr ""
-
-#: userland/apps/installer/installer_tty.c:178
-msgid "Arch mirror"
-msgstr ""
-
 #: userland/apps/installer/install_ops.c:880
 msgid "Attach a disk and click Refresh."
 msgstr ""
 
 #: userland/apps/installer/installer_tty.c:123
 msgid "Automatic layout"
-msgstr ""
-
-#: userland/apps/installer/installer_tty.c:178
-msgid "Automatic mirror list"
 msgstr ""
 
 #: userland/apps/installer/install_ops.c:257
@@ -170,10 +158,6 @@ msgstr ""
 msgid "Check username and matching passwords (1-32 characters, no spaces)."
 msgstr ""
 
-#: userland/apps/installer/install_ops.c:1107
-msgid "Checking signed package repositories"
-msgstr ""
-
 #: userland/apps/installer/installer_tty.c:231
 msgid "Choose a language, then configure your installation. You can return to earlier steps before installing."
 msgstr ""
@@ -200,6 +184,10 @@ msgstr ""
 
 #: userland/apps/installer/main.cpp:516
 msgid "Choose the language for Setup and the installed system."
+msgstr ""
+
+#: userland/apps/installer/installer_tty.c:292 userland/apps/installer/installer_tty.c:355
+msgid "Choose time zone"
 msgstr ""
 
 #: userland/apps/installer/installer_plan.c:444
@@ -268,10 +256,6 @@ msgstr ""
 
 #: userland/apps/installer/install_ops.c:937
 msgid "Could not synchronize target filesystem"
-msgstr ""
-
-#: userland/apps/installer/install_ops.c:1106
-msgid "Could not verify online repositories or installation settings"
 msgstr ""
 
 #: userland/apps/installer/installer_tty.c:133
@@ -368,10 +352,6 @@ msgstr ""
 
 #: userland/apps/installer/main.cpp:1213
 msgid "Do not turn off this machine."
-msgstr ""
-
-#: userland/apps/installer/install_ops.c:1119
-msgid "Downloading packages"
 msgstr ""
 
 #: userland/apps/installer/install_ops.c:615
@@ -492,10 +472,6 @@ msgstr ""
 
 #: userland/apps/installer/main.cpp:507
 msgid "Install ReliefOS"
-msgstr ""
-
-#: userland/apps/installer/installer_tty.c:240
-msgid "Install ReliefOS from signed Arch and RPR repositories."
 msgstr ""
 
 #: userland/apps/installer/install_ops.c:979
@@ -638,6 +614,10 @@ msgstr ""
 msgid "Manual partitioning / keep other systems"
 msgstr ""
 
+#: userland/apps/installer/installer_tui.c:589
+msgid "More choices"
+msgstr ""
+
 #: configs/nls/messages/installer.c:6
 msgid "Mount failed"
 msgstr ""
@@ -694,16 +674,8 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:555
-msgid "Online installation"
-msgstr ""
-
 #: userland/apps/installer/installer_tty.c:24
 msgid "Operation failed"
-msgstr ""
-
-#: userland/apps/installer/install_ops.c:1122
-msgid "Package download failed"
 msgstr ""
 
 #: userland/apps/installer/install_ops.c:1121
@@ -796,6 +768,10 @@ msgstr ""
 
 #: userland/apps/installer/main.cpp:508
 msgid "Previous Step"
+msgstr ""
+
+#: userland/apps/installer/installer_tui.c:588
+msgid "Previous choices"
 msgstr ""
 
 #: userland/apps/installer/installer_log_view.h:93
@@ -1187,16 +1163,7 @@ msgid "unformatted"
 msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Waiting for download list"
-msgstr ""
-
-#: userland/apps/installer/installer_package_progress.c
 msgid "Waiting for package list"
-msgstr ""
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Pending downloads: %u"
 msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c
@@ -1206,25 +1173,11 @@ msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c
 #, c-format
-msgid "Downloaded packages: %u"
-msgstr ""
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
 msgid "Installed packages: %u"
 msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c
-msgid "Verifying downloaded packages"
-msgstr ""
-
-#: userland/apps/installer/installer_package_progress.c
-msgid "Package installation complete"
-msgstr ""
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Downloading: %s (%u%%)"
+msgid "Package files extracted"
 msgstr ""
 
 #: userland/apps/installer/installer_package_progress.c
@@ -1236,18 +1189,28 @@ msgstr ""
 msgid "Waiting for package transaction"
 msgstr ""
 
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Current download: %s"
-msgstr ""
-
-#: userland/apps/installer/installer_package_progress.c
-#, c-format
-msgid "Total download: %s"
-msgstr ""
-
 #: userland/apps/installer/install_ops.c
 msgid "Running package hooks"
+msgstr ""
+
+#: userland/apps/installer/install_ops.c:1171
+msgid "Checking signed packages on the installation media"
+msgstr ""
+
+#: userland/apps/installer/install_ops.c:1170
+msgid "Could not verify the installation media or settings"
+msgstr ""
+
+#: userland/apps/installer/installer_tty.c:238
+msgid "Install ReliefOS using signed packages on this installation medium."
+msgstr ""
+
+#: userland/apps/installer/main.cpp:569
+msgid "Offline installation"
+msgstr ""
+
+#: userland/apps/installer/install_ops.c:1183
+msgid "Verifying installation packages"
 msgstr ""
 
 msgid "Choose the desktop and optional components."

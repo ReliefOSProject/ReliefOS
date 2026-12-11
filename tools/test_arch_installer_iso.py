@@ -1,4 +1,4 @@
-"""Boot the signed online installer ISO and check that its live session starts."""
+"""Boot the offline installer ISO without a NIC and check its live session."""
 
 import argparse
 import os
@@ -28,14 +28,14 @@ def boot_installer(args, firmware):
         *firmware_arguments(firmware, args.firmware_image),
         "-display", "none", "-serial", f"file:{serial}",
         "-cdrom", str(args.iso), "-boot", "order=d",
-        "-netdev", "user,id=net0", "-device", "e1000,netdev=net0",
+        "-nic", "none",
         "-no-reboot", "-no-shutdown",
     ]
     with (output / "qemu.log").open("w") as log:
         process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=log)
         try:
             wait_for(process, lambda: installer_started(serial_text(serial)),
-                     f"{firmware} online installer", args.timeout)
+                     f"{firmware} offline installer", args.timeout)
         finally:
             if process.poll() is None:
                 process.terminate()

@@ -32,7 +32,8 @@ Linux 原版二进制模块或其全部内核内部 API 可直接使用。POSIX 
 启动与自动加载
 ==============
 
-GRUB 使用 Multiboot2 加载内核和 dracut 生成的未压缩 CPIO。
+GRUB 使用 Multiboot2 加载内核和 dracut 生成的 CPIO initramfs。
+生成工具根据内核配置优先选择 Zstandard，其次选择 gzip，兼容旧内核的原始 CPIO。
 常规启动优先挂载指定 PARTUUID 的 ext4 根。需要模块才能访问根设备时，
 dracut 通过 kmod 加载模块并切换到真实根。进入系统后，
 ``systemd-modules-load.service`` 读取当前 release 的平台模块清单，

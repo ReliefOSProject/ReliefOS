@@ -186,7 +186,7 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
             "systemd.run=/run/archcheck/entry.sh "
             "systemd.run_success_action=none systemd.run_failure_action=none "
             f"reliefos.test={action} {extra_arguments}",
-            "module2 $reliefos_initramfs initramfs",
+            "module2 --nounzip $reliefos_initramfs initramfs",
             "set gfxpayload=keep",
             "boot",
     )

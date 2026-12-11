@@ -1,0 +1,1 @@
+prog "Terminal" xterm /usr/bin/st -e /usr/bin/bash

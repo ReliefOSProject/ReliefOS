@@ -71,7 +71,7 @@ int tui_open(void)
     }
     /* ncurses owns duplicate terminal streams. Backend diagnostics go to the
      * log, including output from child utilities, without corrupting the UI. */
-    int log = open("/var/log/installer.log", O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    int log = open(INSTALLER_LOG_PATH, O_WRONLY | O_APPEND | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
     struct stat status;
     if (log < 0) { tui_close(); return -1; }
     if (fstat(log, &status) < 0 || !S_ISREG(status.st_mode)) {
@@ -106,14 +106,9 @@ void tui_close(void)
     if (terminal_input) { fclose(terminal_input); terminal_input = NULL; }
 }
 
-/** @brief Report the final transaction result without overwriting the TUI.
- * @param result Backend result, zero on success.
- * @param success Nonzero when the installation completed successfully.
- */
-void tui_report_install_result(int result, int success)
+void tui_report_install_result(int result)
 {
-    if (saved_error >= 0 && !isatty(saved_error))
-        dprintf(saved_error, "[installer] transaction result=%d success=%d\n", result, !!success);
+    installer_log_result(result, saved_error >= 0 && !isatty(saved_error) ? saved_error : -1);
 }
 
 void tui_begin(struct tui_view *view, const char *title)
@@ -581,13 +576,24 @@ int tui_edit(const char *title, const char *label, char *text, size_t capacity)
 
 int tui_pick(const char *title, const char *const *options, int count, int initial)
 {
-    struct tui_view view = {.previous_focus = -1}; int selected = initial;
+    enum { PAGE_SIZE = 40, PICK_PREVIOUS = 1, PICK_NEXT };
+    if (!options || count <= 0) return -1;
+    int selected = initial >= 0 && initial < count ? initial : 0;
+    int start = selected / PAGE_SIZE * PAGE_SIZE;
+    struct tui_view view = {.focus = selected - start, .previous_focus = -1};
     for (;;) {
+        int end = count - start > PAGE_SIZE ? start + PAGE_SIZE : count;
         tui_begin(&view, title);
-        for (int i = 0; i < count; ++i) tui_radio(&view, options[i], &selected, i);
+        for (int i = start; i < end; ++i) tui_radio(&view, options[i], &selected, i);
+        if (start) tui_compact_button(&view, T("Previous choices"), PICK_PREVIOUS);
+        if (end < count) tui_compact_button(&view, T("More choices"), PICK_NEXT);
         int action = tui_step(&view, T("Apply"), 0, 1, 200);
         if (action == TUI_CANCEL) return -1;
         if (action == TUI_NEXT) return selected;
+        if (action != PICK_PREVIOUS && action != PICK_NEXT) continue;
+        start = action == PICK_PREVIOUS ? start - PAGE_SIZE : end;
+        view.focus = view.scroll = 0;
+        view.previous_focus = -1;
     }
 }
 
