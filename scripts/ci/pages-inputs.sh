@@ -9,6 +9,15 @@ fail() { printf 'pages-inputs: %s\n' "$*" >&2; exit 1; }
 [[ ${GITHUB_SHA:-$commit} == "$commit" ]] || fail 'checkout differs from the workflow commit'
 [[ -f $output/.reliefos-arch-root ]] || fail 'Arch build output is not initialized'
 
+installer_tools=(host/bin/reliefos-kernel-tools host/bin/reliefos-ventoy-media)
+check_installer_tools() {
+    local tool
+    for tool in "${installer_tools[@]}"; do
+        [[ -s $output/$tool && -f $output/$tool && ! -L $output/$tool && -x $output/$tool ]] ||
+            fail "invalid installer tool $tool"
+    done
+}
+
 case $operation in
     pack)
         mkdir -p -- "$handoff"
@@ -20,8 +29,9 @@ case $operation in
         for file in "${packages[@]}" "${pointers[@]}"; do
             [[ -s $file && -f $file && ! -L $file ]] || fail "invalid package input $file"
         done
+        check_installer_tools
         tar -cf "$handoff/inputs.tar" -- "${packages[@]}" "${pointers[@]}" \
-            host/bin/reliefos-kernel-tools grub-host/bin grub-host/lib/grub/i386-pc \
+            "${installer_tools[@]}" grub-host/bin grub-host/lib/grub/i386-pc \
             grub-efi/bin/grub-mkstandalone grub-efi/lib/grub/x86_64-efi
         sha256sum < "$handoff/inputs.tar" > "$handoff/inputs.sha256"
         printf '%s\n' "$commit" > "$handoff/source-commit"
@@ -31,6 +41,7 @@ case $operation in
         digest=$(sha256sum < "$handoff/inputs.tar")
         [[ $digest == "$(<"$handoff/inputs.sha256")" ]] || fail 'build artifact checksum mismatch'
         tar -xf "$handoff/inputs.tar" --no-same-owner -C "$output"
+        check_installer_tools
         ;;
     *) fail "unknown action $operation" ;;
 esac
