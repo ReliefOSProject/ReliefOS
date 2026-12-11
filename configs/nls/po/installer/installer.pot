@@ -1212,3 +1212,9 @@ msgstr ""
 #: userland/apps/installer/install_ops.c:1183
 msgid "Verifying installation packages"
 msgstr ""
+
+msgid "Choose the desktop and optional components."
+msgstr ""
+
+msgid "Install XJ380Layer"
+msgstr ""

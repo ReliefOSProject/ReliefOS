@@ -113,7 +113,7 @@ glibc-boot: $(GLIBC_BOOT_BINARY)
 endif
 
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
-GLIBC_APPLICATIONS := $(shell awk '$$1 !~ /^\#/ && $$3 != "installer" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
+GLIBC_APPLICATIONS := $(shell awk '$$1 !~ /^\#/ && $$3 != "installer" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APPS :=
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
 GLIBC_APPS += $(GLIBC_APPLICATIONS) fileman-volume-helper
@@ -138,7 +138,7 @@ export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX
 export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
 
 GLIBC_CONSOLE_APPS := driverinfo fileman-volume-helper linuxuname matrix memtest pleditor smptest snake soundctl wavplay
-GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
+GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_soundctl := -lasound -lm

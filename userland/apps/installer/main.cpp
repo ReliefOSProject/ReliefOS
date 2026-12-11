@@ -1112,7 +1112,7 @@ static void timezone_install_changed(Fl_Widget *widget, void *)
 static void build_system_page(void)
 {
     make_heading(T("System options"), 20);
-    make_label(T("Choose the desktop and additional disk space for virtual memory."),
+    make_label(T("Choose the desktop and optional components."),
         CONTENT_X, 62, CONTENT_W, 42, 15, 1);
     make_label(T("Desktop environment"), CONTENT_X, 120, CONTENT_W, 24, 14, 0);
     desktop_choice = new Fl_Choice(CONTENT_X, 152, CONTENT_W, 34);
@@ -1142,10 +1142,18 @@ static void build_system_page(void)
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
         swap_size_initialized = 1;
     }
-    auto *swap = new Fl_Check_Button(CONTENT_X, 268, CONTENT_W, 32, T("Create a swapfile"));
+    const int option_width = CONTENT_W / 2;
+    auto *swap = new Fl_Check_Button(CONTENT_X, 268, option_width, 32, T("Create a swapfile"));
     swap->value(setup.swap_enabled);
     swap->callback(swap_install_changed);
     reliefos_fltk::style(swap);
+    auto *xj380layer = new Fl_Check_Button(CONTENT_X + option_width, 268, CONTENT_W - option_width, 32,
+        T("Install XJ380Layer"));
+    xj380layer->value(setup.install_xj380layer);
+    xj380layer->callback([](Fl_Widget *widget, void *) {
+        setup.install_xj380layer = static_cast<Fl_Check_Button *>(widget)->value() != 0;
+    });
+    reliefos_fltk::style(xj380layer);
     make_label(T("Swap size (MiB)"), CONTENT_X, 318, CONTENT_W, 24, 14, 0);
     swap_size_input = new Fl_Input(CONTENT_X, 350, CONTENT_W / 2, 34);
     swap_size_input->value(swap_size_text);
@@ -1178,7 +1186,8 @@ static void build_confirm_page(void)
         format_disk_line(text + used, sizeof(text) - used, &disks[selected_disk]);
     } else text[0] = 0;
     summary_row(T("Target disk"), text, 96, 48);
-    snprintf(text, sizeof(text), "%s    %s: %s", desktop_label(), T("User"), setup.username);
+    snprintf(text, sizeof(text), "%s    %s: %s\nXJ380Layer: %s", desktop_label(), T("User"),
+        setup.username, setup.install_xj380layer ? T("Yes") : T("No"));
     summary_row(T("System"), text, 148, 40);
     snprintf(text, sizeof(text), "BIOS: %s    UEFI: %s",
         setup.skip_bios ? T("Skip") : T("Install"), setup.skip_uefi ? T("Skip") : T("Install"));

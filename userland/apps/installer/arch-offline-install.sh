@@ -124,15 +124,16 @@ verify_media_database() {
     fail 'cannot verify the signed installation package database'
 }
 
-(( $# == 6 )) || fail 'expected operation, state directory, desktop, target, locale and time zone'
-mode=$1 work=$2 desktop=$3 root=$4 locale=$5 zone=$6
+(( $# == 7 )) || fail 'expected operation, state directory, desktop, target, locale, time zone and XJ380Layer flag'
+mode=$1 work=$2 desktop=$3 root=$4 locale=$5 zone=$6 xj380layer=$7
 [[ $EUID == 0 && -d $work && ! -L $work ]] || fail 'invalid installer state directory'
 case $desktop in icewm|xfce|console) ;; *) fail 'invalid desktop profile' ;; esac
 # The installer package places this shared build input at the guest path.
 # shellcheck source=/dev/null
 source /usr/libexec/reliefos/arch-guest-packages
 declare -a guest_packages local_packages
-reliefos_guest_packages "$desktop"
+reliefos_guest_packages "$desktop" "$xj380layer" || fail 'invalid package selection'
+package_selection="$desktop $xj380layer"
 
 media=/run/reliefosmedia/install/packages
 case $zone in ''|/*|*..*|*[!a-zA-Z0-9_+/-]*) fail 'invalid time zone' ;; esac
@@ -141,7 +142,7 @@ pacman=(/usr/bin/pacman --config "$work/pacman.conf" --gpgdir /etc/pacman.d/gnup
 
 case $mode in
     prepare)
-        rm -f -- "$work/packages-verified"
+        rm -f -- "$work/packages-verified" "$work/packages-installed"
         if ! mountpoint -q -- /run/reliefosmedia || [[ ! -s $media/packages.lst ]]; then
             fail 'missing offline installation packages'
         fi
@@ -182,13 +183,13 @@ CONF
         printf '@reliefos-package 1 %s 0 0\t-\n' "$(<"$work/package-count")"
         # Verify every selected archive with libalpm before formatting a disk.
         "${pacman[@]}" -Sw "${guest_packages[@]}"
-        printf '%s\n' "$desktop" > "$work/packages-verified"
+        printf '%s\n' "$package_selection" > "$work/packages-verified"
         ;;
     install|configure)
         [[ $root == /* && -d $root && ! -L $root && $root != / ]] || fail 'invalid target'
         mountpoint -q -- "$root" || fail 'target root is not mounted'
         mountpoint -q -- "$root/boot" || fail 'target boot directory is not mounted'
-        [[ -s $work/packages-verified && $(<"$work/packages-verified") == "$desktop" ]] ||
+        [[ -s $work/packages-verified && $(<"$work/packages-verified") == "$package_selection" ]] ||
             fail 'package preflight must run first'
         if [[ $mode == configure && ! -f $work/packages-installed ]]; then
             fail 'package installation must run first'

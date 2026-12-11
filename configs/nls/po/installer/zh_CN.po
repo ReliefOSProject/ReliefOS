@@ -1289,3 +1289,9 @@ msgstr "离线安装"
 #: userland/apps/installer/install_ops.c:1183
 msgid "Verifying installation packages"
 msgstr "正在验证安装包"
+
+msgid "Choose the desktop and optional components."
+msgstr "选择桌面环境和可选组件。"
+
+msgid "Install XJ380Layer"
+msgstr "安装 XJ380Layer"

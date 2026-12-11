@@ -41,6 +41,9 @@ static int progress_spawn(pid_t *pid, const char *path, const posix_spawn_file_a
 {
     assert(strcmp(path, "/usr/libexec/reliefos/arch-offline-install") == 0);
     assert(strcmp(argv[1], "install") == 0);
+    assert(strcmp(argv[6], "Etc/UTC") == 0);
+    assert(strcmp(argv[7], "1") == 0);
+    assert(argv[8] == NULL);
     /* Split a record across writes and leave the final snapshot immediately
      * before exit. The production reader must retain both without waiting for
      * a full line in its UI loop or losing the tail when waitpid succeeds. */
@@ -57,6 +60,7 @@ int main(int argc, char **argv)
 {
     assert(argc == 2);
     installer_tty_mode = 1;
+    setup.install_xj380layer = 1;
     test_time = 1000;
     assert(installer_offline_run("install", argv[1], 32, "Verifying installation packages") == 0);
     assert(last_package_progress > 32 && last_package_progress < 83);

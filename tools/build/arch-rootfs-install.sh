@@ -65,8 +65,8 @@ source /guest-packages.sh
 declare -a guest_packages local_packages
 reliefos_guest_packages "$desktop" || fail "invalid desktop profile: $desktop"
 if [[ $desktop == installer ]]; then
-    # Resolve every target against the same databases as the live system,
-    # before anything has been installed in the package resolver's root.
+    # Resolve every target with and without XJ380Layer against the live
+    # system's databases, before installing anything in the resolver's root.
     "${pacman[@]}" -Sy
     media=$root/install/packages
     cache=$root/usr/lib/reliefos/installer-package-cache
@@ -82,9 +82,11 @@ if [[ $desktop == installer ]]; then
         fi
     done
     for target in icewm xfce console; do
-        reliefos_guest_packages "$target"
-        "${pacman[@]}" -Sp --print-format '%f' "${guest_packages[@]}" >> "$work/media-packages"
-        "${pacman[@]}" -Sw "${guest_packages[@]}"
+        for xj380layer in 0 1; do
+            reliefos_guest_packages "$target" "$xj380layer"
+            "${pacman[@]}" -Sp --print-format '%f' "${guest_packages[@]}" >> "$work/media-packages"
+            "${pacman[@]}" -Sw "${guest_packages[@]}"
+        done
     done
     sort -u -- "$work/media-packages" > "$work/media-packages.sorted"
     # Use portable ISO9660 identifiers and small directories so readers can

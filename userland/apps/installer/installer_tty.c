@@ -177,6 +177,8 @@ static int review_page(struct tui_view *view, const struct installer_tty_context
         tui_text(view, text);
         snprintf(text, sizeof(text), "%s: %s", T("Time zone"), context->setup->timezone);
         tui_text(view, text);
+        snprintf(text, sizeof(text), "XJ380Layer: %s", context->setup->install_xj380layer ? T("Yes") : T("No"));
+        tui_text(view, text);
         /* The plan supports 256 bounded operation lines. Keep its complete
          * description alive through rendering, and refuse incomplete review. */
         static char changes[128u * 1024u];
@@ -209,6 +211,7 @@ int installer_tty_main(const struct installer_tty_context *context)
     int language = language_selection();
     int bios = !context->setup->skip_bios, uefi = !context->setup->skip_uefi;
     int desktop = context->setup->desktop, swap = context->setup->swap_enabled;
+    int xj380layer = context->setup->install_xj380layer;
     int scheme = !*context->partition_auto, chosen = *context->selected_partition;
     struct tui_partition_table partition_table = {0};
     int format_esp = context->setup->format_esp, previous_disk = -1;
@@ -280,12 +283,13 @@ int installer_tty_main(const struct installer_tty_context *context)
                     selected_timezone = installer_timezone_find(zones, timezone_count,
                                                                  INSTALLER_TIMEZONE_DEFAULT);
             }
-            tui_text(&view, T("Choose the installed desktop and optional swapfile. These choices are included in the final review."));
+            tui_text(&view, T("Choose the desktop and optional components."));
             tui_text(&view, T("Desktop environment"));
             tui_compact_radio(&view, T("IceWM (default)"), &desktop, INSTALLER_DESKTOP_ICEWM);
             tui_compact_radio(&view, T("XFCE (experimental)"), &desktop, INSTALLER_DESKTOP_XFCE);
             tui_compact_radio(&view, T("Console only"), &desktop, INSTALLER_DESKTOP_CONSOLE);
             tui_check(&view, T("Create a swapfile"), &swap);
+            tui_check(&view, T("Install XJ380Layer"), &xj380layer);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);
             snprintf(text, sizeof(text), "%s: %s", T("Time zone"), zones[selected_timezone].label);
             tui_text(&view, text);
@@ -328,6 +332,7 @@ int installer_tty_main(const struct installer_tty_context *context)
         context->setup->skip_uefi = !uefi;
         context->setup->desktop = desktop;
         context->setup->swap_enabled = swap;
+        context->setup->install_xj380layer = xj380layer;
         context->setup->format_esp = format_esp;
         *context->partition_auto = !scheme;
         *context->selected_partition = chosen;

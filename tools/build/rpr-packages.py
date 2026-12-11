@@ -76,14 +76,17 @@ def package_changes(packages, source_root, snapshot):
     apps = {}
     for line in manifest.splitlines():
         if line.strip() and not line.lstrip().startswith("#"):
-            target, name, *_ = line.split()
-            apps[name] = target
+            target, name, *details = line.split()
+            if details[-1] == "submodule":
+                apps[name] = [f"third_party/{target}"]
+            else:
+                apps[name] = [f"userland/apps/{target}", f"configs/nls/po/{target}"]
 
     changes = {}
     for package in packages:
         name = package.name
         if name in apps:
-            paths = ["packages/arch/reliefos-apps", f"userland/apps/{apps[name]}", f"configs/nls/po/{apps[name]}"]
+            paths = ["packages/arch/reliefos-apps", *apps[name]]
         elif name == "reliefos-kernel" or name.startswith("reliefos-kernel-"):
             recipe = "reliefos-kernel-update" if name == "reliefos-kernel" else "reliefos-kernel"
             paths = [f"packages/arch/{recipe}", "kernel/reliefnt", "tools/build/arch-kernel.sh"]

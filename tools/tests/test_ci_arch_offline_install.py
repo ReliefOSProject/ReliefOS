@@ -25,13 +25,30 @@ class ArchOfflineInstallTests(unittest.TestCase):
         self.assertIn("[rpr]\nSigLevel = Required TrustedOnly", config)
         self.assertNotIn("Include", config)
 
+    def test_xj380layer_is_selected_only_when_requested(self):
+        packages = ROOT / "tools/build/arch-guest-packages.sh"
+        arguments = INSTALL.read_text().split("\ncase $mode in\n", 1)[0]
+        arguments = arguments.replace("$EUID == 0 && ", "").replace(
+            "/usr/libexec/reliefos/arch-guest-packages", shlex.quote(str(packages))
+        )
+        command = arguments + '\nprintf "%s\\n" "${guest_packages[@]}"'
+        with tempfile.TemporaryDirectory(prefix="offline-arguments-") as state:
+            for desktop in ("icewm", "xfce", "console"):
+                with self.subTest(desktop=desktop):
+                    argv = ["bash", "-c", command, "test", "prepare", state, desktop,
+                            "/target", "en_US.UTF-8", "Etc/UTC"]
+                    default = subprocess.check_output(argv + ["0"], text=True).splitlines()
+                    selected = subprocess.check_output(argv + ["1"], text=True).splitlines()
+                    self.assertNotIn("rpr/reliefos-xj380layer", default)
+                    self.assertEqual(selected, default + ["rpr/reliefos-xj380layer"])
+                    for extra in ([], [""], ["2"], ["0", "1"]):
+                        result = subprocess.run(argv + extra, capture_output=True, text=True)
+                        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
     def test_preflight_requires_all_media_files_and_verifies_the_package_set(self):
-        prepare = INSTALL.read_text().split("    prepare)\n", 1)[1].split("\n        ;;", 1)[0]
-        shared = INSTALL.read_text().split("install_packages()", 1)[0]
         script = INSTALL.read_text()
-        verification = "media_signature_epoch() {" + script.split(
-            "media_signature_epoch() {\n", 1)[1].split("\n(( $# == 6 ))", 1)[0]
-        verify = script.split("check_media_packages() {\n", 1)[1].split("\n}\n", 1)[0]
+        prepare = script.split("    prepare)\n", 1)[1].split("\n        ;;", 1)[0]
+        helpers = script.split("\n(( $# ", 1)[0]
         runner = r"""
 work=$1
 media=$2
@@ -39,6 +56,7 @@ fault=$3
 zone=Etc/UTC
 locale=en_US.UTF-8
 desktop=console
+package_selection='console 0'
 guest_packages=(core/systemd)
 pacman=(pacman_fixture)
 mountpoint() { :; }
@@ -82,8 +100,7 @@ pacman_fixture() {
 }
 """
         prepare = prepare.replace("/usr/lib/reliefos/installer-package-cache/.", '"$media/cache/."')
-        script = (shared + f"check_media_packages() {{\n{verify}\n}}\n" +
-                  verification + "\n" + runner + prepare)
+        script = helpers + "\n" + runner + prepare
         for fault in ("none", "missing", "size", "signature", "plan",
                       "database", "clock", "package_signature"):
             with self.subTest(fault=fault), tempfile.TemporaryDirectory(prefix="offline-media-") as tmp:
@@ -112,7 +129,7 @@ pacman_fixture() {
                     self.assertIn("machine clock is earlier than the signed installation media",
                                   result.stderr)
                 if fault == "none":
-                    self.assertEqual((state / "packages-verified").read_text(), "console\n")
+                    self.assertEqual((state / "packages-verified").read_text(), "console 0\n")
 
     def test_new_target_applies_pacman_options(self):
         source = INSTALL.read_text()

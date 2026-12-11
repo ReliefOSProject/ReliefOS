@@ -15,3 +15,4 @@ RUN pacman -Syu --noconfirm --needed fltk glib2 cairo freetype2 ffmpeg sqlite al
 # Offline disk composition uses upstream filesystem and BIOS/UEFI tools.
 RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio gzip zstd \
     && pacman -Scc --noconfirm
+RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg && pacman -Scc --noconfirm

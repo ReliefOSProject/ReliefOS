@@ -1291,3 +1291,9 @@ msgstr "オフラインインストール"
 #: userland/apps/installer/install_ops.c:1183
 msgid "Verifying installation packages"
 msgstr "インストールパッケージを検証しています"
+
+msgid "Choose the desktop and optional components."
+msgstr "デスクトップ環境とオプションのコンポーネントを選択します。"
+
+msgid "Install XJ380Layer"
+msgstr "XJ380Layer をインストール"

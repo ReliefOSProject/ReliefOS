@@ -4,3 +4,6 @@
 [submodule "kernel/ntclks"]
 	path = kernel/reliefnt
 	url = https://github.com/ReliefOSProject/ReliefNT.git
+[submodule "third_party/xj380layer"]
+	path = third_party/xj380layer
+	url = https://github.com/ReliefOSProject/XJ380Layer.git

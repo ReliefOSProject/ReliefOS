@@ -211,6 +211,7 @@ docker run --rm --pull=never --read-only --network none \
     --mount "type=bind,src=$fixture/packages,dst=/previous,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tests/integration/arch-rpr-pacman.sh,dst=/check.sh,readonly" \
+    --mount "type=bind,src=$source_root/third_party/xj380layer/tests/entry.S,dst=/xj380-entry.S,readonly" \
     "$image" bash /check.sh "$RPR_SIGNING_FINGERPRINT"
 
 # Exercise consecutive releases with the real signing and repo-add tools. The
@@ -576,4 +577,12 @@ DEFAULTS
     RPR_SNAPSHOT=$snapshot RPR_SERVER_URL=$repository_url \
         make -C "$source_root" O="$output" arch-installer
     test -s "$output/images/reliefos-installer.iso"
+    installer_archive=$output/arch-rootfs/reliefos-systemd-rootfs-installer.tar.zst
+    docker run --rm --pull=never --log-driver=none --read-only --network none \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
+        "$image" tar --zstd -xOf /rootfs.tar.zst ./install/packages/packages.lst > "$scratch/installer-packages"
+    xj380layer_archive=$(<"$output/packages/arch/reliefos-xj380layer-current")
+    awk -v package="$xj380layer_archive" '$2 == package { found = 1 } END { exit !found }' \
+        "$scratch/installer-packages" || { printf 'installer media is missing XJ380Layer\n' >&2; exit 1; }
 fi

@@ -1034,7 +1034,8 @@ static int installer_offline_run(const char *operation, const char *work,
     const char *locale = language_options[language_selection()].locale;
     char *const argv[] = {(char *)helper, (char *)operation, (char *)work, (char *)desktop,
                           (char *)INSTALL_ROOT_MOUNT, (char *)locale,
-                          setup.timezone[0] ? setup.timezone : (char *)"Etc/UTC", NULL};
+                          setup.timezone[0] ? setup.timezone : (char *)"Etc/UTC",
+                          setup.install_xj380layer ? (char *)"1" : (char *)"0", NULL};
     pid_t child;
     int status;
     unsigned long start = reliefos_uptime_ms();
