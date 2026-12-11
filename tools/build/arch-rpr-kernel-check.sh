@@ -21,8 +21,10 @@ package_payload_digest() {
 }
 
 if [[ -n $rebuilt ]]; then
-    published_digest=$(package_payload_digest "$site/$payload")
-    rebuilt_digest=$(package_payload_digest "$rebuilt")
+    published_digest=$(package_payload_digest "$site/$payload") ||
+        fail "cannot read previously published kernel package: $payload"
+    rebuilt_digest=$(package_payload_digest "$rebuilt") ||
+        fail "cannot read rebuilt kernel package: $payload"
     [[ $published_digest == "$rebuilt_digest" ]] ||
         fail "kernel package identity has different contents from the previous snapshot: $payload"
 fi

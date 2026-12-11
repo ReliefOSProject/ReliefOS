@@ -318,6 +318,7 @@ printf 'different package contents\n' > "$fixture/history-changed-update/changed
 docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g)" \
     --mount "type=bind,src=$history/packages/arch,dst=/archives,readonly" \
     --env "RPR_FIXED_ARCHIVES=${fixed_archives[*]}" \
+    --env "RPR_KERNEL_PAYLOAD=$new_payload" \
     --mount "type=bind,src=$fixture,dst=/fixture" "$image" bash -euc '
     set -o pipefail
     read -r -a fixed_archives <<< "$RPR_FIXED_ARCHIVES"
@@ -330,6 +331,9 @@ docker run --rm --pull=never --read-only --network none --user "$(id -u):$(id -g
         fi
         ! cmp -s -- "$original" "$rebuilt"
     done
+    zstd -qdc -- "/archives/$RPR_KERNEL_PAYLOAD" > /fixture/changed-kernel.pkg.tar
+    tar -rf /fixture/changed-kernel.pkg.tar -C /fixture/history-changed-update changed
+    zstd -q --rm /fixture/changed-kernel.pkg.tar
     tar --zstd -cf "/fixture/$1" -C /fixture/history-payload .PKGINFO usr
     tar --zstd -cf "/fixture/$2" -C /fixture/history-old-update .PKGINFO
     tar --zstd -cf "/fixture/$3" -C /fixture/history-new-update .PKGINFO
@@ -401,8 +405,10 @@ published_id=$(<"$history_pointer")
 cp -- "$fixture/changed.pkg.tar.zst" "$history/packages/arch/$new_update"
 expect_history_failure 'kernel update version has different contents'
 cp -- "$fixture/$new_update" "$history/packages/arch/$new_update"
-printf 'different package contents\n' >> "$history/packages/arch/$new_payload"
+cp -- "$fixture/changed-kernel.pkg.tar.zst" "$history/packages/arch/$new_payload"
 expect_history_failure 'kernel package identity has different contents'
+printf 'damaged package contents\n' >> "$history/packages/arch/$new_payload"
+expect_history_failure 'cannot read rebuilt kernel package'
 cp -- "$output/packages/arch/$new_payload" "$history/packages/arch/$new_payload"
 printf '%s\n%s\n' "$old_payload" "$old_update" > "$history/packages/arch/reliefos-kernel-current"
 expect_history_failure 'kernel update version is older'
