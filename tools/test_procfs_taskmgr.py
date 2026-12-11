@@ -32,7 +32,7 @@ class ProcfsTaskmgrTests(unittest.TestCase):
         init = source.index("int main(int argc, char **argv)")
         main = source[init:]
         steps = (
-            "reliefos_fltk::init();",
+            'reliefos_fltk::init("taskmgr");',
             "taskmgr_perf_history_init(&history);",
             "build_ui();",
             "shell->show(argc, argv);",
@@ -41,17 +41,15 @@ class ProcfsTaskmgrTests(unittest.TestCase):
             "refresh_startup();",
             "update_controls();",
             "Fl::add_timeout(0.5, timer_callback);",
-            "return Fl::run();",
+            "int result = Fl::run();",
         )
         positions = [main.index(step) for step in steps]
         self.assertEqual(positions, sorted(positions))
 
-    def test_taskmgr_service_manager_entry_uses_systemd_controller(self):
+    def test_taskmgr_startup_page_uses_userland_autostart(self):
         source = (ROOT / "userland/apps/taskmgr/main.cpp").read_text()
-        self.assertIn('T("Service Manager")', source)
-        self.assertIn('/usr/bin/service-controller', source)
-        self.assertIn('reliefos_launch_argv(args)', source)
-        self.assertNotIn('T("Startup Apps")', source)
+        self.assertIn('page_startup = new StartupPage(', source)
+        self.assertIn('return autostart::run_session();', source)
 
 
 

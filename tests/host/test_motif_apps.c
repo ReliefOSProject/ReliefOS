@@ -116,12 +116,12 @@ int main(void)
     assert(taskmgr_mem_percent(0, 0) == 0);
     assert(taskmgr_mem_percent(100, 200) == 0);
 
-    assert(taskmgr_task_killable(42, 7, 1, 1, 0) == 1);
-    assert(taskmgr_task_killable(0, 7, 1, 1, 0) == 0);
-    assert(taskmgr_task_killable(42, 7, 0, 1, 0) == 0);
-    assert(taskmgr_task_killable(42, 7, 1, 3, 0) == 0);
-    assert(taskmgr_task_killable(42, 7, 1, 1, 1) == 0);
-    assert(taskmgr_task_killable(7, 7, 1, 1, 0) == 0);
+    assert(taskmgr_task_killable(42, 7, 1, 1) == 1);
+    assert(taskmgr_task_killable(0, 7, 1, 1) == 0);
+    assert(taskmgr_task_killable(1, 7, 1, 1) == 0);
+    assert(taskmgr_task_killable(42, 7, 0, 1) == 0);
+    assert(taskmgr_task_killable(42, 7, 1, 3) == 0);
+    assert(taskmgr_task_killable(7, 7, 1, 1) == 0);
 
     {
         struct taskmgr_perf_history history;

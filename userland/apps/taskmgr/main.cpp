@@ -1,8 +1,6 @@
 extern "C" {
 #include "model.h"
-#include <reliefos/auth.h>
 #include <reliefos/system.h>
-#include <reliefos/launch.h>
 }
 
 #include "fltk_support.h"
@@ -193,7 +191,6 @@ const char *task_privilege_name(const struct reliefos_task_info *task)
 {
     if (!task || !task->uid) return T("System");
     if (task->flags & RELIEFOS_TASK_SNAPSHOT_FLAG_ELEVATED_ADMIN) return T("Elevated");
-    if (task->role == RELIEFOS_AUTH_ROLE_ADMIN) return T("Admin");
     return T("Standard");
 }
 
@@ -202,7 +199,7 @@ int selected_task_killable()
     struct reliefos_task_info *task = selected_task();
     if (!task) return 0;
     return taskmgr_task_killable(task->pid, (uint32_t)getpid(), task->kind,
-                                 task->state, task->flags);
+                                 task->state);
 }
 
 void update_controls()
