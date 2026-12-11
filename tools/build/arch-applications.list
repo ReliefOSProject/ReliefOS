@@ -1,4 +1,4 @@
-# Kbuild target         Pacman package                       Installation profile   Runtime (default libreliefos)
+# Build target          Pacman package                       Installation profile   Runtime (default libreliefos)  Source
 calc                    reliefos-calc                        desktop
 diskmgr                 reliefos-diskmgr                     desktop
 doom                    reliefos-doom                        optional
@@ -35,3 +35,4 @@ wavplay                 reliefos-wavplay                     optional
 xiaobai                 reliefos-xiaobai                     optional
 pleditor                reliefos-pleditor                    optional               glibc
 soundctl                reliefos-soundctl                    optional               glibc
+xj380layer              reliefos-xj380layer                  optional               glibc                         submodule

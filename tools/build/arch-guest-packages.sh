@@ -4,15 +4,16 @@
 # Read the shared package set relative to this file: the same two files are
 # used by makepkg, the build root, and the installed online installer.
 reliefos_application_packages() {
-    local selected=${1:-all} app package profile runtime extra
+    local selected=${1:-all} app package profile runtime origin extra
     local manifest=${BASH_SOURCE[0]%/*}/arch-applications.list
     application_packages=()
     glibc_only_packages=()
-    while read -r app package profile runtime extra; do
+    while read -r app package profile runtime origin extra; do
         case $app in ""|\#*) continue ;; esac
         [[ $app =~ ^[a-z][a-z0-9-]*$ && $package =~ ^reliefos-[a-z][a-z0-9-]*$ && -z $extra ]] || return 2
         case $profile in desktop|installer|optional) ;; *) return 2 ;; esac
         case $runtime in ''|glibc) ;; *) return 2 ;; esac
+        case $origin in ''|submodule) ;; *) return 2 ;; esac
         if [[ $selected == all || $selected == "$profile" ]]; then
             application_packages+=("$package")
             if [[ $runtime == glibc ]]; then glibc_only_packages+=("$package"); fi
@@ -22,7 +23,8 @@ reliefos_application_packages() {
 }
 
 reliefos_guest_packages() {
-    local desktop=$1 name
+    local desktop=$1 xj380layer=${2:-0} name
+    case $xj380layer in 0|1) ;; *) return 2 ;; esac
     local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot)
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
     case $desktop in
@@ -48,6 +50,7 @@ reliefos_guest_packages() {
         official_packages+=(extra/xfce4-session extra/xfwm4 extra/xfdesktop extra/xfce4-panel
             extra/xfce4-settings extra/xfce4-appfinder extra/thunar)
     fi
+    if [[ $xj380layer == 1 ]]; then local_packages+=(reliefos-xj380layer); fi
     guest_packages=("${official_packages[@]}")
     for name in "${local_packages[@]}"; do guest_packages+=("rpr/$name"); done
 }

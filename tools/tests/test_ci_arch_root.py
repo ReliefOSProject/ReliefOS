@@ -32,6 +32,9 @@ class ArchRootTests(unittest.TestCase):
         kernel = self.source / "kernel/reliefnt"
         kernel.mkdir(parents=True)
         (kernel / "Makefile").touch()
+        xj380layer = self.source / "third_party/xj380layer"
+        xj380layer.mkdir(parents=True)
+        (xj380layer / "Makefile").touch()
         for checkout in (self.source, kernel):
             subprocess.run(["git", "init", "--quiet", "--template=", str(checkout)], check=True)
         subprocess.run(["git", "-C", str(kernel), "-c", "user.name=Test", "-c",
@@ -105,12 +108,15 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         build, = [call for call in calls if call[0] == "build"]
         self.assertNotIn("--build-arg", build)
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 6)
-        kernel_fetch, tools_fetch, grub_fetch, source_fetch, paru_fetch, desktop_fetch = runs
+        self.assertEqual(len(runs), 7)
+        kernel_fetch, tools_fetch, grub_fetch, source_fetch, xj380_fetch, paru_fetch, desktop_fetch = runs
         self.assertIn("/reliefos-build/host/bin/reliefos-deps", tools_fetch)
         self.assertIn(str(self.source / "configs/grub.lock.json"), grub_fetch)
         self.assertIn(str(self.source / "configs/application-sources.lock.json"), source_fetch)
         self.assertIn("reliefnt-fetch", kernel_fetch)
+        self.assertEqual(xj380_fetch[-6:], ["make", "--no-print-directory", "-C",
+                                          str(self.source / "third_party/xj380layer"),
+                                          "O=/reliefos-build/arch-package/xj380layer", "fetch"])
         self.assertEqual(paru_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-paru.sh"), "fetch"])
         self.assertEqual(desktop_fetch[-6:-3], ["bash", str(self.source / "tools/build/arch-desktop.sh"), "fetch"])
         for run in runs:

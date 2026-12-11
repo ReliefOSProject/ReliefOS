@@ -22,6 +22,26 @@ class ArchOnlineInstallTests(unittest.TestCase):
         self.assertIn("DisableDownloadTimeout", config)
         self.assertIn("ParallelDownloads = 10", config)
 
+    def test_xj380layer_is_selected_only_when_requested(self):
+        packages = ROOT / "tools/build/arch-guest-packages.sh"
+        preflight = INSTALL.read_text().split("# shellcheck source=/dev/null\n", 1)[1].split(
+            "\nrpr_config=", 1
+        )[0]
+        preflight = preflight.replace("/usr/libexec/reliefos/arch-guest-packages",
+                                      shlex.quote(str(packages)))
+        command = ('fail() { exit 2; }\ndesktop=$3\n' + preflight
+                   + '\nprintf "%s\\n" "${guest_packages[@]}"')
+        for desktop in ("icewm", "xfce", "console"):
+            argv = ["bash", "-eu", "-c", command, "test", "prepare", "/work",
+                    desktop, "automatic", "/target", "C", "Etc/UTC"]
+            with self.subTest(desktop=desktop):
+                default = subprocess.check_output(argv, text=True).splitlines()
+                selected = subprocess.check_output(argv + ["1"], text=True).splitlines()
+                self.assertNotIn("rpr/reliefos-xj380layer", default)
+                self.assertEqual(subprocess.check_output(argv + ["0"], text=True).splitlines(), default)
+                self.assertEqual(selected, default + ["rpr/reliefos-xj380layer"])
+                self.assertEqual(subprocess.run(argv + ["2"]).returncode, 2)
+
     def test_new_target_enables_parallel_downloads(self):
         source = INSTALL.read_text()
         expression = source.split("            sed -i -E 's/^[[:space:]]*#?", 1)[1].split("'", 1)[0]

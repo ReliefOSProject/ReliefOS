@@ -1249,3 +1249,9 @@ msgstr ""
 #: userland/apps/installer/install_ops.c
 msgid "Running package hooks"
 msgstr ""
+
+msgid "Choose the desktop and optional components."
+msgstr ""
+
+msgid "Install XJ380Layer"
+msgstr ""

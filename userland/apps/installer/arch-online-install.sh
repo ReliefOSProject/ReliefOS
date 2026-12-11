@@ -103,7 +103,7 @@ case $desktop in icewm|xfce|console) ;; *) fail 'invalid desktop profile' ;; esa
 # shellcheck source=/dev/null
 source /usr/libexec/reliefos/arch-guest-packages
 declare -a guest_packages local_packages
-reliefos_guest_packages "$desktop"
+reliefos_guest_packages "$desktop" "${8:-0}" || fail 'invalid package selection'
 
 rpr_config=/etc/pacman.d/reliefos-rpr.conf
 rpr_key=/usr/share/pacman/keyrings/$(/usr/libexec/reliefos/rpr-keyring).gpg

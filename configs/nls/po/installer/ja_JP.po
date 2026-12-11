@@ -1328,3 +1328,9 @@ msgstr "ダウンロード全体：%s"
 #: userland/apps/installer/install_ops.c
 msgid "Running package hooks"
 msgstr "パッケージフックを実行しています"
+
+msgid "Choose the desktop and optional components."
+msgstr "デスクトップ環境とオプションのコンポーネントを選択します。"
+
+msgid "Install XJ380Layer"
+msgstr "XJ380Layer をインストール"
