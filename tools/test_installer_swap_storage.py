@@ -21,13 +21,13 @@ def run(args):
 def fixture(root,kind):
     (root/"dev/block").mkdir(parents=True)
     (root/"bus/pci").mkdir(parents=True)
-    if kind=="platform":
-        disk=root/"devices/platform/reliefos-block/sda"
+    if kind=="virtual":
+        disk=root/"devices/virtual/block/sda"
     else:
         parent=root/"devices/pci0000:00/0000:00:03.0"
         disk=parent/"block/sda"
     disk.mkdir(parents=True)
-    if kind!="platform":
+    if kind!="virtual":
         (parent/"subsystem").symlink_to("../../../bus/pci")
         if kind!="missing":
             pci_class = "0x010802\n" if kind == "nvme" else \
@@ -59,7 +59,7 @@ def main():
     result=run(command)
     if result:return result
     failures=0
-    for name in ("ahci", "nvme", "virtio", "virtio-unknown", "platform", "missing", "escape"):
+    for name in ("ahci", "nvme", "virtio", "virtio-unknown", "virtual", "missing", "escape"):
         root=args.output/name/"sys";fixture(root,name)
         supported = name in ("ahci", "nvme", "virtio")
         failures+=bool(run([binary,str(root),"yes" if supported else "no",name]))
