@@ -136,6 +136,30 @@ chmod 711 "$work"
 install -d -o 65534 -g 65534 -m 700 "$work/user"
 setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
+
+test ! -e "$work/root/usr/bin/xj380"
+"${pacman[@]}" --cachedir "$work/cache-good" -S --noscriptlet reliefos-xj380layer
+for binary in xj380 xj380-gui; do
+    test -x "$work/root/usr/bin/$binary"
+    [[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/$binary") == reliefos-xj380layer ]]
+done
+test -s "$work/root/usr/share/applications/xj380layer.desktop"
+cc -nostdlib -static -no-pie -Wl,-Ttext=0x200000 -o "$work/user/xj380-entry.elf" /xj380-entry.S
+xj380=(setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs env
+    "HOME=$work/user" "XDG_DATA_HOME=$work/user" "$work/root/usr/bin/xj380")
+"${xj380[@]}" --import "$work/user/xj380-entry.elf" /user/xj380-entry.elf
+status=0
+output=$("${xj380[@]}" --offline --guest /user/xj380-entry.elf '' ' "literal"') || status=$?
+[[ $status == 23 && $output == 'XJ380 ELF entry' ]]
+"${xj380[@]}" --export /apps/system/fmanager/fmanager.elf "$work/user/fmanager.elf"
+"${xj380[@]}" --export /apps/system/shell/shell.elf "$work/user/shell.elf"
+(
+    cd "$work/user"
+    awk '$2 == "fmanager.elf" || $2 == "shell.elf"' \
+        "$work/root/usr/share/licenses/xj380layer/SHA256SUMS" | sha256sum --check
+)
+printf 'testing RPR: optional XJ380Layer package, persistent ELF and bundled applications verified\n'
+
 test -s "$work/root/usr/lib/libreliefos.so.2"
 for app in calc fileman osver installer imageview minesweeper paint relieftodo \
     reliefcapture reliefclipboard reliefexcel reliefppt reliefword; do

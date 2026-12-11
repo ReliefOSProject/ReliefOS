@@ -211,6 +211,7 @@ docker run --rm --pull=never --read-only --network none \
     --mount "type=bind,src=$fixture/packages,dst=/previous,readonly,bind-recursive=disabled" \
     --mount "type=bind,src=$source_root/tools/build/arch-rpr-trust.sh,dst=/rpr-trust.sh,readonly" \
     --mount "type=bind,src=$source_root/tests/integration/arch-rpr-pacman.sh,dst=/check.sh,readonly" \
+    --mount "type=bind,src=$source_root/third_party/xj380layer/tests/entry.S,dst=/xj380-entry.S,readonly" \
     "$image" bash /check.sh "$RPR_SIGNING_FINGERPRINT"
 
 # Exercise consecutive releases with the real signing and repo-add tools. The
