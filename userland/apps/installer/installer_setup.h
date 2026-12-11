@@ -21,6 +21,7 @@ struct installer_setup {
     uint8_t skip_uefi;
     uint8_t format_esp;
     bool swap_enabled;
+    uint8_t install_xj380layer;
     uint64_t swap_size_mib;
     bool geo_mirror;
     char timezone[64];

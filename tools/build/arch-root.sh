@@ -228,6 +228,12 @@ if [[ $network == bridge ]]; then
         run_in_root sh "$source_root/tools/build/fetch.sh" --deps "$container_output/host/bin/reliefos-deps" \
             --lock "$source_root/configs/$inputs.lock.json" --cache "$container_output/downloads/$inputs" "${verify[@]}"
     done
+    xj380layer=$source_root/third_party/xj380layer
+    [[ -f $xj380layer/Makefile ]] || fail 'initialize third_party/xj380layer with git submodule update --init'
+    xj380_goal=fetch
+    if [[ $operation == fetch-check ]]; then xj380_goal=fetch-check; fi
+    run_in_root make --no-print-directory -C "$xj380layer" \
+        O="$container_output/arch-package/xj380layer" "$xj380_goal"
     if [[ $operation == fetch-check ]]; then exit; fi
     for input in paru desktop; do
         run_in_root bash "$source_root/tools/build/arch-$input.sh" fetch "$source_root" "$container_output" "$jobs"

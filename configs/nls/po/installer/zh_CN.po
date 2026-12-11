@@ -1326,3 +1326,9 @@ msgstr "下载总计：%s"
 #: userland/apps/installer/install_ops.c
 msgid "Running package hooks"
 msgstr "正在运行软件包钩子"
+
+msgid "Choose the desktop and optional components."
+msgstr "选择桌面环境和可选组件。"
+
+msgid "Install XJ380Layer"
+msgstr "安装 XJ380Layer"
