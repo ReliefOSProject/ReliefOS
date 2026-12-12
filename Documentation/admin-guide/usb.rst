@@ -12,6 +12,35 @@ companion 提供。VMware 中可选择“USB Controller / USB Compatibility / US
 3.x”使用 xHCI，或选择 USB 2.0 使用 EHCI；两种路径的验证结果分别记录。
 USB 的 Linux 块设备与 evdev 接口由 ReliefNT 提供。
 
+打印支持
+========
+
+桌面配置安装并启用 CUPS socket 与 Avahi。网络打印机应通过 IPP Everywhere
+建立队列，Avahi 可发现发布 DNS-SD 服务的打印机。列出后端和网络设备：
+
+.. code-block:: sh
+
+   lpinfo -v
+   lpadmin -p office -E -v ipp://printer.example/ipp/print -m everywhere
+
+将 ``printer.example`` 和 IPP 路径替换为打印机公布的地址。无 DNS-SD 的设备
+可直接使用其 IPP URI。IPP Everywhere 队列由打印机自身提供能力与格式信息。
+
+USB Printer Class 1.0/1.1 的单向和双向接口由 ReliefNT 暴露为
+``/dev/usb/lpN``，CUPS 后端 URI 为 ``reliefnt-usblp:/dev/usb/lpN``。列出 USB
+设备后，为打印机选择匹配的 CUPS 型号或 PPD：
+
+.. code-block:: sh
+
+   lpinfo -v
+   lpinfo -m
+   lpadmin -p usb-printer -E -v reliefnt-usblp:/dev/usb/lp0 -m MODEL
+
+``MODEL`` 应从 ``lpinfo -m`` 输出中选择。USB 后端传输 CUPS 已过滤的数据，
+不会为 USB 打印机自动提供型号专用渲染过滤器。USB 1284.4、接口备用设置、
+型号状态查询及设备专用功能尚未实现；只验证了驱动接口和宿主回归，未在实体
+打印机或 VMware 直通打印机上完成出纸验证。
+
 xHCI 支持 USB2／USB3 Hub、多级路由和下游设备热插拔；USB2 的 multi-TT
 Hub 使用默认 single-TT 模式。拔掉 Hub 时，下游设备一起断开，旧打开不会
 转向重新插入的设备。UAS、stream、等时音视频及非 boot HID 不受支持。

@@ -1,0 +1,47 @@
+#!/bin/sh
+
+if [ "$#" -eq 0 ]; then
+    for printer in /dev/usb/lp*; do
+        [ -c "$printer" ] || continue
+        name=${printer##*/}
+        printf 'direct reliefnt-usblp:%s "Unknown" "ReliefNT USB Printer %s"\n' \
+            "$printer" "$name"
+    done
+    exit 0
+fi
+
+case ${DEVICE_URI-} in
+    reliefnt-usblp:/dev/usb/lp*)
+        printer=${DEVICE_URI#reliefnt-usblp:}
+        name=${printer##*/}
+        case $name in
+            lp*) index=${name#lp} ;;
+            *) echo 'ERROR: Invalid ReliefNT USB printer URI' >&2; exit 1 ;;
+        esac
+        case $index in
+            0|[1-9]*) ;;
+            *) echo 'ERROR: Invalid ReliefNT USB printer URI' >&2; exit 1 ;;
+        esac
+        case $index in
+            *[!0-9]*) echo 'ERROR: Invalid ReliefNT USB printer URI' >&2; exit 1 ;;
+        esac
+        [ "$printer" = "/dev/usb/lp$index" ] || {
+            echo 'ERROR: Invalid ReliefNT USB printer URI' >&2
+            exit 1
+        }
+        [ -c "$printer" ] || {
+            echo 'ERROR: ReliefNT USB printer is unavailable' >&2
+            exit 4
+        }
+        ;;
+    *)
+        echo 'ERROR: Unsupported ReliefNT USB printer URI' >&2
+        exit 1
+        ;;
+esac
+
+case $# in
+    5) exec cat > "$printer" ;;
+    6) exec cat "$6" > "$printer" ;;
+    *) echo 'ERROR: Invalid CUPS backend arguments' >&2; exit 1 ;;
+esac

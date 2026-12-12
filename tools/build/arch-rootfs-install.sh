@@ -158,9 +158,14 @@ if [[ $desktop == installer ]]; then
 elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
+    "${pacman[@]}" -Q cups cups-filters avahi
     for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
-        usr/bin/calc usr/bin/fileman usr/bin/osver; do
+        usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/lpadmin usr/bin/lpinfo \
+        usr/lib/cups/backend/reliefnt-usblp; do
         [[ -x $root/$file ]] || fail "missing desktop executable: $file"
+    done
+    for unit in cups.socket avahi-daemon.service; do
+        [[ -s $root/usr/lib/systemd/system/$unit ]] || fail "missing printing service unit: $unit"
     done
     if [[ $desktop == xfce ]]; then
         [[ -x $root/usr/bin/startxfce4 ]] || fail 'missing Xfce session launcher'
@@ -173,6 +178,11 @@ else
     systemctl --root="$root" enable xdm.service
     [[ $(readlink -- "$root/etc/systemd/system/display-manager.service") == /usr/lib/systemd/system/xdm.service ]] ||
         fail 'XDM display manager alias is missing'
+    systemctl --root="$root" enable cups.socket avahi-daemon.service
+    for service in cups.socket avahi-daemon.service; do
+        [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
+            fail "printing service is not enabled: $service"
+    done
     systemctl --root="$root" set-default graphical.target
 fi
 systemctl --root="$root" enable reliefos-pacman-init.service
