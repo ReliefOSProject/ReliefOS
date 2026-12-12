@@ -31,7 +31,7 @@ efi=$output/grub-efi/lib/grub/x86_64-efi
 bios=$output/grub-host/lib/grub/i386-pc
 sh "$source_root/tools/build/boot-stage.sh" "$source_root" "$efi" "$bios" \
     "$bundle/$version/kernel.sys" "$bundle/$version/initramfs.cpio" /usr/share/grub/unicode.pf2 \
-    "$source_root/system/config/display.conf" "$root/install/esp" "$epoch"
+    "$root/install/esp" "$epoch"
 # The live boot needs its own kernel and userspace. Only reusable loader
 # resources belong in the installer's target boot source.
 mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}

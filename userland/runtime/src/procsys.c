@@ -12,6 +12,7 @@
 #include <sched.h>
 #include <signal.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
 #include <time.h>
@@ -227,21 +228,20 @@ static int ps_parse_stat(int dir, const char *path, struct reliefos_task_info *t
 
 static void ps_read_task_status(int dir, const char *path, struct reliefos_task_info *task)
 {
-    char status[512], password_buffer[1024];
+    char status[4096], password_buffer[1024];
     struct passwd record, *account = NULL;
-    /* Identity and ReliefOS-specific metadata are named status fields,
-     * never extra columns in the Linux stat ABI. */
     if (ps_read_file_at(dir, path, status, sizeof(status)) == 0) {
         const char *value = strstr(status, "\nVmRSS:\t");
         if (value) { uint32_t pos = 8; task->memory_kib = (uint32_t)ps_parse_number(value, &pos); }
         value = strstr(status, "\nUid:\t");
-        if (value) { uint32_t pos = 6; task->uid = (uint32_t)ps_parse_number(value, &pos); }
-        const char *keys[] = {"\nReliefOSRole:\t", "\nReliefOSFlags:\t"};
-        uint32_t *fields[] = {&task->role, &task->flags};
-        for (unsigned i = 0; i < 2; ++i) {
-            value = strstr(status, keys[i]);
-            if (value) { uint32_t pos = (uint32_t)strlen(keys[i]); *fields[i] = (uint32_t)ps_parse_number(value, &pos); }
+        unsigned real_uid, effective_uid;
+        if (value && sscanf(value + 6, "%u%u", &real_uid, &effective_uid) == 2) {
+            task->uid = real_uid;
+            if (real_uid != 0 && effective_uid == 0)
+                task->flags |= RELIEFOS_TASK_SNAPSHOT_FLAG_ELEVATED_ADMIN;
         }
+        value = strstr(status, "\nKthread:\t1\n");
+        if (value) task->kind = 0;
     }
     if (task->uid != UINT32_MAX && getpwuid_r(task->uid, &record, password_buffer,
                    sizeof(password_buffer), &account) == 0 && account && account->pw_name)

@@ -37,7 +37,7 @@ int fixture_getpwuid_r(uid_t uid, struct passwd *record, char *buffer, size_t si
 #include <stdarg.h>
 
 static unsigned cursor, offset, closes, handle_closes;
-static int current_file, missing_status, pidfd_missing, exited_after_read;
+static int current_file, missing_status, pidfd_missing, exited_after_read, elevated;
 int fixture_open(const char *path, int flags, ...)
 {
     (void)flags;
@@ -76,7 +76,8 @@ ssize_t fixture_read(int fd, void *buffer, size_t size)
 {
     assert(fd == 1);
     const char *text = current_file == 1 ? "42 (test) R 1 1 1 0 -1 0 0 0 0 0 17 3 0 0 20 0 1 0 123 4096 1\n" :
-        "Name:\ttest\nUid:\t1001\t1001\t1001\t1001\nVmRSS:\t1234 kB\n";
+        elevated ? "Name:\ttest\nUid:\t1001\t0\t0\t0\nVmRSS:\t1234 kB\n" :
+                   "Name:\ttest\nUid:\t1001\t1001\t1001\t1001\nVmRSS:\t1234 kB\n";
     size_t length = strlen(text) - offset;
     if (length > size) length = size;
     if (length > 7) length = 7;
@@ -110,6 +111,7 @@ int main(void)
     assert(reliefos_task_snapshot(&task, 1, NULL) == 1);
     assert(task.cpu_ticks == 20 && task.state == 1 && task.parent_pid == 1 && task.pid == 42 && task.uid == 1001 && task.memory_kib == 1234);
     assert(!strcmp(task.username, "admin") && closes == 3);
+    assert(task.flags == 0);
     missing_status = 1;
     assert(reliefos_task_snapshot(&task, 1, NULL) == 1);
     assert(task.uid == UINT32_MAX && task.memory_kib == 0 && closes == 5);
@@ -118,6 +120,9 @@ int main(void)
     assert(reliefos_task_snapshot_pidfds(&task, &fd, 1, NULL) == 1);
     assert(fd == 7 && task.pid == 42 && task.uid == 1001 && handle_closes == 0);
     assert(fixture_close(fd) == 0);
+    elevated = 1;
+    assert(reliefos_task_snapshot(&task, 1, NULL) == 1);
+    assert(task.uid == 1001 && task.flags == RELIEFOS_TASK_SNAPSHOT_FLAG_ELEVATED_ADMIN);
     exited_after_read = 1;
     assert(reliefos_task_snapshot_pidfds(&task, &fd, 1, NULL) == 0);
     assert(handle_closes == 2);

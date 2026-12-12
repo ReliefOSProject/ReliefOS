@@ -525,8 +525,7 @@ static int install_at_root(const struct reliefos_boot_install_options *options,
         char uuid[37], config[116];
         result = target_root_uuid(options, uuid);
         if (!result) {
-            int n = snprintf(config, sizeof(config), "set reliefos_root=PARTUUID=%s\n%s",
-                             uuid, release ? "set reliefos_direct_root=1\n" : "");
+            int n = snprintf(config, sizeof(config), "set reliefos_root=PARTUUID=%s\n", uuid);
             result = boot_publish_record(options, root, "reliefos/config/root.cfg", config, (size_t)n);
         }
     }

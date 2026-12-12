@@ -41,7 +41,7 @@ uint32_t taskmgr_busy_percent(uint64_t previous_busy, uint64_t previous_idle,
                               int have_previous, uint32_t fallback_percent);
 uint32_t taskmgr_mem_percent(uint64_t total_kib, uint64_t free_kib);
 int taskmgr_task_killable(uint32_t pid, uint32_t self_pid, uint32_t kind,
-                          uint32_t state, uint32_t flags);
+                          uint32_t state);
 
 void taskmgr_perf_history_init(struct taskmgr_perf_history *history);
 uint32_t taskmgr_perf_history_push(struct taskmgr_perf_history *history,

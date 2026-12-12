@@ -152,14 +152,17 @@ class ReleaseInputsTests(unittest.TestCase):
                 root.mkdir()
                 (root / ".reliefos-arch-root").touch()
             inputs = ("packages/arch/example-1-1-any.pkg.tar.zst", "packages/arch/example-current",
-                      "host/bin/reliefos-kernel-tools", "grub-host/bin/grub-mkimage",
+                      "host/bin/reliefos-kernel-tools", "host/bin/reliefos-ventoy-media",
+                      "grub-host/bin/grub-mkimage",
                       "grub-host/lib/grub/i386-pc/reliefos.mod", "grub-efi/bin/grub-mkstandalone",
                       "grub-efi/lib/grub/x86_64-efi/reliefos.mod")
             for name in (*inputs, "images/reliefos.raw", "packages/arch/repo.sig"):
                 path = source / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(name)
-            (source / "grub-efi/bin/grub-mkstandalone").chmod(0o755)
+            for name in ("host/bin/reliefos-kernel-tools", "host/bin/reliefos-ventoy-media",
+                         "grub-efi/bin/grub-mkstandalone"):
+                (source / name).chmod(0o755)
 
             def run(command, root, *, check=True):
                 return subprocess.run(["bash", script, command, root, handoff], cwd=checkout,
@@ -170,6 +173,7 @@ class ReleaseInputsTests(unittest.TestCase):
             for name in inputs:
                 self.assertEqual((target / name).read_text(), name)
             self.assertTrue(os.access(target / "grub-efi/bin/grub-mkstandalone", os.X_OK))
+            self.assertTrue(os.access(target / "host/bin/reliefos-ventoy-media", os.X_OK))
             for name in ("images/reliefos.raw", "packages/arch/repo.sig"):
                 self.assertFalse((target / name).exists())
 

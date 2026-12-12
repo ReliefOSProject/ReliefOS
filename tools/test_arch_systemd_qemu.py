@@ -162,8 +162,7 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                     overlay.unlink(missing_ok=True)
 
 
-def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="systemd",
-                    direct_root=False):
+def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="systemd"):
     """Place the full boot commands on the private FAT disk before opening it in QEMU."""
     selection = ["reliefos_prepare_boot"]
     if previous:
@@ -174,10 +173,9 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
             "set reliefos_selected_generation=$reliefos_previous_generation",
             "set reliefos_selected_initramfs=$reliefos_previous_initramfs",
         ]
-    root_policy = "$reliefos_root_policy " if direct_root else ""
     commands = (
             *selection,
-            f"multiboot2 $reliefos_kernel root=$reliefos_root {root_policy}log=screen,serial "
+            f"multiboot2 $reliefos_kernel root=$reliefos_root log=screen,serial "
             "reliefos.boot_slot=$reliefos_selected "
             "reliefos.boot_generation=$reliefos_selected_generation "
             "reliefos.boot_initramfs=$reliefos_selected_initramfs "
@@ -228,7 +226,7 @@ def open_grub_prompt(probe, serial, process, timeout):
     wait_for(process, prompt_ready, "GRUB command prompt", timeout)
 
 
-def launch_system(args, firmware, probe, serial, process, *, direct_root=False):
+def launch_system(args, firmware, probe, serial, process):
     """Load the private boot script from FAT using short GRUB console commands."""
     open_grub_prompt(probe, serial, process, args.timeout)
 
@@ -251,14 +249,12 @@ def launch_system(args, firmware, probe, serial, process, *, direct_root=False):
     enter_command("terminal_output gfxterm serial")
     enter_command("search --no-floppy --file --set=qa /reliefos-qa.cfg")
     enter_command("source ($qa)/reliefos-qa.cfg", expect_prompt=False)
-    pid1 = "/sbin/init" if direct_root else "/init"
-    wait_for(process, lambda: f"PID 1 path={pid1} " in serial_text(serial),
+    wait_for(process, lambda: "PID 1 path=/init " in serial_text(serial),
                  "systemd PID 1", args.timeout)
     expected = "UEFI" if firmware == "uefi" else "legacy"
     text = serial_text(serial)
     assert f"[boot] firmware={expected}" in text, "Unexpected firmware entry"
-    root_source = "direct ext4" if direct_root else "initramfs"
-    assert re.search(rf"\[boot\] selecting root source={root_source}(?:\s|$)", text), "Unexpected initial root"
+    assert re.search(r"\[boot\] selecting root source=initramfs(?:\s|$)", text), "Unexpected initial root"
     failure = r"Failed to mount [^\r\n]*(?:/sysroot|/boot|/run/archcheck)|Timed out waiting for device"
     wait_for(process, lambda: re.search(
             r"\[arch-test\] (?:target=(?:graphical|multi-user)\.target active|failed\b)|" + failure,
@@ -270,9 +266,9 @@ def launch_system(args, firmware, probe, serial, process, *, direct_root=False):
 
 
 def verify(args, firmware, output, fixture):
-    stage_grub_boot(fixture, direct_root=args.direct_root)
+    stage_grub_boot(fixture)
     with boot(args, firmware, output, fixture) as (probe, serial, process):
-        launch_system(args, firmware, probe, serial, process, direct_root=args.direct_root)
+        launch_system(args, firmware, probe, serial, process)
         if getattr(args, "cycle_link", None) is not None:
             wait_for(process, lambda: "[ethernet-qa] ready for link down" in serial_text(serial),
                      "Ethernet link-down request", args.timeout)
@@ -302,8 +298,6 @@ def main():
     parser.add_argument("--firmwares", default="bios,uefi")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
-    parser.add_argument("--direct-root", action="store_true",
-                        help="require the GRUB direct ext4 boot path")
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--cpus", type=int, default=2)
     parser.add_argument("--memory", type=int, default=4096, help="guest memory in MiB")

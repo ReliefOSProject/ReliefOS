@@ -283,12 +283,10 @@ class NativeBundle(unittest.TestCase):
         standalone = self.work / "grub-mkstandalone"
         standalone.write_text("#!/bin/sh\nwhile [ \"$1\" != -o ]; do shift; done\nprintf 'EFI fixture' > \"$2\"\n")
         standalone.chmod(0o755)
-        display = self.work / "display.conf"
-        display.write_text("width=800\nheight=600\n")
         boot_stage = self.work / "boot-stage"
         assembled = subprocess.run(["sh", str(ROOT / "tools/build/boot-stage.sh"), str(ROOT),
                                     str(bios), str(bios), str(kernel), str(archive), str(kernel),
-                                    str(display), str(boot_stage), "0"], capture_output=True, text=True,
+                                    str(boot_stage), "0"], capture_output=True, text=True,
                                    env={**os.environ, "RELIEFOS_KERNEL_TOOLS": str(self.binary),
                                         "RELIEFOS_BOOT_ENV": str(environment), "GRUB_MKSTANDALONE": str(standalone)})
         self.assertEqual(assembled.returncode, 0, assembled.stdout + assembled.stderr)
