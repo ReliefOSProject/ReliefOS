@@ -16,9 +16,9 @@ def installer_started(serial_output):
             "[installer.elf] page=0" in text)
 
 
-def boot_installer(args, firmware):
+def boot_installer(args, firmware, media):
     """Require systemd to mount the boot medium and launch the installer service."""
-    output = args.output / firmware
+    output = args.output / media / firmware
     output.mkdir(parents=True, exist_ok=True)
     serial = output / "serial.log"
     serial.unlink(missing_ok=True)
@@ -27,15 +27,22 @@ def boot_installer(args, firmware):
         "-machine", "q35", "-m", "4096", "-smp", "2",
         *firmware_arguments(firmware, args.firmware_image),
         "-display", "none", "-serial", f"file:{serial}",
-        "-cdrom", str(args.iso), "-boot", "order=d",
         "-nic", "none",
         "-no-reboot", "-no-shutdown",
     ]
+    if media == "usb":
+        command += [
+            "-drive", f"if=none,id=installer_usb,format=raw,file={args.iso},readonly=on",
+            "-device", "qemu-xhci,id=installer_xhci",
+            "-device", "usb-storage,drive=installer_usb,bootindex=1",
+        ]
+    else:
+        command += ["-cdrom", str(args.iso), "-boot", "order=d"]
     with (output / "qemu.log").open("w") as log:
         process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=log)
         try:
             wait_for(process, lambda: installer_started(serial_text(serial)),
-                     f"{firmware} offline installer", args.timeout)
+                     f"{firmware} offline installer from {media}", args.timeout)
         finally:
             if process.poll() is None:
                 process.terminate()
@@ -44,7 +51,7 @@ def boot_installer(args, firmware):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait(timeout=5)
-    print(f"{firmware}: systemd mounted the ISO and started the installer")
+    print(f"{firmware}: systemd mounted the {media} medium and started the installer")
 
 
 def main():
@@ -53,13 +60,16 @@ def main():
     parser.add_argument("--iso", required=True, type=lambda value: Path(value).resolve(strict=True))
     parser.add_argument("--output", required=True, type=lambda value: Path(value).resolve())
     parser.add_argument("--firmware", choices=("bios", "uefi", "both"), default="both")
+    parser.add_argument("--media", choices=("optical", "usb", "both"), default="optical")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
     parser.add_argument("--timeout", type=int, default=240)
     args = parser.parse_args()
     firmwares = ("bios", "uefi") if args.firmware == "both" else (args.firmware,)
-    for firmware in firmwares:
-        boot_installer(args, firmware)
+    media_types = ("optical", "usb") if args.media == "both" else (args.media,)
+    for media in media_types:
+        for firmware in firmwares:
+            boot_installer(args, firmware, media)
 
 
 if __name__ == "__main__":

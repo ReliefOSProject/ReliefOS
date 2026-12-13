@@ -6,7 +6,7 @@ After=systemd-udev-trigger.service systemd-user-sessions.service
 Type=exec
 ExecStartPre=/usr/libexec/reliefos/installer-session --mount-media
 ExecStart=/usr/libexec/reliefos/installer-session
-ExecStopPost=-/usr/bin/umount /run/reliefosmedia
+ExecStopPost=-/usr/bin/umount -q -- /run/reliefosmedia
 # ReliefNT's VT uses xterm cursor and function-key sequences.
 Environment=TERM=xterm
 TTYPath=/dev/tty1
