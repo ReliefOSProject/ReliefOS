@@ -21,7 +21,7 @@ fi
 if [[ ${1-} == --mount-media ]]; then
     media=/run/reliefosmedia
     mkdir -p -- "$media"
-    deadline=$((SECONDS + 20))
+    deadline=$((SECONDS + 60))
     if [[ -f /sys/firmware/acpi/tables/VTOY ]]; then
         while :; do
             if /usr/libexec/reliefos/ventoy-media "$media"; then
@@ -35,21 +35,24 @@ if [[ ${1-} == --mount-media ]]; then
         printf 'Could not find the ReliefOS installation medium from Ventoy\n' >&2
         exit 1
     fi
+    device_root=/dev
     while :; do
-        for device in /dev/sr* /dev/sd* /dev/vd* /dev/nvme*n*; do
+        for device in "$device_root"/sr* "$device_root"/sd* "$device_root"/vd* \
+                      "$device_root"/nvme*n* "$device_root"/mmcblk*; do
             [[ -b $device ]] || continue
-            # Optical media can be available before udev publishes a label alias.
-            if [[ $device != /dev/sr* ]]; then
-                label=$(blkid --probe --match-tag LABEL --output value -- "$device" 2>/dev/null) || continue
-                [[ $label == RELIEFOSINST ]] || continue
-            fi
-            if mount -t iso9660 -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
+            filesystem=$(blkid --probe --match-tag TYPE --output value -- "$device" 2>/dev/null) || continue
+            # Directly written images and file-copied USB media use different filesystems.
+            case $filesystem in
+                iso9660|vfat|exfat) ;;
+                *) continue ;;
+            esac
+            if mount -t "$filesystem" -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
                 if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS offline installer v1' &&
                       -s $media/install/packages/packages.lst ]]; then
-                    printf 'Mounted ReliefOS installation medium on %s from %s\n' "$media" "$device" >&2
+                    printf 'Mounted ReliefOS installation medium on %s from %s (%s)\n' "$media" "$device" "$filesystem" >&2
                     exit 0
                 fi
-                umount -- "$media"
+                umount -q -- "$media"
             fi
         done
         # The block driver publishes USB media after asynchronous discovery.
