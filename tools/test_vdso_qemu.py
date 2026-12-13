@@ -189,7 +189,8 @@ def test_account_commands(root: Path, output: Path) -> list[str]:
 
 
 def inject_root(root_image: Path, output: Path, static_probe: Path,
-                dynamic_probe: Path, require_hres: bool = False) -> None:
+                dynamic_probe: Path, require_hres: bool = False,
+                require_pvclock: bool = False) -> None:
     """Install only probe files and the systemd unit into a disposable root."""
     commands_path = output / "debugfs.commands"
     commands: list[str] = []
@@ -199,7 +200,9 @@ def inject_root(root_image: Path, output: Path, static_probe: Path,
     script.write_text(SERVICE, encoding="ascii")
     service = output / "reliefos-vdso-guest.service"
     invocation = GUEST_TEST_DIR + "/vdso-run"
-    if require_hres:
+    if require_pvclock:
+        invocation += " --require-pvclock"
+    elif require_hres:
         invocation += " --require-hres"
     service.write_text(systemd_oneshot(invocation, "ReliefOS vDSO guest probe"), encoding="ascii")
     for source, target, mode in (
@@ -325,18 +328,24 @@ def main() -> int:
                         help="optional build kernel.sys to match against the versioned kernel on disk")
     parser.add_argument("--output", type=Path,
                         help="new evidence directory below out/")
-    parser.add_argument("--smp", type=int, choices=(1, 2), default=1,
+    parser.add_argument("--smp", type=int, choices=(1, 2, 4), default=1,
                         help="QEMU vCPU count")
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
     parser.add_argument("--cpu", help="QEMU CPU model; defaults to host for KVM or max for TCG")
     parser.add_argument("--invtsc", action="store_true",
                         help="append the optional invtsc CPU flag")
-    parser.add_argument("--require-hres", action="store_true",
-                        help="wait for calibration and require both probes to exercise TSC fast paths")
+    clock_mode = parser.add_mutually_exclusive_group()
+    clock_mode.add_argument("--require-hres", action="store_true",
+                            help="require clock fast-path coverage in both probes")
+    clock_mode.add_argument("--require-pvclock", action="store_true",
+                            help="require the KVM SMP clock fast path in both probes")
     parser.add_argument("--timeout", type=float, default=180.0)
     parser.add_argument("--expect-missing-vdso", action="store_true",
                         help="accept only the intentional pre-implementation RED: both probes report missing AT_SYSINFO_EHDR")
     args = parser.parse_args()
+    accelerator = choose_accelerator(args.accel)
+    if args.require_pvclock and (args.smp < 2 or accelerator != "kvm"):
+        parser.error("--require-pvclock needs KVM and at least two vCPUs")
 
     image = args.image.resolve()
     kernel = args.kernel.resolve() if args.kernel else None
@@ -360,14 +369,13 @@ def main() -> int:
     raw, layout = private_raw_image(image, output)
     root_image = extract_root(raw, layout, output)
     inject_root(root_image, output, static_probe, dynamic_probe,
-                require_hres=args.require_hres)
+                require_hres=args.require_hres, require_pvclock=args.require_pvclock)
     put_root_back(raw, root_image, layout)
     kernel_hashes = None
     if kernel:
         kernel_hashes = require_disk_kernel(
             raw, int(layout["esp_first"]), kernel, output)
 
-    accelerator = choose_accelerator(args.accel)
     command = qemu_command(raw, output / "serial.log", output / "qmp.sock",
                            args.smp, accelerator, args.cpu, args.invtsc)
     run_metadata = {
@@ -384,6 +392,7 @@ def main() -> int:
         "cpu": command[command.index("-cpu") + 1],
         "invtsc": args.invtsc,
         "require_hres": args.require_hres,
+        "require_pvclock": args.require_pvclock,
         "command": command,
     }
     text = boot(raw, output, command, args.timeout)
