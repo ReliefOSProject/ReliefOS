@@ -20,8 +20,6 @@ TaskbarAutoHide=0
 ShowTaskBar=1
 TaskBarClock=1
 TaskBarWorkspacesLeft=1
-TaskBarShowCPUStatus=0
-TaskBarShowNetStatus=0
 TaskBarShowMailboxStatus=0
 
 # A click focuses and raises a window; the pointer alone never steals focus.
