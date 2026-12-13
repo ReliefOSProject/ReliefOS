@@ -37,6 +37,21 @@ msgstr ""
 "selects EHCI. Record results for each separately. ReliefNT provides the "
 "Linux USB block and evdev interfaces."
 
+msgid "打印支持"
+msgstr "Printing Support"
+
+msgid "桌面配置安装并启用 CUPS socket 与 Avahi。网络打印机应通过 IPP Everywhere 建立队列，Avahi 可发现发布 DNS-SD 服务的打印机。列出后端和网络设备："
+msgstr "Desktop installations enable the CUPS socket and Avahi. Add network printers using IPP Everywhere. Avahi can discover printers that advertise DNS-SD services. List available backends and devices:"
+
+msgid "将 ``printer.example`` 和 IPP 路径替换为打印机公布的地址。无 DNS-SD 的设备 可直接使用其 IPP URI。IPP Everywhere 队列由打印机自身提供能力与格式信息。"
+msgstr "Replace ``printer.example`` and the IPP path with the address announced by the printer. For devices without DNS-SD, use the printer's IPP URI directly. An IPP Everywhere queue obtains its capabilities and formats from the printer."
+
+msgid "USB Printer Class 1.0/1.1 的单向和双向接口由 ReliefNT 暴露为 ``/dev/usb/lpN``，CUPS 后端 URI 为 ``reliefnt-usblp:/dev/usb/lpN``。列出 USB 设备后，为打印机选择匹配的 CUPS 型号或 PPD："
+msgstr "ReliefNT exposes unidirectional and bidirectional USB Printer Class 1.0/1.1 interfaces as ``/dev/usb/lpN``. The CUPS backend URI is ``reliefnt-usblp:/dev/usb/lpN``. After listing USB devices, select a matching CUPS model or PPD:"
+
+msgid "``MODEL`` 应从 ``lpinfo -m`` 输出中选择。USB 后端传输 CUPS 已过滤的数据， 不会为 USB 打印机自动提供型号专用渲染过滤器。USB 1284.4、接口备用设置、 型号状态查询及设备专用功能尚未实现；只验证了驱动接口和宿主回归，未在实体 打印机或 VMware 直通打印机上完成出纸验证。"
+msgstr "Choose ``MODEL`` from ``lpinfo -m`` output. The USB backend transmits data already filtered by CUPS and does not provide model-specific rendering filters for USB printers. USB 1284.4, interface alternate settings, model status queries, and device-specific functions are not implemented. Driver-interface and host regression tests pass; printing has not been verified on a physical printer or VMware passthrough device."
+
 msgid ""
 "xHCI 支持 USB2／USB3 Hub、多级路由和下游设备热插拔；USB2 的 multi-TT Hub 使用默认 single-TT "
 "模式。拔掉 Hub 时，下游设备一起断开，旧打开不会 转向重新插入的设备。UAS、stream、等时音视频及非 boot HID 不受支持。 "
