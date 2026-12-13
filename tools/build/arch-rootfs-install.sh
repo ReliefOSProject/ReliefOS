@@ -158,9 +158,9 @@ if [[ $desktop == installer ]]; then
 elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
-    "${pacman[@]}" -Q cups cups-filters avahi
+    "${pacman[@]}" -Q cups cups-filters ghostscript avahi
     for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
-        usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/lpadmin usr/bin/lpinfo \
+        usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/lpadmin usr/bin/lpinfo usr/bin/gs \
         usr/lib/cups/backend/reliefnt-usblp; do
         [[ -x $root/$file ]] || fail "missing desktop executable: $file"
     done
