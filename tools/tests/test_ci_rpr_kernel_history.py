@@ -34,7 +34,8 @@ class KernelHistoryTests(unittest.TestCase):
             member = source / path
             member.parent.mkdir(parents=True, exist_ok=True)
             member.write_text(contents)
-        subprocess.run(["tar", "--zstd", "--mtime=@0", "-cf", destination,
+        # A 1 MiB tar record leaves padding larger than the archive pipe buffer.
+        subprocess.run(["tar", "--zstd", "--blocking-factor=2048", "--mtime=@0", "-cf", destination,
                         "-C", source, ".PKGINFO", *members], check=True)
         return destination
 
@@ -83,6 +84,11 @@ class KernelHistoryTests(unittest.TestCase):
         rebuilt = self.package(destination, name, date=1, members=rebuilt_members)
         self.assertNotEqual(rebuilt.read_bytes(), published)
         self.assertEqual(self.run_check(current, update, previous, rebuilt=rebuilt), [current.name])
+        self.assertEqual(current.read_bytes(), published)
+
+        rebuilt.write_bytes(rebuilt.read_bytes()[:-1])
+        result = self.run_check(current, update, previous, success=False, rebuilt=rebuilt)
+        self.assertIn("cannot read rebuilt kernel package", result.stderr)
         self.assertEqual(current.read_bytes(), published)
 
         for members, extra in (({**rebuilt_members, "usr/kernel.sys": "changed kernel"}, ""),

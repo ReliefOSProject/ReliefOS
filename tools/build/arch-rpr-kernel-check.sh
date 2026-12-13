@@ -15,9 +15,12 @@ fail() { printf 'arch-rpr-testing: %s\n' "$*" >&2; exit 1; }
 package_payload_digest() {
     # Keep package metadata and installed members. The build environment in
     # .BUILDINFO also changes the checksum index in .MTREE.
-    zstd -dc -- "$1" |
-        tar --delete --anchored --blocking-factor=1 --file=- -- .BUILDINFO .MTREE |
-        sha256sum
+    zstd -dc -- "$1" | {
+        # Drain padding after tar reaches the end marker so zstd can finish
+        # and report any decompression errors through pipefail.
+        tar --delete --anchored --blocking-factor=1 --file=- -- .BUILDINFO .MTREE &&
+            cat >/dev/null
+    } | sha256sum
 }
 
 if [[ -n $rebuilt ]]; then
