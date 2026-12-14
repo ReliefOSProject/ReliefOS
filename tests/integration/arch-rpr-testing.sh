@@ -481,13 +481,17 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/share/libalpm/hooks/reliefos-keyring-update.hook \
         ./etc/systemd/system/multi-user.target.wants/reliefos-boot-confirm.service \
         ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
-        ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf ./usr/bin/reliefos-update \
+        ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf ./etc/pacman.d/ladybird.conf ./usr/bin/reliefos-update \
+        ./usr/share/pacman/keyrings/ladybird.gpg ./usr/share/pacman/keyrings/ladybird-trusted \
+        ./usr/share/pacman/keyrings/ladybird-revoked \
         ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
         ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
         ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
         ./usr/lib/udev/hwdb.bin \
         ./usr/bin/Xorg ./usr/bin/xdm ./usr/bin/icewm-session ./usr/bin/st ./usr/bin/dex \
-        ./usr/bin/calc ./usr/bin/fileman ./usr/bin/osver \
+        ./usr/bin/calc ./usr/bin/fileman ./usr/bin/osver ./usr/bin/ladybird ./opt/ladybird/bin/ladybird \
+        ./usr/share/applications/org.ladybird.Ladybird.desktop ./etc/xdg/mimeapps.list \
+        ./etc/reliefos/xdg/xfce4/helpers.rc ./usr/share/xfce4/helpers/org.ladybird.Ladybird.desktop \
         ./usr/libexec/reliefos/fileman-volume-helper \
         ./usr/share/polkit-1/actions/org.reliefos.fileman.policy \
         ./usr/share/applications/calc.desktop ./usr/share/applications/fileman.desktop \
@@ -513,6 +517,9 @@ tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./etc/resolv.conf ./etc/pacman.conf ./etc/pacman.d/reliefos-rpr.conf \
     ./usr/libexec/reliefos/rpr-keyring ./usr/share/reliefos/rpr-production-url \
     ./usr/share/pacman/keyrings/reliefos-production.gpg \
+    ./usr/share/pacman/keyrings/ladybird.gpg ./usr/share/pacman/keyrings/ladybird-trusted \
+    ./etc/pacman.d/ladybird.conf ./etc/xdg/mimeapps.list \
+    ./etc/reliefos/xdg/xfce4/helpers.rc ./usr/share/xfce4/helpers/org.ladybird.Ladybird.desktop \
     ./etc/pacman.d/mirrorlist ./usr/share/reliefos/pacman/mirrorlist \
     ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
     ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
@@ -532,6 +539,17 @@ if [[ $repository_url == "$(<"$work/usr/share/reliefos/rpr-production-url")" ]];
 fi
 [[ $(sh "$work/usr/libexec/reliefos/rpr-keyring" "$work") == "$expected_keyring" ]]
 test -s "$work/usr/share/pacman/keyrings/reliefos-production.gpg"
+test -s "$work/usr/share/pacman/keyrings/ladybird.gpg"
+grep -Fxq '550627EF1D1AC4D98BE05171A91E4BECC1DB2672:4:' "$work/usr/share/pacman/keyrings/ladybird-trusted"
+grep -Fxq 'Include = /etc/pacman.d/ladybird.conf' "$work/etc/pacman.conf"
+grep -Fxq '[ladybird]' "$work/etc/pacman.d/ladybird.conf"
+grep -Fxq 'SigLevel = Required TrustedOnly' "$work/etc/pacman.d/ladybird.conf"
+grep -Fxq 'Server = https://pacman.ladybird.org/$arch' "$work/etc/pacman.d/ladybird.conf"
+for type in text/html application/xhtml+xml x-scheme-handler/http x-scheme-handler/https; do
+    grep -Fxq "$type=org.ladybird.Ladybird.desktop;" "$work/etc/xdg/mimeapps.list"
+done
+grep -Fxq 'WebBrowser=org.ladybird.Ladybird' "$work/etc/reliefos/xdg/xfce4/helpers.rc"
+grep -Fxq 'X-XFCE-Binaries=ladybird;' "$work/usr/share/xfce4/helpers/org.ladybird.Ladybird.desktop"
 cmp -- "$work/etc/pacman.d/mirrorlist" "$work/usr/share/reliefos/pacman/mirrorlist"
 grep -Fxq 'ParallelDownloads = 10' "$work/etc/pacman.conf"
 grep -Fxq 'Color' "$work/etc/pacman.conf"
@@ -591,4 +609,13 @@ DEFAULTS
     xj380layer_archive=$(<"$output/packages/arch/reliefos-xj380layer-current")
     awk -v package="$xj380layer_archive" '$2 == package { found = 1 } END { exit !found }' \
         "$scratch/installer-packages" || { printf 'installer media is missing XJ380Layer\n' >&2; exit 1; }
+    awk '$2 ~ /^ladybird-[0-9].*\.pkg\.tar\./ { found = 1 } END { exit !found }' \
+        "$scratch/installer-packages" || { printf 'installer media is missing Ladybird\n' >&2; exit 1; }
+    for member in ./install/packages/ladybird.db ./install/packages/ladybird.sig; do
+        docker run --rm --pull=never --log-driver=none --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
+            "$image" tar --zstd -xOf /rootfs.tar.zst "$member" > "$scratch/${member##*/}"
+        test -s "$scratch/${member##*/}"
+    done
 fi

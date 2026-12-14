@@ -1,3 +1,4 @@
 # ReliefOS toolbar shortcuts.
 prog "Terminal" terminal sh /etc/reliefos/icewm/terminal.sh
 prog "File Manager" reliefos-fileman fileman
+prog "Ladybird" org.ladybird.Ladybird ladybird

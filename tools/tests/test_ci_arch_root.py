@@ -318,6 +318,8 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.assertEqual(run[-3:], ["A" * 40, "icewm", "https://testing.example/rpr"])
         self.assertIn(f"type=bind,src={self.source}/packages/arch/reliefos-filesystem/mirrorlist,"
                       "dst=/guest-mirrorlist,readonly", run)
+        self.assertIn(f"type=bind,src={self.source}/packages/arch/reliefos-keyring,"
+                      "dst=/guest-keyring,readonly,bind-recursive=disabled", run)
 
         result, calls = self.make("rootfs", **options)
         self.assertEqual(result.returncode, 0, result.stderr)

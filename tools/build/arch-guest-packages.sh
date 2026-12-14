@@ -32,6 +32,7 @@ reliefos_guest_packages() {
             local -a application_packages glibc_only_packages
             reliefos_application_packages desktop || return
             local_packages+=(reliefos-desktop "${application_packages[@]}")
+            official_packages+=(ladybird/ladybird)
             ;;
         installer)
             local -a application_packages glibc_only_packages

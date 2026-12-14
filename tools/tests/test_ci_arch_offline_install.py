@@ -2,6 +2,7 @@
 """Check the offline installer's media preflight and target setup."""
 
 from pathlib import Path
+import os
 import shlex
 import shutil
 import subprocess
@@ -20,10 +21,40 @@ class ArchOfflineInstallTests(unittest.TestCase):
             "\nCONF\n", 1
         )[0]
         self.assertEqual([line for line in config.splitlines() if line.startswith("Server ")],
-                         ["Server = file://$work/cache"] * 3)
+                         ["Server = file://$work/cache"] * 4)
         self.assertIn("SigLevel = Required DatabaseOptional TrustedOnly", config)
         self.assertIn("[rpr]\nSigLevel = Required TrustedOnly", config)
+        self.assertIn("[ladybird]\nSigLevel = Required TrustedOnly", config)
         self.assertNotIn("Include", config)
+
+    def test_xfce_browser_defaults_preserve_custom_configuration(self):
+        desktop = ROOT / "packages/arch/reliefos-desktop"
+        self.assertEqual((desktop / "xfce-helpers.rc").read_text(),
+                         "WebBrowser=org.ladybird.Ladybird\n")
+        helper = (desktop / "ladybird-xfce.desktop").read_text()
+        self.assertIn("Type=X-XFCE-Helper\n", helper)
+        self.assertIn("X-XFCE-Category=WebBrowser\n", helper)
+        self.assertIn("X-XFCE-Binaries=ladybird;\n", helper)
+        self.assertIn('X-XFCE-CommandsWithParameter=%B "%s";\n', helper)
+        session = (desktop / "xdm-session").read_text().split("# Import only", 1)[0]
+        session = session.replace("/etc/reliefos/desktop-session", '"$1"')
+        session += '\nprintf "%s\\n" "$XDG_CURRENT_DESKTOP" "$XDG_CONFIG_DIRS"\n'
+        with tempfile.TemporaryDirectory(prefix="browser-session-") as tmp:
+            configuration = Path(tmp) / "desktop-session"
+            for profile, current, defaults in (
+                    ("icewm", "ICEWM", "/etc/xdg"),
+                    ("xfce", "XFCE", "/etc/reliefos/xdg:/etc/xdg")):
+                configuration.write_text(profile + "\n")
+                for override in (None, "", "/custom/xdg:/etc/xdg"):
+                    with self.subTest(profile=profile, override=override):
+                        environment = dict(os.environ)
+                        environment.pop("XDG_CONFIG_DIRS", None)
+                        if override is not None:
+                            environment["XDG_CONFIG_DIRS"] = override
+                        output = subprocess.check_output(
+                            ["sh", "-c", session, "test", configuration],
+                            env=environment, text=True)
+                        self.assertEqual(output.splitlines(), [current, override or defaults])
 
     def test_xj380layer_is_selected_only_when_requested(self):
         packages = ROOT / "tools/build/arch-guest-packages.sh"
@@ -40,6 +71,7 @@ class ArchOfflineInstallTests(unittest.TestCase):
                     default = subprocess.check_output(argv + ["0"], text=True).splitlines()
                     selected = subprocess.check_output(argv + ["1"], text=True).splitlines()
                     self.assertNotIn("rpr/reliefos-xj380layer", default)
+                    self.assertEqual("ladybird/ladybird" in default, desktop in ("icewm", "xfce"))
                     self.assertEqual(selected, default + ["rpr/reliefos-xj380layer"])
                     for extra in ([], [""], ["2"], ["0", "1"]):
                         result = subprocess.run(argv + extra, capture_output=True, text=True)
@@ -102,7 +134,7 @@ pacman_fixture() {
         prepare = prepare.replace("/usr/lib/reliefos/installer-package-cache/.", '"$media/cache/."')
         script = helpers + "\n" + runner + prepare
         for fault in ("none", "missing", "size", "signature", "plan",
-                      "database", "clock", "package_signature"):
+                      "database", "clock", "package_signature", "browser_database_signature"):
             with self.subTest(fault=fault), tempfile.TemporaryDirectory(prefix="offline-media-") as tmp:
                 media = Path(tmp) / "media"
                 state = Path(tmp) / "state"
@@ -110,7 +142,9 @@ pacman_fixture() {
                 state.mkdir()
                 cache = media / "cache"
                 cache.mkdir()
-                for name in ("rpr.db", "rpr.sig", "core.db", "extra.db"):
+                for name in ("rpr.db", "rpr.sig", "core.db", "extra.db", "ladybird.db", "ladybird.sig"):
+                    if name == "ladybird.sig" and fault == "browser_database_signature":
+                        continue
                     (media / name).touch()
                 filename = "systemd-1:1-1-x86_64.pkg.tar.zst"
                 (media / "packages.lst").write_text(f"p000001 {filename}\n")
@@ -226,7 +260,7 @@ pacman-key() {
         touch -- "$2/private-keys-v1.d/fixture.key" "$2/trustdb.gpg" "$2/S.gpg-agent"
     else
         [[ $3 == --populate-from && $4 == "$root/usr/share/pacman/keyrings" &&
-           $5 == --populate && $6 == archlinux && $7 == reliefos-production ]]
+           $5 == --populate && $6 == archlinux && $7 == reliefos-production && $8 == ladybird ]]
     fi
 }
 gpgconf() {

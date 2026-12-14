@@ -65,7 +65,8 @@ bash "$source_root/tools/build/arch-rpr-trust.sh" "$trust/rpr.gpg" "$fingerprint
 install -Dm644 -- "$trust/rpr.gpg" "$root/usr/lib/reliefos/installer-rpr.gpg"
 rm -- "$trust/rpr.gpg" "$trust/fingerprint"
 rmdir -- "$trust"
-pacman-key --gpgdir "$verification" --populate archlinux
+pacman-key --gpgdir "$verification" --populate-from "$root/usr/share/pacman/keyrings" \
+    --populate archlinux ladybird
 gpgconf --homedir "$verification" --kill gpg-agent
 install -d -m 700 "$root/etc/pacman.d/gnupg"
 for item in gpg.conf pubring.gpg pubring.kbx trustdb.gpg; do

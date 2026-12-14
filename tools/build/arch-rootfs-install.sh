@@ -21,6 +21,14 @@ bash /rpr-trust.sh "$work/rpr.gpg" "$fingerprint" "$work/gnupg"
 mkdir -m 700 -- "$work/verify"
 gpgv --homedir "$work/verify" --keyring "$work/rpr.gpg" -- "/rpr/$repo.db.sig" "/rpr/$repo.db"
 pacman-key --gpgdir "$work/gnupg" --populate archlinux
+ladybird_fingerprint=$(</guest-keyring/ladybird-fingerprint)
+ladybird_primary=$(gpg --no-options --batch --homedir "$work/gnupg" --with-colons \
+    --show-keys /guest-keyring/ladybird-key.pub |
+    awk -F: '$1 == "pub" {primary = 1} $1 == "fpr" && primary {print $10; primary = 0}')
+[[ $ladybird_fingerprint =~ ^[0-9A-F]{40}$ && $ladybird_primary == "$ladybird_fingerprint" ]] ||
+    fail 'Ladybird public key does not match the pinned fingerprint'
+pacman-key --gpgdir "$work/gnupg" --add /guest-keyring/ladybird-key.pub
+pacman-key --gpgdir "$work/gnupg" --lsign-key "$ladybird_fingerprint"
 cat > "$work/pacman.conf" <<'CONF'
 [options]
 Architecture = x86_64
@@ -38,6 +46,7 @@ Include = /etc/pacman.d/mirrorlist
 [extra]
 Include = /etc/pacman.d/mirrorlist
 CONF
+cat /guest-keyring/ladybird.conf >> "$work/pacman.conf"
 
 # Give install scripts and hooks Linux API filesystems without exposing the
 # host's /dev, init sockets or writable /sys. Container teardown owns cleanup
@@ -74,10 +83,10 @@ if [[ $desktop == installer ]]; then
     # The media snapshot and the target's update server can use different keys.
     install -Dm644 -- "$work/rpr.gpg" "$root/install/trust/rpr.gpg"
     printf '%s\n' "$fingerprint" > "$root/install/trust/fingerprint"
-    for repository in rpr core extra; do
+    for repository in rpr core extra ladybird; do
         index=$root/var/lib/pacman/sync/$repository.db
         install -m644 -- "$index" "$media/$repository.db"
-        if [[ $repository == rpr || -s $index.sig ]]; then
+        if [[ $repository == rpr || $repository == ladybird || -s $index.sig ]]; then
             install -m644 -- "$index.sig" "$media/$repository.sig"
         fi
     done
@@ -158,12 +167,16 @@ if [[ $desktop == installer ]]; then
 elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
-    "${pacman[@]}" -Q cups cups-filters ghostscript avahi
+    "${pacman[@]}" -Q cups cups-filters ghostscript avahi ladybird
     for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
         usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/lpadmin usr/bin/lpinfo usr/bin/gs \
-        usr/lib/cups/backend/reliefnt-usblp; do
+        usr/lib/cups/backend/reliefnt-usblp opt/ladybird/bin/ladybird; do
         [[ -x $root/$file ]] || fail "missing desktop executable: $file"
     done
+    [[ $(readlink -- "$root/usr/bin/ladybird") == /opt/ladybird/bin/ladybird ]] ||
+        fail 'unexpected Ladybird executable link'
+    [[ -s $root/usr/share/applications/org.ladybird.Ladybird.desktop && -s $root/etc/xdg/mimeapps.list ]] ||
+        fail 'missing default browser desktop integration'
     for unit in cups.socket avahi-daemon.service; do
         [[ -s $root/usr/lib/systemd/system/$unit ]] || fail "missing printing service unit: $unit"
     done
@@ -233,6 +246,7 @@ awk '/^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/ { next }
      { print }
      /^[[:space:]]*\[options\][[:space:]]*$/ { print "DisableSandboxFilesystem" }' \
     "$root/etc/pacman.conf" > "$root/etc/pacman.conf.new"
+printf '\nInclude = /etc/pacman.d/ladybird.conf\n' >> "$root/etc/pacman.conf.new"
 chmod --reference="$root/etc/pacman.conf" "$root/etc/pacman.conf.new"
 mv -f -- "$root/etc/pacman.conf.new" "$root/etc/pacman.conf"
 sed -i -E '/^[[:space:]]*#?[[:space:]]*(Color|ILoveCandy)[[:space:]]*$/d

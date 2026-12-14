@@ -34,6 +34,23 @@ Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/gla
 开启硬件光标和 page flip。显式指定 ``-config`` 或 ``-configdir`` 时尊重
 管理员配置。检查实际 Xorg/Mesa 日志与绘制结果，不能只看显卡名称。
 
+默认浏览器
+==========
+
+IceWM 与实验性 Xfce 的安装配置默认安装 Ladybird。IceWM 工具栏提供浏览器入口，
+应用菜单使用上游的 ``org.ladybird.Ladybird.desktop`` 启动项。
+``/etc/xdg/mimeapps.list`` 将 HTTP、HTTPS、HTML 和 XHTML 的默认关联设为 Ladybird，
+用户的 XDG 默认应用设置优先。
+
+Xfce 会话通过 ``/etc/reliefos/xdg/xfce4/helpers.rc`` 选择 Ladybird，
+并从 ``/usr/share/xfce4/helpers/org.ladybird.Ladybird.desktop`` 读取启动命令。
+用户的 ``~/.config/xfce4/helpers.rc`` 和显式 ``XDG_CONFIG_DIRS`` 配置优先。
+
+浏览器包来自 Ladybird 官方仓库 ``https://pacman.ladybird.org/$arch``，
+配置位于 ``/etc/pacman.d/ladybird.conf``。``reliefos-keyring`` 提供固定指纹的公钥，
+pacman 对数据库和软件包执行强制签名验证。安装介质包含浏览器及其依赖，
+安装后的更新使用 ``pacman -Syu`` 或 ``reliefos-update``。
+
 鼠标与游戏
 ==========
 

@@ -1,0 +1,5 @@
+[Default Applications]
+text/html=org.ladybird.Ladybird.desktop;
+application/xhtml+xml=org.ladybird.Ladybird.desktop;
+x-scheme-handler/http=org.ladybird.Ladybird.desktop;
+x-scheme-handler/https=org.ladybird.Ladybird.desktop;
