@@ -7,13 +7,13 @@ case ${1:-initialize} in
         [ ! -e "$ready" ] || exit 0
         keyring=$(/usr/libexec/reliefos/rpr-keyring)
         pacman-key --init
-        pacman-key --populate archlinux "$keyring"
+        pacman-key --populate archlinux "$keyring" ladybird
         install -Dm644 /dev/null "$ready"
         ;;
     --if-initialized)
         [ -e "$ready" ] || exit 0
         keyring=$(/usr/libexec/reliefos/rpr-keyring)
-        pacman-key --populate "$keyring"
+        pacman-key --populate "$keyring" ladybird
         ;;
     *)
         printf 'usage: %s [--if-initialized]\n' "$0" >&2

@@ -81,7 +81,7 @@ initialize_target_keyring() (
     trap 'gpgconf --homedir "$staging" --kill all' EXIT
     pacman-key --gpgdir "$staging" --init
     pacman-key --gpgdir "$staging" --populate-from "$root/usr/share/pacman/keyrings" \
-        --populate archlinux "$name"
+        --populate archlinux "$name" ladybird
     gpgconf --homedir "$staging" --kill all
     trap - EXIT
     install -d -m 700 -- "$installed"
@@ -150,9 +150,9 @@ case $mode in
             fail 'unknown time zone'
         case $locale in en_US.UTF-8|zh_CN.UTF-8|ja_JP.UTF-8) ;; *) fail 'invalid locale' ;; esac
         install -d -m 700 -- "$work/verify" "$work/db/sync" "$work/cache"
-        for repository in rpr core extra; do
+        for repository in rpr core extra ladybird; do
             cp -- "$media/$repository.db" "$work/db/sync/$repository.db"
-            if [[ $repository == rpr || -e $media/$repository.sig ]]; then
+            if [[ $repository == rpr || $repository == ladybird || -e $media/$repository.sig ]]; then
                 cp -- "$media/$repository.sig" "$work/db/sync/$repository.db.sig"
             fi
         done
@@ -168,6 +168,10 @@ Server = file://$work/cache
 Server = file://$work/cache
 
 [extra]
+Server = file://$work/cache
+
+[ladybird]
+SigLevel = Required TrustedOnly
 Server = file://$work/cache
 CONF
         pacman+=(--dbpath "$work/db" --logfile "$work/pacman.log")
@@ -282,6 +286,9 @@ DEVICES
                     fail 'the target pacman configuration has no core repository'
                 sed -i -E '/^\[core\][[:space:]]*$/i Include = /etc/pacman.d/reliefos-rpr.conf\n' \
                     "$root/etc/pacman.conf"
+            fi
+            if ! grep -Fxq 'Include = /etc/pacman.d/ladybird.conf' "$root/etc/pacman.conf"; then
+                printf '\nInclude = /etc/pacman.d/ladybird.conf\n' >> "$root/etc/pacman.conf"
             fi
             : > "$root/etc/machine-id"
             rm -f -- "$root/var/lib/dbus/machine-id"

@@ -1,15 +1,17 @@
 pkgname=reliefos-desktop
 pkgver=5.4.0
-pkgrel=5
+pkgrel=6
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
 depends=('systemd' 'dbus' 'polkit' 'polkit-gnome' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
          'xorg-xrdb' 'xorg-fonts-misc' 'xf86-video-fbdev' 'xf86-input-evdev'
-         'icewm' 'reliefos-st' 'dex' 'xdg-terminal-exec' 'xdg-user-dirs' 'ttf-dejavu' 'noto-fonts-cjk'
+         'icewm' 'reliefos-st' 'dex' 'xdg-terminal-exec' 'xdg-user-dirs'
+         'xdg-utils' 'desktop-file-utils' 'shared-mime-info' 'ttf-dejavu' 'noto-fonts-cjk'
          'cups' 'cups-filters' 'ghostscript' 'avahi')
-optdepends=('xfce4-session: experimental Xfce session'
+optdepends=('ladybird: default web browser in graphical installation profiles'
+            'xfce4-session: experimental Xfce session'
             'fcitx5-chinese-addons: Chinese input method'
             'fcitx5-gtk: Fcitx5 support for GTK applications'
             'fcitx5-qt: Fcitx5 support for Qt applications')
@@ -17,7 +19,8 @@ backup=('etc/reliefos/desktop-session' 'etc/reliefos/xdm/xdm-config'
         'etc/reliefos/xdm/Xservers' 'etc/reliefos/xdm/Xresources'
         'etc/X11/xorg.conf' 'etc/icewm/preferences' 'etc/icewm/theme'
         'etc/icewm/menu' 'etc/icewm/toolbar' 'etc/icewm/keys' 'etc/icewm/winoptions'
-        'etc/icewm/startup' 'etc/xdg/xdg-terminals.list')
+        'etc/icewm/startup' 'etc/xdg/xdg-terminals.list' 'etc/xdg/mimeapps.list'
+        'etc/reliefos/xdg/xfce4/helpers.rc')
 options=('!debug')
 
 package() {
@@ -43,6 +46,10 @@ package() {
     install -Dm755 "$policy/icewm-startup" "$pkgdir/etc/icewm/startup"
     install -Dm644 "$policy/org.reliefos.St.desktop" "$pkgdir/usr/share/applications/org.reliefos.St.desktop"
     install -Dm644 "$policy/xdg-terminals.list" "$pkgdir/etc/xdg/xdg-terminals.list"
+    install -Dm644 "$policy/mimeapps.list" "$pkgdir/etc/xdg/mimeapps.list"
+    install -Dm644 "$policy/xfce-helpers.rc" "$pkgdir/etc/reliefos/xdg/xfce4/helpers.rc"
+    install -Dm644 "$policy/ladybird-xfce.desktop" \
+        "$pkgdir/usr/share/xfce4/helpers/org.ladybird.Ladybird.desktop"
     install -Dm644 -t "$pkgdir/etc/icewm" "$xorg/icewm/"{theme,menu,toolbar,keys,winoptions}
     sed 's/SimSun/Noto Sans CJK SC/g' "$xorg/icewm/preferences" > "$pkgdir/etc/icewm/preferences"
     install -Dm755 "$xorg/icewm/menu-pinned.sh" "$pkgdir/etc/icewm/menu-pinned.sh"
