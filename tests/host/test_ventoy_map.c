@@ -49,8 +49,49 @@ static void valid_table(unsigned char table[TABLE_SIZE], uint32_t image_sector_b
     seal(table, TABLE_SIZE, 9);
 }
 
+static void contiguous_fat(void)
+{
+    /* Ventoy Normal Mode on a FAT32 volume with 512-byte clusters. */
+    unsigned char table[TABLE_SIZE];
+    const size_t length = SECOND_REGION;
+    const uint64_t image_bytes = 38381568, disk_first = 5075;
+    valid_table(table, 2048);
+    store_le(table + 4, 4, length);
+    store_le(table + PARAMS + 33, 8, 134217728);
+    store_le(table + PARAMS + 43, 2, 5);
+    store_le(table + PARAMS + 429, 8, image_bytes);
+    store_le(table + PARAMS + 445, 4, length - LOCATION);
+    store_le(table + LOCATION + 24, 4, 1);
+    store_le(table + FIRST_REGION, 4, 0);
+    store_le(table + FIRST_REGION + 8, 8, disk_first);
+    seal(table + PARAMS, 512, 16);
+    seal(table, length, 9);
+    struct ventoy_map *map = ventoy_map_parse(table, length);
+    assert(map && map->count == 1 && map->image_bytes == image_bytes);
+    assert(map->extents[0].first == disk_first && map->extents[0].count == image_bytes / 512);
+    free(map);
+
+    store_le(table + FIRST_REGION + 8, 8, 134217728 / 512 - 2);
+    seal(table, length, 9);
+    assert(!ventoy_map_parse(table, length) && errno == EINVAL);
+
+    store_le(table + FIRST_REGION + 8, 8, disk_first);
+    store_le(table + PARAMS + 43, 2, 0); /* exFAT */
+    seal(table + PARAMS, 512, 16);
+    seal(table, length, 9);
+    assert(!ventoy_map_parse(table, length) && errno == EINVAL);
+
+    valid_table(table, 2048);
+    store_le(table + PARAMS + 43, 2, 5);
+    store_le(table + FIRST_REGION, 4, 0);
+    seal(table + PARAMS, 512, 16);
+    seal(table, TABLE_SIZE, 9);
+    assert(!ventoy_map_parse(table, TABLE_SIZE) && errno == EINVAL);
+}
+
 int main(void)
 {
+    contiguous_fat();
     unsigned char table[TABLE_SIZE];
     for (uint32_t unit = 512; unit <= 2048; unit *= 4) {
         valid_table(table, unit);

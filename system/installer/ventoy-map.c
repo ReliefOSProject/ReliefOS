@@ -6,12 +6,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define VENTOY_FS_FAT 5u
+
 /* Ventoy's packed OS parameter block and inline image location. Unused wire
  * fields are reserved here so the parser only consumes the boot-media data. */
 struct ventoy_params {
     uint8_t guid[16], checksum, disk_guid[16];
     uint64_t disk_bytes;
-    uint8_t partition_and_path[388];
+    uint16_t partition, filesystem;
+    uint8_t image_path[384];
     uint64_t image_bytes, location_address;
     uint32_t location_bytes;
     uint8_t break_level, debug_level, chain_type, iso_format, flags[28];
@@ -89,9 +92,15 @@ struct ventoy_map *ventoy_map_parse(const void *table, size_t size)
     uint64_t disk_sectors = disk_bytes / VENTOY_DISK_SECTOR_SIZE;
     for (uint32_t i = 0; i < count; ++i) {
         const struct ventoy_region *region = &location->regions[i];
-        uint32_t span = le32toh(region->sectors);
+        uint64_t span = le32toh(region->sectors);
         uint64_t start = le64toh(region->disk_first);
-        uint64_t sectors = (uint64_t)span * (unit / VENTOY_DISK_SECTOR_SIZE);
+        /* Ventoy rounds each FAT read down to 2048-byte sectors. With
+         * smaller clusters this can leave a single contiguous region with
+         * zero image sectors, even after Ventoy validated its disk length. */
+        if (!span && count == 1 && unit == VENTOY_ISO_SECTOR_SIZE &&
+            le16toh(params->filesystem) == VENTOY_FS_FAT)
+            span = image_sectors;
+        uint64_t sectors = span * (unit / VENTOY_DISK_SECTOR_SIZE);
         if (le32toh(region->first) != consumed || !span || span > image_sectors - consumed ||
             !start || start >= disk_sectors || sectors > disk_sectors - start) {
             free(map);
