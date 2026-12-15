@@ -34,6 +34,13 @@ Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/gla
 开启硬件光标和 page flip。显式指定 ``-config`` 或 ``-configdir`` 时尊重
 管理员配置。检查实际 Xorg/Mesa 日志与绘制结果，不能只看显卡名称。
 
+电池电量
+========
+
+IceWM 启动时从 ``/sys/class/power_supply/`` 查找电池，并在任务栏显示原生
+电量进度条。将鼠标停在进度条上可查看百分比、充电状态或剩余时间估算。
+``TaskBarShowAPMAuto`` 控制自动显示，``TaskBarShowAPMGraph`` 可在电量图和文字之间切换。
+
 默认浏览器
 ==========
 
