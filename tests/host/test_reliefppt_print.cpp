@@ -71,13 +71,22 @@ int main(int argc, char **argv) {
     const office_print::Paper portrait{595,842,30,30,30,30};
     const office_print::Paper landscape{842,595,30,30,30,30};
     std::string error;
+    FILE *page_counts = fopen("pages.txt", "w");
+    assert(page_counts);
     for(auto layout: {PrintSlides,PrintTwoUp,PrintFourUp,PrintSixUp,PrintNotes}) {
         const bool slide_only = layout == PrintSlides;
         const office_print::Paper &paper = slide_only ? landscape : portrait;
-        constexpr size_t pages_expected[] = {7,10,4,2,2};
+        constexpr size_t pages_expected[] = {7,0,4,2,2};
         const size_t pages = doc.paginate(paper,layout,0,error);
         fprintf(stderr, "layout=%u pages=%zu error=%s\n", unsigned(layout), pages, error.c_str());
-        assert(pages == pages_expected[layout] && error.empty());
+        assert(error.empty());
+        if (layout == PrintNotes) {
+            // Font metrics determine how many continuation pages the notes need.
+            assert(pages > pages_expected[PrintSlides]);
+        } else {
+            assert(pages == pages_expected[layout]);
+        }
+        assert(fprintf(page_counts, "%u %zu\n", unsigned(layout), pages) > 0);
         char name[64];
         snprintf(name,sizeof(name),"layout-%u.pdf",unsigned(layout));
         RenderTarget pdf(cairo_pdf_surface_create(name,paper.width,paper.height));
@@ -91,6 +100,7 @@ int main(int argc, char **argv) {
         assert(cairo_surface_write_to_png(preview.target,name) == CAIRO_STATUS_SUCCESS);
         assert(!doc.draw_page(preview.cr,pages,error) && !error.empty());
     }
+    assert(fclose(page_counts) == 0);
     assert(doc.paginate(landscape,PrintSixUp,PrintHiddenSlides,error)==2);
     assert(doc.paginate(landscape,PrintSlides,PrintHiddenSlides,error)==9);
     for (size_t i=0;i<editor.deck.slides.size();++i) editor.deck.slides[i].hidden = true;

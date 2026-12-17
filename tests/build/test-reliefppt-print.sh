@@ -24,17 +24,18 @@ ${HOSTCXX:-c++} -std=c++17 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror \
     "$src/userland/apps/reliefppt/print.cpp" $pango_libs $fltk_libs -lm -o "$work/test"
 # Fontconfig and Xft retain process-wide font caches.
 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 xvfb-run -a "$work/test" "$work"
-for layout in 0 1 2 3 4; do
-    case $layout in
-        0) pages=7 ;;
-        1) pages=10 ;;
-        2) pages=4 ;;
-        3|4) pages=2 ;;
-    esac
+while read -r layout pages; do
     pdfinfo "$work/layout-$layout.pdf" > "$work/info"
     grep -Eq "^Pages:[[:space:]]+$pages$" "$work/info"
-done
+done < "$work/pages.txt"
 pdftotext "$work/layout-1.pdf" "$work/notes.txt"
+awk '
+    /^Line [0-9]+$/ {
+        if ($2 != ++line_count) exit 1
+    }
+    /^Final note marker$/ { ++final_markers }
+    END { if (line_count != 120 || final_markers != 1) exit 1 }
+' "$work/notes.txt"
 grep -F 'Final note marker' "$work/notes.txt"
 if grep -Fq 'This hidden note must stay absent' "$work/notes.txt"; then exit 1; fi
 printf 'ReliefPPT slide, notes, handout and hidden-slide printing passed\n'
