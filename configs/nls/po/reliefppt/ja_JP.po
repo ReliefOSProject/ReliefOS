@@ -886,7 +886,7 @@ msgstr "片面"
 
 #: userland/apps/reliefppt/files.cpp:221
 msgid "Open"
-msgstr ""
+msgstr "開く"
 
 #: userland/apps/reliefppt/files.cpp:95
 msgid "Open presentation"
