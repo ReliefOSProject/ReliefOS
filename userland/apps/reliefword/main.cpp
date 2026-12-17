@@ -7,7 +7,7 @@ struct Startup { rw::WordWindow *window; const char *path; bool usage; };
 void start(void *context) {
     Startup *startup=static_cast<Startup *>(context);
     if(startup->path) startup->window->load_initial(startup->path);
-    else if(startup->usage) fl_alert("%s",T("Usage: reliefword [document.rword | text.txt | page.html]"));
+    else if(startup->usage) fl_alert("%s",T("Usage: reliefword [document.rword | document.docx | text.txt | page.html]"));
     else startup->window->offer_recovery();
     startup->window->view->take_focus(); startup->window->redraw(); Fl::flush();
     puts("[reliefword.elf] FLTK word processor ready"); fflush(stdout);

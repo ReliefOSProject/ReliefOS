@@ -37,12 +37,13 @@ bool same_object(const Object &a, const Object &b) {
         a.style.italic == b.style.italic && a.style.underline == b.style.underline &&
         a.style.bullets == b.style.bullets && a.style.filled == b.style.filled &&
         a.style.outlined == b.style.outlined && a.style.alignment == b.style.alignment &&
-        a.asset == b.asset && same_text(a.text, b.text);
+        a.asset == b.asset && a.animation == b.animation && a.timing == b.timing && same_text(a.text, b.text);
 }
 
 bool same_deck(const Deck &a, const Deck &b) {
     if (a.width != b.width || a.height != b.height || a.next_id != b.next_id ||
-        a.revision != b.revision || !same_text(a.title, b.title) || !same_text(a.author, b.author) ||
+        a.revision != b.revision || a.numbering != b.numbering || a.loop_show != b.loop_show || !same_text(a.title, b.title) ||
+        !same_text(a.author, b.author) ||
         a.slides.size() != b.slides.size() || a.assets.size() != b.assets.size()) return false;
     for (size_t i = 0; i < a.assets.size(); ++i) {
         if (a.assets[i].width != b.assets[i].width || a.assets[i].height != b.assets[i].height ||
@@ -50,7 +51,10 @@ bool same_deck(const Deck &a, const Deck &b) {
     }
     for (size_t i = 0; i < a.slides.size(); ++i) {
         const Slide &x = a.slides[i], &y = b.slides[i];
-        if (x.background != y.background || !same_text(x.notes, y.notes) ||
+        if (x.background != y.background || x.hidden != y.hidden || x.advance_seconds != y.advance_seconds ||
+            x.is_master != y.is_master || x.inherits_master != y.inherits_master ||
+            x.override_background != y.override_background || x.transition != y.transition ||
+            !same_text(x.notes, y.notes) ||
             x.objects.size() != y.objects.size()) return false;
         for (size_t j = 0; j < x.objects.size(); ++j)
             if (!same_object(x.objects[j], y.objects[j])) return false;
@@ -305,7 +309,7 @@ void test_corrupt_input_is_rejected_without_changing_output() {
     char *copy = static_cast<char *>(malloc(good.size() + 1));
     assert(copy);
     memcpy(copy, good.c_str(), good.size());
-    copy[4] = 2;
+    copy[4] = 7;
     assert(bad.set(copy, good.size()));
     expect_decode_failure(bad, "不支持此原生演示文稿版本");
     memcpy(copy, good.c_str(), good.size());
@@ -373,6 +377,117 @@ void test_corrupt_input_is_rejected_without_changing_output() {
     assert(!decode_deck(nullptr, MaxFileBytes + 1, original, error));
     assert(same_deck(original, before));
     free(copy);
+}
+
+void test_hidden_slide_native_roundtrip() {
+    Deck original = make_complete_deck(), decoded;
+    original.slides[0].hidden = true;
+    Text encoded, error;
+    assert(encode_deck(original, encoded, error));
+    assert(u16(encoded.c_str() + 4) == 2 && u16(encoded.c_str() + 6) == 0);
+    assert(decode_deck(encoded.c_str(), encoded.size(), decoded, error));
+    assert(same_deck(original, decoded) && decoded.visible_from(0) == 1);
+    const RecordOffsets offsets = find_offsets(encoded);
+    char *copy = static_cast<char *>(malloc(encoded.size()));
+    assert(copy);
+    memcpy(copy, encoded.c_str(), encoded.size());
+    copy[4] = 1;
+    Text bad;
+    assert(bad.set(copy, encoded.size()));
+    expect_decode_failure(bad); // A v1 background cannot contain the hidden bit.
+    copy[4] = 2;
+    copy[offsets.slide_count + 7] |= 0x40;
+    assert(bad.set(copy, encoded.size()));
+    expect_decode_failure(bad); // Unknown background bits remain invalid in v2.
+    free(copy);
+}
+
+void test_slide_numbers_native_roundtrip() {
+    Deck original = make_complete_deck(), decoded;
+    original.slides[0].hidden = true;
+    Text encoded, error;
+    const SlideNumbering modes[] = {SlideNumbering::All, SlideNumbering::AfterFirst};
+    for (const SlideNumbering mode : modes) {
+        original.numbering = mode;
+        assert(encode_deck(original, encoded, error));
+        assert(u16(encoded.c_str() + 4) == 3 && u16(encoded.c_str() + 6) == static_cast<uint16_t>(mode));
+        assert(decode_deck(encoded.c_str(), encoded.size(), decoded, error) && same_deck(original, decoded));
+    }
+    char *copy = static_cast<char *>(malloc(encoded.size()));
+    assert(copy);
+    memcpy(copy, encoded.c_str(), encoded.size());
+    Text bad;
+    copy[6] = 0;
+    assert(bad.set(copy, encoded.size()));
+    expect_decode_failure(bad);
+    copy[6] = 3;
+    assert(bad.set(copy, encoded.size()));
+    expect_decode_failure(bad);
+    free(copy);
+}
+
+void test_show_timing_native_roundtrip() {
+    Deck original = make_complete_deck(), decoded;
+    original.numbering = SlideNumbering::AfterFirst;
+    original.loop_show = true;
+    original.slides[0].advance_seconds = 1;
+    original.slides[1].hidden = true;
+    original.slides[1].advance_seconds = MaxSlideAdvanceSeconds;
+    Text encoded, error;
+    assert(encode_deck(original, encoded, error));
+    assert(u16(encoded.c_str() + 4) == 4 && u16(encoded.c_str() + 6) == 6);
+    assert(decode_deck(encoded.c_str(), encoded.size(), decoded, error) && same_deck(original, decoded));
+    char *copy = static_cast<char *>(malloc(encoded.size()));
+    assert(copy);
+    memcpy(copy, encoded.c_str(), encoded.size());
+    Text bad;
+    copy[6] = 8;
+    assert(bad.set(copy, encoded.size()));
+    expect_decode_failure(bad);
+    free(copy);
+    original.slides[1].advance_seconds = MaxSlideAdvanceSeconds + 1;
+    assert(!encode_deck(original, encoded, error));
+    original.slides[0].advance_seconds = original.slides[1].advance_seconds = 0;
+    original.loop_show = false;
+    assert(encode_deck(original, encoded, error) && u16(encoded.c_str() + 4) == 3);
+}
+
+void test_master_and_effects_native_roundtrip() {
+    Deck original = make_complete_deck(), decoded;
+    original.slides[0].is_master = original.slides[0].hidden = true;
+    original.slides[1].inherits_master = original.slides[1].override_background = true;
+    original.slides[1].transition = SlideTransition::Push;
+    original.slides[1].objects[0].animation = ObjectAnimation::FlyIn;
+    original.slides[1].advance_seconds = 9;
+    original.loop_show = true;
+    Text out, error;
+    assert(encode_deck(original, out, error) && u16(out.c_str() + 4) == 5);
+    assert(decode_deck(out.c_str(), out.size(), decoded, error) && same_deck(original, decoded));
+    assert(decoded.master_for(1) == &decoded.slides[0]);
+    char *legacy = static_cast<char *>(malloc(out.size()));
+    assert(legacy);
+    memcpy(legacy, out.c_str(), out.size());
+    legacy[4] = 4;
+    Text invalid;
+    assert(invalid.set(legacy, out.size()));
+    expect_decode_failure(invalid);
+    free(legacy);
+    original.slides[0].is_master = false;
+    assert(!encode_deck(original, out, error));
+}
+
+void test_animation_timing_native_roundtrip() {
+    Deck original = make_complete_deck(), decoded;
+    Object &shape = original.slides[0].objects[1];
+    shape.animation = ObjectAnimation::FlyIn;
+    shape.timing = {AnimationTrigger::AfterPrevious, 2, 790, 4300};
+    Text out, error;
+    assert(encode_deck(original, out, error) && u16(out.c_str() + 4) == 6);
+    assert(decode_deck(out.c_str(), out.size(), decoded, error) && same_deck(original, decoded));
+    shape.timing.delay_ms = MaxAnimationTime + 1;
+    assert(!encode_deck(original, out, error));
+    shape.timing = {};
+    assert(encode_deck(original, out, error) && u16(out.c_str() + 4) == 5);
 }
 
 void test_encode_rejects_invalid_deck_without_touching_output() {
@@ -541,6 +656,40 @@ void test_native_files_load_save_and_failure_atomicity(const char *root) {
     Text before = read_file(target);
     assert(!save_deck(target, original, error, &stale));
     assert(same_text(before, read_file(target)));
+}
+
+void test_pptx_file_entry_points_preserve_state_on_failure(const char *root) {
+    char target[4096];
+    assert(snprintf(target, sizeof(target), "%s/entry.PPTX", root) > 0);
+    Deck original = make_complete_deck(), loaded;
+    Text error;
+    FileStamp expected;
+    assert(file_stamp(target, expected, error) && !expected.exists);
+    assert(save_deck(target, original, error, &expected));
+    assert(load_deck(target, loaded, error));
+    assert(loaded.title == original.title && loaded.author == original.author);
+    assert(loaded.slides.size() == original.slides.size());
+    assert(loaded.slides[0].notes == original.slides[0].notes);
+    assert(loaded.slides[0].objects.size() == original.slides[0].objects.size());
+    assert(loaded.slides[0].objects[0].text == original.slides[0].objects[0].text);
+    Text saved = read_file(target);
+    assert(saved.size() > 4 && !memcmp(saved.c_str(), "PK\003\004", 4));
+    assert(file_stamp(target, expected, error));
+    original.width = -1;
+    assert(!save_deck(target, original, error, &expected));
+    assert(same_text(saved, read_file(target)));
+    original.width = 1200;
+    int fd = open(target, O_WRONLY | O_TRUNC | O_CLOEXEC);
+    assert(fd >= 0);
+    write_all(fd, "external edit", 13);
+    assert(close(fd) == 0);
+    assert(!save_deck(target, original, error, &expected));
+    assert(read_file(target) == "external edit");
+    Deck before;
+    assert(before.clone_from(loaded));
+    assert(!load_deck(target, loaded, error));
+    assert(same_deck(loaded, before));
+    assert(unlink(target) == 0);
 }
 
 void test_atomic_write_export_size_boundaries(const char *root) {
@@ -817,10 +966,16 @@ int main() {
     int n = snprintf(root, sizeof(root), "%s/reliefppt-document-XXXXXX", tmp);
     assert(n > 0 && size_t(n) < sizeof(root) && mkdtemp(root));
     test_native_roundtrip_and_header();
+    test_hidden_slide_native_roundtrip();
+    test_slide_numbers_native_roundtrip();
+    test_show_timing_native_roundtrip();
+    test_master_and_effects_native_roundtrip();
+    test_animation_timing_native_roundtrip();
     test_corrupt_input_is_rejected_without_changing_output();
     test_encode_rejects_invalid_deck_without_touching_output();
     test_file_stamp_atomic_write_conflicts_and_type_rejection(root);
     test_native_files_load_save_and_failure_atomicity(root);
+    test_pptx_file_entry_points_preserve_state_on_failure(root);
     test_atomic_write_export_size_boundaries(root);
     test_private_recovery_reservation_and_cross_process_lock(root);
     test_latest_valid_recovery_selection(root);

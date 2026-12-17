@@ -10,635 +10,978 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "ABS(number) returns its absolute value."
-msgstr "ABS(数值)：返回绝对值。"
+#: userland/apps/reliefexcel/pivot.cpp:210
+msgid "(blank)"
+msgstr "（空白）"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/reliefexcel/chart.cpp:70
+msgid "+%u more"
+msgstr "另有 %u 项"
+
+#: userland/apps/shared/print_cups.cpp:197
+msgid "A print queue with this name already exists."
+msgstr "同名打印队列已存在。"
+
+#: configs/nls/messages/reliefexcel.c:11
+msgid "A series value is outside the supported numeric range"
+msgstr "序列中的值超出了支持的数值范围"
+
+#: userland/apps/shared/printing.cpp:156
+msgid "Add"
+msgstr "添加"
+
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "添加到收藏夹"
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "Adds numeric cells in a range."
-msgstr "计算选区中数值的总和。"
-
-#: userland/apps/reliefexcel/window.cpp:145
+#: userland/apps/reliefexcel/window.cpp:331
 msgid "Alignment"
 msgstr "对齐方式"
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "所有文件 (*)"
 
-#: userland/apps/reliefexcel/window.cpp:525
+#: userland/apps/reliefexcel/window.cpp:1063
 msgid "Amount"
 msgstr "金额"
 
-#: userland/apps/reliefexcel/window.cpp:709
+#: userland/apps/reliefexcel/window.cpp:1306
 msgid "An unfinished workbook was found. Recover it?"
 msgstr "发现未完成的工作簿，是否恢复？"
 
-#: userland/apps/reliefexcel/window.cpp:446
+#: userland/apps/reliefexcel/pivot.cpp:82
+msgid "Applies these settings to the generated summary cells."
+msgstr "新设置将应用到透视表生成的单元格。"
+
+#: userland/apps/reliefexcel/window.cpp:736
 msgid "Apply"
 msgstr "应用"
 
-#: userland/apps/reliefexcel/window.cpp:157
+#: userland/apps/reliefexcel/pivot.cpp:86
+msgid "Apply and refresh"
+msgstr "应用并刷新"
+
+#: userland/apps/reliefexcel/window.cpp:121
+msgid "Apply to:"
+msgstr "应用区域："
+
+#: userland/apps/reliefexcel/window.cpp:357
 msgid "AutoSum"
 msgstr "自动求和"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/shared/printing.cpp:52
+msgid "Automatic"
+msgstr "自动"
+
+#: userland/apps/reliefexcel/pivot.cpp:93
+msgid "Average"
+msgstr "平均值"
+
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Average expense"
 msgstr "平均支出"
 
-#: userland/apps/reliefexcel/window.cpp:267
+#: userland/apps/reliefexcel/window.cpp:496
 msgid "Average:"
 msgstr "平均值："
 
-#: userland/apps/reliefexcel/window.cpp:499
+#: userland/apps/reliefexcel/window.cpp:1037
 msgid "Balance"
 msgstr "余额"
 
-#: configs/nls/messages/reliefexcel.c:10
+#: userland/apps/reliefexcel/chart.cpp:328
+msgid "Bar"
+msgstr "条形图"
+
+#: configs/nls/messages/reliefexcel.c:12
 msgid "Bare carriage return outside quoted field"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:142
+#: userland/apps/reliefexcel/window.cpp:87
+msgid "Between"
+msgstr "介于"
+
+#: userland/apps/reliefexcel/window.cpp:88
+msgid "Blank"
+msgstr "为空白"
+
+#: userland/apps/reliefexcel/window.cpp:328
 msgid "Bold"
 msgstr "加粗"
 
-#: userland/apps/reliefexcel/window.cpp:142
+#: userland/apps/reliefexcel/window.cpp:328
 msgid "Borders"
 msgstr "边框"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Budget status"
 msgstr "预算状态"
 
-#: userland/apps/reliefexcel/window.cpp:85
+#: userland/apps/reliefexcel/window.cpp:271
 msgid "Budget template"
 msgstr "记账模板"
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "COUNTIF(range, criteria)"
-msgstr "COUNTIF(区域, 条件)：统计符合条件的单元格。"
-
-#: userland/apps/reliefexcel/window.cpp:567
+#: userland/apps/reliefexcel/window.cpp:1121
 msgid "CSV exported"
 msgstr "CSV 已导出"
 
-#: userland/apps/reliefexcel/window.cpp:562
-msgid "CSV exports only this sheet's values. Formulas, styles and other sheets remain in the native workbook."
-msgstr "CSV 仅导出当前工作表的数值和文本；公式、样式和其他工作表请保存到原生工作簿。"
+#: userland/apps/reliefexcel/window.cpp:1116
+msgid ""
+"CSV exports only this sheet's values. Formulas, styles and other sheets "
+"remain in the native workbook."
+msgstr ""
+"CSV 仅导出当前工作表的数值和文本；公式、样式和其他工作表请保存到原生工作簿。"
 
-#: userland/apps/reliefexcel/window.cpp:385
+#: userland/apps/reliefexcel/window.cpp:640
 msgid "CSV imported; save as a native workbook to keep formulas and formatting"
 msgstr "CSV 已导入；请保存为原生工作簿以保留公式和格式"
 
-#: configs/nls/messages/reliefexcel.c:11
+#: userland/apps/shared/print_cups.cpp:208
+msgid "CUPS could not create a temporary IPP printer queue."
+msgstr "CUPS 无法创建临时 IPP 打印队列。"
+
+#: userland/apps/shared/print_cups.cpp:367
+msgid "CUPS could not finish submitting the document."
+msgstr "CUPS 无法完成文档提交。"
+
+#: userland/apps/shared/print_cups.cpp:369
+msgid "CUPS could not receive the document."
+msgstr "CUPS 无法接收文档。"
+
+#: userland/apps/shared/print_cups.cpp:371
+msgid "CUPS could not start receiving the document."
+msgstr "CUPS 无法开始接收文档。"
+
+#: userland/apps/shared/print_cups.cpp:355
+msgid "CUPS refused the print job."
+msgstr "CUPS 拒绝了打印任务。"
+
+#: userland/apps/reliefexcel/pivot.cpp:78
+msgid "Calculate:"
+msgstr "计算方式："
+
+#: configs/nls/messages/reliefexcel.c:13
 msgid "Calculated value exceeds CSV text limits"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:158
+#: userland/apps/reliefexcel/window.cpp:358
 msgid "Calculation"
 msgstr "计算"
 
-#: userland/apps/reliefexcel/window.cpp:296
+#: userland/apps/reliefexcel/window.cpp:528
 msgid "Calculation canceled; results will update when accessed"
 msgstr "已取消重算；查看单元格时会更新结果"
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/reliefexcel/chart.cpp:258
 msgid "Cancel"
 msgstr "取消"
 
-#: userland/apps/reliefexcel/window.cpp:499
+#: userland/apps/reliefexcel/window.cpp:1037
 msgid "Category"
 msgstr "分类"
 
-#: userland/apps/reliefexcel/window.cpp:103
-msgid "Cell address, for example A1 or C25"
-msgstr "输入单元格地址，例如 A1 或 C25"
-
-#: configs/nls/messages/reliefexcel.c:12
+#: configs/nls/messages/reliefexcel.c:14
 msgid "Cell coordinate is outside worksheet bounds"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:148
+#: userland/apps/reliefexcel/window.cpp:289
+msgid "Cell or range, for example A1 or B2:D12"
+msgstr "单元格或区域，例如 A1 或 B2:D12"
+
+#: userland/apps/reliefexcel/window.cpp:1248
+msgid "Cell or range:"
+msgstr "单元格或区域："
+
+#: userland/apps/reliefexcel/window.cpp:341
 msgid "Cells"
 msgstr "单元格"
 
-#: userland/apps/reliefexcel/window.cpp:575
+#: userland/apps/reliefexcel/window.cpp:1129
 msgid "Cells copied"
 msgstr "单元格已复制"
 
-#: userland/apps/reliefexcel/window.cpp:144
+#: userland/apps/reliefexcel/window.cpp:330
 msgid "Center"
 msgstr "居中"
 
-#: userland/apps/reliefexcel/grid.cpp:314
+#: userland/apps/reliefexcel/chart.cpp:253
+msgid "Chart"
+msgstr "图表"
+
+#: userland/apps/reliefexcel/chart.cpp:330
+msgid "Chart title"
+msgstr "图表标题"
+
+#: userland/apps/reliefexcel/chart.cpp:383
+msgid "Chart title is too long"
+msgstr "图表标题过长"
+
+#: userland/apps/reliefexcel/chart.cpp:327
+msgid "Chart type"
+msgstr "图表类型"
+
+#: userland/apps/reliefexcel/window.cpp:350
+msgid "Chart..."
+msgstr "图表…"
+
+#: userland/apps/reliefexcel/window.cpp:351
+msgid "Charts"
+msgstr "图表"
+
+#: userland/apps/shared/printing.cpp:372
+msgid "Choose a printer to print."
+msgstr "请选择打印机。"
+
+#: configs/nls/messages/reliefexcel.c:15
+msgid "Choose an available source that does not depend on this pivot summary"
+msgstr "请选择可用且不依赖此透视表的数据源"
+
+#: userland/apps/reliefexcel/window.cpp:147
+msgid "Choose fill color..."
+msgstr "选择填充颜色…"
+
+#: userland/apps/reliefexcel/window.cpp:336
+msgid "Clear"
+msgstr "清除"
+
+#: userland/apps/reliefexcel/window.cpp:339
+msgid "Clear all"
+msgstr "清除全部"
+
+#: userland/apps/reliefexcel/grid.cpp:418
 msgid "Clear contents"
 msgstr "清除内容"
 
-#: userland/apps/reliefexcel/window.cpp:162
+#: userland/apps/reliefexcel/window.cpp:362
 msgid "Clear filters"
 msgstr "清除筛选"
 
-#: userland/apps/reliefexcel/window.cpp:140
+#: userland/apps/reliefexcel/window.cpp:338
+msgid "Clear formats"
+msgstr "清除格式"
+
+#: userland/apps/reliefexcel/window.cpp:911
+msgid "Clear selection"
+msgstr "取消全选"
+
+#: userland/apps/reliefexcel/window.cpp:326
 msgid "Clipboard"
 msgstr "剪贴板"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/reliefexcel/window.cpp:1006
 msgid "Close"
 msgstr "关闭"
 
-#: userland/apps/reliefexcel/window.cpp:433
+#: userland/apps/shared/printing.cpp:53
+msgid "Color"
+msgstr "彩色"
+
+#: userland/apps/reliefexcel/chart.cpp:328
+msgid "Column"
+msgstr "柱形图"
+
+#: userland/apps/reliefexcel/window.cpp:723
 msgid "Column:"
 msgstr "列："
 
-#: userland/apps/reliefexcel/window.cpp:152
+#: userland/apps/reliefexcel/window.cpp:345
 msgid "Columns"
 msgstr "列"
 
-#: userland/apps/reliefexcel/window.cpp:358
+#: userland/apps/reliefexcel/window.cpp:611
 msgid "Columns:"
 msgstr "列数："
 
-#: userland/apps/reliefexcel/window.cpp:356
+#: userland/apps/reliefexcel/window.cpp:958
+msgid "Comma"
+msgstr "逗号"
+
+#: userland/apps/reliefexcel/window.cpp:609
 msgid "Comma|Semicolon|Tab"
 msgstr "逗号|分号|制表符"
 
-#: userland/apps/reliefexcel/window.cpp:442
+#: userland/apps/reliefexcel/window.cpp:124
 msgid "Condition:"
 msgstr "条件："
 
-#: userland/apps/reliefexcel/window.cpp:442
+#: userland/apps/reliefexcel/window.cpp:340
+msgid "Conditional formatting"
+msgstr "条件格式"
+
+#: userland/apps/reliefexcel/window.cpp:118
+msgid "Conditional formatting rule"
+msgstr "条件格式规则"
+
+#: userland/apps/reliefexcel/window.cpp:340
+msgid "Conditional..."
+msgstr "条件格式…"
+
+#: userland/apps/shared/printing.cpp:323
+msgid "Connecting to the IPP printer..."
+msgstr "正在连接 IPP 打印机…"
+
+#: userland/apps/reliefexcel/window.cpp:732
 msgid "Contains|Equals|Greater than|Less than|Not empty"
 msgstr "包含|等于|大于|小于|非空"
 
-#: userland/apps/reliefexcel/grid.cpp:314
+#: userland/apps/shared/printing.cpp:161
+msgid "Copies"
+msgstr "份数"
+
+#: userland/apps/reliefexcel/grid.cpp:418
 msgid "Copy"
 msgstr "复制"
 
-#: configs/nls/messages/reliefexcel.c:13
+#: configs/nls/messages/reliefexcel.c:16
 msgid "Could not calculate imported worksheet"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:14
+#: configs/nls/messages/reliefexcel.c:17
 msgid "Could not calculate workbook or operation cancelled"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:15
+#: configs/nls/messages/reliefexcel.c:18
 msgid "Could not clean recovery reservation"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:16
+#: configs/nls/messages/reliefexcel.c:19
 msgid "Could not close recovery reservation"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:17
+#: configs/nls/messages/reliefexcel.c:20
 msgid "Could not close temporary save file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:18
+#: userland/apps/shared/print_cups.cpp:103
+msgid "Could not connect to the CUPS print service."
+msgstr "无法连接 CUPS 打印服务。"
+
+#: configs/nls/messages/reliefexcel.c:21
 msgid "Could not create recovery directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:19
+#: configs/nls/messages/reliefexcel.c:22
 msgid "Could not create recovery reservation"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:20
+#: configs/nls/messages/reliefexcel.c:23
 msgid "Could not create temporary save file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:21
+#: configs/nls/messages/reliefexcel.c:24
 msgid "Could not create temporary save path"
 msgstr ""
+
+#: userland/apps/shared/printing.cpp:382
+msgid "Could not create the temporary print document."
+msgstr "无法创建打印临时文件。"
 
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "无法解码图像"
 
-#: configs/nls/messages/reliefexcel.c:22
+#: userland/apps/shared/print_cups.cpp:163
+msgid "Could not discover printers."
+msgstr "无法查找打印机。"
+
+#: userland/apps/reliefexcel/print.cpp:347
+msgid "Could not draw the worksheet print page"
+msgstr "无法绘制工作表打印页"
+
+#: configs/nls/messages/reliefexcel.c:25
 msgid "Could not inspect delimited file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:23
+#: configs/nls/messages/reliefexcel.c:26
 msgid "Could not inspect file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:24
+#: configs/nls/messages/reliefexcel.c:27
 msgid "Could not inspect recovery directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:25
+#: configs/nls/messages/reliefexcel.c:28
 msgid "Could not inspect save target"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:26
+#: configs/nls/messages/reliefexcel.c:29
 msgid "Could not inspect workbook"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:27
+#: configs/nls/messages/reliefexcel.c:30
 msgid "Could not lock recovery file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:28
+#: configs/nls/messages/reliefexcel.c:31
 msgid "Could not open delimited file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:29
+#: configs/nls/messages/reliefexcel.c:32
 msgid "Could not open recovery lock"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:30
+#: configs/nls/messages/reliefexcel.c:33
 msgid "Could not open save directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:31
+#: userland/apps/shared/print_cups.cpp:123
+msgid "Could not open the selected printer."
+msgstr "无法连接所选打印机。"
+
+#: userland/apps/shared/printing.cpp:390
+msgid "Could not open the temporary print document."
+msgstr "无法打开打印临时文件。"
+
+#: configs/nls/messages/reliefexcel.c:34
 msgid "Could not open workbook"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:32
+#: configs/nls/messages/reliefexcel.c:35
 msgid "Could not preserve workbook permissions"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:33
+#: configs/nls/messages/reliefexcel.c:36
 msgid "Could not read delimited file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:34
+#: userland/apps/shared/print_cups.cpp:311
+msgid "Could not read the temporary print document."
+msgstr "无法读取打印临时文件。"
+
+#: configs/nls/messages/reliefexcel.c:37
 msgid "Could not read workbook"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:35
+#: userland/apps/shared/print_render.cpp:119
+msgid "Could not render the print document."
+msgstr "无法生成打印文档。"
+
+#: userland/apps/shared/printing.cpp:97
+msgid "Could not render the print preview."
+msgstr "无法生成打印预览。"
+
+#: configs/nls/messages/reliefexcel.c:38
 msgid "Could not replace saved file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:36
+#: configs/nls/messages/reliefexcel.c:39
 msgid "Could not reserve a unique recovery file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:37
+#: configs/nls/messages/reliefexcel.c:40
 msgid "Could not reserve recovery file"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:688
+#: userland/apps/reliefexcel/window.cpp:1285
 msgid "Could not save the recovery copy"
 msgstr "无法保存恢复副本"
 
-#: configs/nls/messages/reliefexcel.c:38
+#: configs/nls/messages/reliefexcel.c:41
 msgid "Could not secure recovery directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:39
+#: configs/nls/messages/reliefexcel.c:42
 msgid "Could not secure recovery lock"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:40
+#: configs/nls/messages/reliefexcel.c:43
 msgid "Could not secure recovery reservation"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:41
+#: userland/apps/shared/printing.cpp:386
+msgid "Could not secure the temporary print document."
+msgstr "无法保护打印临时文件。"
+
+#: configs/nls/messages/reliefexcel.c:44
 msgid "Could not sync save directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:42
+#: configs/nls/messages/reliefexcel.c:45
 msgid "Could not sync temporary save file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:43
+#: configs/nls/messages/reliefexcel.c:46
 msgid "Could not write workbook"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:267
+#: userland/apps/reliefexcel/pivot.cpp:93
+msgid "Count"
+msgstr "计数"
+
+#: userland/apps/reliefexcel/window.cpp:496
 msgid "Count:"
 msgstr "计数："
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "Counts nonempty cells."
-msgstr "统计非空单元格的数量。"
-
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "Counts numeric cells."
-msgstr "统计包含数值的单元格数量。"
-
-#: userland/apps/fltk_support.h:57
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "创建新目录"
 
-#: userland/apps/reliefexcel/window.cpp:139
+#: userland/apps/reliefexcel/pivot.cpp:86
+msgid "Create summary"
+msgstr "创建汇总"
+
+#: userland/apps/reliefexcel/window.cpp:325
 msgid "Ctrl+C"
 msgstr "Ctrl+C"
 
-#: userland/apps/reliefexcel/window.cpp:140
+#: userland/apps/reliefexcel/window.cpp:326
 msgid "Ctrl+D"
 msgstr "Ctrl+D"
 
-#: userland/apps/reliefexcel/window.cpp:163
+#: userland/apps/reliefexcel/window.cpp:363
 msgid "Ctrl+F"
 msgstr "Ctrl+F"
 
-#: userland/apps/reliefexcel/window.cpp:163
+#: userland/apps/reliefexcel/window.cpp:365
+msgid "Ctrl+G"
+msgstr "Ctrl+G"
+
+#: userland/apps/reliefexcel/window.cpp:363
 msgid "Ctrl+H"
 msgstr "Ctrl+H"
 
-#: userland/apps/reliefexcel/window.cpp:148
+#: userland/apps/reliefexcel/window.cpp:335
 msgid "Ctrl+R"
 msgstr "Ctrl+R"
 
-#: userland/apps/reliefexcel/window.cpp:139
+#: userland/apps/reliefexcel/window.cpp:325
 msgid "Ctrl+V"
 msgstr "Ctrl+V"
 
-#: userland/apps/reliefexcel/window.cpp:139
+#: userland/apps/reliefexcel/window.cpp:325
 msgid "Ctrl+X"
 msgstr "Ctrl+X"
 
-#: userland/apps/reliefexcel/window.cpp:147
+#: userland/apps/reliefexcel/window.cpp:333
 msgid "Currency"
 msgstr "货币"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/reliefexcel/window.cpp:1102
+msgid "Current sheet"
+msgstr "当前工作表"
+
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "自定义筛选器"
 
-#: userland/apps/reliefexcel/grid.cpp:314
+#: userland/apps/reliefexcel/grid.cpp:418
 msgid "Cut"
 msgstr "剪切"
 
-#: userland/apps/reliefexcel/window.cpp:86
+#: userland/apps/reliefexcel/window.cpp:272
 msgid "Data"
 msgstr "数据"
 
-#: userland/apps/reliefexcel/window.cpp:164
+#: userland/apps/reliefexcel/window.cpp:364
 msgid "Data exchange"
 msgstr "数据交换"
 
-#: userland/apps/reliefexcel/window.cpp:499
+#: userland/apps/reliefexcel/window.cpp:369
+msgid "Data tools"
+msgstr "数据工具"
+
+#: userland/apps/reliefexcel/window.cpp:332
 msgid "Date"
 msgstr "日期"
 
-#: userland/apps/reliefexcel/window.cpp:152
+#: userland/apps/reliefexcel/chart.cpp:348
+msgid "Delete chart"
+msgstr "删除图表"
+
+#: userland/apps/reliefexcel/window.cpp:345
 msgid "Delete column"
 msgstr "删除列"
 
-#: userland/apps/reliefexcel/window.cpp:151
+#: userland/apps/reliefexcel/window.cpp:344
 msgid "Delete row"
 msgstr "删除行"
 
-#: userland/apps/reliefexcel/window.cpp:153
+#: userland/apps/reliefexcel/window.cpp:772
+msgid "Delete rule"
+msgstr "删除规则"
+
+#: userland/apps/reliefexcel/window.cpp:346
 msgid "Delete sheet"
 msgstr "删除工作表"
 
-#: userland/apps/reliefexcel/window.cpp:627
+#: userland/apps/reliefexcel/window.cpp:1203
 msgid "Delete this worksheet? You can undo this operation."
 msgstr "删除当前工作表？此操作可以撤销。"
 
-#: configs/nls/messages/reliefexcel.c:44
+#: configs/nls/messages/reliefexcel.c:47
 msgid "Delimited field exceeds resource limits"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:45
+#: configs/nls/messages/reliefexcel.c:48
 msgid "Delimited field exceeds the text limit"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:46
+#: configs/nls/messages/reliefexcel.c:49
 msgid "Delimited file has an invalid size or type"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:47
+#: configs/nls/messages/reliefexcel.c:50
 msgid "Delimited file is truncated"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:48
+#: configs/nls/messages/reliefexcel.c:51
 msgid "Delimited file path is empty"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:49
+#: configs/nls/messages/reliefexcel.c:52
 msgid "Delimited input exceeds the resource limit"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:50
+#: configs/nls/messages/reliefexcel.c:53
 msgid "Delimited input exceeds worksheet dimensions"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:51
+#: configs/nls/messages/reliefexcel.c:54
 msgid "Delimited output exceeds resource limits"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:52
+#: configs/nls/messages/reliefexcel.c:55
 msgid "Delimited output exceeds the resource limit"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:53
+#: configs/nls/messages/reliefexcel.c:56
 msgid "Delimited text contains invalid UTF-8 or a NUL byte"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:499
+#: userland/apps/reliefexcel/window.cpp:957
+msgid "Delimiter:"
+msgstr "分隔符"
+
+#: userland/apps/reliefexcel/window.cpp:1037
 msgid "Description"
 msgstr "说明"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Dinner"
 msgstr "晚餐"
 
-#: userland/apps/reliefexcel/window.cpp:709
+#: userland/apps/reliefexcel/window.cpp:854
+msgid "Direction:"
+msgstr "方向"
+
+#: userland/apps/reliefexcel/window.cpp:1306
 msgid "Discard"
 msgstr "放弃"
 
-#: userland/apps/reliefexcel/window.cpp:300
+#: userland/apps/reliefexcel/window.cpp:532
 msgid "Discard changes"
 msgstr "放弃更改"
 
-#: userland/apps/reliefexcel/window.cpp:168
+#: userland/apps/reliefexcel/window.cpp:374
 msgid "Display"
 msgstr "显示"
 
-#: configs/nls/messages/reliefexcel.c:54
+#: userland/apps/shared/printing.cpp:440
+msgid "Document"
+msgstr "文档"
+
+#: userland/apps/shared/printing.cpp:234
+msgid "Document paper size"
+msgstr "文档纸张尺寸"
+
+#: userland/apps/reliefexcel/window.cpp:855
+msgid "Down"
+msgstr "向下"
+
+#: configs/nls/messages/reliefexcel.c:57
 msgid "Duplicate or unordered cell coordinate"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:55
+#: userland/apps/reliefexcel/window.cpp:944
+msgid "Duplicate rows removed: %u"
+msgstr "已删除 %u 个重复行"
+
+#: userland/apps/reliefexcel/window.cpp:348
+msgid "Duplicate sheet"
+msgstr "复制工作表"
+
+#: configs/nls/messages/reliefexcel.c:58
 msgid "Duplicate worksheet identifier"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:56
+#: configs/nls/messages/reliefexcel.c:59
 msgid "Duplicate worksheet name"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:105
+#: configs/nls/messages/reliefexcel.c:74
+msgid "Each series must start with a numeric value"
+msgstr "每个序列都必须以数字开头"
+
+#: userland/apps/reliefexcel/window.cpp:291
 msgid "Edit cell content or formula; Enter applies the change"
 msgstr "编辑单元格内容或公式，按 Enter 应用"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/pivot.cpp:74
+msgid "Edit pivot summary"
+msgstr "编辑透视表"
+
+#: userland/apps/reliefexcel/window.cpp:354
+msgid "Edit pivot..."
+msgstr "编辑透视表…"
+
+#: userland/apps/reliefexcel/window.cpp:830
+msgid "Edit rule..."
+msgstr "编辑规则…"
+
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Electricity"
 msgstr "电费"
 
-#: userland/apps/reliefexcel/window.cpp:667
+#: userland/apps/reliefexcel/chart.cpp:379
+msgid "Enter a cell or range between A1 and XFD1048576"
+msgstr "请输入 A1 到 XFD1048576 之间的单元格或区域"
+
+#: userland/apps/reliefexcel/window.cpp:878
+msgid "Enter a finite number for the step."
+msgstr "请输入有限的步长数值。"
+
+#: userland/apps/shared/print_cups.cpp:179
+msgid "Enter a printer address such as ipp://printer.local/ipp/print."
+msgstr "请输入打印机地址，例如 ipp://printer.local/ipp/print。"
+
+#: userland/apps/reliefexcel/window.cpp:1264
 msgid "Enter a zoom value from 25 to 400"
 msgstr "请输入 25 到 400 之间的缩放比例"
 
-#: userland/apps/reliefexcel/window.cpp:201
-msgid "Enter an address between A1 and IV10000"
-msgstr "请输入 A1 到 IV10000 范围内的地址"
+#: userland/apps/reliefexcel/window.cpp:794
+msgid "Enter at least one value, with up to 256 UTF-8 bytes per line"
+msgstr "请输入至少一项，每行最多 256 个 UTF-8 字节"
 
-#: userland/apps/reliefexcel/window.cpp:475
+#: userland/apps/reliefexcel/window.cpp:767
+msgid "Enter one allowed value per line (up to 64)."
+msgstr "每行输入一个允许的值，最多 64 项。"
+
+#: userland/apps/reliefexcel/window.cpp:1013
 msgid "Enter text to find"
 msgstr "请输入查找内容"
 
-#: userland/apps/reliefexcel/window.cpp:159
+#: userland/apps/reliefexcel/window.cpp:182
+msgid "Enter valid numbers or text for the selected condition"
+msgstr "请输入所选条件需要的有效数字或文字"
+
+#: userland/apps/shared/print_render.cpp:82
+msgid "Enter valid page numbers, such as 1,3-5, within the document."
+msgstr "请输入文档范围内的有效页码，例如 1,3-5。"
+
+#: userland/apps/reliefexcel/window.cpp:1102
+msgid "Entire workbook"
+msgstr "整个工作簿"
+
+#: userland/apps/reliefexcel/window.cpp:87
+msgid "Equal to"
+msgstr "等于"
+
+#: userland/apps/reliefexcel/window.cpp:359
 msgid "Examples: =SUM(B2:B20)    =IF(C2>0,C2,0)"
 msgstr "示例：=SUM(B2:B20)    =IF(C2>0,C2,0)"
 
-#: userland/apps/reliefexcel/window.cpp:85
+#: userland/apps/reliefexcel/window.cpp:271
 msgid "Exit"
 msgstr "退出"
 
-#: userland/apps/reliefexcel/window.cpp:499
+#: userland/apps/reliefexcel/window.cpp:1037
 msgid "Expense"
 msgstr "支出"
 
-#: userland/apps/reliefexcel/window.cpp:562
+#: userland/apps/reliefexcel/window.cpp:1116
 msgid "Export"
 msgstr "导出"
 
-#: userland/apps/reliefexcel/window.cpp:164
+#: userland/apps/reliefexcel/window.cpp:364
 msgid "Export CSV"
 msgstr "导出 CSV"
 
-#: userland/apps/reliefexcel/window.cpp:84
+#: userland/apps/reliefexcel/window.cpp:269
 msgid "Export CSV..."
 msgstr "导出 CSV…"
 
-#: configs/nls/messages/reliefexcel.c:57
+#: configs/nls/messages/reliefexcel.c:60
 msgid "Export range exceeds resource limits"
 msgstr ""
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: userland/apps/reliefexcel/window.cpp:80
+#: userland/apps/reliefexcel/window.cpp:265
 msgid "File"
 msgstr "文件"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "文件系统"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "文件名："
 
-#: configs/nls/messages/reliefexcel.c:58
+#: configs/nls/messages/reliefexcel.c:61
 msgid "File path is empty"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:59
+#: configs/nls/messages/reliefexcel.c:62
 msgid "File stamp requires a regular file"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:143
+#: userland/apps/reliefexcel/window.cpp:851
+msgid "Fill Series"
+msgstr "填充序列"
+
+#: userland/apps/reliefexcel/window.cpp:369
+msgid "Fill Series..."
+msgstr "填充序列…"
+
+#: userland/apps/reliefexcel/window.cpp:154
 msgid "Fill color"
 msgstr "填充色"
 
-#: userland/apps/reliefexcel/window.cpp:140
+#: userland/apps/reliefexcel/window.cpp:326
 msgid "Fill down"
 msgstr "向下填充"
 
-#: userland/apps/reliefexcel/window.cpp:148
+#: userland/apps/reliefexcel/window.cpp:335
 msgid "Fill right"
 msgstr "向右填充"
 
-#: userland/apps/reliefexcel/window.cpp:162
+#: userland/apps/reliefexcel/window.cpp:362
 msgid "Filter"
 msgstr "筛选"
 
-#: userland/apps/reliefexcel/window.cpp:445
+#: userland/apps/reliefexcel/window.cpp:735
 msgid "Filtering hides rows and preserves their contents."
 msgstr "筛选只隐藏行，不会删除其中的数据。"
 
-#: userland/apps/reliefexcel/grid.cpp:314
+#: userland/apps/reliefexcel/grid.cpp:418
 msgid "Find"
 msgstr "查找"
 
-#: userland/apps/reliefexcel/window.cpp:163
+#: userland/apps/reliefexcel/window.cpp:363
 msgid "Find and replace"
 msgstr "查找与替换"
 
-#: userland/apps/reliefexcel/window.cpp:468
+#: userland/apps/reliefexcel/window.cpp:668
+msgid "Find function:"
+msgstr "查找函数："
+
+#: userland/apps/reliefexcel/window.cpp:1006
 msgid "Find next"
 msgstr "查找下一个"
 
-#: userland/apps/reliefexcel/window.cpp:465
+#: userland/apps/reliefexcel/window.cpp:1003
 msgid "Find:"
 msgstr "查找:"
 
-#: userland/apps/reliefexcel/window.cpp:441
+#: userland/apps/shared/printing.cpp:270
+msgid "Finding printers..."
+msgstr "正在查找打印机…"
+
+#: userland/apps/reliefexcel/chart.cpp:344
+msgid "First column contains labels"
+msgstr "首列为类别标签"
+
+#: userland/apps/reliefexcel/chart.cpp:343
+msgid "First row contains headings"
+msgstr "首行为列标题"
+
+#: userland/apps/reliefexcel/window.cpp:731
 msgid "First row is a header"
 msgstr "首行为表头"
 
-#: userland/apps/reliefexcel/window.cpp:143
+#: userland/apps/reliefexcel/window.cpp:1103
+msgid "Fit all columns on one page"
+msgstr "所有列适应一页宽"
+
+#: userland/apps/reliefexcel/window.cpp:329
 msgid "Font"
 msgstr "字体"
 
-#: userland/apps/reliefexcel/window.cpp:141
+#: userland/apps/reliefexcel/window.cpp:327
 msgid "Font size"
 msgstr "字号"
 
-#: userland/apps/reliefexcel/window.cpp:502
+#: userland/apps/reliefexcel/window.cpp:1040
 msgid "Food"
 msgstr "餐饮"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Food expenses"
 msgstr "餐饮支出"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Food purchases"
 msgstr "餐饮笔数"
 
-#: userland/apps/reliefexcel/window.cpp:86
+#: userland/apps/reliefexcel/window.cpp:272
 msgid "Formulas"
 msgstr "公式"
 
-#: userland/apps/reliefexcel/window.cpp:167
+#: userland/apps/reliefexcel/window.cpp:373
 msgid "Freeze both"
 msgstr "冻结首行首列"
 
-#: userland/apps/reliefexcel/window.cpp:166
+#: userland/apps/reliefexcel/window.cpp:372
 msgid "Freeze first column"
 msgstr "冻结首列"
 
-#: userland/apps/reliefexcel/window.cpp:166
+#: userland/apps/reliefexcel/window.cpp:372
 msgid "Freeze first row"
 msgstr "冻结首行"
 
-#: userland/apps/reliefexcel/window.cpp:167
+#: userland/apps/reliefexcel/window.cpp:373
 msgid "Freeze panes"
 msgstr "冻结窗格"
 
-#: userland/apps/reliefexcel/window.cpp:412
-msgid "Function:"
-msgstr "函数："
-
-#: userland/apps/reliefexcel/window.cpp:157
+#: userland/apps/reliefexcel/window.cpp:357
 msgid "Functions"
 msgstr "函数"
 
-#: userland/apps/reliefexcel/window.cpp:146
+#: userland/apps/reliefexcel/window.cpp:332
 msgid "General"
 msgstr "常规"
 
-#: userland/apps/reliefexcel/window.cpp:168
+#: userland/apps/reliefexcel/window.cpp:365
+msgid "Go To..."
+msgstr "定位…"
+
+#: userland/apps/reliefexcel/pivot.cpp:210
+msgid "Grand total"
+msgstr "总计"
+
+#: userland/apps/reliefexcel/window.cpp:87
+msgid "Greater than"
+msgstr "大于"
+
+#: userland/apps/reliefexcel/window.cpp:374
 msgid "Gridlines"
 msgstr "网格线"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Groceries"
 msgstr "买菜"
 
-#: userland/apps/reliefexcel/window.cpp:86
+#: userland/apps/reliefexcel/pivot.cpp:76
+msgid "Group columns by:"
+msgstr "列分组字段："
+
+#: userland/apps/reliefexcel/pivot.cpp:75
+msgid "Group rows by:"
+msgstr "行分组字段："
+
+#: userland/apps/reliefexcel/window.cpp:858
+msgid "Growth"
+msgstr "等比"
+
+#: userland/apps/reliefexcel/window.cpp:88
+msgid "Has an error"
+msgstr "有计算错误"
+
+#: userland/apps/reliefexcel/window.cpp:272
 msgid "Home tab"
 msgstr "开始"
 
@@ -646,31 +989,35 @@ msgstr "开始"
 msgid "I/O error"
 msgstr "输入输出错误"
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "IF(condition, value_if_true, value_if_false)"
-msgstr "IF(条件, 成立时的值, 不成立时的值)"
+#: userland/apps/shared/printing.cpp:155
+msgid "IPP printer address"
+msgstr "IPP 打印机地址"
 
-#: userland/apps/reliefexcel/window.cpp:372
+#: userland/apps/reliefexcel/window.cpp:625
 msgid "Import"
 msgstr "导入"
 
-#: userland/apps/reliefexcel/window.cpp:164
+#: userland/apps/reliefexcel/window.cpp:364
 msgid "Import CSV"
 msgstr "导入 CSV"
 
-#: userland/apps/reliefexcel/window.cpp:84
+#: userland/apps/reliefexcel/window.cpp:269
 msgid "Import CSV..."
 msgstr "导入 CSV…"
 
-#: configs/nls/messages/reliefexcel.c:60
+#: configs/nls/messages/reliefexcel.c:63
 msgid "Import exceeds the cell limit"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:499
+#: userland/apps/reliefexcel/pivot.cpp:165
+msgid "Include the header row and all rows you want to summarize."
+msgstr "请选择标题行及所有需要汇总的数据行。"
+
+#: userland/apps/reliefexcel/window.cpp:1037
 msgid "Income"
 msgstr "收入"
 
-#: configs/nls/messages/reliefexcel.c:61
+#: configs/nls/messages/reliefexcel.c:64
 msgid "Incomplete temporary save file"
 msgstr ""
 
@@ -678,1018 +1025,1598 @@ msgstr ""
 msgid "Input is too long"
 msgstr "输入内容过长"
 
-#: userland/apps/reliefexcel/window.cpp:86
+#: userland/apps/reliefexcel/window.cpp:272
 msgid "Insert"
 msgstr "插入"
 
-#: userland/apps/reliefexcel/window.cpp:152
+#: userland/apps/reliefexcel/window.cpp:345
 msgid "Insert column"
 msgstr "插入列"
 
-#: userland/apps/reliefexcel/window.cpp:104
+#: userland/apps/reliefexcel/window.cpp:290
 msgid "Insert function"
 msgstr "插入函数"
 
-#: userland/apps/reliefexcel/window.cpp:151
+#: userland/apps/reliefexcel/window.cpp:344
 msgid "Insert row"
 msgstr "插入行"
 
-#: configs/nls/messages/reliefexcel.c:62
+#: configs/nls/messages/reliefexcel.c:65
 msgid "Invalid active worksheet or identifier sequence"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:63
+#: configs/nls/messages/reliefexcel.c:66
 msgid "Invalid cell coordinate or style"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:64
+#: configs/nls/messages/reliefexcel.c:67
 msgid "Invalid cell style"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:65
+#: configs/nls/messages/reliefexcel.c:68
 msgid "Invalid cell text"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:66
+#: configs/nls/messages/reliefexcel.c:69
 msgid "Invalid column dimensions"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:67
+#: configs/nls/messages/reliefexcel.c:70
 msgid "Invalid column width"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:68
+#: configs/nls/messages/reliefexcel.c:71
+msgid "Invalid conditional formatting rule"
+msgstr "条件格式规则无效"
+
+#: configs/nls/messages/reliefexcel.c:72
 msgid "Invalid delimited range"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:69
+#: configs/nls/messages/reliefexcel.c:73
 msgid "Invalid field delimiter"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:70
+#: configs/nls/messages/reliefexcel.c:75
 msgid "Invalid filter metadata"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:71
+#: configs/nls/messages/reliefexcel.c:76
 msgid "Invalid filter range"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:72
+#: configs/nls/messages/reliefexcel.c:77
 msgid "Invalid merged range"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:73
+#: configs/nls/messages/reliefexcel.c:78
 msgid "Invalid merged range count"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:74
+#: userland/apps/reliefexcel/chart.cpp:311
+msgid "Invalid or too many charts"
+msgstr "图表无效或数量超过上限"
+
+#: configs/nls/messages/reliefexcel.c:80
+msgid "Invalid or too many validation rules"
+msgstr "数据验证规则无效或数量超过上限"
+
+#: configs/nls/messages/reliefexcel.c:81
+msgid "Invalid pivot summary settings"
+msgstr "透视表设置无效"
+
+#: userland/apps/shared/print_cups.cpp:334
+msgid "Invalid print document or paper size."
+msgstr "打印文档或纸张尺寸无效。"
+
+#: configs/nls/messages/reliefexcel.c:82
 msgid "Invalid row dimensions"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:75
+#: configs/nls/messages/reliefexcel.c:83
 msgid "Invalid row height"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:207
+#: configs/nls/messages/reliefexcel.c:234
 msgid "Invalid workbook header or length"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:76
+#: configs/nls/messages/reliefexcel.c:84
 msgid "Invalid workbook metadata"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:77
+#: configs/nls/messages/reliefexcel.c:85
+msgid "Invalid worksheet chart"
+msgstr "工作表图表无效"
+
+#: configs/nls/messages/reliefexcel.c:86
 msgid "Invalid worksheet filter"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:78
+#: configs/nls/messages/reliefexcel.c:87
 msgid "Invalid worksheet flags"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:79
+#: configs/nls/messages/reliefexcel.c:88
 msgid "Invalid worksheet name or identifier"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:80
+#: configs/nls/messages/reliefexcel.c:89
+msgid "Invalid worksheet validation rule"
+msgstr "工作表的验证规则无效"
+
+#: configs/nls/messages/reliefexcel.c:90
 msgid "Invalid worksheet view settings"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:142
+#: userland/apps/reliefexcel/window.cpp:328
 msgid "Italic"
 msgstr "斜体"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Item"
 msgstr "项目"
 
-#: userland/apps/reliefexcel/window.cpp:709
+#: userland/apps/shared/printing.cpp:431
+msgid "Landscape"
+msgstr "横向"
+
+#: userland/apps/reliefexcel/window.cpp:1306
 msgid "Later"
 msgstr "稍后"
 
-#: userland/apps/reliefexcel/window.cpp:498
+#: userland/apps/shared/printing.cpp:437
+msgid "Leave blank for all pages, or enter 1,3-5."
+msgstr "留空打印全部页面，或输入 1,3-5。"
+
+#: userland/apps/reliefexcel/window.cpp:1036
 msgid "Ledger"
 msgstr "记账明细"
 
-#: userland/apps/reliefexcel/window.cpp:144
+#: userland/apps/reliefexcel/window.cpp:330
 msgid "Left"
 msgstr "左对齐"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/window.cpp:87
+msgid "Less than"
+msgstr "小于"
+
+#: userland/apps/reliefexcel/chart.cpp:328
+msgid "Line"
+msgstr "折线图"
+
+#: userland/apps/reliefexcel/window.cpp:858
+msgid "Linear"
+msgstr "等差"
+
+#: userland/apps/reliefexcel/window.cpp:759
+msgid "List validation"
+msgstr "下拉列表验证"
+
+#: userland/apps/reliefexcel/window.cpp:140
+msgid "Lower value:"
+msgstr "下限："
+
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Lunch"
 msgstr "午餐"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "管理收藏夹"
 
-#: userland/apps/reliefexcel/window.cpp:467
+#: userland/apps/reliefexcel/window.cpp:1005
 msgid "Match case"
 msgstr "区分大小写"
 
-#: userland/apps/reliefexcel/window.cpp:145
+#: userland/apps/reliefexcel/pivot.cpp:93
+msgid "Maximum"
+msgstr "最大值"
+
+#: userland/apps/reliefexcel/window.cpp:331
 msgid "Merge"
 msgstr "合并单元格"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/pivot.cpp:93
+msgid "Minimum"
+msgstr "最小值"
+
+#: userland/apps/shared/printing.cpp:54
+msgid "Monochrome"
+msgstr "黑白"
+
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Monthly rent"
 msgstr "月租"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Monthly salary"
 msgstr "每月工资"
 
-#: userland/apps/reliefexcel/window.cpp:154
+#: userland/apps/reliefexcel/window.cpp:831
+msgid "Move down"
+msgstr "下移"
+
+#: userland/apps/reliefexcel/window.cpp:347
 msgid "Move sheet left"
 msgstr "工作表左移"
 
-#: userland/apps/reliefexcel/window.cpp:154
+#: userland/apps/reliefexcel/window.cpp:349
 msgid "Move sheet right"
 msgstr "工作表右移"
 
-#: userland/apps/reliefexcel/window.cpp:82
+#: userland/apps/reliefexcel/window.cpp:831
+msgid "Move up"
+msgstr "上移"
+
+#: userland/apps/reliefexcel/window.cpp:267
 msgid "New"
 msgstr "新建"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新建目录？"
 
-#: userland/apps/reliefexcel/window.cpp:153
+#: userland/apps/reliefexcel/window.cpp:830
+msgid "New rule..."
+msgstr "新建规则…"
+
+#: userland/apps/reliefexcel/window.cpp:346
 msgid "New sheet"
 msgstr "新建工作表"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/reliefexcel/pivot.cpp:168
+msgid "Next"
+msgstr "下一步"
+
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "否"
 
-#: userland/apps/reliefexcel/window.cpp:143
+#: userland/apps/reliefexcel/window.cpp:329
 msgid "No borders"
 msgstr "无边框"
 
-#: userland/apps/reliefexcel/window.cpp:477
+#: userland/apps/reliefexcel/window.cpp:988
+msgid "No changes to the selected cells"
+msgstr "选中的单元格没有发生变化"
+
+#: userland/apps/reliefexcel/window.cpp:1015
 msgid "No matching cell found"
 msgstr "未找到匹配的单元格"
 
-#: configs/nls/messages/reliefexcel.c:81
+#: userland/apps/reliefexcel/window.cpp:695
+msgid "No matching functions"
+msgstr "没有匹配的函数"
+
+#: userland/apps/shared/printing.cpp:136
+msgid "No pages to preview"
+msgstr "没有可预览的页面"
+
+#: configs/nls/messages/reliefexcel.c:91
 msgid "No per-user state directory is available"
 msgstr ""
 
-#: userland/apps/reliefexcel/grid.cpp:58
+#: userland/apps/shared/printing.cpp:289
+msgid "No printers found. Enter an IPP address or configure a CUPS printer."
+msgstr "未找到打印机。请输入 IPP 地址或配置 CUPS 打印机。"
+
+#: userland/apps/reliefexcel/pivot.cpp:145
+msgid "No worksheets are available as a pivot source"
+msgstr "没有可用作透视表来源的工作表"
+
+#: userland/apps/reliefexcel/pivot.cpp:55
+msgid "None"
+msgstr "无"
+
+#: userland/apps/reliefexcel/window.cpp:88
+msgid "Not blank"
+msgstr "非空白"
+
+#: userland/apps/reliefexcel/chart.cpp:210
 msgid "Not enough memory"
 msgstr "内存不足"
 
-#: configs/nls/messages/reliefexcel.c:82
+#: configs/nls/messages/reliefexcel.c:92
 msgid "Not enough memory to build delimited output"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:83
+#: configs/nls/messages/reliefexcel.c:93
 msgid "Not enough memory to build recovery lock path"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:84
+#: configs/nls/messages/reliefexcel.c:94
 msgid "Not enough memory to create recovery directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:85
+#: userland/apps/reliefexcel/print.cpp:279
+msgid "Not enough memory to draw the worksheet"
+msgstr "内存不足，无法绘制工作表"
+
+#: configs/nls/messages/reliefexcel.c:95
 msgid "Not enough memory to import worksheet"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:86
+#: configs/nls/messages/reliefexcel.c:96
 msgid "Not enough memory to import worksheet cell"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:87
+#: configs/nls/messages/reliefexcel.c:97
 msgid "Not enough memory to locate recovery directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:88
+#: userland/apps/reliefexcel/print.cpp:93
+msgid "Not enough memory to paginate the worksheet"
+msgstr "内存不足，无法为工作表分页"
+
+#: configs/nls/messages/reliefexcel.c:98
 msgid "Not enough memory to read cell input"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:89
+#: configs/nls/messages/reliefexcel.c:99
 msgid "Not enough memory to read cell style"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:90
+#: configs/nls/messages/reliefexcel.c:100
 msgid "Not enough memory to read cells"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:91
+#: configs/nls/messages/reliefexcel.c:101
 msgid "Not enough memory to read delimited file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:92
+#: configs/nls/messages/reliefexcel.c:102
 msgid "Not enough memory to read filters"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:93
+#: configs/nls/messages/reliefexcel.c:103
 msgid "Not enough memory to read merged ranges"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:94
+#: configs/nls/messages/reliefexcel.c:104
 msgid "Not enough memory to read workbook"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:95
+#: configs/nls/messages/reliefexcel.c:105
 msgid "Not enough memory to read workbook text"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:96
+#: configs/nls/messages/reliefexcel.c:106
 msgid "Not enough memory to read worksheets"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:97
+#: configs/nls/messages/reliefexcel.c:107
 msgid "Not enough memory to reserve recovery file"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:98
+#: configs/nls/messages/reliefexcel.c:108
 msgid "Not enough memory to return recovery path"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:99
+#: configs/nls/messages/reliefexcel.c:109
 msgid "Not enough memory to save workbook"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:100
+#: configs/nls/messages/reliefexcel.c:110
 msgid "Not enough memory to sync save directory"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:101
+#: configs/nls/messages/reliefexcel.c:111
 msgid "Not enough memory to validate merged ranges"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:146
+#: userland/apps/reliefexcel/window.cpp:87
+msgid "Not equal to"
+msgstr "不等于"
+
+#: userland/apps/reliefexcel/window.cpp:332
 msgid "Number"
 msgstr "数字"
 
-#: userland/apps/reliefexcel/window.cpp:147
+#: userland/apps/reliefexcel/window.cpp:334
 msgid "Number format"
 msgstr "数字格式"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/reliefexcel/window.cpp:162
 msgid "OK"
 msgstr "确定"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Office supplies"
 msgstr "办公用品"
 
-#: userland/apps/reliefexcel/window.cpp:617
+#: userland/apps/shared/printing.cpp:45
+msgid "One-sided"
+msgstr "单面"
+
+#: userland/apps/reliefexcel/window.cpp:1191
 msgid "Only the upper-left cell's content is kept when merging. Continue?"
 msgstr "合并后只保留左上角单元格的内容，是否继续？"
 
-#: userland/apps/reliefexcel/window.cpp:311
+#: userland/apps/reliefexcel/pivot.cpp:79
+msgid "Only use rows visible after filtering"
+msgstr "仅汇总筛选后可见的行"
+
+#: userland/apps/reliefexcel/chart.cpp:259
+msgid "Open"
+msgstr "打开"
+
+#: userland/apps/reliefexcel/window.cpp:543
 msgid "Open workbook"
 msgstr "打开工作簿"
 
-#: userland/apps/reliefexcel/window.cpp:82
+#: userland/apps/reliefexcel/window.cpp:267
 msgid "Open..."
 msgstr "打开…"
 
-#: configs/nls/messages/reliefexcel.c:102
+#: configs/nls/messages/reliefexcel.c:112
 msgid "Operation cancelled"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:103
+#: userland/apps/shared/printing.cpp:158
+msgid "Orientation"
+msgstr "方向"
+
+#: configs/nls/messages/reliefexcel.c:113
 msgid "Overlapping merged ranges"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:533
+#: userland/apps/reliefexcel/window.cpp:1071
 msgid "Overspent"
 msgstr "已超支"
 
-#: userland/apps/reliefexcel/grid.cpp:314
+#: userland/apps/shared/printing.cpp:341
+msgid "Page %zu of %zu"
+msgstr "第 %zu 页，共 %zu 页"
+
+#: userland/apps/shared/printing.cpp:162
+msgid "Pages (blank for all)"
+msgstr "页码（留空打印全部）"
+
+#: userland/apps/shared/printing.cpp:157
+msgid "Paper"
+msgstr "纸张"
+
+#: userland/apps/reliefexcel/grid.cpp:418
 msgid "Paste"
 msgstr "粘贴"
 
-#: userland/apps/reliefexcel/grid.cpp:314
+#: userland/apps/reliefexcel/grid.cpp:418
 msgid "Paste values"
 msgstr "粘贴数值"
 
-#: userland/apps/reliefexcel/window.cpp:147
+#: userland/apps/reliefexcel/window.cpp:333
 msgid "Percent"
 msgstr "百分比"
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/reliefexcel/chart.cpp:328
+msgid "Pie"
+msgstr "饼图"
+
+#: userland/apps/reliefexcel/chart.cpp:174
+msgid "Pie charts need at least one positive value."
+msgstr "饼图至少需要一个正数。"
+
+#: userland/apps/reliefexcel/chart.cpp:163
+msgid "Pie charts need one numeric series with no negative values."
+msgstr "饼图需要一组不含负数的数值。"
+
+#: userland/apps/reliefexcel/pivot.cpp:153
+msgid "Pivot source"
+msgstr "透视表数据源"
+
+#: userland/apps/reliefexcel/pivot.cpp:74
+msgid "Pivot table"
+msgstr "数据透视表"
+
+#: userland/apps/reliefexcel/pivot.cpp:217
+msgid "Pivot%u"
+msgstr "透视表%u"
+
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "请选择已存在的文件！"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/shared/printing.cpp:430
+msgid "Portrait"
+msgstr "纵向"
+
+#: userland/apps/shared/printing.cpp:399
+msgid "Preparing page %zu of %zu..."
+msgstr "正在准备第 %zu 页，共 %zu 页…"
+
+#: userland/apps/reliefexcel/window.cpp:625
 msgid "Preview"
 msgstr "预览"
 
-#: userland/apps/reliefexcel/window.cpp:371
-msgid "Preview of the first rows. Text and leading zeros are preserved; formulas are not executed."
+#: userland/apps/reliefexcel/window.cpp:624
+msgid ""
+"Preview of the first rows. Text and leading zeros are preserved; formulas "
+"are not executed."
 msgstr "预览前几行；保留文本与前导零，不执行 CSV 中的公式。"
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "ROUND(number, decimal_places)"
-msgstr "ROUND(数值, 小数位数)：四舍五入。"
+#: userland/apps/shared/printing.cpp:166
+msgid "Previous"
+msgstr "上一页"
 
-#: userland/apps/reliefexcel/window.cpp:110
+#: userland/apps/shared/printing.cpp:171
+msgid "Print"
+msgstr "打印"
+
+#: userland/apps/reliefexcel/window.cpp:1104
+msgid "Print gridlines"
+msgstr "打印网格线"
+
+#: userland/apps/shared/printing.cpp:419
+msgid "Print job %d was submitted to CUPS."
+msgstr "打印任务 %d 已提交到 CUPS。"
+
+#: userland/apps/shared/printing.cpp:163
+msgid "Print layout"
+msgstr "打印版式"
+
+#: userland/apps/reliefexcel/print.cpp:323
+msgid "Print page is out of range"
+msgstr "打印页码超出范围"
+
+#: userland/apps/reliefexcel/window.cpp:1104
+msgid "Print worksheet name"
+msgstr "打印工作表名称"
+
+#: userland/apps/reliefexcel/window.cpp:270
+msgid "Print..."
+msgstr "打印…"
+
+#: userland/apps/shared/printing.cpp:153
+msgid "Printer"
+msgstr "打印机"
+
+#: userland/apps/shared/printing.cpp:258
+msgid "Printer default"
+msgstr "打印机默认设置"
+
+#: userland/apps/shared/print_render.cpp:99
+msgid "Printing cancelled."
+msgstr "已取消打印。"
+
+#: userland/apps/shared/printing.cpp:299
+msgid "Reading printer capabilities..."
+msgstr "正在读取打印机支持的设置…"
+
+#: userland/apps/reliefexcel/window.cpp:296
 msgid "Ready"
 msgstr "就绪"
 
-#: userland/apps/reliefexcel/window.cpp:158
+#: userland/apps/shared/printing.cpp:372
+msgid "Ready to print"
+msgstr "可以打印"
+
+#: userland/apps/reliefexcel/window.cpp:358
 msgid "Recalculate"
 msgstr "重新计算"
 
-#: userland/apps/reliefexcel/window.cpp:709
+#: userland/apps/reliefexcel/window.cpp:1306
 msgid "Recover"
 msgstr "恢复"
 
-#: userland/apps/reliefexcel/window.cpp:687
+#: userland/apps/reliefexcel/window.cpp:1284
 msgid "Recovery copy saved"
 msgstr "恢复副本已保存"
 
-#: configs/nls/messages/reliefexcel.c:104
+#: configs/nls/messages/reliefexcel.c:114
 msgid "Recovery directory belongs to another user"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:105
+#: configs/nls/messages/reliefexcel.c:115
 msgid "Recovery file is already in use"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:106
+#: configs/nls/messages/reliefexcel.c:116
 msgid "Recovery lock path is too long"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:107
+#: configs/nls/messages/reliefexcel.c:117
 msgid "Recovery path contains a non-directory component"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:108
+#: configs/nls/messages/reliefexcel.c:118
 msgid "Recovery path is empty"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:109
+#: configs/nls/messages/reliefexcel.c:119
 msgid "Recovery path is not a directory"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:92
+#: userland/apps/reliefexcel/window.cpp:278
 msgid "Redo"
 msgstr "重做"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/shared/printing.cpp:154
+msgid "Refresh"
+msgstr "刷新"
+
+#: userland/apps/reliefexcel/window.cpp:353
+msgid "Refresh pivot"
+msgstr "刷新透视表"
+
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Remaining balance"
 msgstr "剩余余额"
 
-#: userland/apps/reliefexcel/window.cpp:154
+#: userland/apps/reliefexcel/window.cpp:896
+msgid "Remove Duplicates"
+msgstr "删除重复项"
+
+#: userland/apps/reliefexcel/window.cpp:367
+msgid "Remove Duplicates..."
+msgstr "删除重复项…"
+
+#: userland/apps/reliefexcel/window.cpp:831
+msgid "Remove rule"
+msgstr "删除规则"
+
+#: userland/apps/reliefexcel/window.cpp:347
 msgid "Rename sheet"
 msgstr "重命名工作表"
 
-#: userland/apps/reliefexcel/window.cpp:502
+#: userland/apps/reliefexcel/window.cpp:1040
 msgid "Rent"
 msgstr "房租"
 
-#: userland/apps/reliefexcel/window.cpp:163
+#: userland/apps/reliefexcel/window.cpp:1103
+msgid "Repeat first row on every page"
+msgstr "每页重复首行"
+
+#: userland/apps/reliefexcel/window.cpp:363
 msgid "Replace"
 msgstr "替换"
 
-#: userland/apps/reliefexcel/window.cpp:468
+#: userland/apps/reliefexcel/window.cpp:1006
 msgid "Replace all"
 msgstr "全部替换"
 
-#: userland/apps/reliefexcel/window.cpp:468
+#: userland/apps/reliefexcel/window.cpp:1006
 msgid "Replace current"
 msgstr "替换当前单元格"
 
-#: userland/apps/reliefexcel/window.cpp:466
+#: userland/apps/reliefexcel/window.cpp:1004
 msgid "Replace with:"
 msgstr "替换为："
 
-#: userland/apps/reliefexcel/window.cpp:480
+#: userland/apps/reliefexcel/window.cpp:1018
 msgid "Replacements:"
 msgstr "替换次数："
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "Returns the largest number."
-msgstr "返回选区中的最大数值。"
+#: configs/nls/messages/reliefexcel.c:127
+msgid "Restore edited summary cells before refreshing the pivot table"
+msgstr "请先恢复已修改的汇总单元格，再刷新透视表"
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "Returns the mean of numeric cells."
-msgstr "返回选区中数值的平均值。"
-
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "Returns the smallest number."
-msgstr "返回选区中的最小数值。"
-
-#: userland/apps/reliefexcel/window.cpp:144
+#: userland/apps/reliefexcel/window.cpp:330
 msgid "Right"
 msgstr "右对齐"
 
-#: userland/apps/reliefexcel/window.cpp:151
+#: userland/apps/reliefexcel/window.cpp:344
 msgid "Rows"
 msgstr "行"
 
-#: userland/apps/reliefexcel/window.cpp:445
+#: userland/apps/reliefexcel/window.cpp:735
 msgid "Rows and their formatting move together within the selected range."
 msgstr "选区中的整行数据与格式将一起排序。"
 
-#: userland/apps/reliefexcel/window.cpp:358
+#: userland/apps/reliefexcel/window.cpp:611
 msgid "Rows:"
 msgstr "行数："
 
-#: userland/apps/reliefexcel/window.cpp:410
-msgid "SUMIF(range, criteria, sum_range)"
-msgstr "SUMIF(条件区域, 条件, 求和区域)"
-
-#: userland/apps/reliefexcel/window.cpp:502
+#: userland/apps/reliefexcel/window.cpp:1040
 msgid "Salary"
 msgstr "工资"
 
-#: userland/apps/fltk_support.h:59
+#: userland/apps/reliefexcel/window.cpp:268
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/reliefexcel/window.cpp:83
+#: userland/apps/reliefexcel/window.cpp:268
 msgid "Save as..."
 msgstr "另存为…"
 
-#: userland/apps/reliefexcel/window.cpp:334
+#: userland/apps/reliefexcel/window.cpp:572
 msgid "Save canceled; original file preserved"
 msgstr "已取消保存，原文件保持不变"
 
-#: userland/apps/reliefexcel/window.cpp:300
+#: userland/apps/reliefexcel/window.cpp:532
 msgid "Save changes to this workbook?"
 msgstr "是否保存对工作簿的更改？"
 
-#: configs/nls/messages/reliefexcel.c:110
+#: userland/apps/reliefexcel/chart.cpp:351
+msgid "Save chart"
+msgstr "保存图表"
+
+#: configs/nls/messages/reliefexcel.c:120
 msgid "Save path is empty"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:111
+#: configs/nls/messages/reliefexcel.c:121
 msgid "Save path is too long"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:112
+#: configs/nls/messages/reliefexcel.c:122
 msgid "Save target must be a regular file"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:311
+#: userland/apps/reliefexcel/window.cpp:543
 msgid "Save workbook"
 msgstr "保存工作簿"
 
-#: userland/apps/reliefexcel/window.cpp:575
+#: userland/apps/reliefexcel/chart.cpp:244
+msgid "Saved charts"
+msgstr "已保存图表"
+
+#: userland/apps/reliefexcel/window.cpp:351
+msgid "Saved charts..."
+msgstr "已保存图表…"
+
+#: userland/apps/reliefexcel/window.cpp:564
+msgid "Saving as XLSX preserves supported cells and formatting. Charts, pivot definitions, validation, conditional formatting and other advanced features may be lost. Continue saving?"
+msgstr "保存为 XLSX 会保留已支持的单元格和格式。图表、透视表定义、数据验证、条件格式等高级功能可能丢失。是否继续保存？"
+
+#: userland/apps/reliefexcel/window.cpp:1129
 msgid "Select a destination and paste to move the cells"
 msgstr "请选择目标单元格并粘贴，以移动这些单元格"
 
-#: userland/apps/reliefexcel/window.cpp:585
+#: configs/nls/messages/reliefexcel.c:143
+msgid "Select a range with column headings and at least one data row."
+msgstr "请选择包含列标题和至少一行数据的区域。"
+
+#: userland/apps/reliefexcel/window.cpp:910
+msgid "Select all"
+msgstr "全选"
+
+#: configs/nls/messages/reliefexcel.c:140
+msgid "Select at least one column for duplicate matching"
+msgstr "请至少选择一列比较重复项"
+
+#: configs/nls/messages/reliefexcel.c:141
+msgid "Select at least two cells in the fill direction and enter a finite step"
+msgstr "在填充方向上至少选择两个单元格，并输入有限的步长"
+
+#: userland/apps/reliefexcel/window.cpp:1148
 msgid "Select at least two columns to fill right"
 msgstr "请至少选择两列，再向右填充"
 
-#: userland/apps/reliefexcel/window.cpp:584
+#: userland/apps/reliefexcel/window.cpp:1147
 msgid "Select at least two rows to fill down"
 msgstr "请至少选择两行，再向下填充"
 
-#: userland/apps/reliefexcel/window.cpp:640
+#: userland/apps/reliefexcel/window.cpp:951
+msgid "Select cells in a single column to split"
+msgstr "请选择同一列内要分列的单元格"
+
+#: userland/apps/reliefexcel/chart.cpp:206
+msgid "Select data rows and at least one value column."
+msgstr "请选择数据行和至少一个数值列。"
+
+#: userland/apps/reliefexcel/window.cpp:1229
 msgid "Select numbers or a cell below the numbers to sum"
 msgstr "请选择数值区域，或选择数值下方的单元格"
 
-#: userland/apps/reliefexcel/window.cpp:356
+#: userland/apps/reliefexcel/window.cpp:899
+msgid "Select the columns to compare. The first matching row is kept."
+msgstr "选择用于比较的列。重复项只保留最先出现的一行。"
+
+#: userland/apps/reliefexcel/chart.cpp:167
+msgid "Select up to 12 categories for a pie chart."
+msgstr "饼图最多支持 12 个类别。"
+
+#: userland/apps/reliefexcel/chart.cpp:208
+msgid "Select up to 120 data rows and 12 numeric series."
+msgstr "最多可选择 120 行数据和 12 组数值。"
+
+#: configs/nls/messages/reliefexcel.c:144
+msgid "Select valid, distinct fields for the pivot groups."
+msgstr "请为行分组和列分组选择有效且不同的字段。"
+
+#: userland/apps/reliefexcel/window.cpp:1102
+msgid "Selected cells"
+msgstr "所选单元格"
+
+#: userland/apps/reliefexcel/window.cpp:958
+msgid "Semicolon"
+msgstr "分号"
+
+#: userland/apps/reliefexcel/window.cpp:609
 msgid "Separator:"
 msgstr "分隔符："
 
-#: userland/apps/reliefexcel/window.cpp:623
+#: userland/apps/reliefexcel/window.cpp:1197
 msgid "Sheet%u"
 msgstr "工作表%u"
 
-#: userland/apps/reliefexcel/window.cpp:75
+#: userland/apps/reliefexcel/window.cpp:260
 msgid "Sheet1"
 msgstr "工作表1"
 
-#: userland/apps/reliefexcel/window.cpp:502
+#: userland/apps/reliefexcel/window.cpp:1040
 msgid "Shopping"
 msgstr "购物"
 
-#: userland/apps/reliefexcel/window.cpp:158
+#: userland/apps/reliefexcel/window.cpp:358
 msgid "Show formulas"
 msgstr "显示公式"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "显示隐藏文件"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "显示："
 
-#: userland/apps/reliefexcel/window.cpp:161
+#: userland/apps/shared/printing.cpp:159
+msgid "Sides"
+msgstr "单双面"
+
+#: userland/apps/reliefexcel/window.cpp:981
+msgid "Some destination cells contain data. Replace it?"
+msgstr "部分目标单元格已有内容。要替换吗？"
+
+#: userland/apps/reliefexcel/window.cpp:361
 msgid "Sort"
 msgstr "排序"
 
-#: userland/apps/reliefexcel/window.cpp:161
+#: userland/apps/reliefexcel/window.cpp:361
 msgid "Sort ascending"
 msgstr "升序排序"
 
-#: userland/apps/reliefexcel/window.cpp:161
+#: userland/apps/reliefexcel/window.cpp:361
 msgid "Sort descending"
 msgstr "降序排序"
 
-#: configs/nls/messages/reliefexcel.c:113
+#: userland/apps/reliefexcel/chart.cpp:334
+msgid "Source range:"
+msgstr "数据范围："
+
+#: userland/apps/reliefexcel/pivot.cpp:154
+msgid "Source worksheet:"
+msgstr "源工作表："
+
+#: userland/apps/reliefexcel/window.cpp:959
+msgid "Space"
+msgstr "空格"
+
+#: configs/nls/messages/reliefexcel.c:145
+msgid "Split fields extend beyond the last column"
+msgstr "分列结果超出了工作表的最后一列"
+
+#: configs/nls/messages/reliefexcel.c:123
 msgid "State directory must be an absolute path"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:114
+#: configs/nls/messages/reliefexcel.c:124
 msgid "State directory path is too long"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:115
+#: userland/apps/reliefexcel/window.cpp:860
+msgid "Step:"
+msgstr "步长或倍率"
+
+#: configs/nls/messages/reliefexcel.c:125
 msgid "String exceeds workbook resource limits"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:267
+#: userland/apps/shared/printing.cpp:415
+msgid "Submitting the document to CUPS..."
+msgstr "正在向 CUPS 提交文档…"
+
+#: userland/apps/reliefexcel/pivot.cpp:93
+msgid "Sum"
+msgstr "求和"
+
+#: userland/apps/reliefexcel/window.cpp:496
 msgid "Sum:"
 msgstr "求和："
 
-#: userland/apps/reliefexcel/window.cpp:521
+#: userland/apps/reliefexcel/pivot.cpp:77
+msgid "Summarize field:"
+msgstr "汇总字段："
+
+#: userland/apps/reliefexcel/window.cpp:1059
 msgid "Summary"
 msgstr "汇总"
 
-#: userland/apps/reliefexcel/window.cpp:143
+#: userland/apps/reliefexcel/window.cpp:958
+msgid "Tab"
+msgstr "制表符"
+
+#: userland/apps/reliefexcel/window.cpp:329
 msgid "Text color"
 msgstr "文字色"
 
-#: userland/apps/reliefexcel/window.cpp:643
+#: userland/apps/reliefexcel/window.cpp:88
+msgid "Text contains"
+msgstr "文本包含"
+
+#: userland/apps/reliefexcel/window.cpp:954
+msgid "Text to Columns"
+msgstr "分列"
+
+#: userland/apps/reliefexcel/window.cpp:368
+msgid "Text to Columns..."
+msgstr "分列…"
+
+#: userland/apps/reliefexcel/window.cpp:140
+msgid "Text to find:"
+msgstr "匹配文字："
+
+#: userland/apps/shared/print_cups.cpp:240
+msgid ""
+"The IPP printer did not become ready. Check its address and network "
+"connection."
+msgstr "IPP 打印机未就绪，请检查地址和网络连接。"
+
+#: userland/apps/reliefexcel/window.cpp:1232
 msgid "The destination contains data. Replace it?"
 msgstr "目标单元格已有内容，是否替换？"
 
-#: userland/apps/reliefexcel/window.cpp:332
+#: userland/apps/reliefexcel/window.cpp:570
 msgid "The file changed outside ReliefExcel. Choose how to save."
 msgstr "文件已被其他程序修改，请选择保存方式。"
 
-#: configs/nls/messages/reliefexcel.c:116
+#: configs/nls/messages/reliefexcel.c:126
 msgid "The file changed outside ReliefExcel; the original was preserved"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:641
+#: userland/apps/reliefexcel/window.cpp:825
+msgid "The first matching rule sets the fill color."
+msgstr "匹配时采用最先符合的规则所指定的填充颜色。"
+
+#: userland/apps/reliefexcel/pivot.cpp:83
+msgid ""
+"The first row supplies field names. The summary is saved in a new worksheet."
+msgstr "首行用作字段名。汇总结果将保存到新工作表。"
+
+#: configs/nls/messages/reliefexcel.c:128
+msgid "The pivot summary exceeds worksheet or workbook limits."
+msgstr "透视汇总结果超过工作表或工作簿上限。"
+
+#: configs/nls/messages/reliefexcel.c:129
+msgid "The pivot summary would overlap merged cells"
+msgstr "透视表区域与合并单元格重叠"
+
+#: configs/nls/messages/reliefexcel.c:130
+msgid "The pivot summary would overwrite other cells"
+msgstr "透视表将覆盖其他单元格"
+
+#: userland/apps/reliefexcel/print.cpp:119
+msgid "The print area does not fit this paper size"
+msgstr "打印区域无法适应该纸张尺寸"
+
+#: userland/apps/reliefexcel/print.cpp:80
+msgid "The print area is too large. Select a smaller cell range."
+msgstr "打印区域太大，请选择较小的单元格范围。"
+
+#: userland/apps/shared/printing.cpp:307
+msgid "The printer did not report any supported paper sizes."
+msgstr "打印机没有提供支持的纸张尺寸。"
+
+#: configs/nls/messages/reliefexcel.c:146
+msgid "The range contains merged cells"
+msgstr "该区域包含合并单元格"
+
+#: userland/apps/reliefexcel/window.cpp:961
+msgid "The resulting fields fill columns to the right."
+msgstr "分列结果会填到右侧。"
+
+#: userland/apps/reliefexcel/chart.cpp:209
+msgid "The selection contains no numeric values."
+msgstr "所选区域没有数值。"
+
+#: configs/nls/messages/reliefexcel.c:131
+msgid "The selection contains no records to summarize."
+msgstr "选区内没有可汇总的记录。"
+
+#: configs/nls/messages/reliefexcel.c:132
+msgid "The selection is too large for this operation"
+msgstr "所选区域太大，无法执行此操作"
+
+#: configs/nls/messages/reliefexcel.c:133
+msgid "The value must be one of the allowed list entries"
+msgstr "请输入下拉列表中允许的值"
+
+#: userland/apps/reliefexcel/window.cpp:602
+msgid "The workbook changed while it was being opened"
+msgstr "工作簿在打开期间被其他程序修改，请重新打开。"
+
+#: userland/apps/reliefexcel/print.cpp:125
+msgid "The workbook would exceed 1,000 pages. Select a smaller print range."
+msgstr "工作簿将超过 1000 页，请缩小打印范围。"
+
+#: userland/apps/shared/print_render.cpp:48
+msgid "There are no pages to print."
+msgstr "没有可打印的页面。"
+
+#: userland/apps/reliefexcel/print.cpp:158
+msgid "There are no visible cells in the print area"
+msgstr "打印区域内没有可见单元格"
+
+#: userland/apps/reliefexcel/window.cpp:1230
 msgid "There is no room below this range"
 msgstr "此选区下方没有可用的单元格"
 
-#: userland/apps/reliefexcel/window.cpp:326
+#: userland/apps/reliefexcel/print.cpp:115
+msgid "There is too little room between the paper margins"
+msgstr "纸张边距之间的可用空间太小"
+
+#: userland/apps/reliefexcel/window.cpp:560
 msgid "This file already exists. Replace it?"
 msgstr "文件已存在。是否替换？"
 
-#: configs/nls/messages/reliefexcel.c:117
+#: userland/apps/reliefexcel/pivot.cpp:226
+msgid "This worksheet has no pivot summary"
+msgstr "当前工作表没有透视表"
+
+#: userland/apps/reliefexcel/chart.cpp:241
+msgid "This worksheet has no saved charts"
+msgstr "当前工作表没有已保存图表"
+
+#: userland/apps/reliefexcel/window.cpp:333
+msgid "Time"
+msgstr "时间"
+
+#: configs/nls/messages/reliefexcel.c:134
+msgid "Too many conditional formatting rules"
+msgstr "条件格式规则数量超出限制"
+
+#: configs/nls/messages/reliefexcel.c:136
 msgid "Too many merged ranges"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:118
+#: configs/nls/messages/reliefexcel.c:135
+msgid "Too many worksheet charts or validation rules"
+msgstr "工作表图表或数据验证规则过多"
+
+#: configs/nls/messages/reliefexcel.c:137
 msgid "Too many worksheet filters"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Total expenses"
 msgstr "支出合计"
 
-#: userland/apps/reliefexcel/window.cpp:523
+#: userland/apps/reliefexcel/window.cpp:1061
 msgid "Total income"
 msgstr "收入合计"
 
-#: userland/apps/reliefexcel/window.cpp:503
+#: userland/apps/reliefexcel/window.cpp:1041
 msgid "Transit pass"
 msgstr "交通卡"
 
-#: userland/apps/reliefexcel/window.cpp:502
+#: userland/apps/reliefexcel/window.cpp:1040
 msgid "Transport"
 msgstr "交通"
 
-#: userland/apps/reliefexcel/window.cpp:92
+#: userland/apps/shared/printing.cpp:46
+msgid "Two-sided, long edge"
+msgstr "双面，长边翻转"
+
+#: userland/apps/shared/printing.cpp:47
+msgid "Two-sided, short edge"
+msgstr "双面，短边翻转"
+
+#: userland/apps/reliefexcel/window.cpp:857
+msgid "Type:"
+msgstr "类型"
+
+#: userland/apps/reliefexcel/window.cpp:278
 msgid "Undo"
 msgstr "撤销"
 
-#: configs/nls/messages/reliefexcel.c:119
+#: configs/nls/messages/reliefexcel.c:138
 msgid "Unexpected data after quoted field"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:120
+#: configs/nls/messages/reliefexcel.c:139
 msgid "Unexpected quote in unquoted field"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:167
+#: userland/apps/reliefexcel/window.cpp:373
 msgid "Unfreeze"
 msgstr "取消冻结"
 
-#: userland/apps/reliefexcel/window.cpp:148
+#: userland/apps/reliefexcel/window.cpp:335
 msgid "Unmerge"
 msgstr "取消合并"
 
-#: configs/nls/messages/reliefexcel.c:208
+#: configs/nls/messages/reliefexcel.c:235
 msgid "Unsupported workbook version"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:121
+#: configs/nls/messages/reliefexcel.c:148
 msgid "Unterminated quoted field"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:293
+#: userland/apps/reliefexcel/window.cpp:525
 msgid "Untitled"
 msgstr "未命名"
 
-#: userland/apps/reliefexcel/main.cpp:12
-msgid "Usage: reliefexcel [workbook.rexl | data.csv]"
-msgstr "用法：reliefexcel [工作簿.rexl | 数据.csv]"
+#: userland/apps/reliefexcel/window.cpp:129
+msgid "Upper value:"
+msgstr "上限："
 
-#: userland/apps/reliefexcel/window.cpp:502
+#: userland/apps/reliefexcel/main.cpp:12
+msgid "Usage: reliefexcel [workbook.rexl | workbook.xlsx | data.csv]"
+msgstr "用法：reliefexcel [工作簿.rexl | 工作簿.xlsx | 数据.csv]"
+
+#: userland/apps/reliefexcel/chart.cpp:222
+msgid "Use a larger window, fewer data points or a line chart."
+msgstr "请放大窗口、缩小数据选区或改用折线图。"
+
+#: configs/nls/messages/reliefexcel.c:147
+msgid "Use quotes around fields containing line breaks"
+msgstr "请用双引号包裹含换行符的字段"
+
+#: userland/apps/reliefexcel/window.cpp:863
+msgid "Use the first cell in each row or column as the starting value."
+msgstr "每行或每列的第一个单元格作为起始值。"
+
+#: userland/apps/reliefexcel/window.cpp:1040
 msgid "Utilities"
 msgstr "水电"
 
-#: userland/apps/reliefexcel/window.cpp:443
+#: userland/apps/reliefexcel/window.cpp:366
+msgid "Validation..."
+msgstr "数据验证…"
+
+#: userland/apps/reliefexcel/window.cpp:128
 msgid "Value:"
 msgstr "值："
 
-#: userland/apps/reliefexcel/window.cpp:86
+#: userland/apps/reliefexcel/window.cpp:959
+msgid "Vertical bar"
+msgstr "竖线"
+
+#: userland/apps/reliefexcel/window.cpp:272
 msgid "View"
 msgstr "查看"
 
-#: userland/apps/reliefexcel/window.cpp:533
+#: userland/apps/reliefexcel/window.cpp:1071
 msgid "Within budget"
 msgstr "预算充足"
 
-#: configs/nls/messages/reliefexcel.c:122
+#: configs/nls/messages/reliefexcel.c:149
 msgid "Workbook contains invalid UTF-8 text"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:123
+#: configs/nls/messages/reliefexcel.c:150
 msgid "Workbook exceeds the cell limit"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:124
+#: configs/nls/messages/reliefexcel.c:151
 msgid "Workbook exceeds the file size limit"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:125
+#: configs/nls/messages/reliefexcel.c:152
 msgid "Workbook file has an invalid size or type"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:126
+#: configs/nls/messages/reliefexcel.c:153
 msgid "Workbook has trailing or malformed data"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:127
+#: configs/nls/messages/reliefexcel.c:154
 msgid "Workbook is truncated"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:385
+#: userland/apps/reliefexcel/window.cpp:640
 msgid "Workbook opened"
 msgstr "工作簿已打开"
 
-#: configs/nls/messages/reliefexcel.c:128
+#: configs/nls/messages/reliefexcel.c:155
 msgid "Workbook path is empty"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:343
+#: userland/apps/reliefexcel/window.cpp:581
 msgid "Workbook saved"
 msgstr "工作簿已保存"
 
-#: configs/nls/messages/reliefexcel.c:129
+#: configs/nls/messages/reliefexcel.c:156
 msgid "Workbook text exceeds the resource limit"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:232
+#: userland/apps/reliefexcel/window.cpp:451
 msgid "Working..."
 msgstr "正在处理…"
 
-#: configs/nls/messages/reliefexcel.c:130
+#: userland/apps/reliefexcel/chart.cpp:325
+msgid "Worksheet chart"
+msgstr "工作表图表"
+
+#: configs/nls/messages/reliefexcel.c:157
 msgid "Worksheet dimensions exceed resource limits"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:131
+#: configs/nls/messages/reliefexcel.c:158
 msgid "Worksheet is unavailable"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:630
+#: userland/apps/reliefexcel/window.cpp:1206
 msgid "Worksheet name:"
 msgstr "工作表名称："
 
-#: configs/nls/messages/reliefexcel.c:132
+#: userland/apps/reliefexcel/print.cpp:327
 msgid "Worksheet no longer exists"
 msgstr ""
 
-#: userland/apps/reliefexcel/window.cpp:154
+#: userland/apps/reliefexcel/window.cpp:349
 msgid "Worksheets"
 msgstr "工作表"
 
-#: userland/apps/reliefexcel/window.cpp:145
+#: userland/apps/reliefexcel/window.cpp:331
 msgid "Wrap text"
 msgstr "自动换行"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/reliefexcel/window.cpp:635
+msgid "XLSX support covers common worksheet content and formatting. Advanced Office features may be omitted. Saving this workbook writes the content ReliefExcel can represent."
+msgstr "XLSX 支持常用工作表内容和格式。部分高级 Office 功能可能被省略，保存时仅写出 ReliefExcel 能够表示的内容。"
+
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "是"
 
-#: userland/apps/reliefexcel/window.cpp:666
+#: userland/apps/reliefexcel/window.cpp:1263
 msgid "Zoom percentage (25–400):"
 msgstr "缩放比例（25–400）："
 
-#: userland/apps/reliefexcel/window.cpp:168
+#: userland/apps/reliefexcel/window.cpp:374
 msgid "Zoom..."
 msgstr "缩放…"
 
-#: configs/nls/messages/reliefexcel.c:133
+#: configs/nls/messages/reliefexcel.c:160
 msgid "内存不足或操作已取消，剪切未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:134
+#: configs/nls/messages/reliefexcel.c:161
 msgid "内存不足，历史操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:135
+#: configs/nls/messages/reliefexcel.c:162
 msgid "内存不足，合并未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:136
+#: configs/nls/messages/reliefexcel.c:163
 msgid "内存不足，排序未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:137
+#: userland/apps/reliefexcel/window.cpp:177
 msgid "内存不足，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:138
+#: configs/nls/messages/reliefexcel.c:165
 msgid "内存不足，无法复制"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:139
+#: configs/nls/messages/reliefexcel.c:166
 msgid "内存不足，无法排序"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:140
+#: configs/nls/messages/reliefexcel.c:167
 msgid "内存不足，无法添加工作表"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:141
+#: configs/nls/messages/reliefexcel.c:168
 msgid "内存不足，无法移动工作表"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:142
+#: configs/nls/messages/reliefexcel.c:169
 msgid "内存不足，无法重命名工作表"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:143
+#: configs/nls/messages/reliefexcel.c:170
 msgid "内存不足，替换未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:144
+#: configs/nls/messages/reliefexcel.c:171
 msgid "内存不足，筛选未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:145
+#: configs/nls/messages/reliefexcel.c:172
 msgid "内存不足，筛选未清除"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:146
+#: configs/nls/messages/reliefexcel.c:173
 msgid "内存不足，粘贴未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:147
+#: configs/nls/messages/reliefexcel.c:174
 msgid "内存不足，结构操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:148
+#: configs/nls/messages/reliefexcel.c:175
 msgid "剪切内容已过期"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:149
+#: configs/nls/messages/reliefexcel.c:176
 msgid "剪切范围与公式引用范围部分重叠，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:150
+#: configs/nls/messages/reliefexcel.c:177
 msgid "单元格地址无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:151
+#: configs/nls/messages/reliefexcel.c:178
 msgid "单元格数据无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:152
+#: configs/nls/messages/reliefexcel.c:179
 msgid "历史工作表已不存在"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:153
+#: configs/nls/messages/reliefexcel.c:180
 msgid "历史数据超出工作簿限制"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:154
+#: configs/nls/messages/reliefexcel.c:181
 msgid "合并会清除其他单元格内容，请确认后重试"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:155
+#: configs/nls/messages/reliefexcel.c:182
 msgid "合并范围与现有合并单元格重叠"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:156
+#: configs/nls/messages/reliefexcel.c:183
 msgid "合并范围无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:157
+#: configs/nls/messages/reliefexcel.c:184
 msgid "填充内容无效或内存不足，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:158
+#: configs/nls/messages/reliefexcel.c:185
 msgid "填充范围无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:159
+#: configs/nls/messages/reliefexcel.c:186
 msgid "复制范围无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:160
+#: configs/nls/messages/reliefexcel.c:187
 msgid "工作簿内容无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:161
+#: configs/nls/messages/reliefexcel.c:188
 msgid "工作簿单元格已达上限或内存不足"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:162
+#: configs/nls/messages/reliefexcel.c:189
 msgid "工作簿单元格数量超出限制或内存不足，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:163
+#: configs/nls/messages/reliefexcel.c:190
 msgid "工作簿单元格数量超出限制，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:164
+#: configs/nls/messages/reliefexcel.c:191
 msgid "工作簿至少需要一个工作表"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:165
+#: configs/nls/messages/reliefexcel.c:192
 msgid "工作表名称已存在"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:166
+#: configs/nls/messages/reliefexcel.c:193
 msgid "工作表名称无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:167
+#: configs/nls/messages/reliefexcel.c:194
 msgid "工作表名称无效或重复"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:168
+#: configs/nls/messages/reliefexcel.c:195
 msgid "工作表已不存在"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:169
+#: configs/nls/messages/reliefexcel.c:196
 msgid "工作表数量已达上限"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:170
+#: configs/nls/messages/reliefexcel.c:197
 msgid "工作表移动方向无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:171
+#: configs/nls/messages/reliefexcel.c:198
 msgid "工作表编号或名称重复"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:172
+#: configs/nls/messages/reliefexcel.c:199
 msgid "排序时无法调整公式"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:173
+#: configs/nls/messages/reliefexcel.c:200
 msgid "排序范围内包含合并单元格"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:174
+#: configs/nls/messages/reliefexcel.c:201
 msgid "排序范围或关键列无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:175
+#: configs/nls/messages/reliefexcel.c:202
 msgid "插入会使现有数据超出工作表范围"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:176
+#: configs/nls/messages/reliefexcel.c:203
 msgid "插入或删除范围无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:177
+#: configs/nls/messages/reliefexcel.c:204
 msgid "操作已取消"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:178
+#: configs/nls/messages/reliefexcel.c:205
 msgid "操作范围无效或超出工作簿限制"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:179
+#: configs/nls/messages/reliefexcel.c:206
 msgid "数值筛选条件无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:180
+#: configs/nls/messages/reliefexcel.c:207
 msgid "文本无效、过长或内存不足"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:181
+#: configs/nls/messages/reliefexcel.c:208
 msgid "无法更新公式引用"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:182
+#: configs/nls/messages/reliefexcel.c:209
 msgid "无法更新工作表引用"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:183
+#: configs/nls/messages/reliefexcel.c:210
 msgid "无法生成唯一工作表名称"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:184
+#: configs/nls/messages/reliefexcel.c:211
 msgid "无法调整行高或列宽"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:185
+#: configs/nls/messages/reliefexcel.c:212
 msgid "替换数量超出限制"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:186
+#: configs/nls/messages/reliefexcel.c:213
 msgid "替换结果过长或内存不足，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:187
+#: configs/nls/messages/reliefexcel.c:214
 msgid "查找或替换文本无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:188
+#: configs/nls/messages/reliefexcel.c:215
 msgid "格式范围或属性掩码无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:189
+#: configs/nls/messages/reliefexcel.c:216
 msgid "格式范围无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:190
+#: configs/nls/messages/reliefexcel.c:217
 msgid "格式范围超过工作簿单元格上限"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:191
+#: configs/nls/messages/reliefexcel.c:218
 msgid "此操作会破坏合并单元格或视图范围"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:192
+#: configs/nls/messages/reliefexcel.c:219
 msgid "没有匹配的合并范围"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:209
+#: configs/nls/messages/reliefexcel.c:236
 msgid "没有可撤销的操作"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:193
+#: configs/nls/messages/reliefexcel.c:220
 msgid "没有可用的工作表编号"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:210
+#: configs/nls/messages/reliefexcel.c:237
 msgid "没有可重做的操作"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:194
+#: configs/nls/messages/reliefexcel.c:221
 msgid "清除范围无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:195
+#: configs/nls/messages/reliefexcel.c:222
 msgid "筛选文本无效或过长"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:196
+#: configs/nls/messages/reliefexcel.c:223
 msgid "筛选范围或条件无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:197
+#: configs/nls/messages/reliefexcel.c:224
 msgid "粘贴位置无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:198
+#: configs/nls/messages/reliefexcel.c:225
 msgid "粘贴内容无效或内存不足，操作未执行"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:199
+#: configs/nls/messages/reliefexcel.c:226
 msgid "粘贴范围超出工作表"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:200
+#: configs/nls/messages/reliefexcel.c:227
 msgid "行高或列宽无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:201
+#: configs/nls/messages/reliefexcel.c:228
 msgid "视图设置无效"
 msgstr ""
 
-#: configs/nls/messages/reliefexcel.c:202
+#: configs/nls/messages/reliefexcel.c:229
 msgid "计算已取消，筛选未执行"
 msgstr ""
+
+#~ msgid "Usage: reliefexcel [workbook.rexl | data.csv]"
+#~ msgstr "用法：reliefexcel [工作簿.rexl | 数据.csv]"
+
+#~ msgid "Changes replace the existing summary. Cells outside it are kept."
+#~ msgstr "应用后将重建汇总，汇总区域外的单元格会保留。"
+
+#~ msgid "The expanded pivot summary would overwrite other cells"
+#~ msgstr "扩大后的透视表会覆盖其他单元格"
+
+#~ msgid "Select different fields for row and column groups."
+#~ msgstr "请为行分组和列分组选择不同字段。"
+
+#~ msgid "Navigation"
+#~ msgstr "导航"
+
+#~ msgid "Chart from selection"
+#~ msgstr "从选区创建图表"
+
+#~ msgid "Enter a cell or range between A1 and IV10000"
+#~ msgstr "请输入 A1 到 IV10000 之间的单元格或区域"
+
+#~ msgid "ABS(number) returns its absolute value."
+#~ msgstr "ABS(数值)：返回绝对值。"
+
+#~ msgid "Adds numeric cells in a range."
+#~ msgstr "计算选区中数值的总和。"
+
+#~ msgid "COUNTIF(range, criteria)"
+#~ msgstr "COUNTIF(区域, 条件)：统计符合条件的单元格。"
+
+#~ msgid "Cell address, for example A1 or C25"
+#~ msgstr "输入单元格地址，例如 A1 或 C25"
+
+#~ msgid "Counts nonempty cells."
+#~ msgstr "统计非空单元格的数量。"
+
+#~ msgid "Counts numeric cells."
+#~ msgstr "统计包含数值的单元格数量。"
+
+#~ msgid "Enter an address between A1 and IV10000"
+#~ msgstr "请输入 A1 到 IV10000 范围内的地址"
+
+#~ msgid "Function:"
+#~ msgstr "函数："
+
+#~ msgid "IF(condition, value_if_true, value_if_false)"
+#~ msgstr "IF(条件, 成立时的值, 不成立时的值)"
+
+#~ msgid "ROUND(number, decimal_places)"
+#~ msgstr "ROUND(数值, 小数位数)：四舍五入。"
+
+#~ msgid "Returns the largest number."
+#~ msgstr "返回选区中的最大数值。"
+
+#~ msgid "Returns the mean of numeric cells."
+#~ msgstr "返回选区中数值的平均值。"
+
+#~ msgid "Returns the smallest number."
+#~ msgstr "返回选区中的最小数值。"
+
+#~ msgid "SUMIF(range, criteria, sum_range)"
+#~ msgstr "SUMIF(条件区域, 条件, 求和区域)"

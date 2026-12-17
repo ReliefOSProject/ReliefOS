@@ -12,6 +12,8 @@ test-fileman-search.sh
 test-fileman-tree.sh
 test-fileman-volumes.sh
 test-network-controller.sh
+test-office-printing.sh
+test-ooxml-package.sh
 test-reliefcapture.sh
 test-reliefcapture-ownership.sh
 test-reliefcapture-x11.sh
@@ -36,9 +38,11 @@ test-reliefplayer-mp4.sh
 test-reliefplayer-ownership.sh
 test-reliefplayer-session.sh
 test-reliefppt.sh
+test-reliefppt-print.sh
 test-reliefsettings.sh
 test-relieftodo.sh
 test-reliefword.sh
+test-reliefword-pdf.sh
 test-x11-terminal-launch.sh
 test-xdg-shortcuts.sh
 test-xorg-wrapper.sh

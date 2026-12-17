@@ -36,6 +36,7 @@ class Canvas : public Fl_Group {
     int zoom() const { return zoom_; }
     void fit();
     void set_zoom(int);
+    void reveal(Rect);
     void edit(uint32_t);
     bool finish_edit();
     bool editing() const { return editing_ != 0; }
@@ -49,7 +50,12 @@ class Canvas : public Fl_Group {
 class Thumbnails : public Fl_Group {
     PptWindow *owner_;
     Fl_Scrollbar *scroll_;
+    size_t dragged_ = SIZE_MAX, drop_ = SIZE_MAX;
+    int press_x_ = 0, press_y_ = 0;
+    int columns() const;
+    int item_width() const;
     int item_height() const;
+    size_t hit_slide() const;
     void draw() override;
 
   public:

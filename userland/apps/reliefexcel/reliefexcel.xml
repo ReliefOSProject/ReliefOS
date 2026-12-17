@@ -7,4 +7,8 @@
     <glob pattern="*.rexl"/>
     <magic priority="60"><match type="string" offset="0" value="REXL"/></magic>
   </mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <comment>Microsoft Excel workbook</comment>
+    <glob pattern="*.xlsx"/>
+  </mime-type>
 </mime-info>

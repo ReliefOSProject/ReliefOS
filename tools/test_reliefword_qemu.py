@@ -224,7 +224,7 @@ def exercise(s):
     s.keys('ctrl-h'); s.probe.text('WordBench'); s.keys('tab'); s.probe.text('ReliefWordCheck')
     s.frame('edit-04-find')
     x,y,w,h=s.geometry
-    s.probe.click(x+w-460+355,y+115+168); s.frame('edit-05-replaced')
+    s.probe.click(x+w-550+452,y+115+146); s.frame('edit-05-replaced')
     editor_focus_after(s,'esc'); s.frame('edit-06-search-closed')
     s.keys('ctrl-end'); s.frame('edit-07-document-end')
     s.keys('ctrl-ret'); s.frame('edit-08-page-break')

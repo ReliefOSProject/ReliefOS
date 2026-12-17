@@ -5,6 +5,7 @@
 #include <FL/Fl.H>
 #include <FL/fl_draw.H>
 #include <FL/Fl_Scrollbar.H>
+#include <FL/Fl_Menu_Item.H>
 #include <FL/Enumerations.H>
 #include <stdio.h>
 #include <string.h>
@@ -52,26 +53,75 @@ int SheetGrid::row_pixels(int row) const {
     return clamp(size*s->zoom/100,8,2400);
 }
 void SheetGrid::rebuild_visible() {
-    Sheet *s=owner_->sheet();
-    if (!s || (layout_revision_==owner_->editor.book.revision && layout_sheet_==s->id)) return;
-    visible_rows_.clear();
-    if (!visible_rows_.reserve(MaxRows)) { owner_->message(T("Not enough memory")); return; }
-    for (int row=0;row<MaxRows;++row) if ((!s->freeze_row || row!=0) && s->row_visible(row)) visible_rows_.push(row);
-    layout_revision_=owner_->editor.book.revision; layout_sheet_=s->id;
+    const Sheet *sheet = owner_->sheet();
+    if (!sheet || (layout_revision_ == owner_->editor.book.revision && layout_sheet_ == sheet->id)) return;
+    layout_revision_ = owner_->editor.book.revision;
+    layout_sheet_ = sheet->id;
+    const int first = sheet->freeze_row ? 1 : 0;
+    filtered_rows_.clear();
+    filter_first_ = filter_end_ = first;
+    if (!sheet->filter_enabled || sheet->filters.empty() || !sheet->filter_range.valid()) return;
+    filter_first_ = sheet->filter_range.r1 > first ? sheet->filter_range.r1 : first;
+    filter_end_ = sheet->filter_range.r2 + 1;
+    if (filter_first_ >= filter_end_) { filter_first_ = filter_end_ = first; return; }
+    // Every filter rejects empty input. Only its first column can supply candidate rows.
+    const int required = sheet->filters[0].column;
+    if (sheet->filter_header && sheet->filter_range.r1 >= filter_first_) {
+        if (!filtered_rows_.push(sheet->filter_range.r1)) {
+            filter_first_ = filter_end_ = first;
+            owner_->message(T("Not enough memory"));
+            return;
+        }
+    }
+    for (size_t i = 0; i < sheet->cells.size(); ++i) {
+        const Cell &cell = sheet->cells[i];
+        if (cell.row < filter_first_ || (sheet->filter_header && cell.row == sheet->filter_range.r1)) continue;
+        if (cell.row >= filter_end_) break;
+        if (cell.col == required && sheet->row_visible(cell.row) && !filtered_rows_.push(cell.row)) {
+            filtered_rows_.clear();
+            filter_first_ = filter_end_ = first;
+            owner_->message(T("Not enough memory"));
+            return;
+        }
+    }
+}
+int SheetGrid::visible_row_count() const {
+    const int first = owner_->sheet()->freeze_row ? 1 : 0;
+    return filter_first_ - first + int(filtered_rows_.size()) + MaxRows - filter_end_;
+}
+int SheetGrid::visible_row(int index) const {
+    const int first = owner_->sheet()->freeze_row ? 1 : 0;
+    if (index < filter_first_ - first) return index + first;
+    index -= filter_first_ - first;
+    if (index < int(filtered_rows_.size())) return filtered_rows_[index];
+    return filter_end_ + index - int(filtered_rows_.size());
+}
+int SheetGrid::visible_index(int row) const {
+    const int first = owner_->sheet()->freeze_row ? 1 : 0;
+    if (row < filter_first_) return row - first;
+    const int prefix = filter_first_ - first;
+    if (row >= filter_end_) return prefix + int(filtered_rows_.size()) + row - filter_end_;
+    size_t low = 0, high = filtered_rows_.size();
+    while (low < high) {
+        const size_t middle = low + (high - low) / 2;
+        if (filtered_rows_[middle] < row) low = middle + 1;
+        else high = middle;
+    }
+    return prefix + int(low);
 }
 void SheetGrid::layout_cells() {
     Sheet *s=owner_->sheet(); if (!s) return;
     rebuild_visible();
     rows_.clear(); columns_.clear();
     const int bar=Fl::scrollbar_size(), right=x()+w()-bar,bottom=y()+h()-bar;
-    header_width_=52; header_height_=26;
+    header_width_=68; header_height_=26;
     int py=y()+header_height_;
     if (s->freeze_row) { int rh=row_pixels(0); rows_.push(Slot{0,py,rh,true}); py+=rh; }
-    int top=clamp(s->scroll_row,0,visible_rows_.size()?int(visible_rows_.size()-1):0);
+    int top=clamp(s->scroll_row,0,visible_row_count()>0?visible_row_count()-1:0);
     s->scroll_row=top;
     int count=0;
-    for (int i=top;i<int(visible_rows_.size()) && py<bottom;++i) {
-        int row=visible_rows_[i],rh=row_pixels(row);
+    for (int i=top;i<visible_row_count() && py<bottom;++i) {
+        int row=visible_row(i),rh=row_pixels(row);
         rows_.push(Slot{row,py,rh,false}); py+=rh; ++count;
     }
     int px=x()+header_width_,first=clamp(s->scroll_col,s->freeze_column?1:0,MaxCols-1);
@@ -83,7 +133,7 @@ void SheetGrid::layout_cells() {
     }
     vscrollbar->resize(right,y()+header_height_,bar,h()-header_height_-bar);
     hscrollbar->resize(x()+header_width_,bottom,w()-header_width_-bar,bar);
-    vscrollbar->value(top,count>1?count-1:1,0,int(visible_rows_.size()));
+    vscrollbar->value(top,count>1?count-1:1,0,visible_row_count());
     hscrollbar->value(first,cc>1?cc-1:1,s->freeze_column?1:0,MaxCols);
     vscrollbar->show(); hscrollbar->show();
 }
@@ -135,16 +185,23 @@ void SheetGrid::draw_cell(TableContext context,int row,int col,int X,int Y,int W
         return;
     }
     const Cell *cell=s->get(row,col); Style style=cell?cell->style:Style{};
+    const bool entered=cell && !cell->input.empty();
+    const bool show_input=entered && owner_->show_formulas && !cell->literal && cell->input.c_str()[0]=='=';
+    Value value;
+    if (entered && (!show_input || !s->conditional_rules.empty()))
+        value=owner_->is_busy()?cell->result:evaluate(owner_->editor.book,s->id,row,col);
+    uint32_t fill=style.background;
+    const bool conditional=s->conditional_fill(row,col,value,fill);
     bool selected=selection_.contains(row,col);
-    fl_color(selected?fl_color_average(rgb_color(style.background),fl_rgb_color(197,225,205),0.55f):rgb_color(style.background));
+    const Fl_Color background=selected?fl_color_average(rgb_color(fill),fl_rgb_color(197,225,205),0.55f):rgb_color(fill);
+    fl_color(background);
     fl_rectf(X,Y,W,H);
     if (s->gridlines) { fl_color(fl_rgb_color(221,226,222)); fl_rect(X,Y,W+1,H+1); }
     fl_push_clip(X+1,Y+1,W>2?W-2:0,H>2?H-2:0);
-    if (cell && !cell->input.empty()) {
-        Text display;
-        if (owner_->show_formulas && !cell->literal && cell->input.c_str()[0]=='=') display=cell->input;
-        else display=format_value(owner_->is_busy()?cell->result:evaluate(owner_->editor.book,s->id,row,col),style);
-        fl_color(rgb_color(style.foreground));
+    if (entered) {
+        const Text display=show_input?cell->input:format_value(value,style);
+        const Fl_Color foreground=rgb_color(style.foreground);
+        fl_color(conditional?fl_contrast(foreground,background):foreground);
         fl_font(Fl_Font(FL_HELVETICA+(style.bold?1:0)+(style.italic?2:0)),clamp(style.size*s->zoom/100,6,96));
         bool numeric=cell->result.kind==ValueKind::Number;
         Fl_Align align=FL_ALIGN_INSIDE;
@@ -155,6 +212,14 @@ void SheetGrid::draw_cell(TableContext context,int row,int col,int X,int Y,int W
         fl_draw(display.c_str(),X+5,Y+2,W>10?W-10:0,H>4?H-4:0,align,nullptr,0);
     }
     fl_pop_clip();
+    if (row == s->cursor_row && col == s->cursor_col && W >= 20 &&
+        s->validation_rule(row, col)) {
+        const int left = X + W - 18, middle = Y + H / 2;
+        fl_color(background);
+        fl_rectf(left, Y + 1, 17, H - 2);
+        fl_color(accent);
+        fl_polygon(left + 4, middle - 2, left + 12, middle - 2, left + 8, middle + 3);
+    }
     if (style.borders) {
         fl_color(rgb_color(style.foreground));
         if (style.borders&1) fl_line(X,Y,X+W,Y);
@@ -218,9 +283,10 @@ void SheetGrid::ensure_visible(int row,int col) {
     bool hasrow=s->freeze_row&&row==0,hascol=s->freeze_column&&col==0;
     for (size_t n=0;n<rows_.size();++n) if (rows_[n].index==row && rows_[n].position+rows_[n].extent<=y()+h()-Fl::scrollbar_size()) hasrow=true;
     for (size_t n=0;n<columns_.size();++n) if (columns_[n].index==col && columns_[n].position+columns_[n].extent<=x()+w()-Fl::scrollbar_size()) hascol=true;
-    if (!hasrow) for (size_t n=0;n<visible_rows_.size();++n) if (visible_rows_[n]==row) {
-        int visible=int(rows_.size())-(s->freeze_row?1:0);
-        s->scroll_row=int(n)<s->scroll_row?int(n):clamp(int(n)-visible+2,0,int(visible_rows_.size()-1)); break;
+    if (!hasrow && s->row_visible(row)) {
+        const int index = visible_index(row);
+        const int visible = int(rows_.size()) - (s->freeze_row ? 1 : 0);
+        s->scroll_row = index < s->scroll_row ? index : clamp(index-visible+2,0,int(visible_row_count()-1));
     }
     if (!hascol) {
         int visible=int(columns_.size())-(s->freeze_column?1:0);
@@ -250,9 +316,41 @@ void SheetGrid::select_range(Range range) {
 void SheetGrid::move(int dr,int dc,bool extend) {
     Sheet *s=owner_->sheet(); if (!s) return;
     int row=clamp(s->cursor_row+dr,0,MaxRows-1),col=clamp(s->cursor_col+dc,0,MaxCols-1);
-    if (dr) while (row>0 && row<MaxRows-1 && !s->row_visible(row)) row+=dr>0?1:-1;
+    if (dr && !s->row_visible(row)) {
+        rebuild_visible();
+        int index = visible_index(row) - (dr < 0 ? 1 : 0);
+        if (index >= 0 && index < visible_row_count()) row = visible_row(index);
+        else if (index < 0 && s->freeze_row) row = 0;
+        else row = s->cursor_row;
+    }
     select(row,col,extend);
 }
+bool SheetGrid::show_validation_options(int row, int column) {
+    Sheet *sheet = owner_->sheet();
+    const ValidationRule *rule = sheet ? sheet->validation_rule(row, column) : nullptr;
+    if (!rule) return false;
+    Range cell{row, column, row, column};
+    for (size_t i = 0; i < sheet->merges.size(); ++i)
+        if (sheet->merges[i].contains(row, column)) { cell = sheet->merges[i]; break; }
+    int X = 0, Y = 0, W = 0, H = 0;
+    if (!rectangle(cell,X,Y,W,H,sheet->freeze_row && row==0,sheet->freeze_column && column==0)) return false;
+    Text entries[MaxValidationOptions];
+    Fl_Menu_Item menu[MaxValidationOptions + 1]{};
+    const char *start = rule->options.c_str();
+    for (size_t count = 0; start && count < MaxValidationOptions; ++count) {
+        const char *end = strchr(start, '\n');
+        if (!entries[count].set(start, end ? size_t(end - start) : strlen(start))) {
+            owner_->message(T("Not enough memory"));
+            return true;
+        }
+        menu[count].text = entries[count].c_str();
+        start = end ? end + 1 : nullptr;
+    }
+    const Fl_Menu_Item *chosen = menu->popup(window()->x() + X, window()->y() + Y + H);
+    if (chosen) owner_->commit_cell(row, column, chosen->text, chosen->text[0] == '=');
+    return true;
+}
+
 void SheetGrid::begin_edit(const char *initial,bool replace) {
     if (owner_->is_busy()) return;
     Sheet *s=owner_->sheet(); if (!s) return;
@@ -265,7 +363,13 @@ void SheetGrid::begin_edit(const char *initial,bool replace) {
         input_->resize(X+1,Y+1,W>4?W-2:4,H>4?H-2:4);
         input_->textfont(FL_HELVETICA); input_->textsize(cell?cell->style.size:14);
         input_->value(initial?initial:(replace?"":(cell?cell->input.c_str():"")));
-        input_->show(); input_->take_focus(); input_->position(int(strlen(input_->value()))); redraw(); return;
+        input_->show(); input_->take_focus();
+#if FL_API_VERSION >= 10400
+        input_->insert_position(input_->size());
+#else
+        input_->position(input_->size());
+#endif
+        redraw(); return;
     }
 }
 bool SheetGrid::finish_edit(bool commit,int dr,int dc) {
@@ -300,7 +404,7 @@ int SheetGrid::handle(int event) {
             bool ok=owner_->editor.set_view(s->id,s->freeze_row,s->freeze_column,s->gridlines,zoom);
             owner_->set_busy(false); if (ok) owner_->changed();
         } else if (Fl::event_state(FL_SHIFT) || Fl::event_dx()) s->scroll_col=clamp(s->scroll_col+Fl::event_dx()+Fl::event_dy(),s->freeze_column?1:0,MaxCols-1);
-        else s->scroll_row=clamp(s->scroll_row+Fl::event_dy()*3,0,visible_rows_.empty()?0:int(visible_rows_.size()-1));
+        else s->scroll_row=clamp(s->scroll_row+Fl::event_dy()*3,0,visible_row_count()>0?visible_row_count()-1:0);
         redraw(); return 1;
     }
     if (event==FL_PUSH) {
@@ -317,7 +421,7 @@ int SheetGrid::handle(int event) {
             if (chosen) {
                 int index=int(chosen-menu);
                 if (index<4) owner_->act(static_cast<Command>(int(Command::Cut)+index));
-                else if (index==4) { owner_->set_busy(true); bool ok=owner_->editor.clear_range(owner_->editor.book.active_id,selection_); owner_->set_busy(false); if (ok) owner_->changed(); else owner_->message(owner_->editor.error.c_str()); }
+                else if (index==4) owner_->act(Command::ClearContents);
                 else owner_->act(Command::Find);
             }
             return 1;
@@ -333,6 +437,16 @@ int SheetGrid::handle(int event) {
         if (row<0 && col<0) { owner_->act(Command::SelectAll); return 1; }
         if (row<0) { select_range(Range{0,col,MaxRows-1,col}); return 1; }
         if (col<0) { select_range(Range{row,0,row,MaxCols-1}); return 1; }
+        const Sheet *sheet = owner_->sheet();
+        if (Fl::event_button() == FL_LEFT_MOUSE && row == sheet->cursor_row &&
+            col == sheet->cursor_col && sheet->validation_rule(row,col)) {
+            Range cell{row,col,row,col};
+            for (size_t i=0;i<sheet->merges.size();++i)
+                if (sheet->merges[i].contains(row,col)) { cell=sheet->merges[i]; break; }
+            int X=0,Y=0,W=0,H=0;
+            if (rectangle(cell,X,Y,W,H,sheet->freeze_row && row==0,sheet->freeze_column && col==0) &&
+                Fl::event_x() >= X+W-18 && W>=20 && show_validation_options(row,col)) return 1;
+        }
         for (size_t ri=0;ri<rows_.size();++ri) for (size_t ci=0;ci<columns_.size();++ci) {
             if (rows_[ri].index!=selection_.r2 || columns_[ci].index!=selection_.c2) continue;
             if (abs(Fl::event_x()-columns_[ci].position-columns_[ci].extent)<5 && abs(Fl::event_y()-rows_[ri].position-rows_[ri].extent)<5) {
@@ -352,7 +466,7 @@ int SheetGrid::handle(int event) {
         if (dragging_ || filling_) {
             Sheet *s=owner_->sheet();
             if (Fl::event_y()<y()+header_height_) s->scroll_row=clamp(s->scroll_row-1,0,MaxRows-1);
-            if (Fl::event_y()>y()+h()-Fl::scrollbar_size()) s->scroll_row=clamp(s->scroll_row+1,0,int(visible_rows_.size())-1);
+            if (Fl::event_y()>y()+h()-Fl::scrollbar_size()) s->scroll_row=clamp(s->scroll_row+1,0,visible_row_count()>0?visible_row_count()-1:0);
             layout_cells(); int row=-1,col=-1;
             hit(clamp(Fl::event_x(),x()+header_width_+1,x()+w()-Fl::scrollbar_size()-1),clamp(Fl::event_y(),y()+header_height_+1,y()+h()-Fl::scrollbar_size()-1),row,col);
             if (row>=0 && col>=0) {
@@ -381,6 +495,10 @@ int SheetGrid::handle(int event) {
     }
     if (event==FL_KEYDOWN || event==FL_SHORTCUT) {
         int key=Fl::event_key(); bool shift=Fl::event_state(FL_SHIFT),ctrl=Fl::event_state(FL_CTRL);
+        if (key==FL_Down && Fl::event_state(FL_ALT) && owner_->commit_formula()) {
+            const Sheet *sheet = owner_->sheet();
+            if (sheet && show_validation_options(sheet->cursor_row,sheet->cursor_col)) return 1;
+        }
         if (ctrl) {
             switch (key) {
             case 'c': owner_->act(Command::Copy); return 1;
@@ -395,8 +513,8 @@ int SheetGrid::handle(int event) {
         if (key==FL_Escape) { dragging_=filling_=false; owner_->clipboard.cut=false; redraw(); return 1; }
         if (key==FL_F+2 && !Fl::event_state(FL_CTRL|FL_ALT|FL_META)) { begin_edit(); return 1; }
         if (key==FL_Delete || key==FL_BackSpace) {
-            owner_->set_busy(true); bool ok=owner_->editor.clear_range(owner_->editor.book.active_id,selection_); owner_->set_busy(false);
-            if (ok) owner_->changed(); else owner_->message(owner_->editor.error.c_str()); return 1;
+            owner_->act(Command::ClearContents);
+            return 1;
         }
         if (key==FL_Left) { if (ctrl) select(owner_->sheet()->cursor_row,0,shift); else move(0,-1,shift); return 1; }
         if (key==FL_Right) { if (ctrl) select(owner_->sheet()->cursor_row,owner_->sheet()->used_columns()?owner_->sheet()->used_columns()-1:0,shift); else move(0,1,shift); return 1; }

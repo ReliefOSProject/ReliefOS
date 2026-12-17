@@ -9,7 +9,7 @@ void start(void *context) {
     window.redraw();
     Fl::flush();
     if (startup->path) window.load_initial(startup->path);
-    else if (startup->usage) fl_alert("%s",T("Usage: reliefexcel [workbook.rexl | data.csv]"));
+    else if (startup->usage) fl_alert("%s",T("Usage: reliefexcel [workbook.rexl | workbook.xlsx | data.csv]"));
     else window.offer_recovery();
     window.redraw();
     Fl::flush();

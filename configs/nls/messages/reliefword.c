@@ -3,6 +3,9 @@
 /* The toolkit-independent importer returns this warning to the translated UI. */
 static const char *const reliefword_import_messages[] = {
     N_("Some HTML links, tables, or embedded objects were flattened or skipped"),
+    N_("Some DOCX content or formatting was simplified. Complex layouts, fields and review data may be lost. Save a copy to preserve the original file."),
+    N_("DOCX support covers common text, paragraphs, tables and PNG images. Complex layouts, fields and review data may be lost. Save a copy to preserve the original file."),
+    N_("DOCX export cannot yet preserve review comments or tracked changes. Save in ReliefWord format to retain review data."),
 };
 
 /* Strings supplied by shared code and dynamic application labels. */
@@ -15,6 +18,26 @@ static const char *const reliefword_indirect_messages[] = {
 
 /* Backend errors displayed by the application through gettext. */
 static const char *const reliefword_backend_messages[] = {
+    N_("Could not add the comment"),
+    N_("Could not copy the embedded object"),
+    N_("Could not encode comments"),
+    N_("Could not encode embedded objects"),
+    N_("Could not encode tracked changes"),
+    N_("Could not export an embedded object"),
+    N_("Could not insert the embedded object"),
+    N_("Could not paste the embedded object"),
+    N_("Could not record the tracked change"),
+    N_("Could not restore all tracked changes"),
+    N_("Document exceeds the embedded object or review limits"),
+    N_("Embedded objects exceed the document size limit"),
+    N_("Invalid comment data"),
+    N_("Invalid embedded object data"),
+    N_("Invalid embedded object position or size"),
+    N_("Invalid embedded PNG image"),
+    N_("Invalid table data"),
+    N_("Invalid tracked change data"),
+    N_("Select a comment first"),
+    N_("Select a tracked change first"),
     N_("Could not clean recovery reservation"),
     N_("Could not close document"),
     N_("Could not close existing save target"),

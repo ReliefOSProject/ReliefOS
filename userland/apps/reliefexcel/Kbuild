@@ -1,7 +1,7 @@
 RELIEFOS_APP_NAME := reliefexcel
-RELIEFOS_APP_OBJECTS := document.o edit.o formula.o grid.o main.o model.o window.o
+RELIEFOS_APP_OBJECTS := chart.o chart_data.o document.o edit.o formula.o grid.o main.o model.o pivot.o pivot_data.o print.o window.o xlsx.o
 RELIEFOS_APP_C_OBJECTS :=
-RELIEFOS_APP_CXX_OBJECTS := document.o edit.o formula.o grid.o main.o model.o window.o
+RELIEFOS_APP_CXX_OBJECTS := chart.o chart_data.o document.o edit.o formula.o grid.o main.o model.o pivot.o pivot_data.o print.o window.o xlsx.o
 RELIEFOS_APP_ASM_OBJECTS :=
 ifneq ($(RELIEFOS_CAPTURE_APP_KBUILD),1)
 include $(srctree)/scripts/reliefos/Makefile.app-kbuild

@@ -1,9 +1,12 @@
 #include "view.h"
 #include "window.h"
+#include "embedded.h"
 #include "../fltk_support.h"
 #include <FL/Fl_Menu_Button.H>
 #include <FL/fl_draw.H>
+#include <FL/Fl_Image.H>
 #include <math.h>
+#include <memory>
 #include <stdio.h>
 #include <string.h>
 namespace rw {
@@ -12,23 +15,92 @@ constexpr int Bar=16,Gap=22,Padding=20;
 Fl_Color rgb_color(uint32_t rgb) { return fl_rgb_color(rgb>>16,(rgb>>8)&255,rgb&255); }
 bool blank_char(uint32_t cp) { return cp==' ' || cp=='\t' || cp=='\n' || cp=='\f' || cp==0x3000; }
 bool cjk(uint32_t cp) { return (cp>=0x2e80&&cp<=0x9fff)||(cp>=0xf900&&cp<=0xfaff)||(cp>=0x20000&&cp<=0x323af); }
-void decoration(const Text &text,unsigned page,int X,int Y,int width) {
-    char output[2048]; size_t at=0;
-    for(size_t i=0;i<text.size()&&at+8<sizeof(output);) {
-        if(!strncmp(text.c_str()+i,"{page}",6)) { at+=snprintf(output+at,sizeof(output)-at,"%u",page+1); i+=6; }
-        else output[at++]=text.c_str()[i++];
+const char *whitespace_mark(uint32_t cp) {
+    switch (cp) {
+    case ' ': return "·";
+    case '\t': return "→";
+    case 0xa0: case 0x3000: return "°";
+    default: return nullptr;
     }
-    output[at]=0; fl_font(FL_HELVETICA,12); fl_color(fl_rgb_color(104,104,104));
+}
+void decoration(const Text &text,unsigned page,int X,int Y,int width) {
+    char output[2048]; format_page_text(text,page,output,sizeof(output));
+    fl_font(FL_HELVETICA,12); fl_color(fl_rgb_color(104,104,104));
     fl_draw(output,X,Y,width,20,FL_ALIGN_CENTER|FL_ALIGN_INSIDE|FL_ALIGN_CLIP);
 }
 }
+struct PageView::ImageCache {
+    struct Entry { Text data; std::unique_ptr<Fl_RGB_Image> pixels; int width=0,height=0; };
+    Entry entries[8];
+    size_t replace=0;
+    Fl_RGB_Image *get(const Text &data,int width,int height) {
+        for (Entry &entry:entries)
+            if (entry.data.c_str()==data.c_str()&&entry.width==width&&entry.height==height) return entry.pixels.get();
+        if (width<=0||height<=0||uint64_t(width)*height>4000000) return nullptr;
+        cairo_surface_t *source=read_embedded_png(data);
+        if (!source) return nullptr;
+        cairo_surface_t *scaled=cairo_image_surface_create(CAIRO_FORMAT_ARGB32,width,height);
+        cairo_t *draw=cairo_create(scaled);
+        cairo_scale(draw,double(width)/cairo_image_surface_get_width(source),double(height)/cairo_image_surface_get_height(source));
+        cairo_set_source_surface(draw,source,0,0);
+        cairo_paint(draw);
+        const bool ok=cairo_status(draw)==CAIRO_STATUS_SUCCESS;
+        cairo_destroy(draw);
+        cairo_surface_destroy(source);
+        std::unique_ptr<uchar[]> rgba(ok?new(std::nothrow) uchar[size_t(width)*height*4]:nullptr);
+        if (!rgba) { cairo_surface_destroy(scaled); return nullptr; }
+        cairo_surface_flush(scaled);
+        const uchar *native=cairo_image_surface_get_data(scaled);
+        const int stride=cairo_image_surface_get_stride(scaled);
+        for (int y=0;y<height;++y) for (int x=0;x<width;++x) {
+            uint32_t p;
+            memcpy(&p,native+y*stride+x*4,4);
+            const uint32_t a=p>>24;
+            uchar *target=&rgba[(size_t(y)*width+x)*4];
+            target[3]=uchar(a);
+            target[2]=a?uchar((p&255)*255/a):0;
+            target[1]=a?uchar(((p>>8)&255)*255/a):0;
+            target[0]=a?uchar(((p>>16)&255)*255/a):0;
+        }
+        cairo_surface_destroy(scaled);
+        std::unique_ptr<Fl_RGB_Image> image(new(std::nothrow) Fl_RGB_Image(rgba.get(),width,height,4));
+        if (!image) return nullptr;
+        image->alloc_array=1;
+        rgba.release();
+        Entry &entry=entries[replace++%8];
+        entry={data,static_cast<std::unique_ptr<Fl_RGB_Image> &&>(image),width,height};
+        return entry.pixels.get();
+    }
+};
 PageView::PageView(int X,int Y,int W,int H,WordWindow *owner):Fl_Group(X,Y,W,H),owner_(owner) {
+    image_cache_=new(std::nothrow) ImageCache;
     box(FL_NO_BOX); begin();
     vertical_=new Fl_Scrollbar(X+W-Bar,Y,Bar,H-Bar); vertical_->type(FL_VERTICAL); vertical_->callback(scroll_cb,this);
     horizontal_=new Fl_Scrollbar(X,Y+H-Bar,W-Bar,Bar); horizontal_->type(FL_HORIZONTAL); horizontal_->callback(scroll_cb,this);
     end(); resizable(nullptr); Fl::add_timeout(.5,blink_cb,this);
 }
-PageView::~PageView() { Fl::remove_timeout(blink_cb,this); Fl::remove_timeout(drag_cb,this); }
+PageView::~PageView() { Fl::remove_timeout(blink_cb,this); Fl::remove_timeout(drag_cb,this); delete image_cache_; }
+void PageView::draw_object(const Embedded &o,int X,int Y,int W,int H,bool selected) {
+    if (W<=0||H<=0) return;
+    if (o.kind==EmbeddedKind::Image) {
+        Fl_RGB_Image *image=image_cache_?image_cache_->get(o.contents,W,H):nullptr;
+        if (image) image->draw(X,Y);
+        else { fl_color(FL_GRAY); fl_rect(X,Y,W,H); }
+    } else {
+        fl_font(FL_HELVETICA,int(fmax(7,10*scale())));
+        for (unsigned r=0;r<o.height;++r) for (unsigned c=0;c<o.width;++c) {
+            const int left=X+c*W/o.width, right=X+(c+1)*W/o.width;
+            const int top=Y+r*H/o.height,bottom=Y+(r+1)*H/o.height;
+            fl_color(fl_rgb_color(86,97,112)); fl_rect(left,top,right-left,bottom-top);
+            Text cell;
+            if(o.cell(r,c,cell)&&!cell.empty()) {
+                fl_color(FL_BLACK);
+                fl_draw(cell.c_str(),left+3,top+1,right-left-6,bottom-top-2,FL_ALIGN_LEFT|FL_ALIGN_INSIDE|FL_ALIGN_CLIP);
+            }
+        }
+    }
+    if(selected) { fl_color(fl_rgb_color(58,103,191)); fl_rect(X,Y,W,H); }
+}
 double PageView::scale() const { return zoom_*96.0/7200.0; }
 int PageView::canvas_width() const { return w()-Bar; }
 int PageView::ruler_height() const { return ruler_?24:0; }
@@ -69,18 +141,49 @@ bool PageView::reflow(bool force) {
     laid_out_=owner_->editor.doc.revision; update_bars(); redraw(); return true;
 }
 void PageView::set_zoom(int value) {
-    if(value<25) value=25;
+    if(value<10) value=10;
     if(value>300) value=300;
     double factor=double(value)/zoom_; zoom_=value;
     vertical_->value(vertical_->value()*factor); horizontal_->value(horizontal_->value()*factor);
     update_bars(); redraw(); owner_->selected();
 }
 void PageView::fit_width() { set_zoom(int((canvas_width()-Padding*2)*72.0*100/(owner_->editor.doc.page.width*96.0))); }
+void PageView::fit_page() {
+    unsigned page=current_page();
+    double width_zoom=(canvas_width()-Padding*2)*7200.0/(owner_->editor.doc.page.width*96.0);
+    double height_zoom=(canvas_height()-Padding*2)*7200.0/(owner_->editor.doc.page.height*96.0);
+    set_zoom(int(fmin(width_zoom,height_zoom)));
+    vertical_->value(paper_top(page)-Padding);
+    update_bars(); redraw();
+}
 void PageView::show_ruler(bool value) { ruler_=value; update_bars(); redraw(); }
+void PageView::show_marks(bool enabled) { marks_=enabled; redraw(); }
+void PageView::show_review_marks(bool enabled) { review_marks_=enabled; redraw(); }
+bool PageView::go_to_page(unsigned page) {
+    if(!layout_current()||page>=layout.pages) return false;
+    size_t low=0,high=layout.lines.size();
+    while(low<high) {
+        size_t middle=(low+high)/2;
+        if(layout.lines[middle].page<page) low=middle+1;
+        else high=middle;
+    }
+    if(low==layout.lines.size()||layout.lines[low].page!=page) return false;
+    desired_x_=-1;
+    move_to(layout.lines[low].start,false);
+    vertical_->value(paper_top(page)-Padding);
+    update_bars(); redraw();
+    return true;
+}
 unsigned PageView::current_page() const {
     if(!layout_current()) return 0;
     size_t line=layout.line_for(owner_->editor.caret,previous_affinity_);
     return line<layout.lines.size()?layout.lines[line].page:0;
+}
+void PageView::reveal_selection(size_t anchor,size_t caret) {
+    owner_->editor.select(anchor,caret);
+    desired_x_=-1;
+    previous_affinity_=false;
+    ensure_caret(); owner_->selected(); redraw();
 }
 void PageView::ensure_caret() {
     if(!layout_current()||layout.lines.empty()) return;
@@ -138,6 +241,17 @@ void PageView::draw() {
         const Line &line=layout.lines[li]; if(int(line.page)>last) break;
         double top=origin+paper_top(line.page)-vertical_->value();
         if(top+(line.y+line.height)*s<origin||top+line.y*s>origin+canvas_height()) continue;
+        const auto mark_review=[&](size_t start,size_t end,bool change) {
+            const bool point=start==end;
+            if(point ? layout.line_for(start)!=li : start>=line.end||end<=line.start) return;
+            const size_t begin=start<line.start?line.start:start;
+            const size_t finish=end>line.end?line.end:end;
+            const int X=int(left+layout.caret_x(begin,li)*s);
+            const int Y=int(top+(line.y+(change?line.height-2:1))*s);
+            const int W=point?5:int(left+layout.caret_x(finish,li)*s)-X;
+            fl_color(change?fl_rgb_color(163,49,73):fl_rgb_color(154,96,12));
+            fl_rectf(X,Y,W>1?W:3,point?5:2);
+        };
         if(line.paragraph_start && line.paragraph<doc.paragraphs.size()) {
             ListKind kind=doc.paragraphs[line.paragraph].style.list;
             if(kind!=ListKind::Plain) {
@@ -152,6 +266,11 @@ void PageView::draw() {
             float advance=0; for(size_t k=i;k<next;++k) advance+=layout.boxes[k].width;
             int X=int(left+box.x*s),Y=int(top+line.y*s),W=int(ceil(advance*s));
             bool selected=i<b&&next>a;
+            if (const Embedded *o=doc.chars[i].codepoint==ObjectMarker?doc.object_at(i):nullptr) {
+                draw_object(*o,X,int(top+(line.baseline-box.height)*s),W,int(ceil(box.height*s)),selected);
+                i=next;
+                continue;
+            }
             size_t cluster_start=i;
             while(cluster_start>line.start&&!layout.grapheme_boundaries[cluster_start]) --cluster_start;
             if(selected) {
@@ -198,10 +317,32 @@ void PageView::draw() {
                 }
                 run=run_end;
             }
+            if(marks_) {
+                const char *mark=whitespace_mark(doc.chars[i].codepoint);
+                if(mark) {
+                    int baseline=int(top+line.baseline*s);
+                    fl_font(FL_HELVETICA,int(fmax(5,8*s)));
+                    fl_color(selected?FL_WHITE:fl_rgb_color(86,110,141));
+                    fl_draw(mark,X+int((W-fl_width(mark))/2),baseline);
+                }
+            }
             i=next;
         }
         if(line.end<doc.chars.size()&&line.end>=a&&line.end<b&&doc.chars[line.end].codepoint=='\n') {
             fl_color(fl_rgb_color(58,103,191)); fl_rectf(int(left+layout.caret_x(line.end,li)*s),int(top+line.y*s),int(4*s),int(line.height*s));
+        }
+        if(marks_) {
+            uint32_t ending=line.end<doc.chars.size()?doc.chars[line.end].codepoint:0;
+            const char *mark=ending=='\f'?"↧":line.paragraph_end?"¶":nullptr;
+            if(mark) {
+                fl_font(FL_HELVETICA,int(fmax(5,9*s)));
+                fl_color(fl_rgb_color(86,110,141));
+                fl_draw(mark,int(left+(layout.caret_x(line.end,li)+2)*s),int(top+line.baseline*s));
+            }
+        }
+        if(review_marks_) {
+            for(size_t i=0;i<doc.comments.size();++i) mark_review(doc.comments[i].start,doc.comments[i].end,false);
+            for(size_t i=0;i<doc.changes.size();++i) mark_review(doc.changes[i].start,doc.changes[i].end,true);
         }
     }
     if(layout_current()&&blink_&&Fl::focus()==this&&!owner_->is_busy()&&layout.lines.size()) {
@@ -297,12 +438,36 @@ int PageView::handle(int event) {
         if(Fl::event_y()<y()+ruler_height()) return 1;
         take_focus(); Fl::compose_reset(); desired_x_=-1; size_t li=0;
         size_t at=point_to_offset(Fl::event_x(),Fl::event_y(),&li);
+        size_t object=SIZE_MAX;
+        for(size_t offset=at;;--offset) {
+            if(layout_current()&&offset<editor.doc.chars.size()&&editor.doc.object_at(offset)) {
+                const GlyphBox &box=layout.boxes[offset];
+                const Line &line=layout.lines[box.line];
+                const double left=x()+paper_left()-horizontal_->value()+box.x*scale();
+                const double top=y()+ruler_height()+paper_top(line.page)-vertical_->value()+
+                    (line.baseline-box.height)*scale();
+                if(Fl::event_x()>=left&&Fl::event_x()<=left+box.width*scale()&&
+                   Fl::event_y()>=top&&Fl::event_y()<=top+box.height*scale()) object=offset;
+            }
+            if(object!=SIZE_MAX||!at||offset<at) break;
+        }
+        if(object!=SIZE_MAX&&Fl::event_button()==FL_LEFT_MOUSE&&!Fl::event_state(FL_SHIFT)) {
+            editor.select(object,object+1); owner_->selected(); redraw();
+            if(Fl::event_clicks()>0) owner_->act(Command::EditObject);
+            return 1;
+        }
         if(Fl::event_button()==FL_RIGHT_MOUSE) {
-            if(at<editor.selection_start()||at>editor.selection_end()) move_to(at,false);
+            if(object!=SIZE_MAX) { editor.select(object,object+1); owner_->selected(); redraw(); }
+            else if(at<editor.selection_start()||at>editor.selection_end()) move_to(at,false);
             Fl_Menu_Button menu(Fl::event_x(),Fl::event_y(),0,0); menu.type(Fl_Menu_Button::POPUP3);
-            const char *labels[]={T("Cut"),T("Copy"),T("Paste"),T("Select all"),T("Paragraph...")};
-            Command commands[]={Command::Cut,Command::Copy,Command::Paste,Command::SelectAll,Command::Paragraph};
-            for(const char *label:labels) menu.add(label);
+            const char *labels[]={T("Cut"),T("Copy"),T("Paste"),T("Select all"),T("Copy formatting"),
+                T("Paste formatting"),T("Paragraph..."),T("Edit table or image...")};
+            Command commands[]={Command::Cut,Command::Copy,Command::Paste,Command::SelectAll,
+                Command::CopyFormat,Command::PasteFormat,Command::Paragraph,Command::EditObject};
+            for(size_t i=0;i<sizeof(commands)/sizeof(commands[0]);++i)
+                menu.add(labels[i],0,nullptr,nullptr,
+                    (commands[i]==Command::PasteFormat&&!owner_->has_copied_format_)||
+                    (commands[i]==Command::EditObject&&object==SIZE_MAX)?FL_MENU_INACTIVE:0);
             const Fl_Menu_Item *choice=menu.popup(); if(choice) owner_->act(commands[choice-menu.menu()]); return 1;
         }
         if(Fl::event_button()==FL_MIDDLE_MOUSE) { move_to(at,false); owner_->paste_plain_=true; Fl::paste(*this,0); return 1; }
@@ -354,6 +519,15 @@ int PageView::handle(int event) {
                 move_to(at,shift); return 1;
             }
             if(key==FL_Up||key==FL_Down||key==FL_Page_Up||key==FL_Page_Down) {
+                if(ctrl&&(key==FL_Up||key==FL_Down)) {
+                    desired_x_=-1;
+                    move_to(editor.doc.paragraph_boundary(at,key==FL_Down),shift);
+                    return 1;
+                }
+                if(ctrl&&!shift&&(key==FL_Page_Up||key==FL_Page_Down)) {
+                    owner_->act(key==FL_Page_Up?Command::PreviousPage:Command::NextPage);
+                    return 1;
+                }
                 int amount=(key==FL_Up||key==FL_Page_Up)?-1:1;
                 if(key==FL_Page_Up||key==FL_Page_Down) amount*=int(canvas_height()/(18*scale()));
                 move_vertical(amount,shift); return 1;
