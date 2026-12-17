@@ -56,7 +56,8 @@ CONF
 pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/db"
     --cachedir "$work/cache" --gpgdir "$work/gnupg" --logfile "$work/pacman.log" \
     --hookdir "$work/hooks" --noconfirm)
-assumed_dependencies=(--assume-installed cpio --assume-installed dracut --assume-installed noto-fonts-cjk
+assumed_dependencies=(--assume-installed cpio --assume-installed cups --assume-installed cups-filters
+    --assume-installed dracut --assume-installed ghostscript --assume-installed noto-fonts-cjk
     --assume-installed polkit --assume-installed polkit-gnome --assume-installed shared-mime-info)
 
 wrong=0${fingerprint:1}
