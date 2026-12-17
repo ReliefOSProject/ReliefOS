@@ -1,0 +1,19 @@
+[package]
+name = "reliefos-ntfs-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+build = "build.rs"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+des = { version = "=0.8.1", default-features = false, features = ["zeroize"] }
+md-5 = { version = "=0.10.6", default-features = false, features = ["force-soft"] }
+libc = "0.2"
+slate-ntfs-tools = "=0.8.2"
+
+[profile.release]
+overflow-checks = true
+panic = "abort"

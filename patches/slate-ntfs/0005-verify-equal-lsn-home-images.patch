@@ -1,0 +1,404 @@
+diff --git a/src/tools/recovery_replay.rs b/src/tools/recovery_replay.rs
+--- a/src/tools/recovery_replay.rs
++++ b/src/tools/recovery_replay.rs
+@@ -38,7 +38,7 @@
+ const TARGET_INDEX_WORD: usize = 2;
+ const TARGET_ABSENT: u64 = 0;
+ const TARGET_INDEX_BIAS: u64 = 1;
+-const TARGET_HEADER_WORDS: usize = 7;
++const TARGET_HEADER_WORDS: usize = 8;
+ const TARGET_HEADER_BYTES: usize = TARGET_HEADER_WORDS * WORD_BYTES;
+ const TARGET_KIND_MFT: u64 = 0;
+ const TARGET_KIND_INDEX: u64 = 1;
+@@ -133,6 +133,8 @@
+     before: usize,
+     bytes: usize,
+     state: ReplayState,
++    // Biased scratch row index of the most recent full images skipped for this target.
++    skipped_images: u64,
+     changed: bool,
+     undo: bool,
+ }
+@@ -207,6 +209,7 @@
+                 target.state.word(),
+                 target.spans.len() as u64,
+                 flags,
++                target.skipped_images,
+             ],
+         );
+         for span in &target.spans {
+@@ -215,7 +218,7 @@
+         Ok(row)
+     }
+     fn decode(row: &[u8]) -> io::Result<ReplayTarget> {
+-        let [mirror_at, mirror_idx, before, bytes, state_word, count_word, flags] =
++        let [mirror_at, mirror_idx, before, bytes, state_word, count_word, flags, skipped_images] =
+             decode_words::<TARGET_HEADER_WORDS>(row).ok_or_else(|| reject("invalid target descriptor"))?;
+         let count = count_word as usize;
+         let expected = count
+@@ -245,6 +248,7 @@
+             before: before as usize,
+             bytes: bytes as usize,
+             state: ReplayState::from_word(kind, state_word),
++            skipped_images,
+             changed: flags & TARGET_CHANGED_BIT != 0,
+             undo: flags & TARGET_UNDO_BIT != 0,
+         })
+@@ -332,17 +336,152 @@
+     }
+     Ok(())
+ }
++/// @brief Identify journal updates carrying a complete decoded structured page.
++/// @param kind Kind of the resolved metadata target.
++/// @param size Length of that target in bytes.
++/// @param op Journal update after adjustment to the resolved page.
++/// @return Whether redo replaces the entire FILE record or INDX block.
++fn full_page_redo(kind: ReplayTargetKind, size: usize, op: NtfsLogOperation<'_>) -> bool {
++    let code = match kind {
++        ReplayTargetKind::Mft => operation::INITIALIZE_FILE_RECORD,
++        ReplayTargetKind::Index => operation::UPDATE_NONRESIDENT_VALUE,
++        ReplayTargetKind::Raw => return false,
++    };
++    op.redo_code == code && op.record_offset == 0 && op.attribute_offset == 0 && op.redo.len() == size
++}
++
++/// @brief Check the logical identity of a decoded structured page.
++/// @param image Decoded journal or home page bytes.
++/// @param kind Kind of the resolved metadata target.
++/// @param page_number MFT record number or index block VCN in the checked mapping.
++/// @return Success for the mapped page, or an error for a different or malformed page.
++fn check_page_identity(image: &[u8], kind: ReplayTargetKind, page_number: u64) -> io::Result<()> {
++    match kind {
++        ReplayTargetKind::Mft => {
++            let record = MftRecord::from_decoded(image)?;
++            if record.physical_record_number()?.is_some_and(|number| number != page_number) {
++                return Err(reject("full-image MFT record number changed"));
++            }
++        }
++        ReplayTargetKind::Index => {
++            ntfs_rs::index::IndexBlock::from_decoded(image, page_number)?;
++        }
++        ReplayTargetKind::Raw => return Err(reject("full image lacks a structured page identity")),
++    }
++    Ok(())
++}
++
++/// @brief Check a full-image update before trusting an equal home LSN.
++/// @param home Decoded home bytes with valid sector fixups.
++/// @param target Resolved target with its history of skipped full images.
++/// @param store Scratch storage holding that history.
++/// @param page_number MFT record number or index block VCN in that mapping.
++/// @param op Journal update at the home page's LSN.
++/// @param lsn LSN of that update.
++/// @return Whether to redo a torn page, or an error for an unexplained image.
++fn redo_equal_lsn(
++    home: &[u8],
++    target: &ReplayTarget,
++    store: &RecordStore,
++    page_number: u64,
++    op: NtfsLogOperation<'_>,
++    lsn: u64,
++) -> io::Result<bool> {
++    let kind = target.state.kind();
++    if !full_page_redo(kind, home.len(), op)
++        || (u64_at(op.redo, PAGE_LSN_OFFSET)? != lsn && op.undo_code != operation::COMPENSATION)
++    {
++        return Ok(false);
++    }
++    for image in [home, op.redo] {
++        check_page_identity(image, kind, page_number)?;
++    }
++    // Fixup decoding restores the sector tails. The USA and LSN themselves
++    // can differ between the decoded journal image and its home copy.
++    let usa = usize::from(u16_at(op.redo, record_layout::USA_OFFSET)?);
++    let count = usize::from(u16_at(op.redo, record_layout::USA_COUNT_OFFSET)?);
++    let usa_range = usa..usa + count * FIXUP_WORD_BYTES;
++    if usa < PAGE_LSN_END || count != home.len() / NTFS_SECTOR_BYTES + 1 || usa_range.end > home.len() {
++        return Err(reject("invalid full-image redo fixup layout"));
++    }
++    let framing = |at| (PAGE_LSN_OFFSET..PAGE_LSN_END).contains(&at) || usa_range.contains(&at);
++    if home.iter().zip(op.redo).enumerate().all(|(at, (current, redo))| framing(at) || current == redo) {
++        return Ok(false);
++    }
++    let matches_torn = |before: &[u8]| {
++        before.len() == home.len()
++            && home
++                .iter()
++                .zip(op.redo)
++                .zip(before)
++                .enumerate()
++                .all(|(at, ((current, redo), before))| framing(at) || current == redo || current == before)
++    };
++    if (op.undo_code == operation::COMPENSATION || op.undo_code == op.redo_code)
++        && matches_torn(op.undo)
++        && check_page_identity(op.undo, kind, page_number).is_ok()
++    {
++        return Ok(true);
++    }
++    // A single home write can publish the results of multiple logged changes
++    // to a page. Earlier updates skipped for this same physical target can
++    // explain a torn write whose undo image was never written home.
++    let mut skipped = target.skipped_images;
++    while skipped != TARGET_ABSENT {
++        let row = store.view((skipped - TARGET_INDEX_BIAS) as usize)?;
++        skipped = u64_at(&row, 0)?;
++        for image in row[WORD_BYTES..].chunks_exact(home.len()) {
++            if u64_at(image, PAGE_LSN_OFFSET)? < lsn
++                && matches_torn(image)
++                && check_page_identity(image, kind, page_number).is_ok()
++            {
++                return Ok(true);
++            }
++        }
++    }
++    Err(reject("home page with equal LSN disagrees with the full journal images"))
++}
++
++/// @brief Apply one update to a resolved target and retain its decoded image.
++/// @param target Verified target descriptor, including its current replay state.
++/// @param store Temporary storage for current, publication and skipped journal images.
++/// @param page_number Logical MFT record number or index block VCN.
++/// @param page_size Exact length of the resolved page.
++/// @param op Journal update with its checked target mapping.
++/// @param undo Apply the inverse update during rollback.
++/// @param lsn Replay LSN to publish with a structured page.
++/// @return Success or a rejected update.
+ fn execute(
+     target: &mut ReplayTarget,
+-    store: &RecordStore,
++    store: &mut RecordStore,
++    page_number: u64,
++    page_size: usize,
+     op: NtfsLogOperation<'_>,
+     undo: bool,
+     lsn: u64,
+ ) -> io::Result<()> {
+-    if !undo && target.state.page_lsn().is_some_and(|page_lsn| page_lsn >= lsn) {
++    let home_lsn = target.state.page_lsn().filter(|_| !undo);
++    if home_lsn.is_some_and(|page_lsn| page_lsn > lsn) {
++        // Resolution has already checked the entire span list against the
++        // logged LCNs. Store the skipped images with that exact target.
++        if full_page_redo(target.state.kind(), page_size, op) {
++            let mut images = target.skipped_images.to_le_bytes().to_vec();
++            images.extend_from_slice(op.redo);
++            if op.undo_code == op.redo_code && op.undo.len() == page_size {
++                images.extend_from_slice(op.undo);
++            }
++            let slot = store.len() as u64 + TARGET_INDEX_BIAS;
++            store.push(&images)?;
++            target.skipped_images = slot;
++        }
+         return Ok(());
+     }
+     let mut bytes = store.get(target.bytes)?;
++    if home_lsn == Some(lsn)
++        && !redo_equal_lsn(&bytes, target, store, page_number, op, lsn)?
++    {
++        return Ok(());
++    }
+     if target.state.kind() == ReplayTargetKind::Raw {
+         op_raw(&mut bytes, op, undo, 0)?;
+     } else {
+@@ -870,9 +1009,20 @@
+     })
+ }
+ 
+-// Resolve at execution time, including during rollback: earlier actions can
+-// create/remove attributes or change their mapping. Never retain borrowed
+-// attributes across a mutation of their owning MFT record.
++/// @brief Resolve each target through the current mapping before replaying its update.
++/// Earlier actions can create, remove or move the owning stream.
++/// @param volume Read-only NTFS view used to resolve attribute extents.
++/// @param disk Disk view supplying physical preimages.
++/// @param boot Validated volume geometry.
++/// @param zero Original decoded MFT record zero.
++/// @param targets Resolved target descriptors and logged mapping evidence.
++/// @param target_images Scratch store for staged metadata images.
++/// @param open Checked open-attribute binding for this operation.
++/// @param op Logged update and expected physical clusters.
++/// @param undo Apply the inverse update during rollback.
++/// @param lsn Sequence number of the update being replayed.
++/// @param evidence Validated history for raw bitmap redo, when available.
++/// @return Success or a target, preimage or operation validation error.
+ fn resolve_apply<R: ReadAt, D: ReadAt>(
+     volume: &mut Volume<R>,
+     disk: &mut D,
+@@ -1029,6 +1179,12 @@
+     }
+     let physical = spans.first().ok_or_else(|| reject("missing physical target"))?.physical_offset;
+     let key = (physical, size);
++    let page_number = if kind == ReplayTargetKind::Mft {
++        logical / u64::from(boot.record_bytes)
++    } else {
++        let unit = if open.index_bytes >= boot.cluster_bytes { boot.cluster_bytes } else { NTFS_SECTOR_BYTES as u32 };
++        logical / u64::from(unit)
++    };
+     if targets.get(key)?.is_none() {
+         let mut before = vec![0; size];
+         for s in &spans {
+@@ -1060,16 +1216,13 @@
+                 }
+             }
+         } else if kind == ReplayTargetKind::Index {
+-            let unit =
+-                if open.index_bytes >= boot.cluster_bytes { boot.cluster_bytes } else { NTFS_SECTOR_BYTES as u32 };
+-            let expected_vcn = logical / u64::from(unit);
+-            if ntfs_rs::index::IndexBlock::parse(&mut bytes, NTFS_SECTOR_BYTES as u16, expected_vcn).is_err() {
++            if ntfs_rs::index::IndexBlock::parse(&mut bytes, NTFS_SECTOR_BYTES as u16, page_number).is_err() {
+                 if action != operation::UPDATE_NONRESIDENT_VALUE
+                     || op.record_offset != 0
+                     || op.attribute_offset != 0
+                     || payload.len() < INDEX_MIN_INITIALIZATION_BYTES
+                     || payload.get(..record_layout::SIGNATURE_BYTES) != Some(b"INDX")
+-                    || u64_at(payload, INDEX_VCN_OFFSET)? != expected_vcn
++                    || u64_at(payload, INDEX_VCN_OFFSET)? != page_number
+                     || INDEX_HEADER_OFFSET + u32_at(payload, INDEX_USED_BYTES_OFFSET)? as usize > payload.len()
+                 {
+                     return Err(reject("invalid index preimage without complete initialization"));
+@@ -1103,6 +1256,7 @@
+                 before: before_index,
+                 bytes: bytes_index,
+                 state: ReplayState::from_word(kind, lsn),
++                skipped_images: TARGET_ABSENT,
+                 changed: mirror.is_some_and(|(_, _, differs)| differs),
+                 undo: false,
+             },
+@@ -1114,7 +1268,7 @@
+         }
+     }
+     let mut target = targets.get(key)?.ok_or_else(|| reject("missing target descriptor"))?;
+-    execute(&mut target, target_images, op, undo, lsn)?;
++    execute(&mut target, target_images, page_number, size, op, undo, lsn)?;
+     targets.replace(key, &target)?;
+     Ok(())
+ }
+@@ -1342,6 +1496,7 @@
+                     bytes: bytes_index,
+                     before: before_index,
+                     state: ReplayState::Raw { verified_sectors: 0 },
++                    skipped_images: TARGET_ABSENT,
+                     changed: false,
+                     undo: false,
+                 },
+diff --git a/src/tests/recovery/replay_state_tests.rs b/src/tests/recovery/replay_state_tests.rs
+--- a/src/tests/recovery/replay_state_tests.rs
++++ b/src/tests/recovery/replay_state_tests.rs
+@@ -6,6 +6,95 @@
+ 
+ use super::*;
+ 
++/// @brief Verify coalesced FILE and INDX writes whose LSN reaches disk before the page body.
++#[test]
++fn equal_lsn_checks_the_logged_page_images() {
++    const FIRST_LSN: u64 = 0x81208;
++    const LAST_LSN: u64 = 0x82408;
++    const NUMBER: u64 = 65;
++    for kind in [ReplayTargetKind::Mft, ReplayTargetKind::Index] {
++        let (before, code, changed_byte) = if kind == ReplayTargetKind::Mft {
++            let mut bytes = vec![0; 1024];
++            bytes[..4].copy_from_slice(b"FILE");
++            bytes[4..6].copy_from_slice(&record_layout::CURRENT_USA.to_le_bytes());
++            bytes[6..8].copy_from_slice(&3u16.to_le_bytes());
++            bytes[20..22].copy_from_slice(&56u16.to_le_bytes());
++            bytes[24..28].copy_from_slice(&64u32.to_le_bytes());
++            bytes[28..32].copy_from_slice(&1024u32.to_le_bytes());
++            bytes[44..48].copy_from_slice(&(NUMBER as u32).to_le_bytes());
++            bytes[56..60].fill(0xff);
++            (bytes, operation::INITIALIZE_FILE_RECORD, record_layout::SEQUENCE_OFFSET)
++        } else {
++            let mut bytes = vec![0; 4096];
++            bytes[..4].copy_from_slice(b"INDX");
++            bytes[4..6].copy_from_slice(&0x28u16.to_le_bytes());
++            bytes[6..8].copy_from_slice(&9u16.to_le_bytes());
++            bytes[16..24].copy_from_slice(&NUMBER.to_le_bytes());
++            bytes[24..28].copy_from_slice(&0x28u32.to_le_bytes());
++            bytes[28..32].copy_from_slice(&0x38u32.to_le_bytes());
++            bytes[32..36].copy_from_slice(&(4096u32 - 24).to_le_bytes());
++            bytes[72..74].copy_from_slice(&16u16.to_le_bytes());
++            bytes[76] = 2;
++            (bytes, operation::UPDATE_NONRESIDENT_VALUE, 96)
++        };
++        let size = before.len();
++        let usa = usize::from(u16_at(&before, record_layout::USA_OFFSET).unwrap());
++        let mut intermediate = before.clone();
++        intermediate[PAGE_LSN_OFFSET..PAGE_LSN_END].copy_from_slice(&FIRST_LSN.to_le_bytes());
++        intermediate[changed_byte] = 1;
++        let mut after = intermediate.clone();
++        after[PAGE_LSN_OFFSET..PAGE_LSN_END].copy_from_slice(&LAST_LSN.to_le_bytes());
++        after[changed_byte] = 2;
++        let first = NtfsLogOperation {
++            redo_code: code,
++            undo_code: code,
++            target_attribute: 24,
++            target_vcn: 0,
++            record_offset: 0,
++            attribute_offset: 0,
++            cluster_offset: 0,
++            redo: &intermediate,
++            undo: &before,
++            lcns: &[],
++        };
++        let second = NtfsLogOperation { redo: &after, undo: &intermediate, ..first };
++        let mut home = before.clone();
++        ntfs_rs::mft::protect_fixups(&mut home).unwrap();
++        home[PAGE_LSN_OFFSET..PAGE_LSN_END].copy_from_slice(&LAST_LSN.to_le_bytes());
++        if kind == ReplayTargetKind::Mft {
++            MftRecord::parse(&mut home, NTFS_SECTOR_BYTES as u16).unwrap();
++        } else {
++            ntfs_rs::index::IndexBlock::parse(&mut home, NTFS_SECTOR_BYTES as u16, NUMBER).unwrap();
++        }
++
++        let mut target = ReplayTarget {
++            spans: Vec::new(),
++            mirror: None,
++            before: 0,
++            bytes: 0,
++            state: ReplayState::from_word(kind, LAST_LSN),
++            skipped_images: TARGET_ABSENT,
++            changed: false,
++            undo: false,
++        };
++        let mut store = RecordStore::new().unwrap();
++        store.push(&home).unwrap();
++        let direct = NtfsLogOperation { undo: &before, ..second };
++        assert!(redo_equal_lsn(&home, &target, &store, NUMBER, direct, LAST_LSN).unwrap());
++        assert!(redo_equal_lsn(&home, &target, &store, NUMBER, second, LAST_LSN).is_err());
++        execute(&mut target, &mut store, NUMBER, size, first, false, FIRST_LSN).unwrap();
++        assert!(!target.changed);
++        assert_eq!(store.get(target.bytes).unwrap(), home);
++        assert!(redo_equal_lsn(&home, &target, &store, NUMBER, second, LAST_LSN).unwrap());
++        assert!(redo_equal_lsn(&home, &target, &store, NUMBER + 1, second, LAST_LSN).is_err());
++        home[changed_byte] = 3;
++        assert!(redo_equal_lsn(&home, &target, &store, NUMBER, second, LAST_LSN).is_err());
++        home[changed_byte] = 2;
++        assert_ne!(home[usa], after[usa]);
++        assert!(!redo_equal_lsn(&home, &target, &store, NUMBER, second, LAST_LSN).unwrap());
++    }
++}
++
+ #[test]
+ fn target_codec_preserves_page_lsn_and_raw_sector_evidence() {
+     let word = (1_u64 << 63) | 1;
+@@ -16,12 +105,12 @@
+             before: 2,
+             bytes: 3,
+             state: ReplayState::from_word(kind, word),
++            skipped_images: 19,
+             changed: true,
+             undo: false,
+         };
+         let bytes = TargetTable::encode(&target).unwrap();
+-        // The scratch descriptor layout remains byte-for-byte compatible.
+-        assert_eq!(bytes.len(), 80);
++        assert_eq!(bytes.len(), 88);
+         assert_eq!(&bytes[32..40], &word.to_le_bytes());
+         assert_eq!(
+             bytes[48],
+@@ -34,6 +123,7 @@
+         let restored = TargetTable::decode(&bytes).unwrap();
+         assert!(restored.state.kind() == kind);
+         assert_eq!(restored.state.word(), word);
++        assert_eq!(restored.skipped_images, 19);
+         assert_eq!(restored.state.page_lsn(), if kind == ReplayTargetKind::Raw { None } else { Some(word) });
+         assert_eq!(TargetTable::encode(&restored).unwrap(), bytes);
+         if kind == ReplayTargetKind::Raw {

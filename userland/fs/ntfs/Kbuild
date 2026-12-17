@@ -1,0 +1,3 @@
+# ReliefOS FUSE daemon. Cargo builds the separate Rust static library.
+obj-y += main.o device.o nodes.o permissions.o fuse.o
+ccflags-y += $(NTFS_CFLAGS)

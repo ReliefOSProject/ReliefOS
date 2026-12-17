@@ -446,9 +446,11 @@ int installer_partition_plan_valid(void)
             bios_seen = 1;
         if ((int32_t)partitions[i].index == installer_root_partition)
             root_seen = partitions[i].gpt_type == RELIEFOS_BLOCK_GPT_LINUX &&
+                        partitions[i].filesystem != RELIEFOS_BLOCK_FILESYSTEM_NTFS &&
                         partitions[i].sector_count >= 128ULL * 2048ULL;
         if ((int32_t)partitions[i].index == installer_esp_partition)
             esp_seen = partitions[i].gpt_type == RELIEFOS_BLOCK_GPT_ESP &&
+                       partitions[i].filesystem != RELIEFOS_BLOCK_FILESYSTEM_NTFS &&
                        (setup.format_esp || partitions[i].filesystem == RELIEFOS_BLOCK_FILESYSTEM_FAT32) &&
                        partitions[i].sector_count >= 2048u;
     }
@@ -737,6 +739,8 @@ static int installer_fresh_partitions(const char *disk_path,
     if (esp == UINT32_MAX || root == UINT32_MAX || esp == root) return -ENOENT;
     if (parts[esp].gpt_type != RELIEFOS_BLOCK_GPT_ESP ||
         parts[root].gpt_type != RELIEFOS_BLOCK_GPT_LINUX) return -EINVAL;
+    if (parts[esp].filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS ||
+        parts[root].filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) return -EPERM;
     if (parts[esp].sector_count < 2048u ||
         parts[root].sector_count < 128ULL * 2048ULL) return -ENOSPC;
     ret = installer_capacity_check(capacity, parts[root].sector_count, parts[esp].sector_count);

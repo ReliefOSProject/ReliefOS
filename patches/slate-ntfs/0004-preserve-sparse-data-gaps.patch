@@ -1,0 +1,341 @@
+diff --git a/src/engine/record_edit.rs b/src/engine/record_edit.rs
+--- a/src/engine/record_edit.rs
++++ b/src/engine/record_edit.rs
+@@ -699,6 +699,9 @@
+     if count == 0 || lcn == Some(0) {
+         return Err(Error::InvalidRunlist);
+     }
++    if lcn.is_none() {
++        extend_sparse_header(rec, at)?;
++    }
+     let first = u64_at(rec, at + 16)?;
+     let roff = usize::from(u16_at(rec, at + 32)?);
+     let end = at + attr_len(rec, at)?;
+@@ -744,6 +747,34 @@
+     p64(rec, at + 24, vcn.checked_add(count).ok_or(Error::Overflow)? - 1)?;
+     if lcn.is_none() {
+         p16(rec, at + 12, u16_at(rec, at + 12)? | 0x8000)?;
++    }
++    Ok(())
++}
++
++/// @brief Make room for the allocated-bytes field when adding a sparse extent.
++/// @param rec Decoded owning record with space for a longer attribute header.
++/// @param at Offset of the nonresident attribute.
++/// @return Success or an error with the owning transaction unpublished.
++fn extend_sparse_header(rec: &mut [u8], at: usize) -> Result<()> {
++    let base = af::SIZE_FIELDS_END;
++    let extended = af::EXTENDED_HEADER_BYTES;
++    let mapping = usize::from(u16_at(rec, at + af::MAPPING_PAIRS_OFFSET)?);
++    let name = usize::from(u16_at(rec, at + af::NAME_OFFSET_OFFSET)?);
++    let named = rec[at + af::NAME_LENGTH_OFFSET] != 0;
++    if mapping >= extended && (!named || name >= extended) {
++        return Ok(());
++    }
++    let len = attr_len(rec, at)?;
++    if mapping < base || mapping >= len || (named && (name < base || name >= mapping)) {
++        return Err(Error::InvalidAttribute);
++    }
++    let extra = extended - base;
++    resize_raw(rec, at, len + extra)?;
++    rec.copy_within(at + base..at + len, at + extended);
++    rec[at + base..at + extended].fill(0);
++    p16(rec, at + af::MAPPING_PAIRS_OFFSET, (mapping + extra) as u16)?;
++    if named {
++        p16(rec, at + af::NAME_OFFSET_OFFSET, (name + extra) as u16)?;
+     }
+     Ok(())
+ }
+diff --git a/src/engine/stream_writer.rs b/src/engine/stream_writer.rs
+--- a/src/engine/stream_writer.rs
++++ b/src/engine/stream_writer.rs
+@@ -17,7 +17,7 @@
+ use super::resident_writer::{WriteIo, Writer, MAX_WRITE, METADATA_SCRATCH_BYTES};
+ use super::tx::{stage, Tx, IO_CHUNK};
+ use super::volume::{ReadAt, Volume};
+-use super::write_plan::{plan_nonresident_overwrite, plan_nonresident_recovery};
++use super::write_plan::{plan_nonresident_overwrite, plan_nonresident_recovery, plan_sparse_payload};
+ use super::{Error, Result};
+ 
+ /// Bytes one resize step may allocate or free, and one fallocate
+@@ -780,15 +780,7 @@
+             new_size,
+             new_init,
+         )?;
+-        let sparse = super::bytes::u16_at(tx.record(slot), at + 12)? & 0x8000 != 0;
+-        let si = edit::require(tx.record(slot), 0x10, &[])?;
+-        let value = edit::resident_value_offset(tx.record(slot), si)?;
+-        let flags = super::bytes::u32_at(tx.record(slot), value + 32)?;
+-        edit::p32(
+-            tx.record_mut(slot),
+-            value + 32,
+-            if sparse { flags | super::std_info::SPARSE } else { flags & !super::std_info::SPARSE },
+-        )?;
++        sync_sparse_flag(tx.record_mut(slot), at)?;
+         let reason = if new_size < size {
+             usn::TRUNCATE
+         } else if new_size > size {
+@@ -963,7 +955,7 @@
+             }
+             if attr.nonresident && attr.flags()? & 0x8000 != 0 {
+                 if let Op::Write(offset, data) = op {
+-                    let from = offset.min(attr.initialized_size()?) / cluster;
++                    let from = offset / cluster;
+                     let to = (offset + data.len() as u64).div_ceil(cluster);
+                     for run in super::runlist::DataRuns::new(attr.data_runs()?, 0) {
+                         let run = run?;
+@@ -1011,11 +1003,10 @@
+             at = edit::insert(tx.record_mut(slot), &image[..n])?;
+         }
+ 
+-        let (alloc, size, init) = edit::sizes(tx.record(slot), at)?;
++        let (mut alloc, size, init) = edit::sizes(tx.record(slot), at)?;
+         let (step, grow, window_clusters) =
+             (budget(step_bytes(cluster), cluster), budget(GROW_BYTES, cluster), budget(WINDOW_BYTES, cluster));
+         let cur = alloc / cluster;
+-        let wanted = |bytes: u64| bytes.div_ceil(cluster).saturating_sub(cur);
+ 
+         // Shrink: free the tail in bounded steps.
+         if let Op::Resize(to, touch) = op {
+@@ -1029,7 +1020,8 @@
+             }
+             if to <= size && (to < size || cur > to.div_ceil(cluster)) {
+                 let keep = to.div_ceil(cluster);
+-                let minimum = keep.max(cur.saturating_sub(step));
++                let sparse = u16_at(tx.record(slot), at + 12)? & super::mft::attribute_layout::SPARSE != 0;
++                let minimum = if sparse { keep } else { keep.max(cur.saturating_sub(step)) };
+                 let next = if minimum < cur {
+                     let record = MftRecord::from_decoded(tx.record(slot))?;
+                     let data = super::resident_writer::writable_stream(&record, ATTR_DATA, name)?;
+@@ -1055,6 +1047,25 @@
+                 return Ok(if last { Step::Done } else { Step::Grow(to) });
+             }
+         }
++
++        // On Linux, growth by truncate or a distant write creates an NTFS
++        // sparse mapping. Preserve resident bytes before starting the hole.
++        let gap_end = match op {
++            Op::Write(offset, _) => offset / cluster,
++            Op::Resize(to, true) => to.div_ceil(cluster),
++            _ => 0,
++        };
++        let resident = (converted as u64).div_ceil(cluster);
++        if self.linux_compatibility() && gap_end > cur.max(resident) {
++            if resident != 0 {
++                extend(&mut tx, &mut volume, slot, at, resident, resident)?;
++            }
++            edit::append_extent(tx.record_mut(slot), at, None, gap_end - cur.max(resident))?;
++            sync_sparse_flag(tx.record_mut(slot), at)?;
++            alloc = gap_end * cluster;
++        }
++        let cur = alloc / cluster;
++        let wanted = |bytes: u64| bytes.div_ceil(cluster).saturating_sub(cur);
+ 
+         let want = match op {
+             Op::Write(..) => wanted(end.max(size)).min(grow + 1),
+@@ -1125,7 +1136,8 @@
+             if in_place {
+                 plan_nonresident_overwrite(attr, self.boot, offset, data.len() as u64, |_| Ok(()))?;
+             }
+-            plan_nonresident_recovery(attr, self.boot, start, stop - start, |span| {
++            plan_nonresident_recovery(attr, self.boot, offset, data.len() as u64, |_| Ok(()))?;
++            plan_sparse_payload(attr, self.boot, start, stop - start, |span| {
+                 let first = span.physical_offset / cluster;
+                 let after = (span.physical_offset + span.length).div_ceil(cluster);
+                 if tx.protected_overlap(first, after - first)? {
+@@ -1256,19 +1268,29 @@
+     Ok(got)
+ }
+ 
+-/// Read out.len() bytes at stream offset at, which lie inside the mapping.
+-fn get<I: WriteIo>(io: &mut I, attr: Attribute<'_>, writer: &Writer, at: u64, out: &mut [u8]) -> Result<()> {
+-    plan_nonresident_recovery(attr, writer.boot, at, out.len() as u64, |span| {
+-        let from = span.source_offset as usize;
+-        io.read_exact_at(span.physical_offset, &mut out[from..from + span.length as usize])
+-    })?;
+-    Ok(())
++/// @brief Synchronize the standard-information sparse bit with the default DATA mapping.
++/// @param record Decoded owning record being edited in the transaction.
++/// @param at Offset of the unnamed DATA attribute.
++/// @return Success or an error for malformed attributes.
++fn sync_sparse_flag(record: &mut [u8], at: usize) -> Result<()> {
++    let sparse = u16_at(record, at + 12)? & super::mft::attribute_layout::SPARSE != 0;
++    let si = edit::require(record, super::std_info::SI, &[])?;
++    let value = edit::resident_value_offset(record, si)?;
++    let bit = super::std_info::SPARSE;
++    let flags = u32_at(record, value + 32)?;
++    edit::p32(record, value + 32, if sparse { flags | bit } else { flags & !bit })
+ }
+ 
+-/// Stage data at stream offset offset into the mapped clusters. Bytes of
+-/// touched blocks that are neither caller data nor initialized (the gap from
+-/// init up to offset, and the block tail past the end) are written as
+-/// zero; initialized bytes around the write are preserved.
++/// @brief Stage bytes and zero initialized gaps only on allocated physical spans.
++/// @param writer Active NTFS writer staging the writes before metadata publication.
++/// @param io Exclusive volume I/O.
++/// @param attr Nonresident stream with the entire caller data range mapped.
++/// @param offset Logical offset of the caller's first byte.
++/// @param data Bytes being written.
++/// @param init Previously initialized length whose untouched bytes must survive.
++/// @param buf Assembly scratch in multiples of the I/O block size.
++/// @param exposure True if data becomes visible only after the metadata commits.
++/// @return Success or a mapping or I/O error before metadata publication.
+ fn put<I: WriteIo>(
+     writer: &mut Writer,
+     io: &mut I,
+@@ -1281,41 +1303,44 @@
+ ) -> Result<()> {
+     let block = (IO_CHUNK as u64).min(u64::from(writer.boot.cluster_bytes));
+     let end = offset + data.len() as u64;
+-    let mut start = offset.min(init) / block * block;
+-    let stop = end.div_ceil(block) * block;
+-    while start < stop {
+-        // Whole blocks of caller data need no assembly: stage them directly.
+-        let whole = offset <= start && start + block <= end;
+-        let next = if whole { end / block * block } else { stop.min(start + buf.len() as u64) };
+-        let n = (next - start) as usize;
+-        let chunk: &[u8] = if whole {
+-            &data[(start - offset) as usize..(next - offset) as usize]
+-        } else {
+-            let chunk = &mut buf[..n];
+-            chunk.fill(0);
+-            let keep = init.min(next);
+-            if start < keep {
+-                let head = offset.min(keep);
+-                if start < head {
+-                    get(io, attr, writer, start, &mut chunk[..(head - start) as usize])?;
+-                }
+-                let tail = end.max(start);
+-                if tail < keep {
+-                    get(io, attr, writer, tail, &mut chunk[(tail - start) as usize..(keep - start) as usize])?;
+-                }
+-            }
+-            let (left, right) = (offset.max(start), end.min(next));
+-            if left < right {
+-                chunk[(left - start) as usize..(right - start) as usize]
+-                    .copy_from_slice(&data[(left - offset) as usize..(right - offset) as usize]);
+-            }
+-            chunk
+-        };
+-        plan_nonresident_recovery(attr, writer.boot, start, n as u64, |span| {
+-            let from = span.source_offset as usize;
+-            stage(writer, io, &[(span.physical_offset, &chunk[from..from + span.length as usize])], exposure)
+-        })?;
+-        start = next;
+-    }
++    let first = offset.min(init) / block * block;
++    let after = end.div_ceil(block) * block;
++    plan_sparse_payload(attr, writer.boot, first, after - first, |span| {
++        let logical = first + span.source_offset;
++        let mut start = logical;
++        let stop = logical + span.length;
++        while start < stop {
++            let physical = span.physical_offset + start - logical;
++            let whole = offset <= start && start + block <= end;
++            let next = if whole { stop.min(end / block * block) } else { stop.min(start + buf.len() as u64) };
++            let n = (next - start) as usize;
++            let chunk: &[u8] = if whole {
++                &data[(start - offset) as usize..(next - offset) as usize]
++            } else {
++                let chunk = &mut buf[..n];
++                chunk.fill(0);
++                let keep = init.min(next);
++                if start < keep {
++                    let head = offset.min(keep);
++                    if start < head {
++                        io.read_exact_at(physical, &mut chunk[..(head - start) as usize])?;
++                    }
++                    let tail = end.max(start);
++                    if tail < keep {
++                        io.read_exact_at(physical + tail - start, &mut chunk[(tail - start) as usize..(keep - start) as usize])?;
++                    }
++                }
++                let (left, right) = (offset.max(start), end.min(next));
++                if left < right {
++                    chunk[(left - start) as usize..(right - start) as usize]
++                        .copy_from_slice(&data[(left - offset) as usize..(right - offset) as usize]);
++                }
++                chunk
++            };
++            stage(writer, io, &[(physical, chunk)], exposure)?;
++            start = next;
++        }
++        Ok(())
++    })?;
+     Ok(())
+ }
+diff --git a/src/engine/write_plan.rs b/src/engine/write_plan.rs
+--- a/src/engine/write_plan.rs
++++ b/src/engine/write_plan.rs
+@@ -30,7 +30,7 @@
+     length: u64,
+     mut visitor: impl FnMut(WriteSpan) -> Result<()>,
+ ) -> Result<u64> {
+-    map_nonresident(attribute, boot, offset, length, true, &mut visitor)
++    map_nonresident(attribute, boot, offset, length, true, false, &mut visitor)
+ }
+ 
+ /// Map allocated metadata during journal replay, including pages whose valid
+@@ -44,7 +44,24 @@
+     length: u64,
+     mut visitor: impl FnMut(WriteSpan) -> Result<()>,
+ ) -> Result<u64> {
+-    map_nonresident(attribute, boot, offset, length, false, &mut visitor)
++    map_nonresident(attribute, boot, offset, length, false, false, &mut visitor)
++}
++
++/// @brief Validate a data mapping and visit only allocated bytes in a range that may contain holes.
++/// @param attribute Nonresident data stream with its complete mapping.
++/// @param boot Volume geometry used for bounds checks.
++/// @param offset Logical start of the range.
++/// @param length Logical number of bytes, including holes.
++/// @param visitor Receives physical spans with source offsets relative to the whole range.
++/// @return Number of allocated spans visited, or a mapping or visitor error.
++pub(crate) fn plan_sparse_payload(
++    attribute: Attribute<'_>,
++    boot: BootSector,
++    offset: u64,
++    length: u64,
++    mut visitor: impl FnMut(WriteSpan) -> Result<()>,
++) -> Result<u64> {
++    map_nonresident(attribute, boot, offset, length, false, true, &mut visitor)
+ }
+ 
+ fn map_nonresident(
+@@ -53,6 +70,7 @@
+     offset: u64,
+     length: u64,
+     initialized_only: bool,
++    allow_holes: bool,
+     visitor: &mut impl FnMut(WriteSpan) -> Result<()>,
+ ) -> Result<u64> {
+     if !attribute.nonresident || (initialized_only && attribute.first_vcn()? != 0) || attribute.flags()? & !0x8000 != 0
+@@ -89,7 +107,7 @@
+             if physical_end > volume_bytes {
+                 return Err(Error::InvalidRunlist);
+             }
+-        } else {
++        } else if !allow_holes {
+             let start = run.vcn.checked_mul(cluster_bytes).ok_or(Error::Overflow)?;
+             let stop = next_vcn.checked_mul(cluster_bytes).ok_or(Error::Overflow)?;
+             if offset < stop && start < end {
+@@ -114,15 +132,13 @@
+         if start >= stop {
+             continue;
+         }
+-        let physical_offset = run
+-            .lcn
+-            .ok_or(Error::InvalidRunlist)?
+-            .checked_mul(cluster_bytes)
++        covered = covered.checked_add(stop - start).ok_or(Error::Overflow)?;
++        let Some(lcn) = run.lcn else { continue };
++        let physical_offset = lcn.checked_mul(cluster_bytes)
+             .and_then(|base| base.checked_add(start - run_start))
+             .ok_or(Error::Overflow)?;
+         let span = WriteSpan { physical_offset, source_offset: start - offset, length: stop - start };
+         visitor(span)?;
+-        covered = covered.checked_add(span.length).ok_or(Error::Overflow)?;
+         spans = spans.checked_add(1).ok_or(Error::Overflow)?;
+     }
+     if covered != length {

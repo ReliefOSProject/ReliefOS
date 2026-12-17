@@ -126,6 +126,18 @@ int main(int argc, char **argv)
     }
     assert(!installer_plan_load(&plan, &disk) && plan.count == 4 && !plan.table_error);
     assert(!installer_plan_check(&plan));
+    if (!strcmp(argv[2], "ntfs-preserve")) {
+        assert(plan.parts[3].filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS);
+        assert(installer_plan_initialize(&plan) == -EPERM);
+        assert(installer_plan_delete(&plan, 3) == -EPERM);
+        assert(installer_plan_resize(&plan, 3, 8) == -ENOTSUP);
+        assert(installer_plan_type(&plan, 3, RELIEFOS_BLOCK_GPT_BIOS_BOOT) == -EPERM);
+        assert(installer_plan_format(&plan, 3, RELIEFOS_BLOCK_FILESYSTEM_EXT4, "loss") == -EPERM);
+        assert(!plan.operation_count && !installer_plan_apply(&plan, 2, 1));
+        installer_plan_dispose(&plan);
+        puts("PASS installer preserves NTFS data partition");
+        return 0;
+    }
     if (!strncmp(argv[2], "bios-", 5)) {
         assert(!installer_plan_type(&plan, 3, RELIEFOS_BLOCK_GPT_BIOS_BOOT));
         int clear = !strcmp(argv[2], "bios-clear-preview") || !strcmp(argv[2], "bios-clear-apply");

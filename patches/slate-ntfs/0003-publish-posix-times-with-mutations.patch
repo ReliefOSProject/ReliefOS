@@ -1,0 +1,366 @@
+diff --git a/src/engine/stream_writer.rs b/src/engine/stream_writer.rs
+index aa94efe..e6f7f08 100644
+--- a/src/engine/stream_writer.rs
++++ b/src/engine/stream_writer.rs
+@@ -4,8 +4,8 @@
+ //! Architecture: Writer operations edit MFT and allocation images in caller-owned scratch.
+ //! Append windows and preallocations lie past the initialized size and are
+ //! not zeroed on disk; new bytes are durable before the commit that publishes
+-//! them; initialized overwrites touch no metadata. Adapters own serialization
+-//! and barriers.
++//! them. POSIX timestamps are staged with stream metadata. Adapters own
++//! serialization and barriers.
+ 
+ use super::allocation::{bitmap_tail_start, BITMAP_PATCHES, NAMESPACE_BITMAP_RESERVE};
+ use super::bytes::{u16_at, u32_at};
+@@ -49,11 +49,11 @@ const SAVED: usize = 1024;
+ 
+ enum Op<'a> {
+     Write(u64, &'a [u8]),
+-    Resize(u64),
++    Resize(u64, bool),
+     Allocate(u64, bool),
+ }
+ 
+-/// Grow(to): the operation needs the file resized to to first (a resize
++/// Grow(to): the operation needs more allocated space through to first (a resize
+ /// step that is not yet complete reports the same thing).
+ enum Step {
+     Done,
+@@ -317,8 +317,7 @@ impl Writer {
+         for _ in 0..3 {
+             match self.step(io, reference, &[], Op::Write(offset, data), scratch)? {
+                 Step::Done => return Ok(()),
+-                Step::Grow(to) => self.resize(io, reference, to, scratch)?,
+-                Step::Preallocate(to) => self.allocate_file(io, reference, to, true, scratch)?,
++                Step::Grow(to) | Step::Preallocate(to) => self.allocate_file(io, reference, to, true, scratch)?,
+                 Step::Allocate(offset, length) => {
+                     self.fallocate(io, reference, offset, length, 1, scratch)?;
+                 }
+@@ -330,13 +329,31 @@ impl Writer {
+     /// Set the stream length. Growth is zero-filled lazily (initialized size
+     /// stays put); every step allocates or frees at least one cluster.
+     pub fn resize<I: WriteIo>(&mut self, io: &mut I, reference: u64, size: u64, scratch: &mut [u8]) -> Result<()> {
++        self.resize_to(io, reference, size, true, scratch)
++    }
++
++    /// @brief Change length or trim a close-time reservation in bounded transactions.
++    /// @param io Exclusive volume I/O.
++    /// @param reference Sequence-qualified file reference.
++    /// @param size Requested logical size.
++    /// @param touch Update POSIX times for an explicit truncate.
++    /// @param scratch Writer metadata workspace.
++    /// @return Success when the requested size and allocation have been reached.
++    fn resize_to<I: WriteIo>(
++        &mut self,
++        io: &mut I,
++        reference: u64,
++        size: u64,
++        touch: bool,
++        scratch: &mut [u8],
++    ) -> Result<()> {
+         for w in &mut self.windows {
+             if w.0 == reference {
+                 w.1 = 0;
+                 w.2 = 0;
+             }
+         }
+-        while let Step::Grow(_) = self.step(io, reference, &[], Op::Resize(size), scratch)? {}
++        while let Step::Grow(_) = self.step(io, reference, &[], Op::Resize(size, touch), scratch)? {}
+         Ok(())
+     }
+ 
+@@ -431,7 +448,7 @@ impl Writer {
+         if name.is_empty() {
+             return self.resize(io, reference, size, scratch);
+         }
+-        self.step(io, reference, name, Op::Resize(size), scratch)?;
++        self.step(io, reference, name, Op::Resize(size, true), scratch)?;
+         Ok(())
+     }
+ 
+@@ -882,7 +899,7 @@ impl Writer {
+             return Err(Error::Unsupported);
+         }
+         let size = self.stream_data_size(io, reference, scratch)?;
+-        self.resize(io, reference, size, scratch)?;
++        self.resize_to(io, reference, size, false, scratch)?;
+         for w in &mut self.windows {
+             if w.0 == reference {
+                 *w = (0, 0, 0);
+@@ -908,7 +925,7 @@ impl Writer {
+         }
+         let end = match op {
+             Op::Write(offset, data) => offset.checked_add(data.len() as u64).ok_or(Error::Overflow)?,
+-            Op::Resize(size) | Op::Allocate(size, _) => size,
++            Op::Resize(size, _) | Op::Allocate(size, _) => size,
+         };
+         let mut volume = Volume::new(&mut *io, self.boot)?;
+         let (mut tx, rest) = Tx::new(self, &mut volume, scratch)?;
+@@ -932,7 +949,7 @@ impl Writer {
+                 let old_size = attr.data_size()?;
+                 let (offset, input, size) = match &op {
+                     Op::Write(offset, data) => (*offset, *data, end.max(old_size)),
+-                    Op::Resize(size) => (0, &[][..], *size),
++                    Op::Resize(size, _) => (0, &[][..], *size),
+                     Op::Allocate(..) => return Err(Error::Unsupported),
+                 };
+                 super::encoded_stream::change(self, &mut tx, &mut volume, slot, name, offset, input, size, work)?;
+@@ -970,7 +987,7 @@ impl Writer {
+             let room = (edit::capacity(rec)? - edit::used(rec)? + edit::attr_len(rec, at)?)
+                 .saturating_sub(value)
+                 .min(512) as u64;
+-            let need = if matches!(op, Op::Resize(_)) { end } else { length.max(end) };
++            let need = if matches!(op, Op::Resize(..)) { end } else { length.max(end) };
+             if need <= room && !matches!(op, Op::Allocate(..)) {
+                 let (n, keep) = (need as usize, length.min(need) as usize);
+                 saved[..n].fill(0);
+@@ -1001,8 +1018,13 @@ impl Writer {
+         let wanted = |bytes: u64| bytes.div_ceil(cluster).saturating_sub(cur);
+ 
+         // Shrink: free the tail in bounded steps.
+-        if let Op::Resize(to) = op {
++        if let Op::Resize(to, touch) = op {
+             if to == size && converted == 0 && cur == to.div_ceil(cluster) {
++                if touch && self.linux_compatibility() {
++                    self.touch_posix(tx.record_mut(slot), volume.reader_mut().change_time()?, true)?;
++                    drop(volume);
++                    tx.commit(self, io, journal)?;
++                }
+                 return Ok(Step::Done);
+             }
+             if to <= size && (to < size || cur > to.div_ceil(cluster)) {
+@@ -1025,7 +1047,7 @@ impl Writer {
+                 let previous_size = size;
+                 let size = if last { to } else { size.min(alloc) };
+                 edit::set_sizes(tx.record_mut(slot), at, alloc, size, init.min(size))?;
+-                if size < previous_size {
++                if size < previous_size || touch {
+                     self.record_stream_change(&mut tx, &mut volume, slot, name, &op, previous_size, size)?;
+                 }
+                 drop(volume);
+@@ -1036,7 +1058,7 @@ impl Writer {
+ 
+         let want = match op {
+             Op::Write(..) => wanted(end.max(size)).min(grow + 1),
+-            Op::Resize(_) | Op::Allocate(..) => wanted(end).min(step),
++            Op::Resize(..) | Op::Allocate(..) => wanted(end).min(step),
+         };
+         if matches!(op, Op::Write(..)) && want > grow {
+             return Ok(Step::Grow(end));
+@@ -1075,7 +1097,7 @@ impl Writer {
+             let alloc = alloc + got * cluster;
+             let (size, init) = match op {
+                 Op::Write(..) => (size.max(end), init.max(end)),
+-                Op::Resize(to) => (to.min(alloc), init),
++                Op::Resize(to, _) => (to.min(alloc), init),
+                 Op::Allocate(to, keep) => (if keep { size } else { size.max(to.min(alloc)) }, init),
+             };
+             edit::set_sizes(tx.record_mut(slot), at, alloc, size, init)?;
+@@ -1122,14 +1144,14 @@ impl Writer {
+             // reader returns zero, so it needs no zeroes on disk.
+             put(self, io, attr, offset, data, init, chunk, !in_place)?;
+         }
+-        if !in_place || self.change_journal.is_some() {
++        if !in_place || self.change_journal.is_some() || self.linux_compatibility() {
+             tx.commit(self, io, journal)?;
+         }
+         if window_end > end {
+             self.windows[window_slot.unwrap()] = (reference, end, window_end);
+         }
+         Ok(match op {
+-            Op::Resize(to) if new_size < to => Step::Grow(to),
++            Op::Resize(to, _) if new_size < to => Step::Grow(to),
+             Op::Allocate(to, _) if allocation < to => Step::Grow(to),
+             _ => Step::Done,
+         })
+@@ -1137,6 +1159,15 @@ impl Writer {
+ }
+ 
+ impl Writer {
++    /// @brief Stage POSIX timestamps and any USN record before publishing a stream change.
++    /// @param tx Owning metadata transaction.
++    /// @param volume Device and data change tracking.
++    /// @param slot Base file slot in tx.
++    /// @param name Exact UTF-16LE stream name, empty for the default stream.
++    /// @param op Operation that changed the stream.
++    /// @param old_size Logical size before the step.
++    /// @param new_size Logical size after the step.
++    /// @return Success or an error before publication.
+     fn record_stream_change<I: WriteIo>(
+         &mut self,
+         tx: &mut Tx<'_>,
+@@ -1147,6 +1178,9 @@ impl Writer {
+         old_size: u64,
+         new_size: u64,
+     ) -> Result<()> {
++        if self.linux_compatibility() && matches!(op, Op::Write(..) | Op::Resize(_, true)) {
++            self.touch_posix(tx.record_mut(slot), volume.reader_mut().change_time()?, true)?;
++        }
+         if !self.has_change_journal() {
+             return Ok(());
+         }
+@@ -1178,7 +1212,7 @@ impl Writer {
+             return self.file_change(tx, volume, slot, reason | usn::CLOSE);
+         }
+         let tracked_size = match op {
+-            Op::Resize(requested) => old_size.max(*requested),
++            Op::Resize(requested, _) => old_size.max(*requested),
+             _ => new_size.max(old_size),
+         };
+         self.data_change(tx, volume, slot, reason | usn::CLOSE, tracked_size, from, to)
+diff --git a/src/ondisk/std_info.rs b/src/ondisk/std_info.rs
+--- a/src/ondisk/std_info.rs
++++ b/src/ondisk/std_info.rs
+@@ -30,8 +30,8 @@
+ pub const NOT_CONTENT_INDEXED: u32 = 0x2000;
+ pub const ENCRYPTED: u32 = 0x4000;
+ /// Attributes a caller with FILE_WRITE_ATTRIBUTES may change directly.
+-/// Structural flags (directory, reparse, sparse, compression, encryption)
+-/// always follow the on-disk layout and cannot be toggled this way.
++/// Directory compression is an inheritance policy. File compression and the
++/// other structural flags follow the on-disk layout.
+ pub const SETTABLE: u32 = READONLY | HIDDEN | SYSTEM | ARCHIVE | TEMPORARY | OFFLINE | NOT_CONTENT_INDEXED;
+ 
+ /// Index of each time in $STANDARD_INFORMATION and in times arrays.
+@@ -86,7 +86,12 @@
+         }
+     }
+     if let Some((mask, value)) = attributes {
+-        if mask & !SETTABLE != 0 {
++        let settable = if MftRecord::from_decoded(record)?.flags()? & super::mft::record_layout::DIRECTORY != 0 {
++            SETTABLE | COMPRESSED
++        } else {
++            SETTABLE
++        };
++        if mask & !settable != 0 {
+             return Err(Error::NotPermitted);
+         }
+         let old = u32_at(record, offset + 32)?;
+@@ -96,6 +101,18 @@
+ }
+ 
+ impl Writer {
++    /// @brief Stage POSIX change time and optional modification time in the owning transaction.
++    /// @param record Decoded record image that the caller will publish in its transaction.
++    /// @param now Wall clock in NTFS 100 ns units.
++    /// @param modification Also update mtime when true.
++    /// @return Success or a malformed standard-information error before publication.
++    pub(crate) fn touch_posix(&self, record: &mut [u8], now: u64, modification: bool) -> Result<()> {
++        if !self.linux_compatibility() {
++            return Ok(());
++        }
++        update(record, [None, modification.then_some(now), Some(now), None], None)
++    }
++
+     /// Journal new $STANDARD_INFORMATION times and/or settable attributes.
+     /// The adapter authorizes FILE_WRITE_ATTRIBUTES (or ownership for Linux
+     /// utimensat) and serializes the call.
+diff --git a/src/ops/ea.rs b/src/ops/ea.rs
+index ddec081..dedbbac 100644
+--- a/src/ops/ea.rs
++++ b/src/ops/ea.rs
+@@ -438,6 +438,9 @@ impl Writer {
+         let info = builder.info();
+         let length = builder.len();
+         store(&mut tx, &mut volume, self, file, &new[..length], &info, work)?;
++        if self.linux_compatibility() {
++            self.touch_posix(tx.record_mut(file), volume.reader_mut().change_time()?, false)?;
++        }
+         self.file_change(&mut tx, &mut volume, file, usn::EA | usn::CLOSE)?;
+         drop(volume);
+         tx.commit(self, io, journal)
+diff --git a/src/ops/file_lifecycle.rs b/src/ops/file_lifecycle.rs
+index 4f349e7..ce8956d 100644
+--- a/src/ops/file_lifecycle.rs
++++ b/src/ops/file_lifecycle.rs
+@@ -467,6 +467,7 @@ impl Writer {
+             }
+         }
+         if !temporary {
++            self.touch_posix(tx.record_mut(dir), timestamp, true)?;
+             self.named_change(tx, volume, file, parent, &utf[..name_len], usn::CREATE | usn::CLOSE)?;
+         }
+         Ok(reference)
+@@ -536,6 +537,9 @@ impl Writer {
+         }
+         let removal =
+             self.unlink_in_tx(&mut tx, &mut volume, &tree, parent, file, reference, &utf[..name_len], orphan, work)?;
++        if self.linux_compatibility() {
++            self.touch_posix(tx.record_mut(dir), volume.reader_mut().change_time()?, true)?;
++        }
+         tx.tree_check(&tree)?;
+         drop(volume);
+         tx.commit(self, io, journal)?;
+@@ -617,6 +621,9 @@ impl Writer {
+             record_edit::remove(tx.record_mut(name_slot), at)?;
+         }
+         p16(tx.record_mut(file), 18, links - removed);
++        if self.linux_compatibility() {
++            self.touch_posix(tx.record_mut(file), volume.reader_mut().change_time()?, false)?;
++        }
+         if !last {
+             return Ok(Removal::Unlinked);
+         }
+@@ -1060,6 +1067,11 @@ impl Writer {
+         tx.tree_insert(&mut volume, &tree, T_NEW)?;
+         super::short_names::publish(&mut tx, &mut volume, &tree, file, &value[..n], alias)?;
+         tx.tree_check(&tree)?;
++        if self.linux_compatibility() {
++            let now = volume.reader_mut().change_time()?;
++            self.touch_posix(tx.record_mut(dir), now, true)?;
++            self.touch_posix(tx.record_mut(file), now, false)?;
++        }
+         let reason = if named { usn::HARD_LINK } else { usn::CREATE };
+         self.named_change(
+             &mut tx,
+diff --git a/src/ops/namespace_writer.rs b/src/ops/namespace_writer.rs
+index e63842c..f46d681 100644
+--- a/src/ops/namespace_writer.rs
++++ b/src/ops/namespace_writer.rs
+@@ -359,6 +359,17 @@ impl Writer {
+             self.named_change(&mut tx, &mut volume, slot, new_parent, &other_value[66..other_len], usn::OLD_NAME)?;
+             self.named_change(&mut tx, &mut volume, slot, old_parent, &value[66..old_len], usn::NEW_NAME | usn::CLOSE)?;
+         }
++        if self.linux_compatibility() {
++            let now = volume.reader_mut().change_time()?;
++            self.touch_posix(tx.record_mut(file), now, false)?;
++            self.touch_posix(tx.record_mut(old_dir), now, true)?;
++            if new_dir != old_dir {
++                self.touch_posix(tx.record_mut(new_dir), now, true)?;
++            }
++            if let (true, Some(slot)) = (exchange, other_slot) {
++                self.touch_posix(tx.record_mut(slot), now, false)?;
++            }
++        }
+         tx.tree_check(&old_tree)?;
+         tx.tree_check(&new_tree)?;
+         if let RenameTarget::Whiteout { descriptor, timestamp, eas, .. } = target {
+diff --git a/src/ops/security_writer.rs b/src/ops/security_writer.rs
+index 4c515fc..eafbe9c 100644
+--- a/src/ops/security_writer.rs
++++ b/src/ops/security_writer.rs
+@@ -316,6 +316,9 @@ impl Writer {
+         } else {
+             return Err(Error::InvalidAttribute);
+         }
++        if self.linux_compatibility() {
++            self.touch_posix(tx.record_mut(file), volume.reader_mut().change_time()?, false)?;
++        }
+         self.file_change(&mut tx, &mut volume, file, usn::SECURITY | usn::CLOSE)?;
+         drop(volume);
+         tx.commit(self, io, journal)
+@@ -364,7 +367,12 @@ impl Writer {
+                 new.is_none() || new == old.map(|s| s.raw())
+             };
+             if unchanged(owner, old.owner) && unchanged(group, old.group) {
+-                return Ok(());
++                if !self.linux_compatibility() {
++                    return Ok(());
++                }
++                let now = volume.reader_mut().change_time()?;
++                drop(volume);
++                return self.set_std_info(io, reference, [None, None, Some(now), None], None, work);
+             }
+             super::security::replace_owner_group(old, owner, group, descriptor)?
+         };

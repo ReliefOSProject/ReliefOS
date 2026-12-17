@@ -195,6 +195,10 @@ int installer_plan_initialize(struct installer_disk_plan *plan)
 {
     int result = editable(plan);
     if (result) return result;
+    for (unsigned i = 0; i < plan->base_count; ++i)
+        if (plan->base[i].filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) return -EPERM;
+    if (plan->snapshot[510] == 0x55 && plan->snapshot[511] == 0xaa &&
+        !memcmp(plan->snapshot + 3, "NTFS    ", 8)) return -EPERM;
     /* Initializing supersedes all earlier edits; no disk operation occurs. */
     plan->operation_count = plan->count = 0;
     plan->table_error = 0;
@@ -256,6 +260,7 @@ int installer_plan_resize(struct installer_disk_plan *plan, unsigned index, unsi
     if (!part || !size) return -EINVAL;
     uint64_t sectors = (uint64_t)size * 2048u;
     if (sectors == part->sector_count) return 0;
+    if (part->filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) return -ENOTSUP;
     /* There is no filesystem resizer in the installer. Never expose trailing
      * partition shrink as filesystem shrink, even if a format was also queued. */
     for (unsigned i = 0; i < plan->base_count; ++i)
@@ -289,6 +294,7 @@ int installer_plan_type(struct installer_disk_plan *plan, unsigned index, unsign
     if (result) return result;
     struct reliefos_block_partition *part = find_part(plan, index);
     if (!part || type < RELIEFOS_BLOCK_GPT_BASIC_DATA || type > RELIEFOS_BLOCK_GPT_BIOS_BOOT) return -EINVAL;
+    if (part->filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS && type != part->gpt_type) return -EPERM;
     if (type == RELIEFOS_BLOCK_GPT_BIOS_BOOT && part->filesystem != RELIEFOS_BLOCK_FILESYSTEM_UNKNOWN) return -EINVAL;
     if (part->gpt_type == type) return 0;
     part->gpt_type = type;
@@ -301,6 +307,7 @@ int installer_plan_delete(struct installer_disk_plan *plan, unsigned index)
     int result = editable(plan);
     if (result) return result;
     for (unsigned i = 0; i < plan->count; ++i) if (plan->parts[i].index == index) {
+        if (plan->parts[i].filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) return -EPERM;
         memmove(&plan->parts[i], &plan->parts[i + 1], (plan->count - i - 1) * sizeof(plan->parts[0]));
         --plan->count;
         append(plan, INSTALLER_PLAN_DELETE, index, 0, 0, NULL);
@@ -316,6 +323,7 @@ int installer_plan_format(struct installer_disk_plan *plan, unsigned index,
     if (result) return result;
     struct reliefos_block_partition *part = find_part(plan, index);
     if (!part || !filesystem_valid(filesystem, 0)) return -EINVAL;
+    if (part->filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) return -EPERM;
     if (part->gpt_type == RELIEFOS_BLOCK_GPT_BIOS_BOOT) return -EPERM;
     size_t label_capacity = filesystem == RELIEFOS_BLOCK_FILESYSTEM_FAT32 ? 12u : 17u;
     if (label && strnlen(label, label_capacity) >= label_capacity) return -ENAMETOOLONG;

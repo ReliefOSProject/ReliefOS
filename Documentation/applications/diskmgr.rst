@@ -8,8 +8,9 @@
 
 支持查看 GPT 分区、文件系统、容量、PARTUUID 和实际挂载位置；在空闲空间
 新建并格式化分区，格式化、删除分区，以及挂载和卸载数据分区。新文件系统
-可选 ext4、ext3、FAT32、exFAT，也可挂载现有 ext2 分区。现有格式化器要求 FAT32
-至少32 MiB，ext4/exFAT至少128 MiB，ext3至少8 MiB。ext3 格式化调用系统提供的
+可选 ext4、ext3、FAT32、exFAT，也可挂载现有 ext2 分区。现有 NTFS 数据分区
+通过 ``reliefos-ntfs`` 只读挂载。现有格式化器要求 FAT32 至少 32 MiB，
+ext4/exFAT 至少 128 MiB，ext3 至少 8 MiB。ext3 格式化调用系统提供的
 e2fsprogs ``mke2fs``，挂载使用 ``data=ordered``。分区名称支持中文，磁盘上
 使用 GPT 规定的 UTF-16，界面使用 UTF-8；超过36个 UTF-16编码单元的名称被拒绝。
 界面输入另有71字节上限，分区表显示超出列宽时可调整列宽或水平滚动。

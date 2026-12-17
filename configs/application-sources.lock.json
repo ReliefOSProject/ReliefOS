@@ -12,6 +12,18 @@
       "script": "tools/build/arch-apps.sh",
       "target": "glibc-apps",
       "license_in_source": "LICENSE"
+    },
+    {
+      "id": "slate-ntfs",
+      "kind": "tarball",
+      "version": "0.8.2",
+      "commit": "a347d91c7dd356c5db4e5894c911d847026902b3",
+      "url": "https://codeload.github.com/NullMagic2/slate-ntfs/tar.gz/a347d91c7dd356c5db4e5894c911d847026902b3",
+      "sha256": "51dff5d937d90e5647d0f38acd7f2305bea230113911c238eb33e30a301b76e4",
+      "directory": "slate-ntfs-a347d91c7dd356c5db4e5894c911d847026902b3",
+      "script": "tools/build/arch-ntfs.sh",
+      "target": "glibc-ntfs",
+      "license_in_source": "LICENSE"
     }
   ]
 }

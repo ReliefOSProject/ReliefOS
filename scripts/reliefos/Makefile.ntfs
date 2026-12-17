@@ -1,0 +1,67 @@
+# The Arch package prepares the pinned source and vendored Cargo inputs.
+NTFS_SOURCE := $(srctree)/userland/fs/ntfs/core
+NTFS_CARGO_OUTPUT := $(RELIEFOS_OUTPUT)/ntfs-core
+NTFS_LIBRARY := $(O)/ntfs-core/release/libreliefos_ntfs_core.a
+NTFS_OBJECTS := $(O)/userland/fs/ntfs/built-in.a
+NTFS_BINARY := $(O)/glibc/bin/reliefos-ntfs
+
+ifeq ($(RELIEFOS_INSPECT),)
+ifeq ($(wildcard $(RELIEFOS_SLATE_NTFS_DIR)/.prepared),)
+$(error glibc-ntfs needs the pinned SlateNTFS input from the Arch package build)
+endif
+ifeq ($(wildcard $(RELIEFOS_NTFS_VENDOR_DIR)/.prepared),)
+$(error glibc-ntfs needs the offline Rust dependencies from make fetch)
+endif
+NTFS_FUSE_CFLAGS := $(shell pkg-config --cflags fuse3)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-ntfs needs the Arch fuse3 development files)
+endif
+NTFS_FUSE_LIBS := $(shell pkg-config --libs fuse3)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-ntfs cannot resolve libfuse with pkg-config)
+endif
+NTFS_FUSE_VERSION := $(shell pkg-config --modversion fuse3)
+NTFS_CARGO_ID := $(shell cargo --version --verbose)
+NTFS_RUSTC_ID := $(shell rustc --version --verbose)
+endif
+
+RELIEFOS_PARAMETERS_glibc-ntfs := $(NTFS_CARGO_ID) $(NTFS_RUSTC_ID) $(NTFS_FUSE_VERSION)
+$(eval $(call KBUILD_PARAMETERS,glibc-ntfs))
+
+CC := $(TARGET_CC)
+AR := $(TARGET_AR)
+NTFS_CFLAGS := --target=x86_64-linux-gnu $(RELIEFOS_OPTIMIZATION_FLAGS) -std=c11 -fPIE \
+	-Wall -Wextra -Werror -fstack-protector-strong $(NTFS_FUSE_CFLAGS) \
+	-ffile-prefix-map=$(RELIEFOS_SRC)=. -ffile-prefix-map=$(RELIEFOS_OUTPUT)=out
+export CC AR TARGET_AR NTFS_CFLAGS
+
+need-builtin := 1
+obj-y += userland/fs/ntfs/
+userland/fs/ntfs: $(RELIEFOS_CC_ID) $(RELIEFOS_AR_ID)
+
+quiet_cmd_reliefos_ntfs_core = CARGO   $@
+      cmd_reliefos_ntfs_core = env CARGO_HOME='$(RELIEFOS_NTFS_CARGO_HOME)' \
+	CARGO_TARGET_DIR='$(NTFS_CARGO_OUTPUT)' SLATE_NTFS_SOURCE='$(RELIEFOS_SLATE_NTFS_DIR)' \
+	RUSTFLAGS='--remap-path-prefix=$(RELIEFOS_SRC)=. --remap-path-prefix=$(RELIEFOS_SLATE_NTFS_DIR)=slate-ntfs --remap-path-prefix=$(RELIEFOS_NTFS_VENDOR_DIR)=cargo-vendor --remap-path-prefix=$(NTFS_CARGO_OUTPUT)=out/ntfs-core' \
+	cargo build --manifest-path '$(NTFS_SOURCE)/Cargo.toml' --lib --release --frozen \
+	--config 'patch.crates-io.slate-ntfs-tools.path="$(RELIEFOS_SLATE_NTFS_DIR)/src/tools"' \
+	--config 'source.crates-io.replace-with="reliefos-ntfs-vendor"' \
+	--config 'source.reliefos-ntfs-vendor.directory="$(RELIEFOS_NTFS_VENDOR_DIR)"'
+
+$(NTFS_LIBRARY): $(addprefix $(NTFS_SOURCE)/,Cargo.toml Cargo.lock build.rs src/lib.rs src/recovery.rs) \
+	$(RELIEFOS_SLATE_NTFS_DIR)/.prepared $(RELIEFOS_NTFS_VENDOR_DIR)/.prepared $(O_META)/glibc-ntfs.parameters FORCE
+	+$(call if_changed,reliefos_ntfs_core)
+
+quiet_cmd_reliefos_ntfs_link = LD      $@
+      cmd_reliefos_ntfs_link = mkdir -p $(dir $@); \
+	$(TARGET_CC) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+	-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
+	-o $@.tmp $(NTFS_OBJECTS) $(NTFS_LIBRARY) $(NTFS_FUSE_LIBS) -ldl -lm -lrt -lutil; \
+	mv $@.tmp $@
+
+$(NTFS_BINARY): $(NTFS_OBJECTS) $(NTFS_LIBRARY) $(O_META)/glibc-ntfs.parameters $(RELIEFOS_CC_ID) $(RELIEFOS_LD_ID) FORCE
+	$(call if_changed,reliefos_ntfs_link)
+targets += $(NTFS_LIBRARY) $(NTFS_BINARY)
+
+.PHONY: glibc-ntfs
+glibc-ntfs: $(NTFS_BINARY)

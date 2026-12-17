@@ -82,7 +82,8 @@ int action_allowed(const Snapshot &state, Action action, int row, uint32_t uid)
     if (part.mount_count) return -EBUSY;
     if (action == Action::Mount) {
         if (part.info.gpt_type == RELIEFOS_BLOCK_GPT_BIOS_BOOT) return -ENOTSUP;
-        return valid_filesystem(part.info.filesystem) || part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2
+        return valid_filesystem(part.info.filesystem) || part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2 ||
+               part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS
                    ? 0 : -ENOTSUP;
     }
     if (disk.read_only || part.read_only) return -EROFS;

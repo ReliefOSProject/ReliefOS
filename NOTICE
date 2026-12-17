@@ -35,6 +35,10 @@ Runtime, libraries, and applications
 * DoomGeneric: GPL-2.0-only. See third_party/doomgeneric/LICENSE.
 * Nuked OPL3: LGPL-2.1-or-later. See configs/application-sources.lock.json
   and /usr/share/licenses/reliefos-doom/Nuked-OPL3-LICENSE.
+* SlateNTFS core, parser and recovery library: MIT. See
+  configs/application-sources.lock.json, patches/slate-ntfs/ and
+  /usr/share/licenses/reliefos-ntfs/SlateNTFS-LICENSE. The locked Rust library
+  dependencies carry their notices under /usr/share/licenses/reliefos-ntfs/cargo/.
 * Freedoom IWAD: BSD-3-Clause. See third_party/doomgeneric/FREEDOOM-COPYING.txt
   and the license directory of the optional reliefos-doom package.
 * STIX Two Math: SIL Open Font License 1.1. See

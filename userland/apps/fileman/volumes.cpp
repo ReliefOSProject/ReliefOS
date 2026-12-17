@@ -234,6 +234,10 @@ int mount_volume(const Volume &target, int fd, Text &path)
     uint32_t filesystem;
     result = reliefos_block_probe_filesystem(source, &filesystem);
     if (result) return result;
+    if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) {
+        if (!path.set(point)) return -ENOMEM;
+        return reliefos_block_mount_ntfs_readonly(fd, point, uid, gid);
+    }
     const char *type = filesystem == RELIEFOS_BLOCK_FILESYSTEM_FAT32 ? "vfat" :
                        filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXFAT ? "exfat" :
                        filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2 ? "ext2" :
@@ -302,24 +306,25 @@ unsigned busy_processes(const Array<Mount> &attached, bool raw_only = false)
 
 int eject_volume(const Volume &target, const Array<Volume> &all)
 {
-    Array<Mount> all_mounts, attached, devices;
-    for (const Volume &volume : all) {
-        if (volume.disk != target.disk) continue;
-        Mount device;
-        device.device = volume.device;
-        if (!devices.push(device)) return -ENOMEM;
-    }
-    if (busy_processes(devices, true)) return -EBUSY;
+    Array<Mount> all_mounts, attached, devices, preflight;
     int result = mounts(all_mounts);
     if (result) return result;
-    for (const Mount &mount : all_mounts) {
-        for (const Volume &volume : all) {
-            if (volume.disk != target.disk || volume.device != mount.device) continue;
+    for (const Volume &volume : all) {
+        if (volume.disk != target.disk) continue;
+        bool fuse_block = false;
+        for (const Mount &mount : all_mounts) {
+            if (volume.device != mount.device) continue;
             if (protected_mount(mount.path.c_str())) return -EPERM;
             if (!attached.push(mount)) return -ENOMEM;
-            break;
+            fuse_block |= mount.type == "fuseblk" || !strncmp(mount.type.c_str(), "fuseblk.", 8);
         }
+        Mount device;
+        device.device = volume.device;
+        // A fuseblk daemon holds its source open until the mount is torn down.
+        // Other raw users must release the device before any view is unmounted.
+        if (!devices.push(device) || (!fuse_block && !preflight.push(device))) return -ENOMEM;
     }
+    if (!preflight.empty() && busy_processes(preflight, true)) return -EBUSY;
     // Descendant attachments leave first. At equal depth, newer bind views
     // leave before the original mount whose lifetime they may retain.
     for (Mount &mount : attached) {
@@ -353,7 +358,7 @@ int eject_volume(const Volume &target, const Array<Volume> &all)
     for (const Mount &item : remaining)
         for (const Volume &volume : all)
             if (volume.disk == target.disk && volume.device == item.device) return -EBUSY;
-    return 0;
+    return busy_processes(devices, true) ? -EBUSY : 0;
 }
 } // namespace
 

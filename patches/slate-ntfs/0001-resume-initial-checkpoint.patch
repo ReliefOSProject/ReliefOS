@@ -1,0 +1,234 @@
+diff --git a/src/engine/resident_writer.rs b/src/engine/resident_writer.rs
+--- a/src/engine/resident_writer.rs
++++ b/src/engine/resident_writer.rs
+@@ -307,29 +307,15 @@
+         })?;
+         let log = &self.log;
+         volume.read_attribute(data, 0, other)?;
++        volume.read_attribute(data, LOG_PAGE_BYTES, &mut upcase[..4096])?;
++        let identical = other == &upcase[..4096];
++        let a = RestartPage::parse(other, 512);
++        let b = RestartPage::parse(&mut upcase[..4096], 512);
++        let unverified_restart_pair = a.is_err() || b.is_err();
+         let mut reset_clean_log = false;
+         let mut reset_checkpoint_page = None;
+         let mut clean_head = 0;
+-        let resume_lsn = if other.iter().all(|b| *b == 0xff) {
+-            // A never-used journal is blank throughout. Read it in large
+-            // spans: one device request each instead of one per page.
+-            let span = &mut directory_work[..SCAN_SPAN_BYTES];
+-            let mut offset = 4096;
+-            while offset < log_bytes {
+-                let n = (log_bytes - offset).min(SCAN_SPAN_BYTES as u64) as usize;
+-                volume.read_attribute(data, offset, &mut span[..n])?;
+-                if !span[..n].iter().all(|b| *b == 0xff) {
+-                    rejection("journal lacks a valid initialized restart pair");
+-                    return Err(Error::Unsupported);
+-                }
+-                offset += n as u64;
+-            }
+-            None
+-        } else {
+-            volume.read_attribute(data, 4096, &mut upcase[..4096])?;
+-            let identical = other == &upcase[..4096];
+-            let a = RestartPage::parse(other, 512)?;
+-            let b = RestartPage::parse(&mut upcase[..4096], 512)?;
++        let resume_lsn = if let (Ok(a), Ok(b)) = (a, b) {
+             if super::logfile::classify_restart_pair(Ok(a), Ok(b)) == super::logfile::LogState::CheckedVolume {
+                 if a.checked_marker_lsn.is_none() && a.log_bytes != log_bytes {
+                     return Err(Error::InvalidLog);
+@@ -395,6 +381,8 @@
+                     None
+                 }
+             }
++        } else {
++            None
+         };
+         let mirror_base = boot.mft_mirror_lcn.checked_mul(cluster).ok_or(Error::Overflow)?;
+         // No piece may hold the boot sector, the mirror or any part of the table.
+@@ -504,6 +492,10 @@
+             (generation << bits)
+                 | ((first_page + log_page_layout::RECORD_DATA_OFFSET as u64) / lfs_layout::LSN_OFFSET_UNIT_BYTES),
+         );
++        if unverified_restart_pair {
++            validate_initial_publication(io, log, log_bytes, first_lsn, other, &mut upcase[..4096], directory_work)
++                .inspect_err(|_| rejection("journal lacks a valid restarted history or pristine initialization"))?;
++        }
+         self.boot = boot;
+         self.log_bytes = log_bytes;
+         self.volume = volume_offset;
+@@ -550,7 +542,6 @@
+         }
+         self.failed = true;
+         let (page, rest) = scratch.split_at_mut(4096);
+-        let (payload, rest) = rest.split_at_mut(4096);
+         if !self.resume_log {
+             if self.reset_clean_log {
+                 // Metadata is unchanged. Retain the checked authority or restart
+@@ -579,27 +570,7 @@
+                 }
+                 io.flush()?;
+             }
+-            payload[..64].fill(0);
+-            payload[..4].copy_from_slice(&1_u32.to_le_bytes());
+-            payload[8..16].copy_from_slice(&self.current_lsn.to_le_bytes());
+-            let n = encode_lfs_record(
+-                &LfsRecordInput {
+-                    this_lsn: self.current_lsn,
+-                    previous_lsn: 0,
+-                    undo_next_lsn: 0,
+-                    client_sequence: 0,
+-                    client_index: 0,
+-                    record_type: 2,
+-                    transaction_id: 0,
+-                    flags: 0,
+-                    payload: &payload[..64],
+-                },
+-                rest,
+-            )?;
+-            let sequence_bits = sequence_bits_for_log(self.log_bytes);
+-            let offset =
+-                lsn_stream_offset(self.current_lsn, sequence_bits, self.log_bytes)? / LOG_PAGE_BYTES * LOG_PAGE_BYTES;
+-            record_page(io, &self.log, Slot { offset, lsn: self.current_lsn }, &rest[..n], 0, page)?;
++            let offset = encode_initial_checkpoint(page, self.log_bytes, self.current_lsn)?;
+             self.log.write(io, offset, page)?;
+             io.flush()?;
+             encode_initial_restart(page, self.log_bytes, self.current_lsn)?;
+@@ -911,6 +882,96 @@
+     }
+ }
+ 
++/// @brief Encode the empty checkpoint for an erased first record page.
++/// @param page Caller-owned 4 KiB encoding buffer.
++/// @param log_bytes Validated size of the journal stream.
++/// @param lsn Generation and address of the first checkpoint.
++/// @return The journal offset of the encoded page.
++fn encode_initial_checkpoint(page: &mut [u8], log_bytes: u64, lsn: u64) -> Result<u64> {
++    let mut payload = [0; log_page_layout::CHECKPOINT_PAYLOAD_BYTES];
++    payload[..4].copy_from_slice(&log_page_layout::CHECKPOINT_VERSION.to_le_bytes());
++    let at = log_page_layout::CHECKPOINT_LSN_OFFSET;
++    payload[at..at + 8].copy_from_slice(&lsn.to_le_bytes());
++    let mut record = [0; lfs_layout::HEADER_BYTES + log_page_layout::CHECKPOINT_PAYLOAD_BYTES];
++    let n = encode_lfs_record(
++        &LfsRecordInput {
++            this_lsn: lsn,
++            previous_lsn: 0,
++            undo_next_lsn: 0,
++            client_sequence: 0,
++            client_index: 0,
++            record_type: lfs_layout::CHECKPOINT_RECORD,
++            transaction_id: 0,
++            flags: 0,
++            payload: &payload,
++        },
++        &mut record,
++    )?;
++    let offset = lsn_stream_offset(lsn, sequence_bits_for_log(log_bytes), log_bytes)? / LOG_PAGE_BYTES * LOG_PAGE_BYTES;
++    let stride = super::mft::FIXUP_STRIDE;
++    encode_single_record_page(page, stride as u16, log_page_layout::RECORD_DATA_OFFSET as u16, offset as u32, &record[..n])?;
++    let token = 1_u16.to_le_bytes();
++    let usa = u16_at(page, record_layout::USA_OFFSET)? as usize;
++    page[usa..usa + 2].copy_from_slice(&token);
++    for sector in page.chunks_exact_mut(stride) {
++        sector[stride - 2..].copy_from_slice(&token);
++    }
++    Ok(offset)
++}
++
++/// @brief Validate a clean volume's blank or interrupted first journal publication.
++/// @param io Exclusively held, read-only access during admission.
++/// @param log Validated nonsparse $LogFile mapping.
++/// @param log_bytes Size of the mapped stream.
++/// @param lsn Initial checkpoint derived independently from allocated records.
++/// @param observed Caller-owned 4 KiB read buffer.
++/// @param expected Caller-owned 4 KiB encoding buffer.
++/// @param scratch Caller-owned workspace of at least SCAN_SPAN_BYTES bytes.
++/// @return Success only if every byte matches erased storage or this writer's
++/// first publication, with each durable predecessor fully present.
++fn validate_initial_publication<I: ReadAt>(
++    io: &mut I,
++    log: &LogMap,
++    log_bytes: u64,
++    lsn: u64,
++    observed: &mut [u8],
++    expected: &mut [u8],
++    scratch: &mut [u8],
++) -> Result<()> {
++    let first = encode_initial_checkpoint(expected, log_bytes, lsn)?;
++    // An interrupted write may retain any mixture of old and new bytes.
++    let valid = |observed: &[u8], expected: &[u8]| {
++        observed.iter().zip(expected).all(|(&old, &new)| old == 0xff || old == new)
++    };
++    log.read(io, first, observed)?;
++    if !valid(observed, expected) {
++        return Err(Error::InvalidLog);
++    }
++    let mut predecessor_complete = observed == expected;
++    encode_initial_restart(expected, log_bytes, lsn)?;
++    for at in [LOG_PAGE_BYTES, 0] {
++        log.read(io, at, observed)?;
++        let erased = observed.iter().all(|&byte| byte == 0xff);
++        if !erased && (!predecessor_complete || !valid(observed, expected)) {
++            return Err(Error::InvalidLog);
++        }
++        predecessor_complete = observed == expected;
++    }
++    let span = &mut scratch[..SCAN_SPAN_BYTES];
++    let mut at = RESTART_PAIR_BYTES;
++    while at < log_bytes {
++        let count = (log_bytes - at).min(span.len() as u64) as usize;
++        log.read(io, at, &mut span[..count])?;
++        for (index, bytes) in span[..count].chunks_exact(LOG_PAGE_BYTES as usize).enumerate() {
++            if at + index as u64 * LOG_PAGE_BYTES != first && bytes.iter().any(|&byte| byte != 0xff) {
++                return Err(Error::InvalidLog);
++            }
++        }
++        at += count as u64;
++    }
++    Ok(())
++}
++
+ fn empty_checkpoint_offset(restart: RestartPage) -> Result<u64> {
+     let client = restart.client.ok_or(Error::InvalidLog)?;
+     if restart.chkdsk_marker
+diff --git a/src/tests/writer/lifecycle.rs b/src/tests/writer/lifecycle.rs
+--- a/src/tests/writer/lifecycle.rs
++++ b/src/tests/writer/lifecycle.rs
+@@ -280,6 +280,37 @@
+     let record = MftRecord::parse(&mut raw, 512).unwrap();
+     let allocation = record.attributes().map(|a| a.unwrap()).find(|a| a.kind == ntfs_rs::mft::ATTR_INDEX_ALLOCATION);
+     allocation.map_or(0, |a| a.allocated_size().unwrap() / cluster_of(boot))
++}
++
++/// @brief Resume interrupted initial checkpoint publication and reject unknown bytes.
++#[test]
++fn initial_checkpoint_publication_resumes_after_each_restart_write() {
++    let source = std::env::var("SLATE_LIFECYCLE_SOURCE").unwrap();
++    for point in [2, 3] {
++        let (mut image, path, boot) = open_copy(&source, "initial-checkpoint");
++        let mut scratch = vec![0; METADATA_SCRATCH_BYTES];
++        let mut writer = Writer::prepare(&mut image, boot, &mut scratch).unwrap();
++        writer.attach_batch(Box::leak(vec![0; BATCH_BYTES].into_boxed_slice())).unwrap();
++        image.fail_write = Some(point);
++        assert_eq!(writer.initialize(&mut image, &mut scratch), Err(Error::Io));
++        image.fail_write = None;
++        let last = image.last.0;
++        let writes = image.writes;
++        Writer::prepare(&mut image, boot, &mut scratch).unwrap();
++        assert_eq!(image.writes, writes);
++        let mut original = [0];
++        image.read_exact_at(last + 100, &mut original).unwrap();
++        image.write_at(last + 100, &[original[0] ^ 1]).unwrap();
++        let writes = image.writes;
++        assert!(Writer::prepare(&mut image, boot, &mut scratch).is_err());
++        assert_eq!(image.writes, writes);
++        image.write_at(last + 100, &original).unwrap();
++        let mut writer = start(&mut image, boot, &mut scratch);
++        writer.finish(&mut image, &mut scratch).unwrap();
++        Writer::prepare(&mut image, boot, &mut scratch).unwrap();
++        drop(image);
++        std::fs::remove_file(path).unwrap();
++    }
+ }
+ 
+ fn start(image: &mut Image, boot: BootSector, scratch: &mut [u8]) -> Writer {

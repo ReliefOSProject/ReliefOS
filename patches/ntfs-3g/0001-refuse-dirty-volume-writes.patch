@@ -1,0 +1,77 @@
+Subject: [PATCH] ntfs-3g: protect volumes flagged dirty even with a clean log
+
+Without the dirty-flag check, both FUSE mount helpers can grant write
+access and the probe can advertise a dirty volume as writable. Checking
+the log does not establish that all on-disk metadata is consistent.
+Check the volume flag before any optional log reset or TXF_DATA changes.
+Preserve the existing read-only fallback and leave repair tools free to
+inspect the volume. This does not implement native NTFS journal replay.
+
+Base: ntfs-3g 2026.11.30 (76c5f3de5103c50889c7ad1709bb423139489eba).
+License: same as each modified NTFS-3G source (see COPYING and COPYING.LIB).
+ReliefOS integration patch; not yet dispatched by the product build.
+
+--- a/include/ntfs-3g/volume.h
++++ b/include/ntfs-3g/volume.h
+@@ -66,4 +66,5 @@
+ 	NTFS_MNT_EXCLUSIVE              = 0x08000000,
+ 	NTFS_MNT_RECOVER                = 0x10000000,
++	NTFS_MNT_REJECT_DIRTY           = 0x01000000, /* Do not write a flagged volume. */
+ 	NTFS_MNT_IGNORE_HIBERFILE       = 0x20000000,
+ };
+--- a/libntfs-3g/volume.c
++++ b/libntfs-3g/volume.c
+@@ -1296,4 +1296,18 @@
+ 	 */
+ 	if (!(flags & (NTFS_MNT_RDONLY | NTFS_MNT_FORENSIC))) {
++		/*
++		 * A clean/missing $LogFile does not clear the on-disk dirty
++		 * flag. A mount is not a repair operation, including with
++		 * recover. Never reset the log or fix $TXF_DATA in this case.
++		 */
++		if ((flags & NTFS_MNT_REJECT_DIRTY) &&
++		    (vol->flags & VOLUME_IS_DIRTY)) {
++			if (!(flags & NTFS_MNT_MAY_RDONLY)) {
++				errno = EOPNOTSUPP;
++				goto error_exit;
++			}
++			need_fallback_ro = TRUE;
++			goto readonly_policy;
++		}
+ 		if (!(flags & NTFS_MNT_IGNORE_HIBERFILE) &&
+ 		    ntfs_volume_check_hiberfile(vol, 1) < 0) {
+@@ -1323,4 +1337,5 @@
+ 		}
+ 	}
++readonly_policy:
+ 	if (need_fallback_ro) {
+ 		NVolSetReadOnly(vol);
+--- a/src/lowntfs-3g.c
++++ b/src/lowntfs-3g.c
+@@ -4370,5 +4370,5 @@
+ static int ntfs_open(const char *device)
+ {
+-	unsigned long flags = 0;
++	unsigned long flags = NTFS_MNT_REJECT_DIRTY;
+ 	ntfs_volume *vol;
+         
+--- a/src/ntfs-3g.c
++++ b/src/ntfs-3g.c
+@@ -4134,5 +4134,5 @@
+ static int ntfs_open(const char *device)
+ {
+-	unsigned long flags = 0;
++	unsigned long flags = NTFS_MNT_REJECT_DIRTY;
+ 	
+ 	if (!ctx->blkdev)
+--- a/src/ntfs-3g.probe.c
++++ b/src/ntfs-3g.probe.c
+@@ -64,7 +64,7 @@
+ static int ntfs_open(const char *device)
+ {
+ 	ntfs_volume *vol;
+-	unsigned long flags = 0;
++	unsigned long flags = NTFS_MNT_REJECT_DIRTY;
+ 	int ret = NTFS_VOLUME_OK;
+ 	
+ 	if (opts.probetype == PROBE_READONLY)
