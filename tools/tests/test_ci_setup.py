@@ -58,7 +58,9 @@ class SetupTests(unittest.TestCase):
     def test_desktop_and_firmware_profiles_use_only_their_own_tools(self):
         desktop = self.packages("desktop")
         smoke = self.packages("smoke")
-        self.assertTrue({"libglib2.0-dev", "libasound2-dev", "xvfb", "libmbedtls-dev"} <= desktop)
+        self.assertTrue({"libglib2.0-dev", "libasound2-dev", "xvfb", "libmbedtls-dev",
+                         "libarchive-dev", "libxml2-dev", "libcups2-dev", "libpango1.0-dev",
+                         "poppler-utils"} <= desktop)
         self.assertTrue({"qemu-system-x86", "qemu-utils", "ovmf", "tesseract-ocr", "mtools"} <= smoke)
         self.assertNotIn("clang", smoke)
         self.assertNotIn("qemu-system-x86", desktop)

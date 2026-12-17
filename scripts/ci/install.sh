@@ -9,7 +9,8 @@ case "${1:-}" in
   desktop)
     packages=(build-essential clang libclang-rt-dev bison flex gettext desktop-file-utils
       gnupg pkg-config libx11-dev libfltk1.3-dev libpng-dev libglib2.0-dev libsqlite3-dev libmbedtls-dev
-      libasound2-dev libcairo2-dev libfreetype6-dev ffmpeg libavcodec-dev libavformat-dev
+      libasound2-dev libcairo2-dev libfreetype6-dev libpango1.0-dev libcups2-dev
+      libarchive-dev libxml2-dev poppler-utils ffmpeg libavcodec-dev libavformat-dev
       libavutil-dev libswresample-dev libswscale-dev libssl-dev openssl e2fsprogs
       libext2fs-dev util-linux python3 python3-pil xvfb xauth fonts-noto-cjk)
     ;;
