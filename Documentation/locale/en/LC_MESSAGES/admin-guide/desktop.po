@@ -73,6 +73,20 @@ msgstr ""
 "Check the Xorg and Mesa logs and drawing results as well as the device "
 "name."
 
+msgid "电池电量"
+msgstr "Battery level"
+
+msgid ""
+"IceWM 启动时从 ``/sys/class/power_supply/`` 查找电池，并在任务栏显示原生 "
+"电量进度条。将鼠标停在进度条上可查看百分比、充电状态或剩余时间估算。 "
+"``TaskBarShowAPMAuto`` 控制自动显示，``TaskBarShowAPMGraph`` 可在电量图和文字之间切换。"
+msgstr ""
+"At startup, IceWM looks for batteries in ``/sys/class/power_supply/`` and "
+"shows its built-in battery meter on the taskbar. Hover over it to see the "
+"charge percentage, charging status, or estimated time remaining. "
+"``TaskBarShowAPMAuto`` controls whether the meter appears automatically, "
+"and ``TaskBarShowAPMGraph`` switches between a graph and text."
+
 msgid "默认浏览器"
 msgstr "Default browser"
 
