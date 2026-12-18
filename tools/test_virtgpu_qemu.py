@@ -15,30 +15,40 @@ from qemu_rfb import QemuRfb
 ROOT=Path(__file__).resolve().parents[1]
 
 
-def copy_runtime(root,sources,seeds):
+def copy_runtime(root, sources, seeds):
     """Copy only ELF dependencies, preserving guest absolute symlink targets."""
-    pending=list(seeds);visited=set()
+    pending = list(seeds)
+    visited = set()
     while pending:
-        name=pending.pop()
-        if name in visited:continue
-        visited.add(name)
-        candidates=[(source,source/directory/name) for source in sources
-            for directory in ("usr/lib","lib","usr/lib/dri","usr/lib/gbm",
-                              "usr/libexec","usr/bin","usr/lib/reliefos",
-                              "usr/lib/reliefos/apps/fileman")]
-        match=next(((source,path) for source,path in candidates if path.exists() or path.is_symlink()),None)
-        source,path=match if match else (None,None)
-        if path is None:raise FileNotFoundError("missing runtime library "+name)
-        destination=root/path.relative_to(source);destination.parent.mkdir(parents=True,exist_ok=True)
-        if destination.exists() or destination.is_symlink():continue
-        if path.is_symlink():
-            target=os.readlink(path)
-            destination.symlink_to(target)
-            pending.append(Path(target).name)
+        name = pending.pop()
+        if name in visited:
             continue
-        shutil.copy2(path,destination)
-        dynamic=subprocess.check_output(["readelf","-d",str(path)],text=True)
-        pending+=re.findall(r"\(NEEDED\).*?\[(.*?)\]",dynamic)
+        visited.add(name)
+        if name.startswith("/"):
+            candidates = [(source, source / name[1:]) for source in sources]
+        else:
+            candidates = [(source, source / directory / name) for source in sources
+                          for directory in ("usr/lib", "lib", "usr/lib/dri", "usr/lib/gbm",
+                                            "usr/libexec", "usr/bin", "usr/lib/systemd",
+                                            "usr/lib/reliefos", "usr/lib/reliefos/apps/fileman")]
+        match = next(((source, path) for source, path in candidates
+                      if path.is_file() or path.is_symlink()), None)
+        if match is None:
+            raise FileNotFoundError("missing runtime library " + name)
+        source, path = match
+        destination = root / path.relative_to(source)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists() or destination.is_symlink():
+            continue
+        if path.is_symlink():
+            target = os.readlink(path)
+            destination.symlink_to(target)
+            guest_target = Path("/") / path.parent.relative_to(source) / target
+            pending.append(os.path.normpath(str(guest_target)))
+            continue
+        shutil.copy2(path, destination)
+        dynamic = subprocess.check_output(["readelf", "-d", str(path)], text=True)
+        pending.extend(re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic))
 
 
 def copy_desktop(root,sources):

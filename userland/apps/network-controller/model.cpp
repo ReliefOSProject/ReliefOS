@@ -251,6 +251,85 @@ bool ethernet_name(const char *s) {
 static bool optional_ethernet(const Text &s) {
   return s.empty() || ethernet_name(s.c_str());
 }
+/** @brief Validate a unicast BSSID in canonical hexadecimal notation.
+ * @param text NUL-terminated address. @return True for a nonzero unicast address.
+ */
+static bool bssid(const char *text) {
+  if (strlen(text) != 17) return false;
+  for (unsigned n = 0; n < 17; ++n)
+    if (n % 3 == 2 ? text[n] != ':' : !strchr("0123456789abcdefABCDEF", text[n])) return false;
+  unsigned bytes[6];
+  int length = 0;
+  if (strlen(text) != 17 || sscanf(text, "%2x:%2x:%2x:%2x:%2x:%2x%n", &bytes[0],
+      &bytes[1], &bytes[2], &bytes[3], &bytes[4], &bytes[5], &length) != 6 || length != 17)
+    return false;
+  return !(bytes[0] & 1) && (bytes[0] | bytes[1] | bytes[2] | bytes[3] | bytes[4] | bytes[5]);
+}
+/** @copydoc decode_ssid */
+bool decode_ssid(const char *hex, Text &out) {
+  if (!hex) return false;
+  if (!strcmp(hex, "-")) { out.clear(); return true; }
+  size_t size = strlen(hex);
+  if (!size || size > 64 || (size & 1) || strspn(hex, "0123456789abcdefABCDEF") != size)
+    return false;
+  char bytes[32];
+  for (size_t n = 0; n < size / 2; ++n) {
+    char pair[3] = {hex[2 * n], hex[2 * n + 1], 0};
+    bytes[n] = static_cast<char>(strtoul(pair, nullptr, 16));
+  }
+  return out.set(bytes, size / 2);
+}
+/** @copydoc parse_wireless */
+bool parse_wireless(const Text &text, Array<WirelessBss> &out) {
+  Array<WirelessBss> next;
+  const char *cursor = text.c_str();
+  while (*cursor) {
+    const char *end = strchr(cursor, '\n');
+    if (!end || end - cursor > 200 || next.size() >= 256) return false;
+    char row[201], mac[18], hex[65];
+    memcpy(row, cursor, end - cursor);
+    row[end - cursor] = 0;
+    WirelessBss item;
+    unsigned associated;
+    int used = 0;
+    if (sscanf(row, "B\t%17s\t%u\t%d\t%u\t%u\t%64s%n", mac, &item.frequency,
+        &item.signal_mbm, &item.capability, &associated, hex, &used) != 6 || row[used] ||
+        !bssid(mac) || !item.frequency || item.frequency > 100000 ||
+        associated > 1 || item.capability > 65535 || item.signal_mbm > 0 || item.signal_mbm < -20000)
+      return false;
+    Text binary;
+    if (!decode_ssid(hex, binary) || !item.ssid_hex.set(hex) || !item.bssid.set(mac)) return false;
+    item.associated = associated;
+    /* Keep valid UTF-8 intact. Escape control bytes and malformed sequences. */
+    for (size_t n = 0; n < binary.size();) {
+      const auto *bytes = reinterpret_cast<const unsigned char *>(binary.c_str());
+      unsigned c = bytes[n], width = c < 0x80 ? 1 : c >= 0xc2 && c <= 0xdf ? 2 :
+          c >= 0xe0 && c <= 0xef ? 3 : c >= 0xf0 && c <= 0xf4 ? 4 : 0;
+      bool valid = width && n + width <= binary.size();
+      for (unsigned k = 1; valid && k < width; ++k) valid = (bytes[n + k] & 0xc0) == 0x80;
+      if (valid && width >= 3) valid = (c != 0xe0 || bytes[n+1] >= 0xa0) &&
+          (c != 0xed || bytes[n+1] < 0xa0) && (c != 0xf0 || bytes[n+1] >= 0x90) &&
+          (c != 0xf4 || bytes[n+1] < 0x90);
+      if (valid && c >= 32 && c != 127 && c != '\\') {
+        if (!append(item.ssid, binary.c_str() + n, width)) return false;
+        n += width;
+      } else {
+        char escaped[5];
+        snprintf(escaped, sizeof(escaped), "\\x%02x", c);
+        if (!append(item.ssid, escaped)) return false;
+        ++n;
+      }
+    }
+    if (item.ssid.empty() && !item.ssid.set("<hidden>")) return false;
+    if (!next.push(item)) return false;
+    cursor = end + 1;
+  }
+  out.swap(next);
+  return true;
+}
+/** @brief Validate each worker operation and its bounded fields.
+ * @param r Untrusted decoded request. @param e Writable diagnostic. @return Validity.
+ */
 bool validate(const Request &r, Text &e) {
   const Text *fields[] = {&r.a, &r.b, &r.c, &r.d};
   for (auto f : fields)
@@ -260,7 +339,17 @@ bool validate(const Request &r, Text &e) {
   uint32_t ip;
   unsigned port;
   Config config;
+  Text ssid;
   switch (r.op) {
+  case Op::WifiStatus:
+  case Op::WifiScan:
+  case Op::WifiDisconnect:
+    ok = interface_name(r.a.c_str()) && r.b.empty() && r.c.empty() && r.d.empty();
+    break;
+  case Op::WifiConnect:
+    ok = interface_name(r.a.c_str()) && decode_ssid(r.b.c_str(), ssid) && !ssid.empty() &&
+         bssid(r.c.c_str()) && number(r.d.c_str(), 100000, port) && port;
+    break;
   case Op::Snapshot:
   case Op::Cancel:
   case Op::Quit:
@@ -362,13 +451,14 @@ static bool read32(const char *&p, size_t &left, unsigned &v) {
   left -= 4;
   return true;
 }
+/** @copydoc decode_request */
 bool decode_request(const Text &b, Request &r) {
   const char *p = b.c_str();
   size_t n = b.size();
   unsigned op, len;
   Request next;
   if (!read32(p, n, op) || op < static_cast<unsigned>(Op::Snapshot) ||
-      op > static_cast<unsigned>(Op::Quit))
+      op > static_cast<unsigned>(Op::WifiDisconnect))
     return false;
   next.op = static_cast<Op>(op);
   Text *fields[] = {&next.a, &next.b, &next.c, &next.d};
@@ -477,6 +567,7 @@ void parse_counters(const char *s, Array<Interface> &interfaces) {
     s = *end ? end + 1 : end;
   }
 }
+/** @copydoc parse_snapshot */
 bool parse_snapshot(const Text &t, Array<Interface> &out, Text &gateway,
                     Text &dns) {
   Array<Interface> next;
@@ -500,9 +591,16 @@ bool parse_snapshot(const Text &t, Array<Interface> &out, Text &gateway,
                  "%15s %15s %15s %31s %u %u %llu %llu %llu %llu %llu %llu %u%n",
                  name, ip, mask, mac, &flags, &mtu, &rx, &tx, &rp, &tp, &re,
                  &te, &counters, &used) != 13 ||
-          line[used + 2] || !interface_name(name) || next.size() >= 64)
+          !interface_name(name) || next.size() >= 64)
         return false;
       Interface i;
+      if (line[used + 2]) {
+        unsigned wireless;
+        int extra = 0;
+        if (sscanf(line + used + 2, "\t%u%n", &wireless, &extra) != 1 ||
+            line[used + 2 + extra] || wireless > 1) return false;
+        i.wireless = wireless != 0;
+      }
       if (!i.name.set(name) || !i.address.set(ip) || !i.mask.set(mask) ||
           !i.mac.set(mac))
         return false;

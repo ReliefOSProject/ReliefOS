@@ -43,7 +43,11 @@ enum class Op : unsigned {
   DnsQuery,
   Tcp,
   Cancel,
-  Quit
+  Quit,
+  WifiStatus,
+  WifiScan,
+  WifiConnect,
+  WifiDisconnect
 };
 enum class Kind : unsigned { Request = 1, Output, Done, Ready };
 struct Request {
@@ -58,19 +62,44 @@ struct Packet {
 bool validate(const Request &, Text &);
 bool command(const Request &, Array<Text> &, Text &);
 bool encode_request(const Request &, Text &);
-bool decode_request(const Text &, Request &);
+/** @brief Decode the bounded worker protocol, including wireless operation identifiers.
+ * @param b Encoded request body. @param r Receives a completely decoded request.
+ * @return True for valid framing and a recognized operation identifier.
+ */
+bool decode_request(const Text &b, Request &r);
 bool encode_packet(const Packet &, Text &);
 int take_packet(Text &, Packet &);
 bool encode_profile(bool exists, const Text &original, const Config &, Text &);
 bool decode_profile(const Text &, bool &exists, Text &original, Config &);
 struct Interface {
-  bool counters = false;
+  bool counters = false, wireless = false;
   Text name, address, mask, mac, gateway;
   unsigned flags = 0, mtu = 0;
   uint64_t rx = 0, tx = 0, rx_packets = 0, tx_packets = 0, rx_errors = 0,
            tx_errors = 0;
 };
-bool parse_snapshot(const Text &, Array<Interface> &, Text &gateway, Text &dns);
+/** @brief One scanned BSS, with a binary-safe SSID identity and a display label. */
+struct WirelessBss {
+  Text ssid_hex, ssid, bssid;
+  unsigned frequency = 0, capability = 0;
+  int signal_mbm = 0;
+  bool associated = false;
+};
+/** @brief Validate and decode an SSID hex string.
+ * @param hex Even-length hex, or '-' for an empty SSID. @param out Binary result.
+ * @return True for at most 32 decoded bytes.
+ */
+bool decode_ssid(const char *hex, Text &out);
+/** @brief Parse bounded wireless worker rows, committing only a complete valid response.
+ * @param text Worker response. @param out Replaced results on success. @return Validity.
+ */
+bool parse_wireless(const Text &text, Array<WirelessBss> &out);
+/** @brief Decode interface snapshots, accepting legacy rows and wireless identity fields.
+ * @param t Worker response. @param out Replaced interfaces on success.
+ * @param gateway Replaced IPv4 gateway. @param dns Replaced DNS description.
+ * @return True for a complete valid response.
+ */
+bool parse_snapshot(const Text &t, Array<Interface> &out, Text &gateway, Text &dns);
 void parse_counters(const char *, Array<Interface> &);
 } // namespace nc
 #endif

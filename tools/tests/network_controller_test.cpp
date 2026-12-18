@@ -144,6 +144,47 @@ int main() {
                  interfaces);
   assert(interfaces[0].counters && interfaces[0].rx == 9000 && interfaces[0].tx == 5000 &&
          interfaces[0].rx_errors == 2);
+  assert(!interfaces[0].wireless);
+  assert(parse_snapshot(text("I\twlan0\t-\t-\t02:51:52:01:00:01\t1\t1500\t0\t0\t0\t0\t0\t0\t1\t1\n"),
+                        interfaces, gateway, dns));
+  assert(interfaces.size() == 1 && interfaces[0].wireless);
+  Text ssid;
+  assert(decode_ssid("410042", ssid) && ssid.size() == 3 && !memcmp(ssid.c_str(), "A\0B", 3));
+  assert(decode_ssid("-", ssid) && ssid.empty());
+  assert(!decode_ssid("0", ssid) && !decode_ssid("zz", ssid));
+  Array<WirelessBss> networks;
+  assert(parse_wireless(text("B\t02:51:41:00:00:01\t2412\t-4200\t1\t1\t52656c6965665141\n"
+                            "B\t02:51:41:00:00:02\t2437\t-6300\t17\t0\t410009ff5c\n"
+                            "B\t02:51:41:00:00:03\t2462\t-7100\t1\t0\t-\n"
+                            "B\t02:51:41:00:00:04\t2412\t-5000\t1\t0\te4b8ade69687\n"), networks));
+  assert(networks.size() == 4 && networks[0].ssid == "ReliefQA" && networks[0].associated);
+  assert(networks[1].ssid == "A\\x00\\x09\\xff\\x5c" && networks[1].capability == 17);
+  assert(networks[2].ssid == "<hidden>" && networks[3].ssid == "中文");
+  const char *bad_rows[] = {
+      "B\t02:51:41:00:00:01\t2412\t-4200\t1\t2\t41\n",
+      "B\t03:51:41:00:00:01\t2412\t-4200\t1\t0\t41\n",
+      "B\t00:00:00:00:00:00\t2412\t-4200\t1\t0\t41\n",
+      "B\t+2:51:41:00:00:01\t2412\t-4200\t1\t0\t41\n",
+      "B\t02:51:41:00:00:01\t2412\t1\t1\t0\t41\n",
+      "B\t02:51:41:00:00:01\t2412\t-4200\t1\t0\t4\n",
+      "B\t02:51:41:00:00:01\t2412\t-4200\t1\t0\t41"};
+  for (const char *row : bad_rows) {
+    assert(!parse_wireless(text(row), networks));
+    assert(networks.size() == 4 && networks[0].ssid == "ReliefQA");
+  }
+  r = Request{};
+  r.op = Op::WifiConnect;
+  r.a = text("wlan0"); r.b = text("410042"); r.c = text("02:51:41:00:00:01"); r.d = text("2412");
+  assert(validate(r, error) && encode_request(r, body) && decode_request(body, roundtrip));
+  assert(roundtrip.op == Op::WifiConnect && roundtrip.b == "410042");
+  r.c = text("+2:51:41:00:00:01");
+  assert(!validate(r, error));
+  r.c = text("02:51:41:00:00:01"); r.d = text("2412;id");
+  assert(!validate(r, error));
+  r = Request{}; r.op = Op::WifiScan; r.a = text("wlan0");
+  assert(validate(r, error));
+  r.b = text("extra");
+  assert(!validate(r, error));
   puts("PASS Network Controller: IPv4, subnet boundaries, profiles, injection "
        "rejection and fragmented protocol");
 }

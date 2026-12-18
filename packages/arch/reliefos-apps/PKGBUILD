@@ -177,6 +177,8 @@ package_reliefos-network-controller() {
     pkgdesc='ReliefOS networkd configuration and network diagnostics'
     depends+=('systemd' 'iputils' 'bind' 'polkit')
     install_app network-controller
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/reliefos-wifi-autostart.desktop" \
+        "$pkgdir/etc/xdg/autostart/reliefos-wifi.desktop"
     install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/network-configuration" \
         "$pkgdir/usr/libexec/reliefos/network-configuration"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/org.reliefos.network.policy" \
