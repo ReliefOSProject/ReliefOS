@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Wi-Fi networks
+Name[zh_CN]=Wi-Fi 网络
+Exec=/usr/bin/network-controller --tray
+TryExec=/usr/bin/network-controller
+Terminal=false

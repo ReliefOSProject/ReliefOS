@@ -39,7 +39,8 @@ enum Action {
   Help,
   About,
   Exit,
-  Reload
+  Reload,
+  Wifi
 };
 struct Job {
   Request request;

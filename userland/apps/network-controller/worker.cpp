@@ -1,4 +1,5 @@
 #include "worker.h"
+#include "wireless.h"
 #include "config.h"
 #include <arpa/inet.h>
 #include <errno.h>
@@ -74,11 +75,18 @@ bool get_input(Text &input, bool &eof) {
   return n < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK);
 }
 int tcp_probe(const Request &);
+/** @brief Run a command, TCP probe or nl80211 operation in a cancellable worker child.
+ * @param r Validated operation. @param id Protocol request identity.
+ * @param input Accumulated controller packets. @param quit Receives disconnect or quit state.
+ * @param reconfigure Replace the saved configuration command with networkd reconfiguration.
+ * @return Child exit status or a protocol, launch or timeout error.
+ */
 int run(const Request &r, unsigned id, Text &input, bool &quit,
         bool reconfigure = false) {
   Array<Text> args;
   Text error;
-  if (r.op != Op::Tcp && !command(r, args, error)) {
+  bool wireless = r.op >= Op::WifiStatus && r.op <= Op::WifiDisconnect;
+  if (r.op != Op::Tcp && !wireless && !command(r, args, error)) {
     output(id, error.c_str());
     return 126;
   }
@@ -119,6 +127,8 @@ int run(const Request &r, unsigned id, Text &input, bool &quit,
       close(nullfd);
     if (r.op == Op::Tcp)
       _exit(tcp_probe(r));
+    if (wireless)
+      _exit(wireless_run(r));
     execv(argv[0], argv);
     dprintf(2, "Cannot execute %s: %s\n", argv[0], strerror(errno));
     _exit(127);
@@ -298,6 +308,9 @@ int tcp_probe(const Request &r) {
   freeaddrinfo(list);
   return code;
 }
+/** @brief Serialize actual interfaces, counters and nl80211 station identity.
+ * @param out Writable bounded protocol response. @return True on a complete snapshot.
+ */
 bool snapshot(Text &out) {
   int fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
   if (fd < 0)
@@ -407,6 +420,7 @@ bool snapshot(Text &out) {
       i.mac.set(b);
     } else
       i.mac.set("-");
+    i.wireless = wireless_interface(i.name.c_str());
     if (!interfaces.push(i)) {
       close(fd);
       return false;
@@ -422,14 +436,15 @@ bool snapshot(Text &out) {
     const auto &i = interfaces[n];
     snprintf(
         b, sizeof(b),
-        "I\t%s\t%s\t%s\t%s\t%u\t%u\t%llu\t%llu\t%llu\t%llu\t%llu\t%llu\t%u\n",
+        "I\t%s\t%s\t%s\t%s\t%u\t%u\t%llu\t%llu\t%llu\t%llu\t%llu\t%llu\t%u\t%u\n",
         i.name.c_str(), i.address.c_str(), i.mask.c_str(), i.mac.c_str(),
         i.flags, i.mtu, static_cast<unsigned long long>(i.rx),
         static_cast<unsigned long long>(i.tx),
         static_cast<unsigned long long>(i.rx_packets),
         static_cast<unsigned long long>(i.tx_packets),
         static_cast<unsigned long long>(i.rx_errors),
-        static_cast<unsigned long long>(i.tx_errors), i.counters ? 1u : 0u);
+        static_cast<unsigned long long>(i.tx_errors), i.counters ? 1u : 0u,
+        i.wireless ? 1u : 0u);
     if (!append(out, b))
       return false;
   }
@@ -519,6 +534,11 @@ bool present_ethernet(const char *name) {
   close(fd);
   return found;
 }
+/** @brief Dispatch one validated network configuration, wireless or diagnostic operation.
+ * @param r Validated request. @param id Protocol identity.
+ * @param input Incoming controller packets. @param quit Receives shutdown state.
+ * @return Operation exit status.
+ */
 int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
   Text text, error;
   const Text &field = (r.op == Op::WriteConfig || r.op == Op::RestoreConfig)
@@ -590,6 +610,10 @@ int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
   case Op::Ping:
   case Op::DnsQuery:
   case Op::Tcp:
+  case Op::WifiStatus:
+  case Op::WifiScan:
+  case Op::WifiConnect:
+  case Op::WifiDisconnect:
     return run(r, id, input, quit);
   case Op::Cancel:
     return 0;

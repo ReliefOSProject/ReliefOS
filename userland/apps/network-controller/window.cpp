@@ -1,4 +1,5 @@
 #include "window.h"
+#include "wifi.h"
 #include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Menu_Button.H>
 #include <FL/fl_ask.H>
@@ -143,6 +144,7 @@ App::App(Session &s) : session_(s) {
   item(file, T("Close"), Exit, FL_ALT + FL_F + 4);
   auto *network = new Fl_Menu_Button(98, 8, 96, 28, T("Network"));
   item(network, T("Refresh"), Refresh, FL_F + 5);
+  item(network, T("Wi-Fi networks…"), Wifi);
   item(network, T("Save and apply"), SaveApply, FL_CTRL + 's');
   item(network, T("Renew DHCP"), Renew);
   item(network, T("Enable Ethernet"), Enable);
@@ -806,7 +808,14 @@ void App::export_output() {
   else
     status(T("Output exported."));
 }
+/** @brief Handle a controller action, launching the authenticated wireless selector on demand.
+ * @param a Selected menu or toolbar action.
+ */
 void App::action(Action a) {
+  if (a == Wifi) {
+    if (open_wifi_selector() < 0) status(T("Cannot open Wi-Fi networks."));
+    return;
+  }
   if (a == Exit) {
     if (dirty_ &&
         fl_choice("%s", T("Cancel"), T("Discard"), nullptr,
@@ -860,7 +869,7 @@ void App::action(Action a) {
     return;
   }
   if (a == About) {
-    fl_message("%s", T("Network Controller\nIPv4 Ethernet configuration and "
+    fl_message("%s", T("Network Controller\nWi-Fi selection, IPv4 Ethernet configuration and "
                        "network diagnostics for ReliefOS.\nC++ / FLTK"));
     return;
   }
@@ -873,7 +882,8 @@ void App::action(Action a) {
                  "addresses. Saving detects external changes and keeps the "
                  "previous configuration.\n\nDiagnostics use real network "
                  "operations. TCP success confirms a connection, not TLS or "
-                 "application health. Manual IPv6, Wi-Fi, VPN and changing the "
+                 "application health. The Wi-Fi networks menu opens the wireless selector "
+                 "for open networks. Manual IPv6, VPN and changing the "
                  "kernel's fixed MTU are not supported."));
     return;
   }

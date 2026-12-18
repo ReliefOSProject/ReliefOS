@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+[Match]
+Type=wlan
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes
