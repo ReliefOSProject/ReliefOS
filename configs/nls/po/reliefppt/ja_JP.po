@@ -10,239 +10,474 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: userland/apps/reliefppt/document.cpp:895
+#: userland/apps/reliefppt/document.cpp:974
 msgid "%s；%s"
 msgstr "%s。%s"
 
-#: userland/apps/reliefppt/document.cpp:900
+#: userland/apps/reliefppt/document.cpp:979
 msgid "%s；%s，但恢复目录项同步失败：%s"
 msgstr "%s。%s。ただし、復元後のディレクトリエントリーの同期に失敗しました: %s"
 
-#: userland/apps/reliefppt/window.cpp:636
-msgid "A native ReliefOS presentation editor.\nDouble-click text to edit. Drag handles to resize.\nF5: present · Ctrl+S: save · Esc: finish editing\nUse .rppt to keep editable slides and embedded pictures."
-msgstr "ReliefOS 用のプレゼンテーションエディター。\nテキストをダブルクリックして編集し、ハンドルをドラッグしてサイズを変更できます。\nF5: スライドショー · Ctrl+S: 保存 · Esc: 編集終了\n編集可能なスライドと埋め込み画像を保持するには .rppt 形式を使用してください。"
+#: userland/apps/reliefppt/dialogs.cpp:170
+msgid "0 waits for manual advance"
+msgstr "0 秒では手動で切り替えます"
 
-#: userland/apps/reliefppt/window.cpp:54
+#: userland/apps/reliefppt/window.cpp:754
+msgid ""
+"A native ReliefOS presentation editor.\n"
+"Double-click text to edit. Drag handles to resize.\n"
+"F5: present · Ctrl+S: save · Esc: finish editing\n"
+"Use .rppt to keep editable slides and embedded pictures."
+msgstr ""
+"ReliefOS 用のプレゼンテーションエディター。\n"
+"テキストをダブルクリックして編集し、ハンドルをドラッグしてサイズを変更できま"
+"す。\n"
+"F5: スライドショー · Ctrl+S: 保存 · Esc: 編集終了\n"
+"編集可能なスライドと埋め込み画像を保持するには .rppt 形式を使用してください。"
+
+#: userland/apps/shared/print_cups.cpp:197
+msgid "A print queue with this name already exists."
+msgstr "同じ名前の印刷キューが既に存在します。"
+
+#: userland/apps/reliefppt/window.cpp:57
 msgid "About ReliefPPT"
 msgstr "ReliefPPT について"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/shared/printing.cpp:156
+msgid "Add"
+msgstr "追加"
+
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
-#: userland/apps/reliefppt/window.cpp:193
+#: userland/apps/reliefppt/dialogs.cpp:168
+msgid "Advance after (seconds)"
+msgstr "切り替えまでの秒数"
+
+#: userland/apps/reliefppt/dialogs.cpp:245
+msgid "After previous animation"
+msgstr "直前のアニメーションの後"
+
+#: userland/apps/reliefppt/window.cpp:207
 msgid "Align bottom"
 msgstr "下揃え"
 
-#: userland/apps/reliefppt/window.cpp:188
+#: userland/apps/reliefppt/window.cpp:202
 msgid "Align left"
 msgstr "左揃え"
 
-#: userland/apps/reliefppt/window.cpp:190
+#: userland/apps/reliefppt/window.cpp:204
 msgid "Align right"
 msgstr "右揃え"
 
-#: userland/apps/reliefppt/window.cpp:194
+#: userland/apps/reliefppt/window.cpp:208
 msgid "Align selected objects"
 msgstr "選択したオブジェクトの配置"
 
-#: userland/apps/reliefppt/window.cpp:191
+#: userland/apps/reliefppt/window.cpp:221
+msgid "Align to slide"
+msgstr "スライドに揃える"
+
+#: userland/apps/reliefppt/window.cpp:205
 msgid "Align top"
 msgstr "上揃え"
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/reliefppt/files.cpp:336
-msgid "An unsaved ReliefPPT recovery copy is available. Recover it into a new presentation?"
-msgstr "未保存の ReliefPPT 復元用コピーがあります。新しいプレゼンテーションに復元しますか?"
+#: userland/apps/reliefppt/files.cpp:367
+msgid ""
+"An unsaved ReliefPPT recovery copy is available. Recover it into a new "
+"presentation?"
+msgstr ""
+"未保存の ReliefPPT 復元用コピーがあります。新しいプレゼンテーションに復元しま"
+"すか?"
 
-#: userland/apps/reliefppt/dialogs.cpp:94
+#: userland/apps/reliefppt/dialogs.cpp:277
+msgid "Animation order"
+msgstr "アニメーションの順序"
+
+#: userland/apps/reliefppt/window.cpp:220
+msgid "Animation order..."
+msgstr "アニメーションの順序…"
+
+#: userland/apps/reliefppt/window.cpp:273
+msgid "Animations..."
+msgstr "アニメーション…"
+
+#: userland/apps/reliefppt/dialogs.cpp:238
+msgid "Appear"
+msgstr "表示"
+
+#: userland/apps/reliefppt/dialogs.cpp:39
 msgid "Apply"
 msgstr "適用"
 
-#: userland/apps/reliefppt/window.cpp:186
+#: userland/apps/reliefppt/dialogs.cpp:172
+msgid "Apply this timing to all slides"
+msgstr "この時間をすべてのスライドに適用"
+
+#: userland/apps/reliefppt/dialogs.cpp:357
+msgid "Apply this transition to all slides"
+msgstr "この切り替えをすべてのスライドに適用"
+
+#: userland/apps/reliefppt/window.cpp:209
+msgid "Arrange"
+msgstr "配置"
+
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Arrow"
 msgstr "矢印"
 
-#: userland/apps/reliefppt/window.cpp:241
-msgid "Arrow keys: change slide\nB: black screen   Esc: return"
-msgstr "矢印キー: スライド切り替え\nB: 画面を黒くする   Esc: 戻る"
+#: userland/apps/shared/printing.cpp:52
+msgid "Automatic"
+msgstr "自動"
 
-#: userland/apps/reliefppt/window.cpp:207
+#: userland/apps/reliefppt/slideshow.cpp:275
+msgid "Automatic advance paused"
+msgstr "自動切り替えを一時停止中"
+
+#: userland/apps/reliefppt/window.cpp:229
 msgid "Background..."
 msgstr "背景..."
 
-#: userland/apps/reliefppt/window.cpp:130
+#: userland/apps/reliefppt/window.cpp:144
 msgid "Blank slide"
 msgstr "白紙のスライド"
 
-#: userland/apps/reliefppt/window.cpp:208
+#: userland/apps/reliefppt/window.cpp:230
 msgid "Blue theme"
 msgstr "青のテーマ"
 
-#: userland/apps/reliefppt/window.cpp:157
+#: userland/apps/reliefppt/window.cpp:171
 msgid "Bold (Ctrl+B)"
 msgstr "太字 (Ctrl+B)"
 
-#: userland/apps/reliefppt/window.cpp:169
+#: userland/apps/reliefppt/window.cpp:183
 msgid "Bullets"
 msgstr "箇条書き"
 
-#: userland/apps/reliefppt/dialogs.cpp:92
+#: userland/apps/shared/print_cups.cpp:208
+msgid "CUPS could not create a temporary IPP printer queue."
+msgstr "CUPS が一時的な IPP 印刷キューを作成できませんでした。"
+
+#: userland/apps/shared/print_cups.cpp:367
+msgid "CUPS could not finish submitting the document."
+msgstr "CUPS が文書の送信を完了できませんでした。"
+
+#: userland/apps/shared/print_cups.cpp:369
+msgid "CUPS could not receive the document."
+msgstr "CUPS が文書を受信できませんでした。"
+
+#: userland/apps/shared/print_cups.cpp:371
+msgid "CUPS could not start receiving the document."
+msgstr "CUPS が文書の受信を開始できませんでした。"
+
+#: userland/apps/shared/print_cups.cpp:355
+msgid "CUPS refused the print job."
+msgstr "CUPS が印刷ジョブを拒否しました。"
+
+#: userland/apps/reliefppt/dialogs.cpp:36
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: userland/apps/reliefppt/window.cpp:167
+#: userland/apps/reliefppt/window.cpp:181
 msgid "Center"
 msgstr "中央"
 
-#: userland/apps/reliefppt/window.cpp:189
+#: userland/apps/reliefppt/window.cpp:203
 msgid "Center X"
 msgstr "水平方向の中央"
 
-#: userland/apps/reliefppt/window.cpp:192
+#: userland/apps/reliefppt/window.cpp:206
 msgid "Center Y"
 msgstr "垂直方向の中央"
 
-#: userland/apps/reliefppt/window.cpp:140
+#: userland/apps/reliefppt/dialogs.cpp:251
+msgid "Change the playback sequence in Insert → Arrange → Animation order."
+msgstr "「挿入 → 配置 → アニメーションの順序」で再生順を変更できます。"
+
+#: userland/apps/reliefppt/window.cpp:154
 msgid "Chinese / serif"
 msgstr "中国語 / セリフ体"
 
-#: userland/apps/reliefppt/files.cpp:241
-msgid "Choose an export file different from the editable presentation"
-msgstr "編集可能なプレゼンテーションとは別の書き出し先ファイルを選択してください"
+#: userland/apps/shared/printing.cpp:372
+msgid "Choose a printer to print."
+msgstr "印刷するプリンターを選択してください。"
 
-#: userland/apps/reliefppt/window.cpp:127
+#: userland/apps/reliefppt/files.cpp:271
+msgid "Choose an export file different from the editable presentation"
+msgstr ""
+"編集可能なプレゼンテーションとは別の書き出し先ファイルを選択してください"
+
+#: userland/apps/reliefppt/window.cpp:141
 msgid "Clipboard"
 msgstr "クリップボード"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/reliefppt/dialogs.cpp:61
 msgid "Close"
 msgstr "閉じる"
 
-#: userland/apps/reliefppt/window.cpp:126
+#: userland/apps/shared/printing.cpp:53
+msgid "Color"
+msgstr "カラー"
+
+#: userland/apps/shared/printing.cpp:323
+msgid "Connecting to the IPP printer..."
+msgstr "IPP プリンターに接続しています…"
+
+#: userland/apps/shared/printing.cpp:161
+msgid "Copies"
+msgstr "部数"
+
+#: userland/apps/reliefppt/window.cpp:140
 msgid "Copy"
 msgstr "コピー"
+
+#: configs/nls/messages/reliefppt.c:209
+msgid "Could not build the PDF within the export size limit"
+msgstr "PDF のエクスポート容量の上限内で生成できませんでした"
 
 #: configs/nls/messages/reliefppt.c:5
 msgid "Could not capture the edited text"
 msgstr "編集中のテキストを取得できませんでした"
 
+#: userland/apps/shared/print_cups.cpp:103
+msgid "Could not connect to the CUPS print service."
+msgstr "CUPS 印刷サービスに接続できませんでした。"
+
+#: userland/apps/shared/printing.cpp:382
+msgid "Could not create the temporary print document."
+msgstr "印刷用の一時ファイルを作成できませんでした。"
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "画像をデコードできません"
 
-#: configs/nls/messages/reliefppt.c:17
+#: configs/nls/messages/reliefppt.c:18
 msgid "Could not decode the PNG image"
 msgstr "PNG 画像をデコードできませんでした"
+
+#: userland/apps/shared/print_cups.cpp:163
+msgid "Could not discover printers."
+msgstr "プリンターを検索できませんでした。"
 
 #: configs/nls/messages/reliefppt.c:11
 msgid "Could not encode the slide image"
 msgstr "スライド画像をエンコードできませんでした"
 
-#: configs/nls/messages/reliefppt.c:18
+#: userland/apps/reliefppt/print.cpp:123
+msgid "Could not lay out the presentation for printing"
+msgstr "プレゼンテーションの印刷用レイアウトを作成できませんでした"
+
+#: configs/nls/messages/reliefppt.c:19
 msgid "Could not open the image"
 msgstr "画像を開けませんでした"
 
-#: userland/apps/reliefppt/files.cpp:213
+#: userland/apps/reliefppt/files.cpp:227
 msgid "Could not open the presentation"
 msgstr "プレゼンテーションを開けませんでした"
 
-#: configs/nls/messages/reliefppt.c:19
+#: userland/apps/shared/print_cups.cpp:123
+msgid "Could not open the selected printer."
+msgstr "選択したプリンターに接続できませんでした。"
+
+#: userland/apps/shared/printing.cpp:390
+msgid "Could not open the temporary print document."
+msgstr "印刷用の一時ファイルを開けませんでした。"
+
+#: configs/nls/messages/reliefppt.c:20
 msgid "Could not read the image"
 msgstr "画像を読み取れませんでした"
 
-#: configs/nls/messages/reliefppt.c:15
+#: configs/nls/messages/reliefppt.c:16
 msgid "Could not read the image file"
 msgstr "画像ファイルを読み取れませんでした"
+
+#: userland/apps/shared/print_cups.cpp:311
+msgid "Could not read the temporary print document."
+msgstr "印刷用の一時ファイルを読み取れませんでした。"
+
+#: userland/apps/shared/print_render.cpp:119
+msgid "Could not render the print document."
+msgstr "印刷用の文書を描画できませんでした。"
+
+#: userland/apps/reliefppt/print.cpp:251
+msgid "Could not render the print page"
+msgstr "印刷ページを描画できませんでした"
+
+#: userland/apps/shared/printing.cpp:97
+msgid "Could not render the print preview."
+msgstr "印刷プレビューを描画できませんでした。"
 
 #: configs/nls/messages/reliefppt.c:10
 msgid "Could not render the slide image"
 msgstr "スライド画像を描画できませんでした"
 
-#: userland/apps/reliefppt/files.cpp:323
+#: userland/apps/reliefppt/files.cpp:354
 msgid "Could not save the recovery copy"
 msgstr "復元用コピーを保存できませんでした"
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/shared/printing.cpp:386
+msgid "Could not secure the temporary print document."
+msgstr "印刷用の一時ファイルを保護できませんでした。"
+
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "新しいフォルダーを作成"
 
-#: userland/apps/reliefppt/window.cpp:211
+#: userland/apps/reliefppt/slideshow.cpp:254
+msgid "Current slide %zu"
+msgstr "現在のスライド %zu"
+
+#: userland/apps/reliefppt/window.cpp:233
 msgid "Current slide colors"
 msgstr "現在のスライドの色"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
-#: userland/apps/reliefppt/window.cpp:125
+#: userland/apps/reliefppt/window.cpp:139
 msgid "Cut"
 msgstr "切り取り"
 
-#: userland/apps/reliefppt/window.cpp:177
+#: userland/apps/reliefppt/dialogs.cpp:247
+msgid "Delay (milliseconds)"
+msgstr "遅延 (ミリ秒)"
+
+#: userland/apps/reliefppt/window.cpp:191
 msgid "Delete"
 msgstr "削除"
 
-#: userland/apps/reliefppt/window.cpp:137
+#: userland/apps/reliefppt/window.cpp:151
 msgid "Delete slide"
 msgstr "スライドを削除"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Design"
 msgstr "デザイン"
 
-#: userland/apps/reliefppt/files.cpp:61
+#: userland/apps/reliefppt/dialogs.cpp:214
+msgid "Detach this slide from the master"
+msgstr "このスライドのマスター適用を解除"
+
+#: userland/apps/reliefppt/files.cpp:62
 msgid "Discard"
 msgstr "破棄"
 
-#: userland/apps/reliefppt/dialogs.cpp:48
+#: userland/apps/reliefppt/window.cpp:217
+msgid "Distribute horizontally"
+msgstr "左右に均等配置"
+
+#: userland/apps/reliefppt/window.cpp:218
+msgid "Distribute vertically"
+msgstr "上下に均等配置"
+
+#: userland/apps/shared/printing.cpp:440
+msgid "Document"
+msgstr "文書"
+
+#: userland/apps/shared/printing.cpp:234
+msgid "Document paper size"
+msgstr "文書の用紙サイズ"
+
+#: userland/apps/reliefppt/dialogs.cpp:382
 msgid "Draw outline"
 msgstr "輪郭を描画"
 
-#: userland/apps/reliefppt/window.cpp:176
+#: userland/apps/reliefppt/window.cpp:190
 msgid "Duplicate"
 msgstr "複製"
 
-#: userland/apps/reliefppt/window.cpp:136
+#: userland/apps/reliefppt/window.cpp:150
 msgid "Duplicate slide"
 msgstr "スライドを複製"
 
-#: userland/apps/reliefppt/window.cpp:237
+#: userland/apps/reliefppt/dialogs.cpp:217
+msgid ""
+"Edit the master slide to update its shared background and objects. The "
+"master is initially hidden during slide shows."
+msgstr ""
+"マスターを編集すると共有背景とオブジェクトが更新されます。マスターは初期状態"
+"では放映時に表示されません。"
+
+#: userland/apps/reliefppt/window.cpp:262
 msgid "Editor view"
 msgstr "編集画面"
 
-#: userland/apps/reliefppt/window.cpp:184
+#: userland/apps/reliefppt/dialogs.cpp:235
+msgid "Effect"
+msgstr "効果"
+
+#: userland/apps/reliefppt/slideshow.cpp:151
+msgid "Elapsed %02u:%02u:%02u"
+msgstr "経過時間 %02u:%02u:%02u"
+
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Ellipse"
 msgstr "楕円"
 
-#: userland/apps/reliefppt/slideshow.cpp:20
-msgid "End of presentation\nPress Esc to return, or Left to go back"
-msgstr "プレゼンテーションの終わり\nEsc キーで戻るか、左キーで前のスライドに戻ります"
+#: userland/apps/reliefppt/slideshow.cpp:192
+msgid "End of presentation"
+msgstr "スライドショーの終了"
 
-#: userland/apps/reliefppt/window.cpp:490
+#: userland/apps/reliefppt/slideshow.cpp:192
+msgid ""
+"End of presentation\n"
+"Press Esc to return, or Left to go back"
+msgstr ""
+"プレゼンテーションの終わり\n"
+"Esc キーで戻るか、左キーで前のスライドに戻ります"
+
+#: userland/apps/reliefppt/window.cpp:603
 msgid "Enter a font size from 6 to 144 points"
 msgstr "6 ～ 144 ポイントのフォントサイズを入力してください"
 
-#: userland/apps/reliefppt/dialogs.cpp:111
+#: userland/apps/shared/print_cups.cpp:179
+msgid "Enter a printer address such as ipp://printer.local/ipp/print."
+msgstr ""
+"ipp://printer.local/ipp/print のようにプリンターのアドレスを入力してくださ"
+"い。"
+
+#: userland/apps/reliefppt/dialogs.cpp:189
+msgid "Enter a whole number from 0 to 3600 seconds"
+msgstr "0～3600 秒の整数を入力してください"
+
+#: userland/apps/reliefppt/dialogs.cpp:445
 msgid "Enter finite values that keep the object inside the slide"
 msgstr "オブジェクトがスライド内に収まる有限の値を入力してください"
 
-#: userland/apps/reliefppt/window.cpp:53
+#: userland/apps/reliefppt/dialogs.cpp:81
+msgid "Enter text to find"
+msgstr "検索する文字を入力してください"
+
+#: userland/apps/shared/print_render.cpp:82
+msgid "Enter valid page numbers, such as 1,3-5, within the document."
+msgstr "文書の範囲内で、1,3-5 のように有効なページ番号を入力してください。"
+
+#: userland/apps/reliefppt/dialogs.cpp:256
+msgid ""
+"Enter whole milliseconds. Delay ranges from 0 to 10000 and duration from 1 "
+"to 10000."
+msgstr ""
+"整数のミリ秒を入力してください。遅延は 0〜10000、継続時間は 1〜10000 です。"
+
+#: userland/apps/reliefppt/window.cpp:56
 msgid "Example presentation"
 msgstr "サンプルのプレゼンテーション"
 
-#: userland/apps/reliefppt/window.cpp:55
+#: userland/apps/reliefppt/window.cpp:58
 msgid "Exit"
 msgstr "終了"
 
-#: userland/apps/reliefppt/window.cpp:239
+#: userland/apps/reliefppt/window.cpp:264
 msgid "Export HTML..."
 msgstr "HTML にエクスポート..."
 
-#: userland/apps/reliefppt/window.cpp:238
+#: userland/apps/reliefppt/window.cpp:263
 msgid "Export PNG..."
 msgstr "PNG にエクスポート..."
 
@@ -250,83 +485,120 @@ msgstr "PNG にエクスポート..."
 msgid "Export cancelled"
 msgstr "エクスポートをキャンセルしました"
 
-#: userland/apps/reliefppt/files.cpp:284
+#: userland/apps/reliefppt/files.cpp:315
 msgid "Export complete; the editable presentation remains open"
-msgstr "エクスポートが完了しました。編集可能なプレゼンテーションは開いたままです"
+msgstr ""
+"エクスポートが完了しました。編集可能なプレゼンテーションは開いたままです"
 
-#: userland/apps/reliefppt/window.cpp:51
+#: userland/apps/reliefppt/window.cpp:53
 msgid "Export current slide as PNG..."
 msgstr "現在のスライドを PNG にエクスポート..."
 
-#: userland/apps/reliefppt/window.cpp:52
+#: userland/apps/reliefppt/window.cpp:54
 msgid "Export presentation as HTML..."
 msgstr "プレゼンテーションを HTML にエクスポート..."
 
-#: userland/apps/reliefppt/files.cpp:285
+#: userland/apps/reliefppt/window.cpp:55
+msgid "Export slides or handouts as PDF..."
+msgstr "スライドや配布資料を PDF にエクスポート…"
+
+#: userland/apps/reliefppt/files.cpp:316
 msgid "Export was not completed"
 msgstr "エクスポートが完了しませんでした"
 
-#: userland/apps/reliefppt/files.cpp:254
+#: userland/apps/reliefppt/files.cpp:284
 msgid "Exporting presentation"
 msgstr "プレゼンテーションのエクスポート"
 
-#: userland/apps/reliefppt/files.cpp:249
+#: userland/apps/reliefppt/files.cpp:279
 msgid "Exporting presentation..."
 msgstr "プレゼンテーションをエクスポート中..."
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "お気に入り"
 
-#: userland/apps/reliefppt/window.cpp:43
+#: userland/apps/reliefppt/window.cpp:44
 msgid "File"
 msgstr "ファイル"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "ファイルシステム"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "ファイル名:"
 
-#: userland/apps/reliefppt/files.cpp:100
+#: userland/apps/reliefppt/files.cpp:104
 msgid "File path is too long"
 msgstr "ファイルのパスが長すぎます"
 
-#: userland/apps/reliefppt/dialogs.cpp:146
+#: userland/apps/reliefppt/dialogs.cpp:480
 msgid "Fill color"
 msgstr "塗り色"
 
-#: userland/apps/reliefppt/dialogs.cpp:47
+#: userland/apps/reliefppt/dialogs.cpp:381
 msgid "Fill object"
 msgstr "オブジェクトを塗りつぶす"
 
-#: userland/apps/reliefppt/window.cpp:234
+#: userland/apps/reliefppt/dialogs.cpp:51
+msgid "Find and replace"
+msgstr "検索と置換"
+
+#: userland/apps/reliefppt/dialogs.cpp:58
+msgid "Find next"
+msgstr "次を検索"
+
+#: userland/apps/reliefppt/dialogs.cpp:52
+msgid "Find what"
+msgstr "検索する文字"
+
+#: userland/apps/reliefppt/window.cpp:65
+msgid "Find..."
+msgstr "検索…"
+
+#: userland/apps/shared/printing.cpp:270
+msgid "Finding printers..."
+msgstr "プリンターを検索しています…"
+
+#: userland/apps/reliefppt/window.cpp:259
 msgid "Fit slide"
 msgstr "スライドに合わせる"
 
-#: userland/apps/reliefppt/window.cpp:144
+#: userland/apps/reliefppt/dialogs.cpp:239
+msgid "Fly in from the left"
+msgstr "左から飛び込む"
+
+#: userland/apps/reliefppt/dialogs.cpp:248
+msgid "Fly-in duration (milliseconds)"
+msgstr "飛び込みの継続時間 (ミリ秒)"
+
+#: userland/apps/reliefppt/window.cpp:158
 msgid "Font for the selected text boxes"
 msgstr "選択したテキストボックスのフォント"
 
-#: userland/apps/reliefppt/window.cpp:154
+#: userland/apps/reliefppt/window.cpp:168
 msgid "Font size: 6–144 points; press Enter"
 msgstr "フォントサイズ: 6 ～ 144 ポイント。Enter キーで確定します"
 
-#: userland/apps/reliefppt/window.cpp:223
+#: userland/apps/reliefppt/window.cpp:247
 msgid "From beginning"
 msgstr "最初から"
 
-#: userland/apps/reliefppt/window.cpp:224
+#: userland/apps/reliefppt/window.cpp:248
 msgid "From current slide"
 msgstr "現在のスライドから"
 
-#: userland/apps/reliefppt/window.cpp:209
+#: userland/apps/reliefppt/slideshow.cpp:272
+msgid "Go to slide %u"
+msgstr "スライド %u へ移動"
+
+#: userland/apps/reliefppt/window.cpp:231
 msgid "Green theme"
 msgstr "緑のテーマ"
 
-#: userland/apps/reliefppt/window.cpp:217
+#: userland/apps/reliefppt/window.cpp:239
 msgid "Guides"
 msgstr "ガイド"
 
@@ -334,39 +606,75 @@ msgstr "ガイド"
 msgid "HTML export is too large"
 msgstr "HTML のエクスポートサイズが大きすぎます"
 
-#: userland/apps/reliefppt/dialogs.cpp:42
+#: userland/apps/reliefppt/dialogs.cpp:342
+msgid "Handout with four slides per page"
+msgstr "配布資料 (1 ページに 4 枚)"
+
+#: userland/apps/reliefppt/files.cpp:249
+msgid "Handout with six slides per page"
+msgstr "配布資料 (1 ページに 6 枚)"
+
+#: userland/apps/reliefppt/dialogs.cpp:341
+msgid "Handout with two slides per page"
+msgstr "配布資料 (1 ページに 2 枚)"
+
+#: userland/apps/reliefppt/dialogs.cpp:376
 msgid "Height"
 msgstr "高さ"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/canvas.cpp:537
+msgid "Hidden slide"
+msgstr "非表示スライド"
+
+#: userland/apps/reliefppt/window.cpp:266
+msgid "Hide current slide"
+msgstr "現在のスライドを非表示"
+
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Home tab"
 msgstr "ホームタブ"
 
-#: userland/apps/reliefppt/document.cpp:52
+#: userland/apps/reliefppt/document.cpp:63
 msgid "I/O 错误"
 msgstr "入出力エラー"
 
-#: configs/nls/messages/reliefppt.c:16
+#: userland/apps/shared/printing.cpp:155
+msgid "IPP printer address"
+msgstr "IPP プリンターのアドレス"
+
+#: configs/nls/messages/reliefppt.c:17
 msgid "Image dimensions exceed the supported limit"
 msgstr "画像の寸法が対応する上限を超えています"
+
+#: userland/apps/reliefppt/files.cpp:250
+msgid "Include hidden slides"
+msgstr "非表示のスライドを含める"
+
+#: userland/apps/reliefppt/dialogs.cpp:213
+msgid "Inherit master on all other slides"
+msgstr "他のすべてのスライドにマスターを適用"
+
+#: userland/apps/reliefppt/dialogs.cpp:212
+msgid "Inherit master on this slide"
+msgstr "このスライドにマスターを適用"
 
 #: userland/apps/fltk_files.h:23
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Insert"
 msgstr "挿入"
 
-#: userland/apps/reliefppt/window.cpp:187
+#: userland/apps/reliefppt/window.cpp:201
 msgid "Insert objects"
 msgstr "オブジェクトを挿入"
 
-#: userland/apps/reliefppt/files.cpp:90
+#: userland/apps/reliefppt/files.cpp:94
 msgid "Insert picture"
 msgstr "画像を挿入"
 
-#: userland/apps/reliefppt/canvas.cpp:152
+#: userland/apps/reliefppt/canvas.cpp:167
 msgid "Insert text, pictures or shapes to start your slide"
 msgstr "テキスト、画像、図形を挿入してスライドを作成できます"
 
@@ -374,79 +682,153 @@ msgstr "テキスト、画像、図形を挿入してスライドを作成でき
 msgid "Invalid image reference"
 msgstr "無効な画像参照"
 
-#: userland/apps/reliefppt/window.cpp:157
+#: userland/apps/shared/print_cups.cpp:334
+msgid "Invalid print document or paper size."
+msgstr "印刷する文書または用紙サイズが無効です。"
+
+#: userland/apps/reliefppt/window.cpp:171
 msgid "Italic (Ctrl+I)"
 msgstr "斜体 (Ctrl+I)"
 
-#: userland/apps/reliefppt/dialogs.cpp:54
+#: userland/apps/reliefppt/dialogs.cpp:388
 msgid "Keep aspect ratio"
 msgstr "縦横比を維持"
 
-#: userland/apps/reliefppt/files.cpp:335
+#: userland/apps/shared/printing.cpp:431
+msgid "Landscape"
+msgstr "横"
+
+#: userland/apps/reliefppt/files.cpp:366
 msgid "Later"
 msgstr "後で"
 
-#: userland/apps/reliefppt/window.cpp:135
+#: userland/apps/reliefppt/window.cpp:149
 msgid "Layout for the next new slide"
 msgstr "次の新しいスライドのレイアウト"
 
-#: userland/apps/reliefppt/window.cpp:166
+#: userland/apps/shared/printing.cpp:437
+msgid "Leave blank for all pages, or enter 1,3-5."
+msgstr "空欄で全ページ、または 1,3-5 のように入力してください。"
+
+#: userland/apps/reliefppt/window.cpp:180
 msgid "Left"
 msgstr "左"
 
-#: userland/apps/reliefppt/window.cpp:210
+#: userland/apps/reliefppt/window.cpp:232
 msgid "Light theme"
 msgstr "ライトテーマ"
 
-#: userland/apps/reliefppt/window.cpp:185
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Line"
 msgstr "直線"
 
-#: userland/apps/reliefppt/dialogs.cpp:147
+#: userland/apps/reliefppt/dialogs.cpp:481
 msgid "Line color"
 msgstr "線の色"
 
-#: userland/apps/reliefppt/dialogs.cpp:51
+#: userland/apps/reliefppt/dialogs.cpp:385
 msgid "Line width (0–20)"
 msgstr "線の幅 (0 ～ 20)"
 
-#: userland/apps/reliefppt/window.cpp:198
+#: userland/apps/reliefppt/dialogs.cpp:173
+msgid "Loop the slide show"
+msgstr "スライドショーを繰り返す"
+
+#: userland/apps/reliefppt/window.cpp:216
 msgid "Lower"
 msgstr "背面へ"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
-#: userland/apps/reliefppt/window.cpp:142
+#: userland/apps/shared/printing.cpp:54
+msgid "Monochrome"
+msgstr "モノクロ"
+
+#: userland/apps/reliefppt/window.cpp:156
 msgid "Monospace"
 msgstr "等幅"
 
-#: userland/apps/reliefppt/window.cpp:219
+#: userland/apps/reliefppt/dialogs.cpp:280
+msgid "Move earlier"
+msgstr "前へ移動"
+
+#: userland/apps/reliefppt/dialogs.cpp:281
+msgid "Move later"
+msgstr "後ろへ移動"
+
+#: userland/apps/reliefppt/window.cpp:241
 msgid "Move slide down"
 msgstr "スライドを下へ移動"
 
-#: userland/apps/reliefppt/window.cpp:218
+#: userland/apps/reliefppt/window.cpp:240
 msgid "Move slide up"
 msgstr "スライドを上へ移動"
 
-#: userland/apps/reliefppt/window.cpp:47
+#: userland/apps/reliefppt/window.cpp:48
 msgid "New"
 msgstr "新規作成"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新しいフォルダーを作成しますか?"
 
-#: userland/apps/reliefppt/window.cpp:128
+#: userland/apps/reliefppt/window.cpp:142
 msgid "New slide"
 msgstr "新規"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/shared/printing.cpp:168
+msgid "Next"
+msgstr "次へ"
+
+#: userland/apps/reliefppt/slideshow.cpp:339
+msgid "Next slide"
+msgstr "次のスライド"
+
+#: userland/apps/reliefppt/slideshow.cpp:259
+msgid "Next slide %zu"
+msgstr "次のスライド %zu"
+
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "いいえ"
 
-#: userland/apps/reliefppt/canvas.cpp:266
+#: userland/apps/reliefppt/dialogs.cpp:237
+msgid "No animation"
+msgstr "アニメーションなし"
+
+#: userland/apps/reliefppt/dialogs.cpp:114
+msgid "No further matches before the end of the presentation"
+msgstr "プレゼンテーションの末尾までに他の一致はありません"
+
+#: userland/apps/reliefppt/dialogs.cpp:115
+msgid "No matching slide text"
+msgstr "一致するスライドの文字がありません"
+
+#: userland/apps/reliefppt/slideshow.cpp:263
+msgid "No next slide"
+msgstr "次のスライドはありません"
+
+#: userland/apps/shared/printing.cpp:136
+msgid "No pages to preview"
+msgstr "プレビューするページがありません"
+
+#: userland/apps/shared/printing.cpp:289
+msgid "No printers found. Enter an IPP address or configure a CUPS printer."
+msgstr ""
+"プリンターが見つかりません。IPP アドレスを入力するか、CUPS プリンターを設定し"
+"てください。"
+
+#: userland/apps/reliefppt/slideshow.cpp:158
+msgid "No speaker notes for this slide"
+msgstr "このスライドに発表者ノートはありません"
+
+#: userland/apps/reliefppt/dialogs.cpp:353
+msgid "No transition"
+msgstr "切り替え効果なし"
+
+#: userland/apps/reliefppt/canvas.cpp:285
 msgid "Not enough memory"
 msgstr "メモリが不足しています"
 
@@ -454,351 +836,712 @@ msgstr "メモリが不足しています"
 msgid "Not enough memory to draw text"
 msgstr "テキストを描画するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:8
+#: userland/apps/reliefppt/print.cpp:149
 msgid "Not enough memory to draw the image"
 msgstr "画像を描画するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:14
+#: configs/nls/messages/reliefppt.c:15
 msgid "Not enough memory to export HTML"
 msgstr "HTML をエクスポートするメモリが不足しています"
 
-#: userland/apps/reliefppt/window.cpp:83
+#: userland/apps/reliefppt/window.cpp:89
 msgid "Notes"
 msgstr "メモ"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
 
-#: userland/apps/reliefppt/window.cpp:201
+#: userland/apps/reliefppt/window.cpp:223
 msgid "Object"
 msgstr "オブジェクト"
 
-#: userland/apps/reliefppt/window.cpp:178
+#: userland/apps/reliefppt/dialogs.cpp:234
+msgid "Object animation"
+msgstr "オブジェクトのアニメーション"
+
+#: userland/apps/reliefppt/window.cpp:192
 msgid "Objects"
 msgstr "オブジェクト"
 
-#: userland/apps/reliefppt/window.cpp:409
+#: userland/apps/reliefppt/window.cpp:521
 msgid "Objects copied"
 msgstr "オブジェクトをコピーしました"
 
-#: userland/apps/reliefppt/files.cpp:91
+#: userland/apps/reliefppt/dialogs.cpp:145
+msgid "Off"
+msgstr "表示しない"
+
+#: userland/apps/reliefppt/dialogs.cpp:243
+msgid "On click"
+msgstr "クリック時"
+
+#: userland/apps/reliefppt/dialogs.cpp:340
+msgid "One slide per page"
+msgstr "1 ページに 1 枚"
+
+#: userland/apps/shared/printing.cpp:45
+msgid "One-sided"
+msgstr "片面"
+
+#: userland/apps/reliefppt/files.cpp:221
+msgid "Open"
+msgstr "開く"
+
+#: userland/apps/reliefppt/files.cpp:95
 msgid "Open presentation"
 msgstr "プレゼンテーションを開く"
 
-#: userland/apps/reliefppt/window.cpp:48
+#: userland/apps/reliefppt/window.cpp:49
 msgid "Open..."
 msgstr "開く..."
 
-#: userland/apps/reliefppt/files.cpp:200
+#: userland/apps/reliefppt/files.cpp:211
 msgid "Opening presentation..."
 msgstr "プレゼンテーションを開いています..."
 
-#: userland/apps/reliefppt/window.cpp:199
-msgid "Order"
-msgstr "順序"
+#: userland/apps/shared/printing.cpp:158
+msgid "Orientation"
+msgstr "印刷の向き"
 
-#: userland/apps/reliefppt/window.cpp:124
+#: userland/apps/reliefppt/dialogs.cpp:337
+msgid "PDF export"
+msgstr "PDF エクスポート"
+
+#: userland/apps/reliefppt/files.cpp:222
+msgid "PPTX support covers common slide content and formatting. Advanced Office features may be omitted. Saving this presentation writes the content ReliefPPT can represent."
+msgstr "PPTX では一般的なスライドの内容と書式に対応しています。高度な Office 機能が省略される場合があります。保存時には ReliefPPT で表現できる内容を書き込みます。"
+
+#: userland/apps/shared/printing.cpp:341
+msgid "Page %zu of %zu"
+msgstr "%zu / %zu ページ"
+
+#: userland/apps/reliefppt/dialogs.cpp:338
+msgid "Page layout"
+msgstr "ページレイアウト"
+
+#: userland/apps/shared/printing.cpp:162
+msgid "Pages (blank for all)"
+msgstr "ページ (空欄で全ページ)"
+
+#: userland/apps/shared/printing.cpp:157
+msgid "Paper"
+msgstr "用紙"
+
+#: userland/apps/reliefppt/window.cpp:138
 msgid "Paste"
 msgstr "貼り付け"
 
-#: userland/apps/reliefppt/window.cpp:173
+#: userland/apps/reliefppt/slideshow.cpp:144
+msgid "Pause timing"
+msgstr "一時停止"
+
+#: userland/apps/reliefppt/dialogs.cpp:290
+msgid "Picture"
+msgstr "画像"
+
+#: userland/apps/reliefppt/window.cpp:187
 msgid "Picture..."
 msgstr "画像..."
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "既存のファイルを選択してください。"
 
-#: userland/apps/reliefppt/dialogs.cpp:40
+#: userland/apps/shared/printing.cpp:430
+msgid "Portrait"
+msgstr "縦"
+
+#: userland/apps/reliefppt/dialogs.cpp:374
 msgid "Position and size"
 msgstr "位置とサイズ"
 
-#: userland/apps/reliefppt/window.cpp:200
+#: userland/apps/reliefppt/window.cpp:222
 msgid "Position and size..."
 msgstr "位置とサイズ..."
 
-#: userland/apps/reliefppt/dialogs.cpp:87
-msgid "Positions and sizes are measured in slide units.\nThe object must remain inside the slide."
-msgstr "位置とサイズはスライド単位で指定します。\nオブジェクトはスライド内に収まる必要があります。"
+#: userland/apps/reliefppt/dialogs.cpp:421
+msgid ""
+"Positions and sizes are measured in slide units.\n"
+"The object must remain inside the slide."
+msgstr ""
+"位置とサイズはスライド単位で指定します。\n"
+"オブジェクトはスライド内に収まる必要があります。"
 
-#: userland/apps/reliefppt/window.cpp:226
+#: userland/apps/shared/printing.cpp:399
+msgid "Preparing page %zu of %zu..."
+msgstr "%zu / %zu ページを準備しています…"
+
+#: userland/apps/reliefppt/window.cpp:251
 msgid "Present"
 msgstr "発表"
 
-#: userland/apps/reliefppt/files.cpp:224
+#: userland/apps/reliefppt/files.cpp:238
 msgid "Presentation opened"
 msgstr "プレゼンテーションを開きました"
 
-#: userland/apps/reliefppt/files.cpp:182
+#: userland/apps/reliefppt/files.cpp:193
 msgid "Presentation saved"
 msgstr "プレゼンテーションを保存しました"
 
-#: userland/apps/reliefppt/files.cpp:170
+#: userland/apps/reliefppt/files.cpp:181
 msgid "Presentation was not saved"
 msgstr "プレゼンテーションは保存されませんでした"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/reliefppt/slideshow.cpp:334
+msgid "Presenter view"
+msgstr "発表者ビュー"
+
+#: userland/apps/reliefppt/slideshow.cpp:542
+msgid "Presenter view ended because the display configuration changed."
+msgstr "ディスプレイ構成が変わったため、発表者ビューを終了しました。"
+
+#: userland/apps/reliefppt/slideshow.cpp:515
+msgid ""
+"Presenter view needs two extended displays. Use Rehearse slide show on one "
+"display."
+msgstr ""
+"発表者ビューには拡張画面が 2 台必要です。1 台ではリハーサルを使ってください。"
+
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
 
-#: userland/apps/reliefppt/window.cpp:170
+#: userland/apps/shared/printing.cpp:166
+msgid "Previous"
+msgstr "前へ"
+
+#: userland/apps/reliefppt/slideshow.cpp:337
+msgid "Previous slide"
+msgstr "前のスライド"
+
+#: userland/apps/shared/printing.cpp:171
+msgid "Print"
+msgstr "印刷"
+
+#: userland/apps/shared/printing.cpp:419
+msgid "Print job %d was submitted to CUPS."
+msgstr "印刷ジョブ %d を CUPS に送信しました。"
+
+#: userland/apps/shared/printing.cpp:163
+msgid "Print layout"
+msgstr "印刷レイアウト"
+
+#: userland/apps/reliefppt/window.cpp:52
+msgid "Print..."
+msgstr "印刷…"
+
+#: userland/apps/shared/printing.cpp:153
+msgid "Printer"
+msgstr "プリンター"
+
+#: userland/apps/shared/printing.cpp:258
+msgid "Printer default"
+msgstr "プリンターの既定値"
+
+#: userland/apps/shared/print_render.cpp:99
+msgid "Printing cancelled."
+msgstr "印刷をキャンセルしました。"
+
+#: userland/apps/reliefppt/window.cpp:184
 msgid "Properties..."
 msgstr "プロパティ..."
 
-#: userland/apps/reliefppt/window.cpp:196
+#: userland/apps/reliefppt/dialogs.cpp:355
+msgid "Push in from the right"
+msgstr "右からプッシュ"
+
+#: userland/apps/reliefppt/window.cpp:214
 msgid "Raise"
 msgstr "前面へ"
 
-#: userland/apps/reliefppt/window.cpp:91
+#: userland/apps/shared/printing.cpp:299
+msgid "Reading printer capabilities..."
+msgstr "プリンターの機能を取得しています…"
+
+#: userland/apps/reliefppt/window.cpp:105
 msgid "Ready"
 msgstr "準備完了"
 
-#: userland/apps/reliefppt/files.cpp:335
+#: userland/apps/shared/printing.cpp:372
+msgid "Ready to print"
+msgstr "印刷できます"
+
+#: userland/apps/reliefppt/files.cpp:366
 msgid "Recover"
 msgstr "復元"
 
-#: userland/apps/reliefppt/files.cpp:359
+#: userland/apps/reliefppt/files.cpp:390
 msgid "Recovered — save this presentation to a new file"
 msgstr "復元済み — このプレゼンテーションを新しいファイルに保存してください"
 
-#: userland/apps/reliefppt/files.cpp:321
+#: userland/apps/reliefppt/files.cpp:352
 msgid "Recovery copy saved"
 msgstr "復元用コピーを保存しました"
 
-#: userland/apps/reliefppt/window.cpp:183
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Rectangle"
 msgstr "長方形"
 
-#: userland/apps/reliefppt/window.cpp:63
+#: userland/apps/reliefppt/window.cpp:69
 msgid "Redo"
 msgstr "やり直し"
 
-#: userland/apps/reliefppt/files.cpp:141
+#: userland/apps/shared/printing.cpp:154
+msgid "Refresh"
+msgstr "更新"
+
+#: userland/apps/reliefppt/slideshow.cpp:334
+msgid "Rehearse slide show"
+msgstr "リハーサル"
+
+#: userland/apps/reliefppt/dialogs.cpp:215
+msgid "Remove the master from the presentation"
+msgstr "プレゼンテーションからマスターを解除"
+
+#: userland/apps/reliefppt/dialogs.cpp:59
 msgid "Replace"
 msgstr "置換"
 
-#: userland/apps/reliefppt/files.cpp:141
-msgid "Replace the existing file?\n%s"
-msgstr "既存のファイルを置き換えますか?\n%s"
+#: userland/apps/reliefppt/dialogs.cpp:60
+msgid "Replace all"
+msgstr "すべて置換"
 
-#: userland/apps/reliefppt/window.cpp:168
+#: userland/apps/reliefppt/files.cpp:147
+msgid ""
+"Replace the existing file?\n"
+"%s"
+msgstr ""
+"既存のファイルを置き換えますか?\n"
+"%s"
+
+#: userland/apps/reliefppt/dialogs.cpp:53
+msgid "Replace with"
+msgstr "置換後の文字"
+
+#: userland/apps/reliefppt/dialogs.cpp:101
+msgid "Replaced %zu occurrences"
+msgstr "%zu 件を置換しました"
+
+#: userland/apps/reliefppt/slideshow.cpp:343
+msgid "Reset timer"
+msgstr "時間リセット"
+
+#: userland/apps/reliefppt/slideshow.cpp:144
+msgid "Resume timing"
+msgstr "再開"
+
+#: userland/apps/reliefppt/window.cpp:182
 msgid "Right"
 msgstr "右"
 
-#: userland/apps/reliefppt/window.cpp:141
+#: userland/apps/reliefppt/window.cpp:155
 msgid "Sans serif"
 msgstr "サンセリフ体"
 
-#: userland/apps/reliefppt/files.cpp:61
+#: userland/apps/reliefppt/files.cpp:62
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/reliefppt/files.cpp:157
+#: userland/apps/reliefppt/files.cpp:168
 msgid "Save a copy..."
 msgstr "コピーを保存..."
 
-#: userland/apps/reliefppt/window.cpp:50
+#: userland/apps/reliefppt/window.cpp:51
 msgid "Save as..."
 msgstr "名前を付けて保存..."
 
-#: userland/apps/reliefppt/files.cpp:61
+#: userland/apps/reliefppt/files.cpp:62
 msgid "Save changes to this presentation?"
 msgstr "このプレゼンテーションへの変更を保存しますか?"
 
-#: userland/apps/reliefppt/files.cpp:89
+#: userland/apps/reliefppt/files.cpp:93
 msgid "Save presentation or export"
 msgstr "プレゼンテーションを保存またはエクスポート"
 
-#: userland/apps/reliefppt/files.cpp:147
+#: userland/apps/reliefppt/files.cpp:154
+msgid "Saving as PPTX preserves supported slide content. Complex objects, layouts and effects may be simplified or lost. Continue saving?"
+msgstr "PPTX では対応するスライドの内容を保存します。複雑なオブジェクト、レイアウト、効果が簡略化または失われる場合があります。保存を続けますか？"
+
+#: userland/apps/reliefppt/files.cpp:158
 msgid "Saving presentation..."
 msgstr "プレゼンテーションを保存中..."
 
-#: userland/apps/reliefppt/window.cpp:542
+#: userland/apps/reliefppt/dialogs.cpp:56
+msgid "Search all slide text boxes. Matches are case-sensitive."
+msgstr ""
+"すべてのスライドのテキストボックスを、大文字と小文字を区別して検索します。"
+
+#: userland/apps/reliefppt/window.cpp:655
 msgid "Select a text box first"
 msgstr "先にテキストボックスを選択してください"
 
-#: userland/apps/reliefppt/dialogs.cpp:136
+#: userland/apps/reliefppt/dialogs.cpp:470
 msgid "Select an object first"
 msgstr "先にオブジェクトを選択してください"
 
-#: userland/apps/reliefppt/dialogs.cpp:33
+#: userland/apps/reliefppt/window.cpp:855
+msgid "Select at least three objects to distribute"
+msgstr "均等に配置するオブジェクトを3個以上選択してください"
+
+#: userland/apps/reliefppt/dialogs.cpp:367
 msgid "Select one object to edit its position and size"
 msgstr "位置とサイズを編集するオブジェクトを 1 つ選択してください"
 
-#: userland/apps/reliefppt/window.cpp:240
+#: userland/apps/reliefppt/window.cpp:219
+msgid "Selection pane"
+msgstr "選択ウィンドウ"
+
+#: userland/apps/reliefppt/window.cpp:265
 msgid "Share"
 msgstr "共有"
 
-#: userland/apps/reliefppt/window.cpp:212
+#: userland/apps/reliefppt/dialogs.cpp:147
+msgid "Show after the first slide"
+msgstr "2 枚目のスライドから表示"
+
+#: userland/apps/reliefppt/window.cpp:234
 msgid "Show grid"
 msgstr "グリッドを表示"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "隠しファイルを表示"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/reliefppt/dialogs.cpp:146
+msgid "Show on every slide"
+msgstr "すべてのスライドに表示"
+
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "表示:"
 
-#: userland/apps/reliefppt/window.cpp:349
+#: userland/apps/shared/printing.cpp:159
+msgid "Sides"
+msgstr "片面・両面"
+
+#: userland/apps/reliefppt/print.cpp:186
+msgid "Slide %zu"
+msgstr "スライド %zu"
+
+#: userland/apps/reliefppt/print.cpp:186
+msgid "Slide %zu (continued)"
+msgstr "スライド %zu (続き)"
+
+#: userland/apps/reliefppt/window.cpp:458
+msgid "Slide %zu / %zu"
+msgstr "スライド %zu / %zu"
+
+#: userland/apps/reliefppt/window.cpp:460
 msgid "Slide %zu / %zu  ·  %zu selected  ·  %d%%"
 msgstr "スライド %zu / %zu  ·  %zu 個選択  ·  %d%%"
 
-#: userland/apps/reliefppt/dialogs.cpp:144
+#: userland/apps/reliefppt/dialogs.cpp:207
+msgid "Slide %zu is the master"
+msgstr "スライド %zu がマスターです"
+
+#: userland/apps/reliefppt/dialogs.cpp:129
+msgid "Slide %zu · Text box %u · Character %d"
+msgstr "スライド %zu · テキストボックス %u · %d 文字目"
+
+#: userland/apps/reliefppt/dialogs.cpp:478
 msgid "Slide background"
 msgstr "スライドの背景"
 
-#: userland/apps/reliefppt/window.cpp:220
+#: userland/apps/reliefppt/canvas.cpp:537
+msgid "Slide master"
+msgstr "スライドマスター"
+
+#: userland/apps/reliefppt/window.cpp:244
+msgid "Slide master..."
+msgstr "マスター設定…"
+
+#: userland/apps/reliefppt/dialogs.cpp:143
+msgid "Slide numbers"
+msgstr "スライド番号"
+
+#: userland/apps/reliefppt/window.cpp:243
+msgid "Slide numbers..."
+msgstr "スライド番号…"
+
+#: userland/apps/reliefppt/window.cpp:242
 msgid "Slide order"
 msgstr "スライドの順序"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Slide show"
 msgstr "発表"
 
-#: userland/apps/reliefppt/window.cpp:206
+#: userland/apps/reliefppt/slideshow.cpp:26
+msgid "Slide show audience"
+msgstr "観客用スライドショー"
+
+#: userland/apps/reliefppt/slideshow.cpp:235
+msgid ""
+"Slide show shortcuts\n"
+"\n"
+"Arrows or Page Up / Down: change slides\n"
+"Home / End: first or last visible slide\n"
+"Slide number then Enter: jump to a slide\n"
+"B / W: black or white screen\n"
+"P: pause or resume automatic advance\n"
+"F1: hide this help   Esc: return to editing"
+msgstr ""
+"スライドショーのショートカット\n"
+"\n"
+"方向キーまたは Page Up / Down：スライドを切り替え\n"
+"Home / End：最初または最後の表示スライド\n"
+"スライド番号を入力して Enter：指定のスライドへ移動\n"
+"B / W：黒または白の画面に切り替え\n"
+"P：自動切り替えを一時停止または再開\n"
+"F1：このヘルプを閉じる　Esc：編集に戻る"
+
+#: userland/apps/reliefppt/dialogs.cpp:167
+msgid "Slide show timing"
+msgstr "スライドショーのタイミング"
+
+#: userland/apps/reliefppt/window.cpp:228
 msgid "Slide size"
 msgstr "スライドのサイズ"
 
-#: userland/apps/reliefppt/window.cpp:138
+#: userland/apps/reliefppt/window.cpp:268
+msgid "Slide sorter"
+msgstr "スライド一覧"
+
+#: userland/apps/reliefppt/dialogs.cpp:351
+msgid "Slide transition"
+msgstr "スライドの切り替え"
+
+#: userland/apps/reliefppt/files.cpp:248
 msgid "Slides"
 msgstr "スライド"
 
-#: userland/apps/reliefppt/window.cpp:216
+#: userland/apps/reliefppt/window.cpp:238
 msgid "Snap movement to 10 units; hold Alt to bypass"
 msgstr "10 単位ごとにスナップします。Alt キーを押すと一時解除できます"
 
-#: userland/apps/reliefppt/window.cpp:214
+#: userland/apps/reliefppt/window.cpp:236
 msgid "Snap to grid"
 msgstr "グリッドにスナップ"
 
-#: userland/apps/reliefppt/window.cpp:235
+#: userland/apps/reliefppt/files.cpp:248
 msgid "Speaker notes"
 msgstr "発表者ノート"
 
-#: userland/apps/reliefppt/window.cpp:205
+#: userland/apps/reliefppt/window.cpp:227
 msgid "Standard 4:3"
 msgstr "標準 4:3"
 
-#: userland/apps/reliefppt/window.cpp:225
+#: userland/apps/reliefppt/dialogs.cpp:241
+msgid "Start"
+msgstr "開始"
+
+#: userland/apps/reliefppt/window.cpp:249
 msgid "Start from current slide (Shift+F5)"
 msgstr "現在のスライドから開始 (Shift+F5)"
 
-#: userland/apps/reliefppt/window.cpp:223
+#: userland/apps/reliefppt/window.cpp:247
 msgid "Start slide show (F5)"
 msgstr "スライドショーを開始 (F5)"
 
-#: userland/apps/reliefppt/window.cpp:165
+#: userland/apps/shared/printing.cpp:415
+msgid "Submitting the document to CUPS..."
+msgstr "CUPS に文書を送信しています…"
+
+#: userland/apps/reliefppt/window.cpp:179
 msgid "Text"
 msgstr "テキスト"
 
-#: userland/apps/reliefppt/window.cpp:171
+#: userland/apps/reliefppt/window.cpp:185
 msgid "Text / object"
 msgstr "テキスト / オブジェクト"
 
-#: userland/apps/reliefppt/window.cpp:172
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Text box"
 msgstr "テキスト"
 
-#: userland/apps/reliefppt/dialogs.cpp:145
+#: userland/apps/reliefppt/dialogs.cpp:479
 msgid "Text color"
 msgstr "文字の色"
 
-#: userland/apps/reliefppt/dialogs.cpp:86
+#: userland/apps/reliefppt/dialogs.cpp:420
 msgid "Text exceeds this box. Increase its height or reduce the font size."
-msgstr "テキストがボックスからはみ出しています。高さを増やすか、フォントサイズを小さくしてください。"
+msgstr ""
+"テキストがボックスからはみ出しています。高さを増やすか、フォントサイズを小さ"
+"くしてください。"
 
-#: configs/nls/messages/reliefppt.c:21
+#: configs/nls/messages/reliefppt.c:22
 msgid "The BMP image is truncated"
 msgstr "BMP 画像が不完全です"
 
-#: userland/apps/reliefppt/files.cpp:158
-msgid "The file changed outside ReliefPPT. Save a copy or explicitly replace it."
-msgstr "ReliefPPT の外部でファイルが変更されました。コピーを保存するか、置き換えを明示的に選択してください。"
+#: userland/apps/shared/print_cups.cpp:240
+msgid ""
+"The IPP printer did not become ready. Check its address and network "
+"connection."
+msgstr ""
+"IPP プリンターの準備ができませんでした。アドレスとネットワーク接続を確認して"
+"ください。"
+
+#: userland/apps/reliefppt/files.cpp:169
+msgid ""
+"The file changed outside ReliefPPT. Save a copy or explicitly replace it."
+msgstr ""
+"ReliefPPT の外部でファイルが変更されました。コピーを保存するか、置き換えを明"
+"示的に選択してください。"
 
 #: configs/nls/messages/reliefppt.c:6
 msgid "The file changed while it was being opened"
 msgstr "開いている間にファイルが変更されました"
 
-#: userland/apps/reliefppt/window.cpp:132
+#: userland/apps/shared/printing.cpp:307
+msgid "The printer did not report any supported paper sizes."
+msgstr "プリンターから対応する用紙サイズが通知されませんでした。"
+
+#: userland/apps/reliefppt/print.cpp:222
+msgid "The requested print page is outside the presentation"
+msgstr "指定した印刷ページはプレゼンテーションの範囲外です"
+
+#: userland/apps/reliefppt/print.cpp:92
+msgid "The selected paper has too little printable space"
+msgstr "選択した用紙の印刷可能領域が狭すぎます"
+
+#: userland/apps/reliefppt/dialogs.cpp:274
+msgid "There are no animated objects on this slide"
+msgstr "このスライドにアニメーション付きのオブジェクトはありません"
+
+#: userland/apps/shared/print_render.cpp:48
+msgid "There are no pages to print."
+msgstr "印刷するページがありません。"
+
+#: userland/apps/reliefppt/print.cpp:112
+msgid "There are no visible slides"
+msgstr "表示できるスライドがありません"
+
+#: userland/apps/reliefppt/slideshow.cpp:509
+msgid "There are no visible slides from this position"
+msgstr "現在位置以降に表示できるスライドがありません"
+
+#: userland/apps/reliefppt/dialogs.cpp:209
+msgid "This presentation has no master slide"
+msgstr "このプレゼンテーションにマスターはありません"
+
+#: userland/apps/reliefppt/window.cpp:271
+msgid "Timing and loop..."
+msgstr "タイミング設定…"
+
+#: userland/apps/reliefppt/window.cpp:146
 msgid "Title and content"
 msgstr "タイトルと本文"
 
-#: userland/apps/reliefppt/window.cpp:131
+#: userland/apps/reliefppt/window.cpp:145
 msgid "Title slide"
 msgstr "タイトルスライド"
 
-#: userland/apps/reliefppt/window.cpp:197
+#: userland/apps/reliefppt/window.cpp:215
 msgid "To back"
 msgstr "最背面へ"
 
-#: userland/apps/reliefppt/window.cpp:195
+#: userland/apps/reliefppt/window.cpp:213
 msgid "To front"
 msgstr "最前面へ"
 
-#: userland/apps/reliefppt/window.cpp:133
+#: userland/apps/reliefppt/window.cpp:99
+msgid ""
+"Topmost objects are listed first. Use Ctrl or Shift to select several "
+"objects."
+msgstr ""
+"前面にあるオブジェクトから表示されます。Ctrl または Shift キーを使って複数の"
+"オブジェクトを選択できます。"
+
+#: userland/apps/reliefppt/window.cpp:274
+msgid "Transitions..."
+msgstr "切り替え…"
+
+#: userland/apps/reliefppt/window.cpp:147
 msgid "Two columns"
 msgstr "2 段組み"
 
-#: userland/apps/reliefppt/window.cpp:157
+#: userland/apps/shared/printing.cpp:46
+msgid "Two-sided, long edge"
+msgstr "両面、長辺とじ"
+
+#: userland/apps/shared/printing.cpp:47
+msgid "Two-sided, short edge"
+msgstr "両面、短辺とじ"
+
+#: userland/apps/reliefppt/window.cpp:171
 msgid "Underline (Ctrl+U)"
 msgstr "下線 (Ctrl+U)"
 
-#: userland/apps/reliefppt/window.cpp:63
+#: userland/apps/reliefppt/window.cpp:69
 msgid "Undo"
 msgstr "元に戻す"
 
-#: userland/apps/reliefppt/window.cpp:284
+#: userland/apps/shared/printing.cpp:426
+msgid "Untitled"
+msgstr "無題"
+
+#: userland/apps/reliefppt/files.cpp:253
 msgid "Untitled presentation"
 msgstr "無題のプレゼンテーション"
 
 #: userland/apps/reliefppt/main.cpp:16
-msgid "Usage: reliefppt [presentation.rppt]"
-msgstr "使い方: reliefppt [presentation.rppt]"
+msgid "Usage: reliefppt [presentation.rppt | presentation.pptx]"
+msgstr "使用法：reliefppt [プレゼンテーション.rppt | プレゼンテーション.pptx]"
 
-#: configs/nls/messages/reliefppt.c:20
+#: configs/nls/messages/reliefppt.c:21
 msgid "Use PNG or an uncompressed 24/32-bit BMP image"
 msgstr "PNG または非圧縮の 24/32 ビット BMP 画像を使用してください"
 
-#: userland/apps/reliefppt/window.cpp:204
+#: userland/apps/reliefppt/dialogs.cpp:211
+msgid "Use this slide as the master"
+msgstr "このスライドをマスターとして使用"
+
+#: userland/apps/reliefppt/window.cpp:226
 msgid "Widescreen 16:9"
 msgstr "ワイドスクリーン 16:9"
 
-#: userland/apps/reliefppt/dialogs.cpp:42
+#: userland/apps/reliefppt/dialogs.cpp:376
 msgid "Width"
 msgstr "幅"
 
-#: userland/apps/reliefppt/dialogs.cpp:41
+#: userland/apps/reliefppt/dialogs.cpp:354
+msgid "Wipe from the left"
+msgstr "左からワイプ"
+
+#: userland/apps/reliefppt/dialogs.cpp:244
+msgid "With previous animation"
+msgstr "直前のアニメーションと同時"
+
+#: userland/apps/reliefppt/dialogs.cpp:375
 msgid "X position"
 msgstr "X 座標"
 
-#: userland/apps/reliefppt/dialogs.cpp:41
+#: userland/apps/reliefppt/dialogs.cpp:375
 msgid "Y position"
 msgstr "Y 座標"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "はい"
 
-#: configs/nls/messages/reliefppt.c:29
+#: configs/nls/messages/reliefppt.c:31
 msgid "不支持此原生演示文稿版本"
 msgstr "このネイティブプレゼンテーションのバージョンには対応していません"
 
-#: configs/nls/messages/reliefppt.c:30
+#: configs/nls/messages/reliefppt.c:32
 msgid "临时文件名过长"
 msgstr "一時ファイル名が長すぎます"
 
-#: configs/nls/messages/reliefppt.c:31
+#: configs/nls/messages/reliefppt.c:33
 msgid "保存原文件时发现文件已被截断"
 msgstr "元のファイルの保存中に、ファイルの切り詰めが検出されました"
 
-#: configs/nls/messages/reliefppt.c:32
+#: configs/nls/messages/reliefppt.c:34
 msgid "保存路径为空"
 msgstr "保存先のパスが空です"
 
-#: configs/nls/messages/reliefppt.c:33
+#: configs/nls/messages/reliefppt.c:35
 msgid "修订号已耗尽"
 msgstr "リビジョン番号を使い切りました"
 
@@ -806,83 +1549,85 @@ msgstr "リビジョン番号を使い切りました"
 msgid "内存不足"
 msgstr "メモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:35
+#: configs/nls/messages/reliefppt.c:37
 msgid "内存不足或图片资源超出文件大小限制"
 msgstr "メモリ不足、または画像リソースがファイルサイズの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:36
+#: configs/nls/messages/reliefppt.c:38
 msgid "内存不足或幻灯片内容超出文件大小限制"
 msgstr "メモリ不足、またはスライドの内容がファイルサイズの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:37
+#: configs/nls/messages/reliefppt.c:39
 msgid "内存不足或幻灯片对象超出文件大小限制"
-msgstr "メモリ不足、またはスライドのオブジェクトがファイルサイズの上限を超えています"
+msgstr ""
+"メモリ不足、またはスライドのオブジェクトがファイルサイズの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:38
+#: configs/nls/messages/reliefppt.c:40
 msgid "内存不足或幻灯片超出文件大小限制"
 msgstr "メモリ不足、またはスライドがファイルサイズの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:39
+#: configs/nls/messages/reliefppt.c:41
 msgid "内存不足或演示文稿超出文件大小限制"
-msgstr "メモリ不足、またはプレゼンテーションがファイルサイズの上限を超えています"
+msgstr ""
+"メモリ不足、またはプレゼンテーションがファイルサイズの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:40
+#: configs/nls/messages/reliefppt.c:42
 msgid "内存不足，无法保存幻灯片对象"
 msgstr "スライドのオブジェクトを保存するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:41
+#: configs/nls/messages/reliefppt.c:43
 msgid "内存不足，无法保存恢复文件路径"
 msgstr "復元ファイルのパスを保存するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:42
+#: configs/nls/messages/reliefppt.c:44
 msgid "内存不足，无法保存演示文稿图片"
 msgstr "プレゼンテーションの画像を保存するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:43
+#: configs/nls/messages/reliefppt.c:45
 msgid "内存不足，无法保存演示文稿幻灯片"
 msgstr "プレゼンテーションのスライドを保存するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:44
+#: configs/nls/messages/reliefppt.c:46
 msgid "内存不足，无法创建演示文稿"
 msgstr "プレゼンテーションを作成するメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:45
+#: configs/nls/messages/reliefppt.c:47
 msgid "内存不足，无法读取图片像素"
 msgstr "画像のピクセルを読み取るメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:46
+#: configs/nls/messages/reliefppt.c:48
 msgid "内存不足，无法读取幻灯片对象"
 msgstr "スライドのオブジェクトを読み取るメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:47
+#: configs/nls/messages/reliefppt.c:49
 msgid "内存不足，无法读取演示文稿"
 msgstr "プレゼンテーションを読み取るメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:48
+#: configs/nls/messages/reliefppt.c:50
 msgid "内存不足，无法读取演示文稿图片"
 msgstr "プレゼンテーションの画像を読み取るメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:49
+#: configs/nls/messages/reliefppt.c:51
 msgid "内存不足，无法读取演示文稿幻灯片"
 msgstr "プレゼンテーションのスライドを読み取るメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:50
+#: configs/nls/messages/reliefppt.c:52
 msgid "内存不足，无法读取演示文稿文本"
 msgstr "プレゼンテーションのテキストを読み取るメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:51
+#: configs/nls/messages/reliefppt.c:53
 msgid "内存不足，无法返回恢复文件路径"
 msgstr "復元ファイルのパスを返すメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:52
+#: configs/nls/messages/reliefppt.c:54
 msgid "内存不足，无法返回恢复目录"
 msgstr "復元ディレクトリを返すメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:53
+#: configs/nls/messages/reliefppt.c:55
 msgid "内存不足，无法返回演示文稿数据"
 msgstr "プレゼンテーションのデータを返すメモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:54
+#: configs/nls/messages/reliefppt.c:56
 msgid "剪贴对象格式无效"
 msgstr "クリップボードのオブジェクトの形式が無効です"
 
@@ -890,207 +1635,226 @@ msgstr "クリップボードのオブジェクトの形式が無効です"
 msgid "单个文字簇超出文本框宽度"
 msgstr "1 つの文字クラスターがテキストボックスの幅を超えています"
 
-#: userland/apps/reliefppt/document.cpp:896
+#: userland/apps/reliefppt/document.cpp:975
 msgid "原文件已恢复"
 msgstr "元のファイルを復元しました"
 
-#: userland/apps/reliefppt/model.cpp:181
+#: userland/apps/reliefppt/model.cpp:186
 msgid "右侧内容"
 msgstr "右側のコンテンツ"
 
-#: configs/nls/messages/reliefppt.c:58
+#: configs/nls/messages/reliefppt.c:60
 msgid "图层操作无效"
 msgstr "レイヤー操作が無効です"
 
-#: userland/apps/reliefppt/model.cpp:1136
+#: userland/apps/reliefppt/model.cpp:1481
 msgid "图片保存在演示文稿中"
 msgstr "画像はプレゼンテーション内に保存されます"
 
-#: configs/nls/messages/reliefppt.c:60
+#: configs/nls/messages/reliefppt.c:62
 msgid "图片尺寸或数据无效"
 msgstr "画像の寸法またはデータが無効です"
 
-#: configs/nls/messages/reliefppt.c:61
+#: configs/nls/messages/reliefppt.c:63
 msgid "图片尺寸无效"
 msgstr "画像の寸法が無効です"
 
-#: configs/nls/messages/reliefppt.c:62
+#: configs/nls/messages/reliefppt.c:64
 msgid "图片引用无效"
 msgstr "画像の参照が無効です"
 
-#: configs/nls/messages/reliefppt.c:63
+#: configs/nls/messages/reliefppt.c:65
 msgid "图片引用无效或内存不足"
 msgstr "画像の参照が無効か、メモリが不足しています"
 
-#: configs/nls/messages/reliefppt.c:64
+#: configs/nls/messages/reliefppt.c:66
 msgid "图片或对象数量超限"
 msgstr "画像数またはオブジェクト数が上限を超えています"
 
-#: userland/apps/reliefppt/model.cpp:1139
+#: userland/apps/reliefppt/model.cpp:1484
 msgid "图片数据已嵌入，无需保留来源文件。"
-msgstr "画像データは埋め込まれているため、元のファイルを保持する必要はありません。"
+msgstr ""
+"画像データは埋め込まれているため、元のファイルを保持する必要はありません。"
 
-#: configs/nls/messages/reliefppt.c:66
+#: configs/nls/messages/reliefppt.c:68
 msgid "图片数据超限"
 msgstr "画像データが上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:67
+#: configs/nls/messages/reliefppt.c:69
 msgid "图片数据长度无效"
 msgstr "画像データの長さが無効です"
 
-#: configs/nls/messages/reliefppt.c:68
+#: configs/nls/messages/reliefppt.c:70
 msgid "图片数量超限"
 msgstr "画像数が上限を超えています"
 
-#: userland/apps/reliefppt/model.cpp:166
+#: userland/apps/reliefppt/model.cpp:171
 msgid "在此输入内容"
 msgstr "ここに内容を入力"
 
-#: configs/nls/messages/reliefppt.c:70
+#: configs/nls/messages/reliefppt.c:72
 msgid "备注文本无效"
 msgstr "ノートのテキストが無効です"
 
-#: configs/nls/messages/reliefppt.c:71
+#: configs/nls/messages/reliefppt.c:73
 msgid "对象属性无效"
 msgstr "オブジェクトの属性が無効です"
 
-#: configs/nls/messages/reliefppt.c:72
+#: configs/nls/messages/reliefppt.c:74
 msgid "对象数量超限"
 msgstr "オブジェクト数が上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:73
+#: configs/nls/messages/reliefppt.c:75
 msgid "对象文本超过长度限制"
 msgstr "オブジェクトのテキストが長さの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:74
+#: configs/nls/messages/reliefppt.c:76
 msgid "对象编号已耗尽"
 msgstr "オブジェクト番号を使い切りました"
 
-#: configs/nls/messages/reliefppt.c:75
+#: configs/nls/messages/reliefppt.c:77
 msgid "对象编号或修订号无效"
 msgstr "オブジェクト番号またはリビジョン番号が無効です"
 
-#: configs/nls/messages/reliefppt.c:76
+#: configs/nls/messages/reliefppt.c:78
 msgid "对象编号重复或无效"
 msgstr "オブジェクト番号が重複しているか、無効です"
 
-#: configs/nls/messages/reliefppt.c:77
+#: configs/nls/messages/reliefppt.c:79
 msgid "对齐方式无效"
 msgstr "配置方法が無効です"
 
-#: userland/apps/reliefppt/model.cpp:175
+#: userland/apps/reliefppt/model.cpp:180
 msgid "左侧内容"
 msgstr "左側のコンテンツ"
 
-#: configs/nls/messages/reliefppt.c:79
+#: configs/nls/messages/reliefppt.c:81
 msgid "幻灯片备注超过长度限制"
 msgstr "スライドのノートが長さの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:80
+#: configs/nls/messages/reliefppt.c:82
 msgid "幻灯片属性无效"
 msgstr "スライドの属性が無効です"
 
-#: configs/nls/messages/reliefppt.c:81
+#: configs/nls/messages/reliefppt.c:205
+msgid "幻灯片换片时间无效"
+msgstr "スライドの切り替え間隔が無効です"
+
+#: configs/nls/messages/reliefppt.c:83
 msgid "幻灯片数量无效"
 msgstr "スライド数が無効です"
 
-#: configs/nls/messages/reliefppt.c:82
+#: configs/nls/messages/reliefppt.c:206
+msgid "幻灯片母版或切换设置无效"
+msgstr "スライドマスターまたは切り替えの設定が無効です"
+
+#: configs/nls/messages/reliefppt.c:204
+msgid "幻灯片编号设置无效"
+msgstr "スライド番号の設定が無効です"
+
+#: configs/nls/messages/reliefppt.c:84
 msgid "当前幻灯片对象数量超限"
 msgstr "現在のスライドのオブジェクト数が上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:83
+#: configs/nls/messages/reliefppt.c:85
 msgid "当前幻灯片无效"
 msgstr "現在のスライドが無効です"
 
-#: configs/nls/messages/reliefppt.c:84
+#: configs/nls/messages/reliefppt.c:86
 msgid "恢复文件不在私有恢复目录中"
 msgstr "復元ファイルが専用の復元ディレクトリ内にありません"
 
-#: configs/nls/messages/reliefppt.c:85
+#: configs/nls/messages/reliefppt.c:87
 msgid "恢复文件名过长"
 msgstr "復元ファイル名が長すぎます"
 
-#: configs/nls/messages/reliefppt.c:86
+#: configs/nls/messages/reliefppt.c:88
 msgid "恢复文件在扫描期间发生更改"
 msgstr "走査中に復元ファイルが変更されました"
 
-#: configs/nls/messages/reliefppt.c:87
+#: configs/nls/messages/reliefppt.c:89
 msgid "恢复文件已被其他进程使用"
 msgstr "復元ファイルは別のプロセスが使用中です"
 
-#: configs/nls/messages/reliefppt.c:88
+#: configs/nls/messages/reliefppt.c:90
 msgid "恢复文件必须使用 .rppt 扩展名"
 msgstr "復元ファイルには .rppt 拡張子が必要です"
 
-#: configs/nls/messages/reliefppt.c:89
+#: configs/nls/messages/reliefppt.c:91
 msgid "恢复文件必须是私有普通文件"
 msgstr "復元ファイルは非公開の通常ファイルである必要があります"
 
-#: configs/nls/messages/reliefppt.c:90
+#: configs/nls/messages/reliefppt.c:92
 msgid "恢复文件路径为空"
 msgstr "復元ファイルのパスが空です"
 
-#: configs/nls/messages/reliefppt.c:91
+#: configs/nls/messages/reliefppt.c:93
 msgid "恢复文件路径过长"
 msgstr "復元ファイルのパスが長すぎます"
 
-#: configs/nls/messages/reliefppt.c:92
+#: configs/nls/messages/reliefppt.c:94
 msgid "恢复目录必须属于当前用户"
 msgstr "復元ディレクトリは現在のユーザーが所有する必要があります"
 
-#: configs/nls/messages/reliefppt.c:93
+#: configs/nls/messages/reliefppt.c:95
 msgid "恢复目录权限不够安全"
 msgstr "復元ディレクトリのアクセス権が安全ではありません"
 
-#: configs/nls/messages/reliefppt.c:94
+#: configs/nls/messages/reliefppt.c:96
 msgid "恢复锁必须是私有普通文件"
 msgstr "復元用ロックは非公開の通常ファイルである必要があります"
 
-#: configs/nls/messages/reliefppt.c:95
+#: configs/nls/messages/reliefppt.c:97
 msgid "恢复锁文件名过长"
 msgstr "復元用ロックのファイル名が長すぎます"
 
-#: configs/nls/messages/reliefppt.c:96
+#: configs/nls/messages/reliefppt.c:27
+msgid "所选对象的跨度不足，无法均匀分布"
+msgstr "選択したオブジェクトを均等に並べるスペースがありません"
+
+#: configs/nls/messages/reliefppt.c:98
 msgid "打开期间演示文稿已发生更改"
 msgstr "開いている間にプレゼンテーションが変更されました"
 
-#: configs/nls/messages/reliefppt.c:97
+#: configs/nls/messages/reliefppt.c:99
 msgid "找不到当前用户的状态目录"
 msgstr "現在のユーザーの状態ディレクトリが見つかりません"
 
-#: configs/nls/messages/reliefppt.c:98
+#: configs/nls/messages/reliefppt.c:100
 msgid "撤销历史不可用"
 msgstr "元に戻す履歴を利用できません"
 
-#: configs/nls/messages/reliefppt.c:99
+#: configs/nls/messages/reliefppt.c:101
 msgid "撤销历史无效"
 msgstr "元に戻す履歴が無効です"
 
-#: configs/nls/messages/reliefppt.c:100
+#: configs/nls/messages/reliefppt.c:102
 msgid "撤销历史超出内存限制"
 msgstr "元に戻す履歴がメモリの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:101
+#: configs/nls/messages/reliefppt.c:103
 msgid "撤销状态超出内存限制"
 msgstr "元に戻す状態がメモリの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:102
+#: configs/nls/messages/reliefppt.c:104
 msgid "文件名无效或过长"
 msgstr "ファイル名が無効か、長すぎます"
 
-#: configs/nls/messages/reliefppt.c:103
+#: configs/nls/messages/reliefppt.c:105
 msgid "文件已在 ReliefPPT 外部更改，已保留原文件"
 msgstr "ReliefPPT の外部でファイルが変更されたため、元のファイルを保持しました"
 
-#: configs/nls/messages/reliefppt.c:104
+#: configs/nls/messages/reliefppt.c:106
 msgid "文件时间戳仅支持非符号链接的普通文件"
-msgstr "ファイルのタイムスタンプは、シンボリックリンク以外の通常ファイルにのみ対応しています"
+msgstr ""
+"ファイルのタイムスタンプは、シンボリックリンク以外の通常ファイルにのみ対応し"
+"ています"
 
-#: configs/nls/messages/reliefppt.c:105
+#: configs/nls/messages/reliefppt.c:107
 msgid "文件路径为空"
 msgstr "ファイルのパスが空です"
 
-#: configs/nls/messages/reliefppt.c:106
+#: configs/nls/messages/reliefppt.c:108
 msgid "文件路径过长"
 msgstr "ファイルのパスが長すぎます"
 
@@ -1098,7 +1862,7 @@ msgstr "ファイルのパスが長すぎます"
 msgid "文字内容超出文本框高度"
 msgstr "テキストがテキストボックスの高さを超えています"
 
-#: configs/nls/messages/reliefppt.c:108
+#: configs/nls/messages/reliefppt.c:110
 msgid "文字对象不存在"
 msgstr "テキストオブジェクトが存在しません"
 
@@ -1126,7 +1890,7 @@ msgstr "テキストの行がテキストボックスに収まりません"
 msgid "文本对象无效"
 msgstr "テキストオブジェクトが無効です"
 
-#: configs/nls/messages/reliefppt.c:115
+#: configs/nls/messages/reliefppt.c:117
 msgid "文本无效"
 msgstr "テキストが無効です"
 
@@ -1134,147 +1898,151 @@ msgstr "テキストが無効です"
 msgid "文本框没有可用排版区域"
 msgstr "テキストボックスにレイアウト可能な領域がありません"
 
-#: configs/nls/messages/reliefppt.c:117
+#: configs/nls/messages/reliefppt.c:119
 msgid "文档信息文本无效"
 msgstr "文書情報のテキストが無効です"
 
-#: configs/nls/messages/reliefppt.c:118
+#: configs/nls/messages/reliefppt.c:120
 msgid "文档大小超限"
 msgstr "文書のサイズが上限を超えています"
 
-#: userland/apps/reliefppt/document.cpp:896
+#: userland/apps/reliefppt/document.cpp:975
 msgid "新目标已删除"
 msgstr "新しい保存先を削除しました"
 
-#: configs/nls/messages/reliefppt.c:120
+#: configs/nls/messages/reliefppt.c:122
 msgid "无法保留原文件权限"
 msgstr "元のファイルのアクセス権を保持できません"
 
-#: configs/nls/messages/reliefppt.c:121
+#: configs/nls/messages/reliefppt.c:123
 msgid "无法关闭临时输出文件"
 msgstr "一時出力ファイルを閉じられません"
 
-#: configs/nls/messages/reliefppt.c:122
+#: configs/nls/messages/reliefppt.c:124
 msgid "无法关闭原文件回滚副本"
 msgstr "元のファイルのロールバック用コピーを閉じられません"
 
-#: configs/nls/messages/reliefppt.c:123
+#: configs/nls/messages/reliefppt.c:125
 msgid "无法关闭恢复目录"
 msgstr "復元ディレクトリを閉じられません"
 
-#: configs/nls/messages/reliefppt.c:124
+#: configs/nls/messages/reliefppt.c:126
 msgid "无法关闭演示文稿"
 msgstr "プレゼンテーションを閉じられません"
 
-#: configs/nls/messages/reliefppt.c:125
+#: configs/nls/messages/reliefppt.c:127
 msgid "无法关闭状态目录"
 msgstr "状態ディレクトリを閉じられません"
 
-#: configs/nls/messages/reliefppt.c:126
+#: configs/nls/messages/reliefppt.c:128
 msgid "无法关闭现有保存文件"
 msgstr "既存の保存ファイルを閉じられません"
 
-#: configs/nls/messages/reliefppt.c:127
+#: configs/nls/messages/reliefppt.c:129
 msgid "无法写入临时输出文件"
 msgstr "一時出力ファイルに書き込めません"
 
-#: configs/nls/messages/reliefppt.c:128
+#: configs/nls/messages/reliefppt.c:130
 msgid "无法写入原文件回滚副本"
 msgstr "元のファイルのロールバック用コピーに書き込めません"
 
-#: configs/nls/messages/reliefppt.c:129
+#: configs/nls/messages/reliefppt.c:131
 msgid "无法分配唯一临时文件名"
 msgstr "一意の一時ファイル名を割り当てられません"
 
-#: configs/nls/messages/reliefppt.c:130
+#: configs/nls/messages/reliefppt.c:132
 msgid "无法分配唯一恢复文件名"
 msgstr "一意の復元ファイル名を割り当てられません"
 
-#: configs/nls/messages/reliefppt.c:131
+#: configs/nls/messages/reliefppt.c:133
 msgid "无法创建临时文件"
 msgstr "一時ファイルを作成できません"
 
-#: configs/nls/messages/reliefppt.c:132
+#: configs/nls/messages/reliefppt.c:134
 msgid "无法创建原文件回滚副本"
 msgstr "元のファイルのロールバック用コピーを作成できません"
 
-#: configs/nls/messages/reliefppt.c:133
+#: configs/nls/messages/reliefppt.c:135
 msgid "无法创建恢复文件"
 msgstr "復元ファイルを作成できません"
 
-#: configs/nls/messages/reliefppt.c:134
+#: configs/nls/messages/reliefppt.c:136
 msgid "无法创建撤销历史"
 msgstr "元に戻す履歴を作成できません"
 
-#: configs/nls/messages/reliefppt.c:135
+#: configs/nls/messages/reliefppt.c:137
 msgid "无法创建状态目录"
 msgstr "状態ディレクトリを作成できません"
 
-#: configs/nls/messages/reliefppt.c:136
+#: configs/nls/messages/reliefppt.c:138
 msgid "无法创建空白文档"
 msgstr "白紙の文書を作成できません"
 
-#: configs/nls/messages/reliefppt.c:137
+#: configs/nls/messages/reliefppt.c:139
 msgid "无法创建输出文件"
 msgstr "出力ファイルを作成できません"
 
-#: configs/nls/messages/reliefppt.c:138
+#: configs/nls/messages/reliefppt.c:140
 msgid "无法同步临时输出文件"
 msgstr "一時出力ファイルを同期できません"
 
-#: configs/nls/messages/reliefppt.c:139
+#: configs/nls/messages/reliefppt.c:141
 msgid "无法同步原文件回滚副本"
 msgstr "元のファイルのロールバック用コピーを同期できません"
 
-#: configs/nls/messages/reliefppt.c:140
+#: configs/nls/messages/reliefppt.c:142
 msgid "无法同步原文件回滚目录项"
 msgstr "元のファイルのロールバック用ディレクトリエントリーを同期できません"
 
-#: configs/nls/messages/reliefppt.c:141
+#: configs/nls/messages/reliefppt.c:143
 msgid "无法同步输出目录"
 msgstr "出力ディレクトリを同期できません"
 
-#: configs/nls/messages/reliefppt.c:142
+#: configs/nls/messages/reliefppt.c:144
 msgid "无法同步输出目录或删除新目标；目标文件可能仍存在"
-msgstr "出力ディレクトリの同期、または新しい保存先の削除に失敗しました。保存先のファイルが残っている可能性があります"
+msgstr ""
+"出力ディレクトリの同期、または新しい保存先の削除に失敗しました。保存先のファ"
+"イルが残っている可能性があります"
 
-#: configs/nls/messages/reliefppt.c:143
+#: configs/nls/messages/reliefppt.c:145
 msgid "无法同步输出目录或恢复原文件"
 msgstr "出力ディレクトリの同期、または元のファイルの復元に失敗しました"
 
-#: userland/apps/reliefppt/document.cpp:911
+#: userland/apps/reliefppt/document.cpp:990
 msgid "无法同步输出目录或恢复原文件；回滚副本保留在同目录：%s"
-msgstr "出力ディレクトリの同期、または元のファイルの復元に失敗しました。ロールバック用コピーを同じディレクトリに保持しました: %s"
+msgstr ""
+"出力ディレクトリの同期、または元のファイルの復元に失敗しました。ロールバック"
+"用コピーを同じディレクトリに保持しました: %s"
 
-#: configs/nls/messages/reliefppt.c:145
+#: configs/nls/messages/reliefppt.c:147
 msgid "无法复制幻灯片"
 msgstr "スライドを複製できません"
 
-#: configs/nls/messages/reliefppt.c:146
+#: configs/nls/messages/reliefppt.c:148
 msgid "无法安全创建临时输出文件"
 msgstr "一時出力ファイルを安全に作成できません"
 
-#: configs/nls/messages/reliefppt.c:147
+#: configs/nls/messages/reliefppt.c:149
 msgid "无法打开恢复文件锁"
 msgstr "復元ファイルのロックを開けません"
 
-#: configs/nls/messages/reliefppt.c:148
+#: configs/nls/messages/reliefppt.c:150
 msgid "无法打开文件系统根目录"
 msgstr "ファイルシステムのルートディレクトリを開けません"
 
-#: configs/nls/messages/reliefppt.c:149
+#: configs/nls/messages/reliefppt.c:151
 msgid "无法打开演示文稿"
 msgstr "プレゼンテーションを開けません"
 
-#: configs/nls/messages/reliefppt.c:150
+#: configs/nls/messages/reliefppt.c:152
 msgid "无法打开现有保存文件"
 msgstr "既存の保存ファイルを開けません"
 
-#: configs/nls/messages/reliefppt.c:151
+#: configs/nls/messages/reliefppt.c:153
 msgid "无法打开目标目录"
 msgstr "保存先ディレクトリを開けません"
 
-#: configs/nls/messages/reliefppt.c:152
+#: configs/nls/messages/reliefppt.c:154
 msgid "无法扫描恢复目录"
 msgstr "復元ディレクトリを走査できません"
 
@@ -1282,194 +2050,239 @@ msgstr "復元ディレクトリを走査できません"
 msgid "无法排版文字"
 msgstr "文字をレイアウトできません"
 
-#: configs/nls/messages/reliefppt.c:154
+#: configs/nls/messages/reliefppt.c:156
 msgid "无法替换演示文稿文件"
 msgstr "プレゼンテーションファイルを置き換えられません"
 
-#: configs/nls/messages/reliefppt.c:155
+#: configs/nls/messages/reliefppt.c:157
 msgid "无法检查恢复文件"
 msgstr "復元ファイルを検査できません"
 
-#: configs/nls/messages/reliefppt.c:156
+#: configs/nls/messages/reliefppt.c:158
 msgid "无法检查恢复目录"
 msgstr "復元ディレクトリを検査できません"
 
-#: configs/nls/messages/reliefppt.c:157
+#: configs/nls/messages/reliefppt.c:159
 msgid "无法检查文件"
 msgstr "ファイルを検査できません"
 
-#: configs/nls/messages/reliefppt.c:158
+#: configs/nls/messages/reliefppt.c:160
 msgid "无法检查演示文稿"
 msgstr "プレゼンテーションを検査できません"
 
-#: configs/nls/messages/reliefppt.c:159
+#: configs/nls/messages/reliefppt.c:161
 msgid "无法检查现有保存文件"
 msgstr "既存の保存ファイルを検査できません"
 
-#: configs/nls/messages/reliefppt.c:160
+#: configs/nls/messages/reliefppt.c:162
 msgid "无法添加幻灯片"
 msgstr "スライドを追加できません"
 
-#: configs/nls/messages/reliefppt.c:161
+#: configs/nls/messages/reliefppt.c:163
 msgid "无法设置恢复文件权限"
 msgstr "復元ファイルのアクセス権を設定できません"
 
-#: configs/nls/messages/reliefppt.c:162
+#: configs/nls/messages/reliefppt.c:164
 msgid "无法设置恢复目录权限"
 msgstr "復元ディレクトリのアクセス権を設定できません"
 
-#: configs/nls/messages/reliefppt.c:163
+#: configs/nls/messages/reliefppt.c:165
 msgid "无法读取演示文稿"
 msgstr "プレゼンテーションを読み取れません"
 
-#: configs/nls/messages/reliefppt.c:164
+#: configs/nls/messages/reliefppt.c:166
 msgid "无法读取现有保存文件"
 msgstr "既存の保存ファイルを読み取れません"
 
-#: configs/nls/messages/reliefppt.c:165
+#: configs/nls/messages/reliefppt.c:167
 msgid "无法重新检查演示文稿"
 msgstr "プレゼンテーションを再検査できません"
 
-#: configs/nls/messages/reliefppt.c:166
+#: configs/nls/messages/reliefppt.c:168
 msgid "无法重新检查现有保存文件"
 msgstr "既存の保存ファイルを再検査できません"
 
-#: configs/nls/messages/reliefppt.c:167
+#: configs/nls/messages/reliefppt.c:169
 msgid "无法锁定恢复文件"
 msgstr "復元ファイルをロックできません"
 
-#: configs/nls/messages/reliefppt.c:168
+#: configs/nls/messages/reliefppt.c:170
 msgid "更新对象编号无效"
 msgstr "更新するオブジェクト番号が無効です"
 
-#: configs/nls/messages/reliefppt.c:169
+#: configs/nls/messages/reliefppt.c:171
 msgid "更新对象编号重复"
 msgstr "更新するオブジェクト番号が重複しています"
 
-#: userland/apps/reliefppt/model.cpp:156
+#: configs/nls/messages/reliefppt.c:211
+msgid "替换结果超过文本框长度限制"
+msgstr "置換結果がテキストボックスの文字数制限を超えています"
+
+#: configs/nls/messages/reliefppt.c:210
+msgid "查找或替换文字无效"
+msgstr "検索または置換の文字が無効です"
+
+#: userland/apps/reliefppt/model.cpp:161
 msgid "标题"
 msgstr "タイトル"
 
-#: userland/apps/reliefppt/model.cpp:1084
+#: userland/apps/reliefppt/model.cpp:1429
 msgid "欢迎使用 ReliefPPT"
 msgstr "ReliefPPT へようこそ"
 
-#: userland/apps/reliefppt/model.cpp:1095
+#: userland/apps/reliefppt/model.cpp:1440
 msgid "清晰表达每一个想法"
 msgstr "すべてのアイデアを明確に伝える"
 
-#: configs/nls/messages/reliefppt.c:173
+#: configs/nls/messages/reliefppt.c:175
 msgid "演示文稿作者字段超过长度限制"
 msgstr "プレゼンテーションの作成者欄が長さの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:174
+#: configs/nls/messages/reliefppt.c:176
 msgid "演示文稿包含无效的 UTF-8 文本"
 msgstr "プレゼンテーションに不正な UTF-8 テキストが含まれています"
 
-#: configs/nls/messages/reliefppt.c:175
+#: configs/nls/messages/reliefppt.c:177
 msgid "演示文稿包含未知对象类型或样式值"
-msgstr "プレゼンテーションに不明なオブジェクトの種類またはスタイル値が含まれています"
+msgstr ""
+"プレゼンテーションに不明なオブジェクトの種類またはスタイル値が含まれています"
 
-#: configs/nls/messages/reliefppt.c:176
+#: configs/nls/messages/reliefppt.c:178
 msgid "演示文稿图片尺寸无效"
 msgstr "プレゼンテーションの画像の寸法が無効です"
 
-#: configs/nls/messages/reliefppt.c:177
+#: configs/nls/messages/reliefppt.c:179
 msgid "演示文稿图片数据长度无效"
 msgstr "プレゼンテーションの画像データの長さが無効です"
 
-#: configs/nls/messages/reliefppt.c:178
+#: configs/nls/messages/reliefppt.c:180
 msgid "演示文稿图片数量无效"
 msgstr "プレゼンテーションの画像数が無効です"
 
-#: configs/nls/messages/reliefppt.c:179
+#: configs/nls/messages/reliefppt.c:181
 msgid "演示文稿对象数量无效"
 msgstr "プレゼンテーションのオブジェクト数が無効です"
 
-#: configs/nls/messages/reliefppt.c:180
+#: configs/nls/messages/reliefppt.c:182
 msgid "演示文稿幻灯片数量无效"
 msgstr "プレゼンテーションのスライド数が無効です"
 
-#: configs/nls/messages/reliefppt.c:181
+#: configs/nls/messages/reliefppt.c:183
 msgid "演示文稿文件包含多余数据"
 msgstr "プレゼンテーションファイルに余分なデータが含まれています"
 
-#: configs/nls/messages/reliefppt.c:182
+#: configs/nls/messages/reliefppt.c:184
 msgid "演示文稿文件大小无效"
 msgstr "プレゼンテーションファイルのサイズが無効です"
 
-#: configs/nls/messages/reliefppt.c:183
+#: configs/nls/messages/reliefppt.c:185
 msgid "演示文稿文件已截断"
 msgstr "プレゼンテーションファイルが不完全です"
 
-#: configs/nls/messages/reliefppt.c:184
+#: configs/nls/messages/reliefppt.c:186
 msgid "演示文稿文件超过 96 MiB 限制"
 msgstr "プレゼンテーションファイルが 96 MiB の上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:185
+#: configs/nls/messages/reliefppt.c:187
 msgid "演示文稿标题超过长度限制"
 msgstr "プレゼンテーションのタイトルが長さの上限を超えています"
 
-#: configs/nls/messages/reliefppt.c:186
+#: configs/nls/messages/reliefppt.c:188
 msgid "演示文稿签名、标志或长度无效"
 msgstr "プレゼンテーションのシグネチャ、フラグ、または長さが無効です"
 
-#: configs/nls/messages/reliefppt.c:187
+#: configs/nls/messages/reliefppt.c:189
 msgid "演示文稿类型无效或文件超过 96 MiB"
 msgstr "プレゼンテーションの種類が無効か、ファイルが 96 MiB を超えています"
 
-#: configs/nls/messages/reliefppt.c:188
+#: configs/nls/messages/reliefppt.c:190
 msgid "演示文稿路径为空"
 msgstr "プレゼンテーションのパスが空です"
 
-#: configs/nls/messages/reliefppt.c:189
+#: configs/nls/messages/reliefppt.c:191
 msgid "演示文稿路径过长"
 msgstr "プレゼンテーションのパスが長すぎます"
 
-#: configs/nls/messages/reliefppt.c:190
+#: configs/nls/messages/reliefppt.c:192
 msgid "状态目录包含无效路径段"
 msgstr "状態ディレクトリに無効なパス要素が含まれています"
 
-#: configs/nls/messages/reliefppt.c:191
+#: configs/nls/messages/reliefppt.c:193
 msgid "状态目录必须使用绝对路径"
 msgstr "状態ディレクトリには絶対パスを使用してください"
 
-#: configs/nls/messages/reliefppt.c:192
+#: configs/nls/messages/reliefppt.c:194
 msgid "状态目录路径过长"
 msgstr "状態ディレクトリのパスが長すぎます"
 
-#: configs/nls/messages/reliefppt.c:193
+#: configs/nls/messages/reliefppt.c:195
 msgid "状态路径包含符号链接或非目录文件"
-msgstr "状態ディレクトリのパスにシンボリックリンクまたはディレクトリ以外のファイルが含まれています"
+msgstr ""
+"状態ディレクトリのパスにシンボリックリンクまたはディレクトリ以外のファイルが"
+"含まれています"
 
-#: configs/nls/messages/reliefppt.c:194
+#: configs/nls/messages/reliefppt.c:196
 msgid "现有输出文件超过 256 MiB 回滚保护限制"
 msgstr "既存の出力ファイルが 256 MiB のロールバック保護の上限を超えています"
 
-#: userland/apps/reliefppt/model.cpp:1112
+#: userland/apps/reliefppt/model.cpp:1457
 msgid "第二页介绍文字与形状。"
 msgstr "2 枚目ではテキストと図形を紹介します。"
 
-#: configs/nls/messages/reliefppt.c:196
+#: configs/nls/messages/reliefppt.c:198
 msgid "背景颜色无效"
 msgstr "背景色が無効です"
 
-#: configs/nls/messages/reliefppt.c:197
+#: configs/nls/messages/reliefppt.c:207
+msgid "请先设置幻灯片母版"
+msgstr "先にスライドマスターを設定してください"
+
+#: userland/apps/reliefppt/dialogs.cpp:229
+msgid "请先选择要添加动画的对象"
+msgstr "アニメーションを適用するオブジェクトを選択してください"
+
+#: configs/nls/messages/reliefppt.c:199
 msgid "读取演示文稿时文件被截断"
 msgstr "プレゼンテーションの読み取り中にファイルが切り詰められました"
 
-#: configs/nls/messages/reliefppt.c:198
+#: configs/nls/messages/reliefppt.c:200
 msgid "输出数据超过 256 MiB 限制"
 msgstr "出力データが 256 MiB の上限を超えています"
 
-#: userland/apps/reliefppt/model.cpp:1086
+#: userland/apps/reliefppt/model.cpp:1431
 msgid "这是一个三页演示文稿示例。"
 msgstr "これは 3 枚のスライドからなるサンプルのプレゼンテーションです。"
 
-#: configs/nls/messages/reliefppt.c:200
+#: configs/nls/messages/reliefppt.c:202
 msgid "非图片对象包含图片引用"
 msgstr "画像以外のオブジェクトに画像の参照が含まれています"
 
-#: configs/nls/messages/reliefppt.c:201
+#: configs/nls/messages/reliefppt.c:203
 msgid "页面尺寸无效"
 msgstr "ページのサイズが無効です"
+
+#~ msgid "Usage: reliefppt [presentation.rppt]"
+#~ msgstr "使い方: reliefppt [presentation.rppt]"
+
+#~ msgid "Appear on click"
+#~ msgstr "クリックで表示"
+
+#~ msgid "Fly in from the left on click"
+#~ msgstr "クリックで左から飛び込む"
+
+#~ msgid ""
+#~ "Selected objects animate from back to front. Use Next during the slide "
+#~ "show to reveal each object."
+#~ msgstr ""
+#~ "選択したオブジェクトは背面から順に動きます。放映中に次へ進むと 1 つずつ表"
+#~ "示します。"
+
+#~ msgid ""
+#~ "Arrow keys: change slide\n"
+#~ "B: black screen   Esc: return"
+#~ msgstr ""
+#~ "矢印キー: スライド切り替え\n"
+#~ "B: 画面を黒くする   Esc: 戻る"
+
+#~ msgid "Order"
+#~ msgstr "順序"

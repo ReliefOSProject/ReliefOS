@@ -1,4 +1,4 @@
-#include "model.h"
+#include "document.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -669,6 +669,337 @@ static void test_revision_exhaustion_does_not_change_history_or_high_water() {
     expect_document_text(editor.doc, "AB");
 }
 
+static void test_find_and_replace_whole_unicode_words() {
+    rw::Editor editor;
+    const char *source = u8"cat catalog Cat can't 猫猫 猫 (cat) cat_name Café CAFE\u0301 CAFÉ";
+    assert(editor.insert_utf8(source, strlen(source)));
+    size_t start = 0, end = 0;
+    assert(editor.find("ca", false, 0, start, end) && start == 0 && end == 2);
+    assert(!editor.find("ca", false, 0, start, end, true));
+    assert(editor.find("cat", false, 1, start, end, true) && start == 12 && end == 15);
+    assert(!editor.find("can", false, 0, start, end, true));
+    assert(!editor.find("cafe", false, 0, start, end, true));
+    assert(editor.find(u8"CAFÉ", false, 0, start, end, true));
+    rw::Text word;
+    assert(rw::document_text(editor.doc, start, end, word) && word == u8"Café");
+    assert(editor.find(u8"猫", true, 0, start, end, true) && start == 25 && end == 26);
+
+    unsigned count = 0;
+    assert(editor.replace_all("cat", "dog", false, count, true) && count == 3);
+    expect_document_text(editor.doc, u8"dog catalog dog can't 猫猫 猫 (dog) cat_name Café CAFE\u0301 CAFÉ");
+    assert(editor.undo());
+    expect_document_text(editor.doc, source);
+}
+
+static void test_case_change_preserves_selected_styles_and_undo() {
+    rw::Editor editor;
+    const char *original = u8"ébène o’connor 中文\n!";
+    assert(editor.insert_utf8(original, strlen(original)));
+    editor.select(1, 2);
+    rw::TextStyle bold;
+    bold.bold = 1;
+    assert(editor.apply_style(bold, rw::Bold));
+    const uint16_t bold_index = editor.doc.chars[1].style;
+    editor.select(editor.doc.chars.size() - 1, 0);
+    const size_t anchor = editor.anchor;
+    assert(editor.change_case(rw::CaseChange::Cycle));
+    expect_document_text(editor.doc, u8"ÉBÈNE O’CONNOR 中文\n!");
+    assert(editor.anchor == anchor && editor.caret == 0);
+    assert(editor.doc.chars[1].style == bold_index);
+    assert(editor.doc.paragraphs.size() == 2);
+    assert(editor.change_case(rw::CaseChange::Cycle));
+    expect_document_text(editor.doc, u8"Ébène O’connor 中文\n!");
+    assert(editor.change_case(rw::CaseChange::Cycle));
+    expect_document_text(editor.doc, original);
+    assert(editor.change_case(rw::CaseChange::Toggle));
+    expect_document_text(editor.doc, u8"ÉBÈNE O’CONNOR 中文\n!");
+    assert(editor.undo() && editor.anchor == anchor && editor.caret == 0);
+    expect_document_text(editor.doc, original);
+    editor.select(0, 0);
+    const uint64_t before = editor.doc.revision;
+    assert(editor.change_case(rw::CaseChange::Uppercase) && editor.doc.revision == before);
+}
+
+static void test_document_properties_use_native_format_and_history() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("body", 4));
+    editor.select(1, 3);
+    rw::Text title, author, malformed;
+    assert(title.set(u8"项目报告") && author.set(u8"Chloé") && malformed.set("\xc0"));
+    assert(editor.set_properties(title, author));
+    assert(editor.doc.title == title && editor.doc.author == author);
+    assert(editor.anchor == 1 && editor.caret == 3);
+    const uint64_t revision = editor.doc.revision;
+    assert(editor.set_properties(title, author) && editor.doc.revision == revision);
+    assert(!editor.set_properties(title, malformed) && editor.doc.revision == revision);
+
+    rw::Text bytes, error;
+    rw::Document reopened;
+    assert(rw::encode_document(editor.doc, rw::FileFormat::Native, bytes, error));
+    assert(rw::decode_document(bytes.c_str(), bytes.size(), rw::FileFormat::Native, reopened, error));
+    assert(reopened.title == title && reopened.author == author);
+    assert(editor.undo() && editor.doc.title.empty() && editor.doc.author.empty());
+    assert(editor.redo() && editor.doc.title == title && editor.doc.author == author);
+    expect_document_text(editor.doc, "body");
+}
+
+static void test_find_all_counts_and_caps_non_overlapping_matches() {
+    rw::Editor editor;
+    const char *body = u8"Cat catalog cat\nCAT 猫猫 猫";
+    assert(editor.insert_utf8(body, strlen(body)));
+    rw::Array<rw::SearchMatch> matches;
+    size_t total = 0;
+    assert(editor.find_all("cat", false, true, 2, matches, total));
+    assert(total == 3 && matches.size() == 2);
+    assert(matches[0].start == 0 && matches[0].end == 3);
+    assert(matches[1].start == 12 && matches[1].end == 15);
+    assert(editor.find_all("cat", true, true, 10, matches, total));
+    assert(total == 1 && matches.size() == 1 && matches[0].start == 12);
+    assert(editor.find_all(u8"猫", true, true, 10, matches, total));
+    assert(total == 1 && matches.size() == 1 && matches[0].start == 23);
+    assert(!editor.find_all("\xc0", false, false, 10, matches, total));
+    assert(total == 1 && matches.size() == 1);
+    assert(editor.find_all("cat\nCAT", false, false, 0, matches, total));
+    assert(total == 1 && matches.empty());
+    assert(editor.find_all("missing", false, false, 10, matches, total));
+    assert(total == 0 && matches.empty());
+    assert(editor.insert_utf8(" aaaaa", 6));
+    assert(editor.find_all("aa", true, false, 9, matches, total));
+    assert(total == 2 && matches.size() == 2 && matches[0].end == matches[1].start);
+}
+
+static void test_format_painter_applies_both_styles_in_one_undo() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("one\ntwo\nthree", 13));
+    rw::TextStyle text;
+    text.bold = 1;
+    text.family = rw::FontFamily::Mono;
+    rw::ParagraphStyle paragraph;
+    paragraph.alignment = rw::Alignment::Right;
+    paragraph.left_indent = 18;
+    editor.select(8, 4);
+    const uint64_t original = editor.doc.revision;
+    assert(editor.apply_format(text, paragraph));
+    const uint64_t painted = editor.doc.revision;
+    assert(painted != original);
+    assert(editor.anchor == 8 && editor.caret == 4 && editor.typing_style == text);
+    assert(editor.doc.style_at(4) == text && !(editor.doc.style_at(8) == text));
+    assert(editor.doc.paragraphs[1].style == paragraph);
+    assert(!(editor.doc.paragraphs[2].style == paragraph));
+    assert(editor.apply_format(text, paragraph) && editor.doc.revision == painted);
+    assert(editor.undo() && editor.doc.revision == original);
+    assert(!(editor.doc.style_at(4) == text) && !(editor.doc.paragraphs[1].style == paragraph));
+    assert(editor.redo() && editor.doc.revision == painted);
+    editor.select(2, 2);
+    const rw::TextStyle before = editor.typing_style;
+    paragraph.line_spacing = 49;
+    assert(!editor.apply_format(text, paragraph));
+    assert(editor.typing_style == before && editor.doc.revision == painted);
+    paragraph.line_spacing = 150;
+    assert(editor.apply_format(text, paragraph) && editor.typing_style == text);
+    assert(editor.doc.style_at(2) == before && editor.doc.paragraphs[0].style == paragraph);
+    assert(editor.undo() && editor.typing_style == before && editor.doc.revision == painted);
+    expect_document_text(editor.doc, "one\ntwo\nthree");
+}
+
+static void test_paragraph_navigation_moves_through_blank_paragraphs() {
+    rw::Editor editor;
+    assert(editor.doc.paragraph_boundary(0, true) == 0);
+    assert(editor.insert_utf8("one\n\nthree\n", 11));
+    assert(editor.doc.paragraph_boundary(2, true) == 4);
+    assert(editor.doc.paragraph_boundary(4, true) == 5);
+    assert(editor.doc.paragraph_boundary(5, true) == 11);
+    assert(editor.doc.paragraph_boundary(11, true) == 11);
+    assert(editor.doc.paragraph_boundary(0, false) == 0);
+    assert(editor.doc.paragraph_boundary(2, false) == 0);
+    assert(editor.doc.paragraph_boundary(4, false) == 0);
+    assert(editor.doc.paragraph_boundary(5, false) == 4);
+    assert(editor.doc.paragraph_boundary(8, false) == 5);
+    assert(editor.doc.paragraph_boundary(11, false) == 5);
+}
+
+static void test_review_keeps_formatting_objects_and_undo() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("left right",10));
+    rw::Embedded table{0,rw::EmbeddedKind::Table,2,1,{}};
+    assert(table.contents.set("One\x1f" "Two"));
+    editor.select(5,5);
+    assert(editor.insert_object(table));
+    editor.select(0,4);
+    rw::TextStyle bold=editor.typing_style;
+    bold.bold=1;
+    assert(editor.apply_style(bold,rw::Bold));
+    assert(editor.set_tracking(true));
+    editor.select(0,editor.doc.chars.size());
+    assert(editor.insert_utf8("changed",7));
+    assert(editor.doc.changes.size()==1&&editor.doc.embedded.empty());
+    assert(editor.review_change(0,false));
+    expect_document_text(editor.doc,"left \xef\xbf\xbc" "right");
+    assert(editor.doc.style_at(0).bold&&!editor.doc.style_at(6).bold);
+    assert(editor.doc.object_at(5)&&editor.doc.changes.empty());
+    assert(editor.undo()&&editor.doc.changes.size()==1&&editor.doc.embedded.empty());
+    assert(editor.redo()&&editor.doc.object_at(5));
+
+    unsigned count;
+    assert(editor.replace_all("t","TT",true,count)&&count==2);
+    assert(editor.doc.object_at(6)&&editor.doc.changes.size()==1);
+    assert(editor.review_change(0,false)&&editor.doc.object_at(5));
+    expect_document_text(editor.doc,"left \xef\xbf\xbc" "right");
+    editor.select(5,6);
+    rw::Document copy;
+    assert(editor.copy_selection(copy)&&copy.object_at(0));
+    editor.select(editor.doc.chars.size(),editor.doc.chars.size());
+    assert(editor.paste_document(copy)&&editor.doc.object_at(editor.doc.chars.size()-1));
+    assert(editor.review_change(0,true)&&editor.doc.embedded.size()==2);
+}
+
+static void test_review_adjacent_typing_and_comment_anchors() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("abcde",5));
+    rw::Text comment;
+    assert(comment.set("Check this"));
+    editor.select(2,4);
+    assert(editor.set_comment(SIZE_MAX,comment));
+    assert(editor.set_tracking(true));
+    editor.select(0,1);
+    assert(editor.insert_utf8("X",1)&&editor.insert_utf8("Y",1));
+    assert(editor.doc.changes.size()==1);
+    assert(editor.doc.comments[0].start==3&&editor.doc.comments[0].end==5);
+    assert(editor.set_tracking(false));
+    assert(editor.insert_utf8("Z",1));
+    assert(editor.review_change(0,false));
+    expect_document_text(editor.doc,"aZbcde");
+    assert(editor.doc.comments[0].start==3&&editor.doc.comments[0].end==5);
+    assert(editor.erase_comment(0)&&editor.doc.comments.empty());
+    assert(editor.undo()&&editor.doc.comments.size()==1);
+    editor.select(0,1); assert(editor.set_tracking(true)&&editor.erase(false));
+    assert(editor.doc.changes[0].start==0&&editor.doc.changes[0].end==0);
+    assert(editor.review_change(0,false));
+    expect_document_text(editor.doc,"aZbcde");
+}
+
+static void test_table_structure_preserves_cells_and_undo() {
+    rw::Embedded original{0,rw::EmbeddedKind::Table,2,2,{}};
+    assert(original.contents.set("A\x1f" "B\x1f" "中文\x1f" "D"));
+    rw::TableCells table;
+    assert(table.open(2,2,&original));
+    assert(table.change(rw::TableAxis::Row,1,true));
+    assert(table.change(rw::TableAxis::Column,0,true));
+    assert(table.at(0,1)=="A"&&table.at(0,2)=="B"&&table.at(2,1)=="中文");
+    assert(table.set(1,1,"new",3));
+    assert(!table.set(1,1,"bad\x1f",4)&&table.at(1,1)=="new");
+    assert(table.change(rw::TableAxis::Column,2,false));
+    assert(table.change(rw::TableAxis::Row,0,false));
+    assert(table.rows()==2&&table.columns()==2&&table.at(0,1)=="new"&&table.at(1,1)=="中文");
+    assert(table.at(0,0).empty()&&table.at(1,0).empty());
+    rw::Embedded updated;
+    assert(table.encode(updated));
+    rw::Editor editor;
+    assert(editor.insert_object(original)&&editor.update_object(0,updated));
+    rw::Text value;
+    assert(editor.doc.object_at(0)->cell(1,1,value)&&value=="中文");
+    const uint64_t revision=editor.doc.revision;
+    assert(editor.update_object(0,updated)&&editor.doc.revision==revision);
+    assert(editor.undo()&&editor.doc.object_at(0)->contents==original.contents);
+    assert(editor.redo()&&editor.doc.object_at(0)->contents==updated.contents);
+    assert(table.open(1,rw::MaxTableColumns));
+    assert(!table.change(rw::TableAxis::Column,0,true)&&!table.change(rw::TableAxis::Row,0,false));
+    assert(table.open(rw::MaxTableRows,1));
+    assert(!table.change(rw::TableAxis::Row,0,true)&&!table.change(rw::TableAxis::Column,0,false));
+}
+
+static void test_table_clipboard_quotes_and_expands_at_selection() {
+    rw::TableCells table;
+    assert(table.open(2,2)&&table.set(0,0,"retained",8));
+    const char tsv[]="A\t\"B\tC\"\r\n\"中文\"\"quoted\"\"\nline\"\t\r\n";
+    assert(table.paste(1,1,tsv,sizeof(tsv)-1));
+    assert(table.rows()==3&&table.columns()==3&&table.at(0,0)=="retained");
+    assert(table.at(1,1)=="A"&&table.at(1,2)=="B\tC");
+    assert(table.at(2,1)=="中文\"quoted\"\nline"&&table.at(2,2).empty());
+    rw::Text before,after;
+    assert(table.copy(before));
+    assert(!table.paste(0,0,"\"unterminated",13));
+    assert(!table.paste(1,1,"a\tb\tc\td\te\tf\tg\th",15));
+    assert(table.copy(after)&&before==after);
+    rw::TableCells copied;
+    assert(copied.open(1,1)&&copied.paste(0,0,before.c_str(),before.size()));
+    assert(copied.copy(after)&&before==after&&copied.rows()==3&&copied.columns()==3);
+    assert(copied.open(1,1)&&copied.copy(before)&&before=="\"\"");
+    assert(copied.set(0,0,"clear me",8)&&copied.paste(0,0,before.c_str(),before.size()));
+    assert(copied.at(0,0).empty());
+}
+
+static void test_batch_review_retains_unmodified_content_and_one_undo() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("Hot left cold\nTarget",20));
+    editor.select(0,3);
+    rw::TextStyle bold=editor.typing_style;
+    bold.bold=1;
+    assert(editor.apply_style(bold,rw::Bold));
+    editor.select(4,4);
+    rw::Embedded table{0,rw::EmbeddedKind::Table,1,1,{}};
+    assert(table.contents.set("Original cell")&&editor.insert_object(table));
+    size_t start,end;
+    assert(editor.find("left",true,0,start,end));
+    editor.select(start,end);
+    rw::Text body;
+    assert(body.set("Keep this comment")&&editor.set_comment(SIZE_MAX,body));
+    assert(editor.find("Target",true,0,start,end));
+    editor.select(start,end);
+    assert(editor.apply_heading(editor.typing_style,2));
+    rw::Text title,author;
+    assert(title.set("Original title")&&author.set("Author")&&editor.set_properties(title,author));
+    assert(editor.set_tracking(true));
+    editor.select(0,3); assert(editor.insert_utf8("Temp",4));
+    rw::Embedded edited=table;
+    assert(edited.contents.set("Changed cell")&&editor.update_object(5,edited));
+    assert(editor.find("cold",true,0,start,end));
+    editor.select(start,end); assert(editor.erase(false));
+    assert(editor.find("Target",true,0,start,end));
+    editor.select(start,end); assert(editor.insert_utf8("New\nText",8));
+    assert(editor.doc.changes.size()==4);
+    assert(editor.review_all(true)&&editor.doc.changes.empty()&&editor.doc.track_changes);
+    assert(editor.doc.object_at(5)->contents=="Changed cell");
+    assert(editor.undo()&&editor.doc.changes.size()==4);
+    assert(editor.review_all(false)&&editor.doc.changes.empty()&&editor.doc.track_changes);
+    expect_document_text(editor.doc,"Hot \xef\xbf\xbc" "left cold\nTarget");
+    assert(editor.doc.style_at(0).bold&&!editor.doc.style_at(5).bold);
+    assert(editor.doc.paragraphs[1].style.heading==2);
+    assert(editor.doc.object_at(4)->contents=="Original cell");
+    assert(editor.doc.comments[0].body=="Keep this comment");
+    assert(editor.doc.comments[0].start==5&&editor.doc.comments[0].end==9);
+    assert(editor.doc.title==title&&editor.doc.author==author);
+    assert(editor.undo()&&editor.doc.changes.size()==4);
+    assert(editor.redo()&&editor.doc.changes.empty()&&editor.doc.object_at(4));
+    const uint64_t revision=editor.doc.revision;
+    assert(editor.review_all(false)&&editor.doc.revision==revision);
+}
+
+static void test_batch_review_keeps_style_when_restoring_paragraph_breaks() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("AAAA\nBBBB\nC",11));
+    editor.select(5,5);
+    rw::ParagraphStyle indent;
+    indent.left_indent=20;
+    assert(editor.apply_paragraph(indent,rw::ParaIndent));
+    assert(editor.set_tracking(true));
+    editor.select(3,6);
+    assert(editor.insert_utf8("x",1));
+    editor.select(5,6);
+    assert(editor.insert_utf8("q",1)&&editor.doc.changes.size()==2);
+    rw::Document copy;
+    assert(copy.clone_from(editor.doc));
+    rw::Editor sequential;
+    assert(sequential.replace_document(static_cast<rw::Document &&>(copy)));
+    assert(sequential.review_change(1,false)&&sequential.review_change(0,false));
+    assert(editor.review_all(false));
+    expect_document_text(editor.doc,"AAAA\nBBBB\nC");
+    assert(editor.doc.paragraphs.size()==3);
+    assert(editor.doc.paragraphs[1].style.left_indent==20);
+    for (size_t i=0;i<editor.doc.paragraphs.size();++i)
+        assert(editor.doc.paragraphs[i].style==sequential.doc.paragraphs[i].style);
+}
+
 int main() {
     test_utf8_scalar_validation_and_encoding();
     test_document_invariants_text_and_default_page();
@@ -688,6 +1019,18 @@ int main() {
     test_replace_document_validates_before_swapping();
     test_revision_ids_remain_unique_across_history_branches_and_commit_paths();
     test_revision_exhaustion_does_not_change_history_or_high_water();
+    test_find_and_replace_whole_unicode_words();
+    test_case_change_preserves_selected_styles_and_undo();
+    test_document_properties_use_native_format_and_history();
+    test_find_all_counts_and_caps_non_overlapping_matches();
+    test_format_painter_applies_both_styles_in_one_undo();
+    test_paragraph_navigation_moves_through_blank_paragraphs();
+    test_review_keeps_formatting_objects_and_undo();
+    test_review_adjacent_typing_and_comment_anchors();
+    test_table_structure_preserves_cells_and_undo();
+    test_table_clipboard_quotes_and_expands_at_selection();
+    test_batch_review_retains_unmodified_content_and_one_undo();
+    test_batch_review_keeps_style_when_restoring_paragraph_breaks();
     puts("ok - ReliefWord model behaviors");
     return 0;
 }

@@ -78,6 +78,50 @@ static void test_default_deck_layouts_and_slide_lifecycle() {
     assert(editor.deck.slides[0].background == 0xffffff);
 }
 
+static void test_hidden_slides_navigation_and_history() {
+    Editor editor;
+    assert(editor.add_slide(Layout::Blank));
+    assert(editor.set_notes("hidden", 6));
+    assert(editor.set_slide_hidden(true));
+    assert(editor.add_slide(Layout::Blank));
+    assert(editor.deck.visible_from(1) == 2);
+    assert(editor.deck.visible_before(2) == 0);
+    assert(editor.deck.visible_before(SIZE_MAX) == 2);
+    assert(editor.deck.visible_before(0) == 3);
+    assert(editor.deck.visible_from(3) == 3);
+    editor.current = 1;
+    assert(editor.duplicate_slide());
+    assert(editor.deck.slides[2].hidden && editor.deck.slides[2].notes == "hidden");
+    assert(editor.move_slide(1));
+    assert(editor.current == 3 && editor.deck.slides[3].hidden);
+    assert(editor.set_slide_hidden(false));
+    assert(editor.deck.visible_before(SIZE_MAX) == 3);
+    assert(editor.undo() && editor.deck.slides[3].hidden);
+    assert(editor.redo() && !editor.deck.slides[3].hidden);
+}
+
+static void test_distribute_objects_and_align_to_slide() {
+    Editor editor;
+    uint32_t a = add_object(editor, make_object("a", 20, 30, 50, 30));
+    uint32_t b = add_object(editor, make_object("b", 85, 75, 30, 50));
+    uint32_t c = add_object(editor, make_object("c", 310, 290, 40, 40));
+    editor.select_all();
+    assert(editor.distribute_selected(true) && editor.distribute_selected(false));
+    const Rect middle = editor.deck.object(0, b)->rect;
+    assert(middle.x == 175 && middle.y == 150);
+    assert(editor.deck.object(0, a)->rect.x == 20 && editor.deck.object(0, c)->rect.x == 310);
+    assert(editor.undo() && editor.deck.object(0, b)->rect.y == 75);
+    assert(editor.redo() && editor.deck.object(0, b)->rect.y == 150);
+    editor.select(b);
+    assert(editor.align_selected(Align::CenterX, true));
+    assert(editor.align_selected(Align::Bottom, true));
+    assert(editor.deck.object(0, b)->rect.x == 465 && editor.deck.object(0, b)->rect.y == 490);
+    editor.select_all();
+    assert(editor.align_selected(Align::Left));
+    const uint64_t before = editor.deck.revision;
+    assert(!editor.distribute_selected(true) && editor.deck.revision == before);
+}
+
 static void test_object_ids_text_and_immutable_image_copy_paste() {
     Editor source;
     const char rgba[] = {char(0), char(1), char(2), char(255), char(5), char(6), char(7), char(8)};
@@ -366,6 +410,163 @@ static void test_undo_restores_live_selection_and_current_page() {
     assert(direct_page.deck.object(0, page_object)->rect.x == 20);
 }
 
+static void test_find_and_replace_slide_text() {
+    Editor editor;
+    const uint32_t one = add_object(editor, make_object("猫 猫 TOP", 20, 20));
+    assert(editor.set_notes("猫", strlen("猫")));
+    assert(editor.add_slide(Layout::Blank));
+    const uint32_t two = add_object(editor, make_object("TOP 猫", 20, 20));
+    assert(editor.set_slide_hidden(true));
+    Text cat, dog, lower, empty;
+    assert(cat.set("猫") && dog.set("狗") && lower.set("top"));
+    assert(!editor.find_text(lower, 0).object);
+    TextMatch match = editor.find_text(cat, 0);
+    assert(match.object == one && match.offset == 0 && match.slide == 0);
+    match.offset += cat.size();
+    match = editor.find_text(cat, 0, match);
+    assert(match.object == one && match.offset == 4);
+    size_t replaced = 0;
+    assert(editor.replace_text(cat, empty, replaced, &match) && replaced == 1);
+    assert(editor.deck.object(0, one)->text == "猫  TOP");
+    match = editor.find_text(cat, 0, match);
+    assert(match.object == two && match.offset == 4 && match.slide == 1);
+    match.offset += cat.size();
+    assert(!editor.find_text(cat, 0, match, false).object);
+    match = editor.find_text(cat, 0, match);
+    assert(match.object == one && match.offset == 0);
+    assert(editor.replace_text(cat, dog, replaced) && replaced == 2);
+    assert(editor.deck.object(0, one)->text == "狗  TOP");
+    assert(editor.deck.object(1, two)->text == "TOP 狗");
+    assert(editor.deck.slides[0].notes == "猫");
+    assert(editor.undo() && editor.deck.object(0, one)->text == "猫  TOP");
+    assert(editor.redo() && editor.deck.object(1, two)->text == "TOP 狗");
+}
+
+static void test_replace_all_failure_preserves_every_slide() {
+    Editor editor;
+    const uint32_t one = add_object(editor, make_object("a", 20, 20));
+    assert(editor.add_slide(Layout::Blank));
+    char original[MaxTextBytes + 1];
+    memset(original, 'a', MaxTextBytes);
+    original[MaxTextBytes] = '\0';
+    const uint32_t two = add_object(editor, make_object(original, 20, 20));
+    Text term, replacement;
+    assert(term.set("a") && replacement.set("aa"));
+    const uint64_t revision = editor.deck.revision;
+    size_t replaced = 0;
+    assert(!editor.replace_text(term, replacement, replaced));
+    assert(!replaced && editor.deck.revision == revision);
+    assert(editor.deck.object(0, one)->text == "a" && editor.deck.object(1, two)->text == original);
+    assert(editor.replace_text(term, term, replaced) && replaced == MaxTextBytes + 1);
+    assert(editor.deck.revision == revision);
+}
+
+static void test_slide_numbering_and_history() {
+    Editor editor;
+    assert(editor.deck.numbering == SlideNumbering::Disabled);
+    assert(editor.set_numbering(SlideNumbering::AfterFirst));
+    assert(editor.add_slide(Layout::Blank));
+    assert(editor.deck.numbering == SlideNumbering::AfterFirst);
+    assert(editor.undo() && editor.undo() && editor.deck.numbering == SlideNumbering::Disabled);
+    assert(editor.redo() && editor.deck.numbering == SlideNumbering::AfterFirst);
+}
+
+static void test_configured_timing_and_visible_loop() {
+    Editor editor;
+    assert(editor.add_slide(Layout::Blank));
+    assert(editor.set_slide_hidden(true));
+    assert(editor.add_slide(Layout::Blank));
+    assert(editor.deck.next_in_show(0) == 2 && editor.deck.next_in_show(2) == 3);
+    assert(editor.deck.previous_in_show(0) == 0 && editor.deck.previous_in_show(3) == 2);
+    assert(editor.set_show_timing(7, false, false));
+    assert(editor.deck.slides[0].advance_seconds == 0 && editor.deck.slides[2].advance_seconds == 7);
+    assert(editor.set_show_timing(8, true, true));
+    for (size_t i = 0; i < editor.deck.slides.size(); ++i) assert(editor.deck.slides[i].advance_seconds == 8);
+    assert(editor.deck.next_in_show(2) == 0 && editor.deck.previous_in_show(0) == 2);
+    assert(!editor.set_show_timing(MaxSlideAdvanceSeconds + 1, false, false) && editor.deck.loop_show);
+    assert(editor.undo() && !editor.deck.loop_show && editor.deck.slides[2].advance_seconds == 7);
+    assert(editor.redo() && editor.deck.loop_show && editor.deck.slides[1].advance_seconds == 8);
+    assert(editor.duplicate_slide() && editor.deck.slides[3].advance_seconds == 8);
+}
+
+static void test_shared_master_lifecycle() {
+    Editor editor;
+    const uint32_t id = add_object(editor, make_object("Shared title", 20, 20));
+    assert(editor.set_background(0x123456));
+    assert(!editor.set_master(MasterAction::InheritCurrent));
+    assert(editor.set_master(MasterAction::UseCurrent));
+    assert(editor.deck.slides[0].hidden && editor.deck.master_for(0) == nullptr);
+    assert(editor.add_slide(Layout::Blank) && editor.deck.master_for(1) == &editor.deck.slides[0]);
+    assert(editor.set_background(0xabcdef) && editor.deck.slides[1].override_background);
+    assert(editor.set_master(MasterAction::InheritCurrent) && !editor.deck.slides[1].override_background);
+    assert(editor.set_text(id, "Updated", 7) && editor.deck.master_for(1)->objects[0].text == "Updated");
+    assert(editor.move_slide(-1) && editor.deck.master_for(0) == &editor.deck.slides[1]);
+    assert(editor.set_master(MasterAction::DetachCurrent) && !editor.deck.master_for(0));
+    assert(editor.set_master(MasterAction::InheritAll) && editor.deck.master_for(0));
+    editor.current = 1;
+    assert(editor.duplicate_slide() && !editor.deck.slides[2].is_master && !editor.deck.slides[2].hidden);
+    editor.current = 1;
+    assert(editor.delete_slide() && !editor.deck.master_slide() && !editor.deck.slides[0].inherits_master);
+    assert(editor.undo() && editor.deck.master_for(0));
+}
+
+static void test_animated_objects_and_transition_history() {
+    Editor editor;
+    const uint32_t first = add_object(editor, make_object("1", 20, 20));
+    assert(editor.set_animation(ObjectAnimation::Appear));
+    const uint32_t second = add_object(editor, make_object("2", 35, 35));
+    assert(editor.set_animation(ObjectAnimation::FlyIn));
+    assert(editor.deck.slides[0].animation_count() == 2);
+    assert(editor.deck.slides[0].animation_at(0) == ObjectAnimation::Appear);
+    assert(editor.deck.slides[0].animation_at(1) == ObjectAnimation::FlyIn);
+    assert(editor.deck.slides[0].animation_at(2) == ObjectAnimation::Disabled);
+    editor.select(first);
+    assert(editor.layer_selected(Layer::Top));
+    assert(editor.deck.slides[0].animation_at(0) == ObjectAnimation::FlyIn);
+    assert(editor.set_animation(ObjectAnimation::Disabled));
+    assert(editor.deck.object(0, second)->animation == ObjectAnimation::FlyIn);
+    assert(editor.add_slide(Layout::Blank) && editor.set_transition(SlideTransition::Wipe, true));
+    assert(editor.deck.slides[0].transition == SlideTransition::Wipe);
+    assert(editor.set_transition(SlideTransition::Push, false) && editor.deck.slides[1].transition == SlideTransition::Push);
+    assert(editor.undo() && editor.deck.slides[1].transition == SlideTransition::Wipe);
+}
+
+static void test_animation_sequence_and_independent_order() {
+    Editor editor;
+    add_object(editor, make_object("first layer", 20, 20));
+    assert(editor.set_animation(ObjectAnimation::FlyIn, {AnimationTrigger::WithPrevious, 0, 100, 700}));
+    add_object(editor, make_object("second layer", 25, 25));
+    assert(editor.set_animation(ObjectAnimation::Appear, {AnimationTrigger::OnClick, 0, 200, 350}));
+    add_object(editor, make_object("third layer", 30, 30));
+    assert(editor.set_animation(ObjectAnimation::FlyIn, {AnimationTrigger::AfterPrevious, 0, 100, 500}));
+    const Slide &slide = editor.deck.slides[0];
+    Array<Object> order;
+    const unsigned requested[] = {1, 0, 2};
+    for (const unsigned i : requested) {
+        Object object = slide.objects[i];
+        object.timing.order = static_cast<uint16_t>(order.size() + 1);
+        assert(order.push(object));
+    }
+    assert(editor.update_objects(order));
+    AnimationPlan plan;
+    plan.build(editor.deck.slides[0]);
+    assert(plan.count == 3 && plan.group_count == 2 && plan.groups[1].total_ms == 1600);
+    float frame[MaxObjectsPerSlide];
+    plan.frame(0, 999, frame);
+    assert(frame[0] < 0 && frame[1] < 0 && frame[2] < 0);
+    plan.frame(1, 200, frame);
+    assert(frame[1] == 1 && frame[0] < 0 && frame[2] < 0);
+    plan.frame(1, 650, frame);
+    assert(frame[0] == 0.5f && frame[1] == 1 && frame[2] < 0);
+    plan.frame(1, 1350, frame);
+    assert(frame[0] == 1 && frame[1] == 1 && frame[2] == 0.5f);
+    assert(editor.undo());
+    plan.build(editor.deck.slides[0]);
+    assert(plan.groups[0].count == 1 && plan.groups[0].total_ms == 800);
+    plan.frame(1, 1000, frame);
+    assert(frame[0] == 1 && frame[1] == 1 && frame[2] == 1);
+}
+
 #ifdef RP_TEST_TRACK_ALLOCATIONS
 static void test_history_commit_does_not_reclone_retained_decks() {
     Editor editor;
@@ -442,6 +643,8 @@ int main(int argc, char **argv) {
         return 0;
     }
     test_default_deck_layouts_and_slide_lifecycle();
+    test_hidden_slides_navigation_and_history();
+    test_distribute_objects_and_align_to_slide();
     test_object_ids_text_and_immutable_image_copy_paste();
     test_atomic_rejection_validation_and_binary_text_equality();
     test_all_alignment_and_layer_operations_preserve_selection_order();
@@ -451,6 +654,13 @@ int main(int argc, char **argv) {
     test_deleted_images_release_asset_slots();
     test_nonfinal_slide_deletion_compacts_assets_and_undo_keeps_them();
     test_undo_restores_live_selection_and_current_page();
+    test_find_and_replace_slide_text();
+    test_replace_all_failure_preserves_every_slide();
+    test_slide_numbering_and_history();
+    test_configured_timing_and_visible_loop();
+    test_shared_master_lifecycle();
+    test_animated_objects_and_transition_history();
+    test_animation_sequence_and_independent_order();
 #ifdef RP_TEST_TRACK_ALLOCATIONS
     test_history_commit_does_not_reclone_retained_decks();
     test_failed_history_commits_preserve_document_and_redo();

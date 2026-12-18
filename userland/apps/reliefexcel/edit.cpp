@@ -1,6 +1,9 @@
 #include "model.h"
+#include "document.h"
 #include "formula.h"
+#include "pivot_data.h"
 #include <ctype.h>
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +30,9 @@ struct SheetMeta {
     Array<Range> merges;
     Array<int> column_widths, row_heights;
     Array<FilterTerm> filters;
+    Array<ConditionalRule> conditional_rules;
+    Array<ChartDefinition> charts;
+    Array<ValidationRule> validation_rules;
     Range filter_range;
     bool filter_enabled = false, filter_header = true;
     bool freeze_row = false, freeze_column = false, gridlines = true;
@@ -120,23 +126,18 @@ class MutationPlan {
     Array<uint32_t> index_;
     size_t final_count_;
 
-    static uint32_t coordinate_key(int row, int col) {
-        return static_cast<uint32_t>(row * MaxCols + col);
-    }
-
-    static size_t hash_key(uint32_t key, size_t mask) {
-        uint32_t mixed = key;
-        mixed ^= mixed >> 16;
-        mixed *= 0x7feb352du;
-        mixed ^= mixed >> 15;
-        mixed *= 0x846ca68bu;
-        mixed ^= mixed >> 16;
-        return static_cast<size_t>(mixed) & mask;
+    static size_t hash_key(uint64_t key, size_t mask) {
+        key ^= key >> 30;
+        key *= UINT64_C(0xbf58476d1ce4e5b9);
+        key ^= key >> 27;
+        key *= UINT64_C(0x94d049bb133111eb);
+        key ^= key >> 31;
+        return static_cast<size_t>(key) & mask;
     }
 
     bool find(int row, int col, size_t &change_index, size_t &slot) const {
         if (index_.empty()) return false;
-        const uint32_t key = coordinate_key(row, col);
+        const uint64_t key = coordinate_key(row, col);
         const size_t mask = index_.size() - 1;
         slot = hash_key(key, mask);
         while (index_[slot]) {
@@ -224,12 +225,13 @@ public:
             final_count_ = next_count;
             return true;
         }
-        if (!prepare_insert() || find(row, col, found_index, slot)) return false;
         Change change;
         change.row = row;
         change.col = col;
         change.before = read_state(book_, sheet_, row, col);
         change.after = static_cast<CellState &&>(after);
+        if (same_cell_value(change.before, change.after)) return true;
+        if (!prepare_insert() || find(row, col, found_index, slot)) return false;
         size_t next_count = final_count_;
         if (change.before.present && !change.after.present) --next_count;
         else if (!change.before.present && change.after.present) ++next_count;
@@ -258,51 +260,26 @@ public:
     }
 };
 
-bool clone_meta(const Sheet &sheet, SheetMeta &meta) {
-    Array<Range> merges;
-    Array<int> widths, heights;
-    Array<FilterTerm> filters;
-    if (!merges.clone_from(sheet.merges) || !widths.clone_from(sheet.column_widths) ||
-        !heights.clone_from(sheet.row_heights) || !filters.clone_from(sheet.filters)) return false;
-    meta.merges.swap(merges);
-    meta.column_widths.swap(widths);
-    meta.row_heights.swap(heights);
-    meta.filters.swap(filters);
-    meta.filter_range = sheet.filter_range;
-    meta.filter_enabled = sheet.filter_enabled;
-    meta.filter_header = sheet.filter_header;
-    meta.freeze_row = sheet.freeze_row;
-    meta.freeze_column = sheet.freeze_column;
-    meta.gridlines = sheet.gridlines;
-    meta.zoom = sheet.zoom;
-    meta.cursor_row = sheet.cursor_row;
-    meta.cursor_col = sheet.cursor_col;
-    meta.scroll_row = sheet.scroll_row;
-    meta.scroll_col = sheet.scroll_col;
-    return true;
-}
-
-bool clone_meta(const SheetMeta &source, SheetMeta &meta) {
-    Array<Range> merges;
-    Array<int> widths, heights;
-    Array<FilterTerm> filters;
-    if (!merges.clone_from(source.merges) || !widths.clone_from(source.column_widths) ||
-        !heights.clone_from(source.row_heights) || !filters.clone_from(source.filters)) return false;
-    meta.merges.swap(merges);
-    meta.column_widths.swap(widths);
-    meta.row_heights.swap(heights);
-    meta.filters.swap(filters);
-    meta.filter_range = source.filter_range;
-    meta.filter_enabled = source.filter_enabled;
-    meta.filter_header = source.filter_header;
-    meta.freeze_row = source.freeze_row;
-    meta.freeze_column = source.freeze_column;
-    meta.gridlines = source.gridlines;
-    meta.zoom = source.zoom;
-    meta.cursor_row = source.cursor_row;
-    meta.cursor_col = source.cursor_col;
-    meta.scroll_row = source.scroll_row;
-    meta.scroll_col = source.scroll_col;
+template<class Source>
+bool clone_meta(const Source &source, SheetMeta &meta) {
+    SheetMeta next;
+    if (!next.merges.clone_from(source.merges) || !next.column_widths.clone_from(source.column_widths) ||
+        !next.row_heights.clone_from(source.row_heights) || !next.filters.clone_from(source.filters) ||
+        !next.conditional_rules.clone_from(source.conditional_rules) ||
+        !next.charts.clone_from(source.charts) ||
+        !next.validation_rules.clone_from(source.validation_rules)) return false;
+    next.filter_range = source.filter_range;
+    next.filter_enabled = source.filter_enabled;
+    next.filter_header = source.filter_header;
+    next.freeze_row = source.freeze_row;
+    next.freeze_column = source.freeze_column;
+    next.gridlines = source.gridlines;
+    next.zoom = source.zoom;
+    next.cursor_row = source.cursor_row;
+    next.cursor_col = source.cursor_col;
+    next.scroll_row = source.scroll_row;
+    next.scroll_col = source.scroll_col;
+    meta = static_cast<SheetMeta &&>(next);
     return true;
 }
 
@@ -314,7 +291,9 @@ bool equal_meta(const SheetMeta &a, const SheetMeta &b) {
         a.gridlines != b.gridlines || a.zoom != b.zoom || a.cursor_row != b.cursor_row ||
         a.cursor_col != b.cursor_col || a.scroll_row != b.scroll_row || a.scroll_col != b.scroll_col ||
         a.merges.size() != b.merges.size() || a.column_widths.size() != b.column_widths.size() ||
-        a.row_heights.size() != b.row_heights.size() || a.filters.size() != b.filters.size()) return false;
+        a.row_heights.size() != b.row_heights.size() || a.filters.size() != b.filters.size() ||
+        a.conditional_rules.size() != b.conditional_rules.size() ||
+        a.charts.size() != b.charts.size() || a.validation_rules.size() != b.validation_rules.size()) return false;
     for (size_t i = 0; i < a.merges.size(); ++i) {
         if (a.merges[i].r1 != b.merges[i].r1 || a.merges[i].c1 != b.merges[i].c1 ||
             a.merges[i].r2 != b.merges[i].r2 || a.merges[i].c2 != b.merges[i].c2) return false;
@@ -324,6 +303,12 @@ bool equal_meta(const SheetMeta &a, const SheetMeta &b) {
     for (size_t i = 0; i < a.filters.size(); ++i)
         if (a.filters[i].column != b.filters[i].column || a.filters[i].operation != b.filters[i].operation ||
             !(a.filters[i].query == b.filters[i].query)) return false;
+    for (size_t i = 0; i < a.conditional_rules.size(); ++i)
+        if (!(a.conditional_rules[i] == b.conditional_rules[i])) return false;
+    for (size_t i = 0; i < a.charts.size(); ++i)
+        if (!(a.charts[i] == b.charts[i])) return false;
+    for (size_t i = 0; i < a.validation_rules.size(); ++i)
+        if (!(a.validation_rules[i] == b.validation_rules[i])) return false;
     return true;
 }
 
@@ -332,6 +317,9 @@ void install_meta(Sheet &sheet, SheetMeta &&meta) {
     sheet.column_widths.swap(meta.column_widths);
     sheet.row_heights.swap(meta.row_heights);
     sheet.filters.swap(meta.filters);
+    sheet.conditional_rules.swap(meta.conditional_rules);
+    sheet.charts.swap(meta.charts);
+    sheet.validation_rules.swap(meta.validation_rules);
     sheet.filter_range = meta.filter_range;
     sheet.filter_enabled = meta.filter_enabled;
     sheet.filter_header = meta.filter_header;
@@ -348,6 +336,7 @@ void install_meta(Sheet &sheet, SheetMeta &&meta) {
 bool apply_cells(Workbook &book, uint32_t sheet_id, const Array<CellState> &states) {
     Sheet *sheet = book.sheet(sheet_id);
     if (!sheet) return false;
+    if (states.empty()) return true;
     const Array<Cell> &cells = sheet->cells;
     size_t additions = 0, deletions = 0;
     size_t cell_at = 0, state_at = 0;
@@ -410,12 +399,30 @@ bool apply_cells(Workbook &book, uint32_t sheet_id, const Array<CellState> &stat
     return true;
 }
 
+bool validate_changes(Editor &editor, const Workbook &book, const MutationPlan &plan) {
+    const Sheet *sheet = book.sheet(plan.sheet());
+    if (!sheet || sheet->validation_rules.empty()) return true;
+    for (size_t i = 0; i < plan.size(); ++i) {
+        const Change &change = plan[i];
+        if (!change.after.present || change.after.cell.input.empty() ||
+            (change.before.cell.input == change.after.cell.input &&
+             change.before.cell.literal == change.after.cell.literal)) continue;
+        const ValidationRule *rule = sheet->validation_rule(change.row, change.col);
+        if (rule && !rule->accepts(change.after.cell.input.c_str(), change.after.cell.literal)) {
+            set_error(editor, "The value must be one of the allowed list entries");
+            return false;
+        }
+    }
+    return true;
+}
+
 template<class HistoryType>
 bool commit_plan(Editor &editor, HistoryType *history, MutationPlan &plan,
                  uint32_t meta_sheet = 0, const SheetMeta *before_meta = nullptr,
                  SheetMeta *after_meta = nullptr) {
     plan.compact();
     if (!plan.size() && !meta_sheet) return true;
+    if (!validate_changes(editor, editor.book, plan)) return false;
     Sheet *target = meta_sheet ? editor.book.sheet(meta_sheet) : nullptr;
     if (meta_sheet && (!target || !before_meta || !after_meta)) {
         set_error(editor, "工作表已不存在");
@@ -447,64 +454,12 @@ bool commit_plan(Editor &editor, HistoryType *history, MutationPlan &plan,
         if (meta_sheet) {
             command.has_meta = true;
             command.meta_sheet = meta_sheet;
-            if (!command.before_meta.merges.clone_from(before_meta->merges) ||
-                !command.before_meta.column_widths.clone_from(before_meta->column_widths) ||
-                !command.before_meta.row_heights.clone_from(before_meta->row_heights) ||
-                !command.before_meta.filters.clone_from(before_meta->filters) ||
-                !command.after_meta.merges.clone_from(after_meta->merges) ||
-                !command.after_meta.column_widths.clone_from(after_meta->column_widths) ||
-                !command.after_meta.row_heights.clone_from(after_meta->row_heights) ||
-                !command.after_meta.filters.clone_from(after_meta->filters)) {
+            if (!clone_meta(*before_meta, command.before_meta) ||
+                !clone_meta(*after_meta, command.after_meta) ||
+                !clone_meta(*after_meta, staged_meta)) {
                 set_error(editor, "内存不足，操作未执行");
                 return false;
             }
-            command.before_meta.filter_range = before_meta->filter_range;
-            command.before_meta.filter_enabled = before_meta->filter_enabled;
-            command.before_meta.filter_header = before_meta->filter_header;
-            command.before_meta.freeze_row = before_meta->freeze_row;
-            command.before_meta.freeze_column = before_meta->freeze_column;
-            command.before_meta.gridlines = before_meta->gridlines;
-            command.before_meta.zoom = before_meta->zoom;
-            command.before_meta.cursor_row = before_meta->cursor_row;
-            command.before_meta.cursor_col = before_meta->cursor_col;
-            command.before_meta.scroll_row = before_meta->scroll_row;
-            command.before_meta.scroll_col = before_meta->scroll_col;
-            command.after_meta.filter_range = after_meta->filter_range;
-            command.after_meta.filter_enabled = after_meta->filter_enabled;
-            command.after_meta.filter_header = after_meta->filter_header;
-            command.after_meta.freeze_row = after_meta->freeze_row;
-            command.after_meta.freeze_column = after_meta->freeze_column;
-            command.after_meta.gridlines = after_meta->gridlines;
-            command.after_meta.zoom = after_meta->zoom;
-            command.after_meta.cursor_row = after_meta->cursor_row;
-            command.after_meta.cursor_col = after_meta->cursor_col;
-            command.after_meta.scroll_row = after_meta->scroll_row;
-            command.after_meta.scroll_col = after_meta->scroll_col;
-            if (!clone_meta(*target, staged_meta)) {
-                set_error(editor, "内存不足，操作未执行");
-                return false;
-            }
-            // staged_meta currently contains the old state; replace its arrays with the new state.
-            SheetMeta new_staged;
-            if (!new_staged.merges.clone_from(after_meta->merges) ||
-                !new_staged.column_widths.clone_from(after_meta->column_widths) ||
-                !new_staged.row_heights.clone_from(after_meta->row_heights) ||
-                !new_staged.filters.clone_from(after_meta->filters)) {
-                set_error(editor, "内存不足，操作未执行");
-                return false;
-            }
-            new_staged.filter_range = after_meta->filter_range;
-            new_staged.filter_enabled = after_meta->filter_enabled;
-            new_staged.filter_header = after_meta->filter_header;
-            new_staged.freeze_row = after_meta->freeze_row;
-            new_staged.freeze_column = after_meta->freeze_column;
-            new_staged.gridlines = after_meta->gridlines;
-            new_staged.zoom = after_meta->zoom;
-            new_staged.cursor_row = after_meta->cursor_row;
-            new_staged.cursor_col = after_meta->cursor_col;
-            new_staged.scroll_row = after_meta->scroll_row;
-            new_staged.scroll_col = after_meta->scroll_col;
-            staged_meta = static_cast<SheetMeta &&>(new_staged);
         }
         states = &command.after_cells;
     } else {
@@ -542,6 +497,8 @@ void swap_workbooks(Workbook &a, Workbook &b) {
     uint32_t value = a.next_id; a.next_id = b.next_id; b.next_id = value;
     value = a.active_id; a.active_id = b.active_id; b.active_id = value;
     uint64_t revision = a.revision; a.revision = b.revision; b.revision = revision;
+    uint64_t clock_revision = a.clock_revision; a.clock_revision = b.clock_revision; b.clock_revision = clock_revision;
+    double clock_serial = a.clock_serial; a.clock_serial = b.clock_serial; b.clock_serial = clock_serial;
 }
 
 template<class HistoryType>
@@ -568,6 +525,12 @@ bool commit_snapshot(Editor &editor, HistoryType *history, Workbook &&candidate)
 
 bool range_overlaps(const Range &a, const Range &b) {
     return a.r1 <= b.r2 && b.r1 <= a.r2 && a.c1 <= b.c2 && b.c1 <= a.c2;
+}
+
+bool intersects_merge(const Sheet &sheet, Range range) {
+    for (size_t i = 0; i < sheet.merges.size(); ++i)
+        if (range_overlaps(sheet.merges[i], range)) return true;
+    return false;
 }
 
 bool ranges_equal(const Range &a, const Range &b) {
@@ -644,6 +607,24 @@ int compare_values(const Value &a, const Value &b) {
     return 0;
 }
 
+uint64_t hash_duplicate_key(uint64_t hash, const Value &value) {
+    constexpr uint64_t prime = UINT64_C(1099511628211);
+    hash = (hash ^ static_cast<uint8_t>(value.kind)) * prime;
+    if (value.kind == ValueKind::Number) {
+        // Positive and negative zero compare equal.
+        const double number = value.number == 0 ? 0 : value.number;
+        uint64_t bits;
+        memcpy(&bits, &number, sizeof(bits));
+        for (unsigned shift = 0; shift < 64; shift += 8)
+            hash = (hash ^ static_cast<uint8_t>(bits >> shift)) * prime;
+    } else {
+        const unsigned char *text = reinterpret_cast<const unsigned char *>(value.text.c_str());
+        for (; *text; ++text)
+            hash = (hash ^ (*text < 0x80 ? tolower(*text) : *text)) * prime;
+    }
+    return hash * prime;
+}
+
 bool adjust_range_axis(Range &range, bool rows, int first, int count, bool deleted) {
     int &start = rows ? range.r1 : range.c1;
     int &end = rows ? range.r2 : range.c2;
@@ -666,14 +647,67 @@ bool adjust_range_axis(Range &range, bool rows, int first, int count, bool delet
     return true;
 }
 
+bool adjust_pivot_range(Range &range, bool rows, int first, int count, bool deleted) {
+    if (adjust_range_axis(range, rows, first, count, deleted)) return true;
+    if (deleted) return false;
+    (rows ? range.r2 : range.c2) = (rows ? MaxRows : MaxCols) - 1;
+    return range.valid();
+}
+
+void adjust_pivot_output(Sheet &sheet, bool rows, int first, int count, bool deleted) {
+    if (!sheet.pivot.source_sheet) return;
+    if (!adjust_pivot_range(sheet.pivot.output, rows, first, count, deleted)) {
+        sheet.pivot = PivotDefinition{};
+        sheet.pivot_cells.clear();
+        return;
+    }
+    const int end = first + count - 1;
+    const int limit = rows ? MaxRows : MaxCols;
+    size_t kept = 0;
+    for (size_t i = 0; i < sheet.pivot_cells.size(); ++i) {
+        PivotOwnedCell cell = sheet.pivot_cells[i];
+        int &coordinate = rows ? cell.row : cell.col;
+        if (coordinate >= first) {
+            if (deleted && coordinate <= end) continue;
+            coordinate += deleted ? -count : count;
+            if (coordinate >= limit) continue;
+        }
+        sheet.pivot_cells[kept++] = cell;
+    }
+    sheet.pivot_cells.resize(kept);
+    if (sheet.pivot_cells.empty()) sheet.pivot = PivotDefinition{};
+}
+
+void adjust_pivot_sources(Workbook &book, uint32_t source_sheet, bool rows, int first, int count, bool deleted) {
+    const int end = first + count - 1;
+    for (size_t i = 0; i < book.sheets.size(); ++i) {
+        PivotDefinition &original = book.sheets[i].pivot;
+        if (original.source_sheet != source_sheet || original.broken) continue;
+        PivotDefinition changed = original;
+        auto track_column = [&](int &column) {
+            if (column < first) return true;
+            if (deleted && column <= end) return false;
+            column += deleted ? -count : count;
+            return true;
+        };
+        const bool remove_headers = rows && deleted && changed.source.r1 >= first && changed.source.r1 <= end;
+        if (remove_headers || !adjust_pivot_range(changed.source, rows, first, count, deleted) ||
+            (!rows && (!track_column(changed.row_field) || !track_column(changed.column_field) ||
+                       !track_column(changed.value_field))) || !changed.valid()) {
+            original.broken = true;
+        } else original = static_cast<PivotDefinition &&>(changed);
+    }
+}
+
 bool adjust_dimensions(Array<int> &values, int first, int count, bool deleted, int limit) {
     if (values.empty()) return true;
     if (!deleted) {
         if (first >= static_cast<int>(values.size())) return true;
-        if (values.size() + static_cast<size_t>(count) > static_cast<size_t>(limit)) return false;
-        if (static_cast<size_t>(count) > SIZE_MAX - values.size()) return false;
-        if (!values.reserve(values.size() + static_cast<size_t>(count))) return false;
-        for (int i = 0; i < count; ++i) if (!values.insert(static_cast<size_t>(first), 0)) return false;
+        const size_t size = values.size();
+        if (size + static_cast<size_t>(count) > static_cast<size_t>(limit) ||
+            !values.resize(size + static_cast<size_t>(count))) return false;
+        memmove(values.data() + first + count, values.data() + first, (size - first) * sizeof(int));
+        for (int i = 0; i < count; ++i) values[first + i] = 0;
         return true;
     }
     if (first >= static_cast<int>(values.size())) return true;
@@ -715,7 +749,11 @@ bool adjust_sheet_for_axis(Sheet &sheet, bool rows, int first, int count, bool d
     }
     if (sheet.filter_enabled) {
         bool valid = adjust_range_axis(sheet.filter_range, rows, first, count, deleted);
-        if (!valid) { sheet.filter_enabled = false; sheet.filters.clear(); }
+        if (!valid) {
+            sheet.filter_enabled = false;
+            sheet.filter_range = Range{};
+            sheet.filters.clear();
+        }
         if (!rows) {
             for (size_t i = 0; i < sheet.filters.size();) {
                 FilterTerm &term = sheet.filters[i];
@@ -726,12 +764,31 @@ bool adjust_sheet_for_axis(Sheet &sheet, bool rows, int first, int count, bool d
             }
         }
     }
+    auto move_ranges = [&](auto &items, auto member) {
+        for (size_t i = 0; i < items.size();) {
+            Range &range = items[i].*member;
+            if (!adjust_range_axis(range, rows, first, count, deleted)) {
+                if (!deleted) (rows ? range.r2 : range.c2) = (rows ? MaxRows : MaxCols) - 1;
+                if (deleted || !range.valid()) {
+                    items.erase(i);
+                    continue;
+                }
+            }
+            ++i;
+        }
+    };
+    move_ranges(sheet.conditional_rules, &ConditionalRule::range);
+    move_ranges(sheet.charts, &ChartDefinition::source);
+    move_ranges(sheet.validation_rules, &ValidationRule::range);
+    adjust_pivot_output(sheet, rows, first, count, deleted);
     int &cursor = rows ? sheet.cursor_row : sheet.cursor_col;
     int &scroll = rows ? sheet.scroll_row : sheet.scroll_col;
     if (!deleted) {
         if (cursor >= first) cursor += count;
         if (scroll >= first) scroll += count;
-        if (cursor >= (rows ? MaxRows : MaxCols) || scroll >= (rows ? MaxRows : MaxCols)) return false;
+        const int last = (rows ? MaxRows : MaxCols) - 1;
+        if (cursor > last) cursor = last;
+        if (scroll > last) scroll = last;
     } else {
         if (cursor >= first && cursor <= end) cursor = first < (rows ? MaxRows : MaxCols) ? first : (rows ? MaxRows : MaxCols) - 1;
         else if (cursor > end) cursor -= count;
@@ -786,8 +843,7 @@ bool Editor::style_range(uint32_t sheet_id, Range range, const Style &style) {
     if (!sheet || !range.valid()) { set_error(*this, "格式范围无效"); return false; }
     MutationPlan plan(book, sheet_id);
     if (!(style == Style{})) {
-        size_t area = static_cast<size_t>(range.r2 - range.r1 + 1) *
-            static_cast<size_t>(range.c2 - range.c1 + 1);
+        const uint64_t area = range.area();
         size_t present = 0;
         for (size_t i = 0; i < sheet->cells.size(); ++i)
             if (range.contains(sheet->cells[i].row, sheet->cells[i].col)) ++present;
@@ -838,6 +894,10 @@ bool Editor::patch_style(uint32_t sheet_id, Range range, const Style &patch, uin
         return false;
     }
     if (!mask) { set_error(*this, nullptr); return true; }
+    if (range.area() > MaxDenseRange) {
+        set_error(*this, "The selection is too large for this operation");
+        return false;
+    }
 
     MutationPlan plan(book, sheet_id);
     const unsigned total = static_cast<unsigned>(range.r2 - range.r1 + 1);
@@ -871,7 +931,7 @@ bool Editor::patch_style(uint32_t sheet_id, Range range, const Style &patch, uin
     return commit_plan(*this, history_, plan);
 }
 
-bool Editor::clear_range(uint32_t sheet_id, Range range) {
+bool Editor::clear_range(uint32_t sheet_id, Range range, bool clear_formats) {
     Sheet *sheet = book.sheet(sheet_id);
     if (!sheet || !range.valid()) { set_error(*this, "清除范围无效"); return false; }
     MutationPlan plan(book, sheet_id);
@@ -879,10 +939,11 @@ bool Editor::clear_range(uint32_t sheet_id, Range range) {
     if (!report_progress(*this, 0, static_cast<unsigned>(total))) return false;
     for (size_t i = 0; i < sheet->cells.size(); ++i) {
         const Cell &cell = sheet->cells[i];
-        if (!range.contains(cell.row, cell.col)) continue;
-        CellState after;
-        make_clear_state(book, sheet_id, cell.row, cell.col, after);
-        if (!plan.set(cell.row, cell.col, after)) { set_error(*this, "内存不足，操作未执行"); return false; }
+        if (range.contains(cell.row, cell.col)) {
+            CellState after;
+            if (!clear_formats) make_clear_state(book, sheet_id, cell.row, cell.col, after);
+            if (!plan.set(cell.row, cell.col, after)) { set_error(*this, "内存不足，操作未执行"); return false; }
+        }
         if ((i & 255u) == 255u && !report_progress(*this, static_cast<unsigned>(i + 1), static_cast<unsigned>(total))) return false;
     }
     if (!report_progress(*this, static_cast<unsigned>(total), static_cast<unsigned>(total))) return false;
@@ -1031,6 +1092,10 @@ bool Editor::paste(uint32_t sheet_id, int row, int col, Clipboard &clipboard, bo
     const int height = clipboard.range.r2 - clipboard.range.r1 + 1;
     const int width = clipboard.range.c2 - clipboard.range.c1 + 1;
     if (row + height > MaxRows || col + width > MaxCols) { set_error(*this, "粘贴范围超出工作表"); return false; }
+    if (clipboard.range.area() > MaxDenseRange) {
+        set_error(*this, "The selection is too large for this operation");
+        return false;
+    }
     if (clipboard.cut && (!book.sheet(clipboard.sheet) || clipboard.revision != book.revision)) {
         set_error(*this, "剪切内容已过期");
         return false;
@@ -1105,6 +1170,7 @@ bool Editor::paste(uint32_t sheet_id, int row, int col, Clipboard &clipboard, bo
             if (!report_progress(*this, static_cast<unsigned>(dr + 1), static_cast<unsigned>(height))) return false;
         }
         plan.compact();
+        if (!validate_changes(*this, candidate, plan)) return false;
         Array<CellState> states;
         if (!states.reserve(plan.size())) { set_error(*this, "内存不足，粘贴未执行"); return false; }
         for (size_t i = 0; i < plan.size(); ++i)
@@ -1144,6 +1210,10 @@ bool Editor::paste(uint32_t sheet_id, int row, int col, Clipboard &clipboard, bo
 bool Editor::fill(uint32_t sheet_id, Range source, Range target) {
     const Sheet *sheet = book.sheet(sheet_id);
     if (!sheet || !source.valid() || !target.valid()) { set_error(*this, "填充范围无效"); return false; }
+    if (target.area() > MaxDenseRange) {
+        set_error(*this, "The selection is too large for this operation");
+        return false;
+    }
     const int source_height = source.r2 - source.r1 + 1;
     const int source_width = source.c2 - source.c1 + 1;
     MutationPlan plan(book, sheet_id);
@@ -1168,6 +1238,119 @@ bool Editor::fill(uint32_t sheet_id, Range source, Range target) {
         if (!report_progress(*this, static_cast<unsigned>(row - target.r1 + 1), total)) return false;
     }
     return commit_plan(*this, history_, plan);
+}
+
+bool Editor::fill_series(uint32_t sheet_id, Range range, bool down, bool growth, double step) {
+    set_error(*this, nullptr);
+    const Sheet *sheet = book.sheet(sheet_id);
+    if (!sheet || !range.valid() || (down ? range.r1 == range.r2 : range.c1 == range.c2) ||
+        !isfinite(step)) {
+        set_error(*this, "Select at least two cells in the fill direction and enter a finite step");
+        return false;
+    }
+    if (intersects_merge(*sheet, range)) {
+        set_error(*this, "The range contains merged cells");
+        return false;
+    }
+    const int length = down ? range.r2 - range.r1 + 1 : range.c2 - range.c1 + 1;
+    const int series_count = down ? range.c2 - range.c1 + 1 : range.r2 - range.r1 + 1;
+    const uint64_t count = uint64_t(length - 1) * series_count;
+    if (count > MaxCells) {
+        set_error(*this, "The selection is too large for this operation");
+        return false;
+    }
+    const unsigned total = static_cast<unsigned>(count);
+    unsigned done = 0;
+    if (!report_progress(*this, 0, total)) return false;
+    MutationPlan plan(book, sheet_id);
+    for (int series = 0; series < series_count; ++series) {
+        const int start_row = range.r1 + (down ? 0 : series);
+        const int start_col = range.c1 + (down ? series : 0);
+        const Value seed = evaluate(book, sheet_id, start_row, start_col);
+        if (seed.kind != ValueKind::Number) {
+            set_error(*this, "Each series must start with a numeric value");
+            return false;
+        }
+        double value = seed.number;
+        for (int offset = 1; offset < length; ++offset) {
+            value = growth ? value * step : fma(step, offset, seed.number);
+            if (!isfinite(value) || (value != 0 && fabs(value) < DBL_MIN)) {
+                set_error(*this, "A series value is outside the supported numeric range");
+                return false;
+            }
+            const int row = start_row + (down ? offset : 0);
+            const int col = start_col + (down ? 0 : offset);
+            char input[32];
+            snprintf(input, sizeof(input), "%.17g", value);
+            CellState after;
+            if (!make_input_state(book, sheet_id, row, col, input, false, after) ||
+                !plan.set(row, col, after)) {
+                set_error(*this, "操作范围无效或超出工作簿限制");
+                return false;
+            }
+            if ((++done & 255u) == 0 && !report_progress(*this, done, total)) return false;
+        }
+    }
+    if (!report_progress(*this, total, total)) return false;
+    return commit_plan(*this, history_, plan);
+}
+
+SplitResult Editor::split_text(uint32_t sheet_id, Range range, char delimiter, bool overwrite) {
+    set_error(*this, nullptr);
+    const Sheet *sheet = book.sheet(sheet_id);
+    if (!sheet || !range.valid() || range.c1 != range.c2) {
+        set_error(*this, "Select cells in a single column to split");
+        return SplitResult::Failed;
+    }
+    if (!delimiter || delimiter == '"' || delimiter == '\n' || delimiter == '\r' ||
+        static_cast<unsigned char>(delimiter) >= 0x80) {
+        set_error(*this, "Invalid field delimiter");
+        return SplitResult::Failed;
+    }
+    const unsigned total = static_cast<unsigned>(range.r2 - range.r1 + 1);
+    if (!report_progress(*this, 0, total)) return SplitResult::Failed;
+    MutationPlan plan(book, sheet_id);
+    bool needs_overwrite = false;
+    for (int row = range.r1; row <= range.r2; ++row) {
+        const Cell *source = sheet->get(row, range.c1);
+        if (source && strchr(source->input.c_str(), delimiter) &&
+            (source->literal || (source->input.c_str()[0] != '=' &&
+                                evaluate(book, sheet_id, row, range.c1).kind == ValueKind::Text))) {
+            Array<DelimitedField> fields;
+            if (!decode_delimited_record(source->input, delimiter, fields, error))
+                return SplitResult::Failed;
+            if (fields.size() > static_cast<size_t>(MaxCols - range.c1)) {
+                set_error(*this, "Split fields extend beyond the last column");
+                return SplitResult::Failed;
+            }
+            const int last_col = range.c1 + static_cast<int>(fields.size()) - 1;
+            if (intersects_merge(*sheet, Range{row, range.c1, row, last_col})) {
+                set_error(*this, "The range contains merged cells");
+                return SplitResult::Failed;
+            }
+            for (size_t field = 0; field < fields.size(); ++field) {
+                const int col = range.c1 + static_cast<int>(field);
+                CellState after = read_state(book, sheet_id, row, col);
+                if (field && !after.cell.input.empty() &&
+                    (after.cell.input != fields[field].input || after.cell.literal != fields[field].literal))
+                    needs_overwrite = true;
+                after.cell.input = fields[field].input;
+                after.cell.literal = fields[field].literal;
+                after.cell.result = Value{};
+                after.cell.calculated = 0;
+                after.cell.evaluating = 0;
+                after.present = !after.cell.input.empty() || !(after.cell.style == Style{});
+                if (!plan.set(row, col, after)) {
+                    set_error(*this, "操作范围无效或超出工作簿限制");
+                    return SplitResult::Failed;
+                }
+            }
+        }
+        if (!report_progress(*this, static_cast<unsigned>(row - range.r1 + 1), total))
+            return SplitResult::Failed;
+    }
+    if (needs_overwrite && !overwrite) return SplitResult::OverwriteRequired;
+    return commit_plan(*this, history_, plan) ? SplitResult::Applied : SplitResult::Failed;
 }
 
 namespace {
@@ -1214,6 +1397,7 @@ bool edit_axis(Editor &editor, HistoryType *history, uint32_t sheet_id, bool row
     }
     if (!report_progress(editor, total, total)) return false;
     sheet->cells.swap(moved);
+    adjust_pivot_sources(candidate, sheet_id, rows, first, count, deleted);
     return commit_snapshot(editor, history, static_cast<Workbook &&>(candidate));
 }
 
@@ -1289,6 +1473,10 @@ bool Editor::sort(uint32_t sheet_id, Range range, int column, bool descending, b
     int first = range.r1 + (header ? 1 : 0);
     int count = range.r2 - first + 1;
     if (count <= 1) return true;
+    if (count > static_cast<int>(MaxCells)) {
+        set_error(*this, "The selection is too large for this operation");
+        return false;
+    }
     for (size_t i = 0; i < sheet->merges.size(); ++i) {
         if (sheet->merges[i].r2 >= first && sheet->merges[i].r1 <= range.r2) {
             set_error(*this, "排序范围内包含合并单元格");
@@ -1371,6 +1559,108 @@ bool Editor::sort(uint32_t sheet_id, Range range, int column, bool descending, b
     return commit_plan(*this, history_, plan);
 }
 
+bool Editor::remove_duplicates(uint32_t sheet_id, Range range, const Array<int> &columns,
+                               bool header, unsigned &removed) {
+    set_error(*this, nullptr);
+    removed = 0;
+    const Sheet *sheet = book.sheet(sheet_id);
+    if (!sheet || !range.valid() || columns.empty() || columns.size() > MaxCols) {
+        set_error(*this, "Select at least one column for duplicate matching");
+        return false;
+    }
+    for (size_t i = 0; i < columns.size(); ++i) {
+        if (columns[i] < range.c1 || columns[i] > range.c2) {
+            set_error(*this, "Select at least one column for duplicate matching");
+            return false;
+        }
+    }
+    const int first = range.r1 + (header ? 1 : 0);
+    if (first >= range.r2) return true;
+    if (intersects_merge(*sheet, Range{first, range.c1, range.r2, range.c2})) {
+        set_error(*this, "The range contains merged cells");
+        return false;
+    }
+    const int count = range.r2 - first + 1;
+    if (uint64_t(count) * columns.size() > MaxDenseRange) {
+        set_error(*this, "The selection is too large for this operation");
+        return false;
+    }
+    size_t table_size = 1;
+    while (table_size < 2u * static_cast<size_t>(count)) table_size *= 2;
+    Array<int> slots, destination;
+    Array<uint64_t> hashes;
+    if (!slots.resize(table_size) || !destination.resize(count) || !hashes.resize(count)) {
+        set_error(*this, "内存不足，操作未执行");
+        return false;
+    }
+    const unsigned cell_count = static_cast<unsigned>(sheet->cells.size());
+    const unsigned total = static_cast<unsigned>(count) + 2 * cell_count;
+    if (!report_progress(*this, 0, total)) return false;
+    auto same_keys = [&](int row, int other) {
+        for (size_t i = 0; i < columns.size(); ++i) {
+            const Value key = evaluate(book, sheet_id, row, columns[i]);
+            const Value other_key = evaluate(book, sheet_id, other, columns[i]);
+            if (compare_values(key, other_key) != 0) return false;
+        }
+        return true;
+    };
+    int next_row = first, first_duplicate = range.r2 + 1;
+    for (int row = first; row <= range.r2; ++row) {
+        uint64_t hash = UINT64_C(14695981039346656037);
+        for (size_t i = 0; i < columns.size(); ++i)
+            hash = hash_duplicate_key(hash, evaluate(book, sheet_id, row, columns[i]));
+        const size_t mask = table_size - 1;
+        size_t slot = static_cast<size_t>(hash ^ (hash >> 32)) & mask;
+        while (slots[slot]) {
+            const int other = slots[slot] - 1;
+            if (hashes[other] == hash && same_keys(row, other + first)) break;
+            slot = (slot + 1) & mask;
+        }
+        const int offset = row - first;
+        if (slots[slot]) {
+            destination[offset] = -1;
+            if (row < first_duplicate) first_duplicate = row;
+        } else {
+            slots[slot] = offset + 1;
+            hashes[offset] = hash;
+            destination[offset] = next_row++;
+        }
+        if ((offset & 15) == 0 && !report_progress(*this, static_cast<unsigned>(offset + 1), total))
+            return false;
+    }
+    if (first_duplicate > range.r2) return report_progress(*this, total, total);
+
+    MutationPlan plan(book, sheet_id);
+    const Range changed{first_duplicate, range.c1, range.r2, range.c2};
+    for (unsigned i = 0; i < cell_count; ++i) {
+        const Cell &cell = sheet->cells[i];
+        if (changed.contains(cell.row, cell.col) && !plan.set(cell.row, cell.col, CellState{})) {
+            set_error(*this, "内存不足，操作未执行");
+            return false;
+        }
+        if ((i & 255u) == 0 && !report_progress(*this, static_cast<unsigned>(count) + i, total))
+            return false;
+    }
+    for (unsigned i = 0; i < cell_count; ++i) {
+        const Cell &cell = sheet->cells[i];
+        if (changed.contains(cell.row, cell.col)) {
+            const int row = destination[cell.row - first];
+            CellState after;
+            if (row >= 0 && (!materialize_paste_cell(*this, sheet_id, sheet_id, &cell,
+                    cell.row, cell.col, row, cell.col, false, true, after) ||
+                    !plan.set(row, cell.col, after))) {
+                set_error(*this, "操作范围无效或超出工作簿限制");
+                return false;
+            }
+        }
+        if ((i & 255u) == 0 && !report_progress(*this, static_cast<unsigned>(count) + cell_count + i, total))
+            return false;
+    }
+    if (!report_progress(*this, total, total) || !commit_plan(*this, history_, plan)) return false;
+    removed = static_cast<unsigned>(range.r2 + 1 - next_row);
+    return true;
+}
+
 bool Editor::set_filter(uint32_t sheet_id, Range range, int column, const char *query,
                         uint8_t operation, bool header) {
     Sheet *sheet = book.sheet(sheet_id);
@@ -1434,6 +1724,60 @@ bool Editor::clear_filter(uint32_t sheet_id) {
     return commit_plan(*this, history_, plan, sheet_id, &before, &after);
 }
 
+bool Editor::set_conditional_rules(uint32_t sheet_id, const Array<ConditionalRule> &rules) {
+    const Sheet *sheet = book.sheet(sheet_id);
+    if (!sheet) { set_error(*this, "工作表已不存在"); return false; }
+    if (rules.size() > MaxConditionalRules) {
+        set_error(*this, "Too many conditional formatting rules");
+        return false;
+    }
+    for (size_t i = 0; i < rules.size(); ++i) if (!rules[i].valid()) {
+        set_error(*this, "Invalid conditional formatting rule");
+        return false;
+    }
+    SheetMeta before, after;
+    if (!clone_meta(*sheet, before) || !clone_meta(before, after) ||
+        !after.conditional_rules.clone_from(rules)) {
+        set_error(*this, "内存不足，操作未执行");
+        return false;
+    }
+    set_error(*this, nullptr);
+    MutationPlan plan(book, sheet_id);
+    return commit_plan(*this, history_, plan, sheet_id, &before, &after);
+}
+
+namespace {
+template<class Item, class HistoryType>
+bool set_sheet_items(Editor &editor, HistoryType *history, uint32_t sheet_id,
+                     const Array<Item> &items, Array<Item> SheetMeta::*member,
+                     size_t limit, const char *invalid) {
+    const Sheet *sheet = editor.book.sheet(sheet_id);
+    if (!sheet) { set_error(editor, "工作表已不存在"); return false; }
+    if (items.size() > limit) { set_error(editor, invalid); return false; }
+    for (size_t i = 0; i < items.size(); ++i)
+        if (!items[i].valid()) { set_error(editor, invalid); return false; }
+    SheetMeta before, after;
+    if (!clone_meta(*sheet, before) || !clone_meta(before, after) ||
+        !(after.*member).clone_from(items)) {
+        set_error(editor, "内存不足，操作未执行");
+        return false;
+    }
+    set_error(editor, nullptr);
+    MutationPlan plan(editor.book, sheet_id);
+    return commit_plan(editor, history, plan, sheet_id, &before, &after);
+}
+}
+
+bool Editor::set_charts(uint32_t sheet_id, const Array<ChartDefinition> &charts) {
+    return set_sheet_items(*this, history_, sheet_id, charts, &SheetMeta::charts, MaxCharts,
+                           "Invalid or too many charts");
+}
+
+bool Editor::set_validation_rules(uint32_t sheet_id, const Array<ValidationRule> &rules) {
+    return set_sheet_items(*this, history_, sheet_id, rules, &SheetMeta::validation_rules,
+                           MaxValidationRules, "Invalid or too many validation rules");
+}
+
 bool Editor::replace_all(uint32_t sheet_id, const char *find, const char *replacement,
                          bool match_case, unsigned *count) {
     Sheet *sheet = book.sheet(sheet_id);
@@ -1475,12 +1819,189 @@ bool Editor::replace_all(uint32_t sheet_id, const char *find, const char *replac
     return true;
 }
 
-bool Editor::add_sheet(const char *name) {
+bool Editor::add_sheet(const char *name) { return insert_sheet(name, 0); }
+
+bool Editor::add_sheet_with_cells(const char *name, const Array<Cell> &cells) {
+    if (cells.size() > MaxCells - book.cell_count()) {
+        set_error(*this, "工作簿单元格已达上限或内存不足");
+        return false;
+    }
+    return insert_sheet(name, 0, &cells);
+}
+
+namespace {
+bool pivot_cells_match(const Sheet &sheet) {
+    size_t position = 0;
+    for (size_t i = 0; i < sheet.pivot_cells.size(); ++i) {
+        const PivotOwnedCell &owned = sheet.pivot_cells[i];
+        const uint64_t key = coordinate_key(owned.row, owned.col);
+        while (position < sheet.cells.size() &&
+               coordinate_key(sheet.cells[position].row, sheet.cells[position].col) < key) ++position;
+        if (position == sheet.cells.size()) return false;
+        const Cell &current = sheet.cells[position];
+        if (current.row != owned.row || current.col != owned.col ||
+            pivot_cell_fingerprint(current) != owned.fingerprint) return false;
+        ++position;
+    }
+    return true;
+}
+
+bool equal_pivot_cells(const Array<PivotOwnedCell> &left, const Array<PivotOwnedCell> &right) {
+    if (left.size() != right.size()) return false;
+    for (size_t i = 0; i < left.size(); ++i)
+        if (!(left[i] == right[i])) return false;
+    return true;
+}
+}
+
+bool Editor::update_pivot(uint32_t sheet_id, PivotDefinition definition, const char *name) {
+    set_error(*this, nullptr);
+    const Sheet *destination = sheet_id ? book.sheet(sheet_id) : nullptr;
+    if (sheet_id && (!destination || !destination->pivot.source_sheet)) {
+        set_error(*this, "This worksheet has no pivot summary");
+        return false;
+    }
+    if (definition.broken || !book.valid_pivot_source(sheet_id, definition.source_sheet)) {
+        set_error(*this, "Choose an available source that does not depend on this pivot summary");
+        return false;
+    }
+    if ((definition.total_label.empty() && !definition.total_label.set("Grand total")) ||
+        (definition.blank_label.empty() && !definition.blank_label.set("(blank)"))) {
+        set_error(*this, "Not enough memory");
+        return false;
+    }
+    if (!definition.valid()) {
+        set_error(*this, "Invalid pivot summary settings");
+        return false;
+    }
+
+    const Range old = destination ? destination->pivot.output : Range{};
+    const size_t replaced = destination ? destination->pivot_cells.size() : 0;
+    if (destination && !pivot_cells_match(*destination)) {
+        set_error(*this, "Restore edited summary cells before refreshing the pivot table");
+        return false;
+    }
+    const PivotOptions options{definition.row_field, definition.column_field, definition.value_field,
+        definition.operation, definition.total_label.c_str(), definition.blank_label.c_str(),
+        definition.visible_only, destination != nullptr};
+    Array<Cell> result;
+    const PivotStatus status = build_pivot(book, definition.source_sheet, definition.source,
+        options, result, progress, progress_context, replaced);
+    if (status != PivotStatus::Ready) {
+        set_error(*this, pivot_status_message(status));
+        return false;
+    }
+
+    Range output{old.r1, old.c1, old.r1, old.c1};
+    for (size_t i = 0; i < result.size(); ++i) {
+        Cell &cell = result[i];
+        cell.row += old.r1;
+        cell.col += old.c1;
+        output.r2 = cell.row;
+        if (cell.col > output.c2) output.c2 = cell.col;
+    }
+    if (!output.valid()) {
+        set_error(*this, "The pivot summary exceeds worksheet or workbook limits.");
+        return false;
+    }
+    Array<PivotOwnedCell> owned;
+    if (!owned.reserve(result.size())) {
+        set_error(*this, "Not enough memory");
+        return false;
+    }
+    for (size_t i = 0; i < result.size(); ++i) {
+        const Cell &cell = result[i];
+        if (!owned.push(PivotOwnedCell{cell.row, cell.col, pivot_cell_fingerprint(cell)})) {
+            set_error(*this, "Not enough memory");
+            return false;
+        }
+    }
+    definition.output = output;
+    if (!destination) return insert_sheet(name, 0, &result, &definition, &owned);
+    if (definition == destination->pivot && equal_pivot_cells(owned, destination->pivot_cells)) return true;
+
+    if (intersects_merge(*destination, output)) {
+        set_error(*this, "The pivot summary would overlap merged cells");
+        return false;
+    }
+    Array<Cell> updated;
+    if (!updated.reserve(destination->cells.size() - replaced + result.size())) {
+        set_error(*this, "Not enough memory");
+        return false;
+    }
+    size_t added = 0, old_owned = 0;
+    for (size_t i = 0; i < destination->cells.size(); ++i) {
+        const Cell &cell = destination->cells[i];
+        if (old_owned < replaced && cell.row == destination->pivot_cells[old_owned].row &&
+            cell.col == destination->pivot_cells[old_owned].col) {
+            ++old_owned;
+            continue;
+        }
+        const uint64_t key = coordinate_key(cell.row, cell.col);
+        while (added < result.size() && coordinate_key(result[added].row, result[added].col) < key)
+            if (!updated.push(static_cast<Cell &&>(result[added++]))) {
+                set_error(*this, "Not enough memory");
+                return false;
+            }
+        if (added < result.size() && result[added].row == cell.row && result[added].col == cell.col) {
+            set_error(*this, "The pivot summary would overwrite other cells");
+            return false;
+        }
+        if (!updated.push(cell)) {
+            set_error(*this, "Not enough memory");
+            return false;
+        }
+    }
+    while (added < result.size())
+        if (!updated.push(static_cast<Cell &&>(result[added++]))) {
+            set_error(*this, "Not enough memory");
+            return false;
+        }
+
+    Workbook candidate;
+    if (!candidate.clone_from(book)) {
+        set_error(*this, "Not enough memory");
+        return false;
+    }
+    Sheet *updated_sheet = candidate.sheet(sheet_id);
+    updated_sheet->pivot = static_cast<PivotDefinition &&>(definition);
+    updated_sheet->pivot_cells.swap(owned);
+    updated_sheet->cells.swap(updated);
+    if (!validate_workbook_for_save(candidate, error)) return false;
+    return commit_snapshot(*this, history_, static_cast<Workbook &&>(candidate));
+}
+
+bool Editor::duplicate_sheet(uint32_t sheet_id)
+{
+    if (!sheet_id) { set_error(*this, "工作表名称无效"); return false; }
+    return insert_sheet(nullptr, sheet_id);
+}
+
+bool Editor::insert_sheet(const char *name, uint32_t source_id, const Array<Cell> *cells,
+                          const PivotDefinition *pivot, Array<PivotOwnedCell> *owned) {
     if (book.sheets.size() >= MaxSheets) { set_error(*this, "工作表数量已达上限"); return false; }
+    const Sheet *source = source_id ? book.sheet(source_id) : nullptr;
+    if (source_id && !source) { set_error(*this, "工作表名称无效"); return false; }
+    if (source && source->cells.size() > MaxCells - book.cell_count()) {
+        set_error(*this, "工作簿单元格已达上限或内存不足");
+        return false;
+    }
+    if (source && !report_progress(*this, 0, 1)) return false;
     Workbook candidate;
     if (!candidate.clone_from(book)) { set_error(*this, "内存不足，无法添加工作表"); return false; }
-    char generated[32];
-    if (!name) {
+    char generated[140];
+    if (source) {
+        for (unsigned suffix = 2; suffix <= MaxSheets + 1; ++suffix) {
+            const char *original = source->name.c_str();
+            size_t prefix = source->name.size();
+            do {
+                snprintf(generated, sizeof(generated), "%.*s (%u)", static_cast<int>(prefix), original, suffix);
+                if (valid_sheet_name(generated)) break;
+                do { --prefix; } while (prefix && (static_cast<unsigned char>(original[prefix]) & 0xc0) == 0x80);
+            } while (prefix);
+            if (!candidate.find_sheet(generated)) { name = generated; break; }
+        }
+    } else if (!name) {
         unsigned suffix = 1;
         do {
             snprintf(generated, sizeof(generated), "Sheet%u", suffix++);
@@ -1500,14 +2021,31 @@ bool Editor::add_sheet(const char *name) {
         if (id == start) { set_error(*this, "没有可用的工作表编号"); return false; }
     }
     Sheet sheet;
+    if ((source && !sheet.clone_from(*source)) || (cells && !sheet.cells.clone_from(*cells))) {
+        set_error(*this, "内存不足，无法添加工作表");
+        return false;
+    }
     sheet.id = id;
+    if (pivot) sheet.pivot = *pivot;
+    if (owned) sheet.pivot_cells.swap(*owned);
     if (!sheet.name.set(name) || !candidate.sheets.push(static_cast<Sheet &&>(sheet))) {
         set_error(*this, "内存不足，无法添加工作表");
         return false;
     }
+    if (source) {
+        size_t position = 0;
+        while (candidate.sheets[position].id != source_id) ++position;
+        for (size_t i = candidate.sheets.size() - 1; i > position + 1; --i) {
+            Sheet copy = static_cast<Sheet &&>(candidate.sheets[i]);
+            candidate.sheets[i] = static_cast<Sheet &&>(candidate.sheets[i - 1]);
+            candidate.sheets[i - 1] = static_cast<Sheet &&>(copy);
+        }
+        if (!report_progress(*this, 1, 1)) return false;
+    }
     candidate.next_id = id + 1;
     if (!candidate.next_id) candidate.next_id = 1;
     candidate.active_id = id;
+    if (cells && !validate_workbook_for_save(candidate, error)) return false;
     return commit_snapshot(*this, history_, static_cast<Workbook &&>(candidate));
 }
 
@@ -1542,6 +2080,8 @@ bool Editor::delete_sheet(uint32_t sheet_id) {
     while (index < candidate.sheets.size() && candidate.sheets[index].id != sheet_id) ++index;
     if (index == candidate.sheets.size()) return false;
     candidate.sheets.erase(index);
+    for (size_t i = 0; i < candidate.sheets.size(); ++i)
+        if (candidate.sheets[i].pivot.source_sheet == sheet_id) candidate.sheets[i].pivot.broken = true;
     if (candidate.active_id == sheet_id) {
         size_t active = index < candidate.sheets.size() ? index : candidate.sheets.size() - 1;
         candidate.active_id = candidate.sheets[active].id;

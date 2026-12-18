@@ -13,7 +13,7 @@ void start(void *data) {
     if (s->path)
         s->window->load_initial(s->path);
     else if (s->usage)
-        fl_alert("%s", T("Usage: reliefppt [presentation.rppt]"));
+        fl_alert("%s", T("Usage: reliefppt [presentation.rppt | presentation.pptx]"));
     if (!s->usage)
         s->window->offer_recovery();
     s->window->canvas->take_focus();

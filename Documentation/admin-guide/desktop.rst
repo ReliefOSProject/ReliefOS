@@ -20,6 +20,15 @@ XDM 使用官方包的 ``/etc/pam.d/xdm`` 完成 PAM 登录，再以已认证用
 ``/usr/lib/reliefos/xdm-session``。服务覆盖配置位于
 ``/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf``。
 
+安装介质和桌面使用 RPR 的 ``xf86-video-fbdev``、``xf86-input-evdev`` 和
+``xf86-input-libinput``。
+构建时从固定版本和校验和的上游源码编译，使用构建根中的 ``xorg-server-devel``，
+并将运行依赖锁定到同版本的 ``xorg-server``。更新 Xorg 时同步重建三款驱动，
+软件包的发布序号随主仓提交递增。
+构建根安装服务器 SDK 和驱动开发库，图形运行根通过 RPR 安装重建后的驱动。
+``fbdev`` 在加载后继续载入 ``fbdevhw`` 子模块，构建采用 Arch 官方包的延迟符号绑定配置，
+移除该驱动的 ``-fno-plt`` 和 ``-Wl,-z,now`` 编译及链接选项。
+
 ``/etc/reliefos/desktop-session`` 保存一行 ``icewm`` 或 ``xfce``，默认是 ``icewm``。
 会话脚本分别调用 ``icewm-session`` 或 ``startxfce4``，也接受用户可执行的
 ``~/.xsession``。``console`` 装配选择 ``multi-user.target``。
@@ -33,6 +42,13 @@ Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/gla
 ``/run/X11/xorg-virtio.conf``，
 开启硬件光标和 page flip。显式指定 ``-config`` 或 ``-configdir`` 时尊重
 管理员配置。检查实际 Xorg/Mesa 日志与绘制结果，不能只看显卡名称。
+
+电池电量
+========
+
+IceWM 启动时从 ``/sys/class/power_supply/`` 查找电池，并在任务栏显示原生
+电量进度条。将鼠标停在进度条上可查看百分比、充电状态或剩余时间估算。
+``TaskBarShowAPMAuto`` 控制自动显示，``TaskBarShowAPMGraph`` 可在电量图和文字之间切换。
 
 默认浏览器
 ==========

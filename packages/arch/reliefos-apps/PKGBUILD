@@ -14,7 +14,7 @@ license=('Apache-2.0')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
              'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman'
-             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg')
+             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2')
 options=('!debug' '!lto' '!strip')
 
 build() {
@@ -157,19 +157,19 @@ package_reliefos-reliefclipboard() {
 
 package_reliefos-reliefexcel() {
     pkgdesc='ReliefOS spreadsheet application'
-    depends+=('shared-mime-info')
+    depends+=('cairo' 'pango' 'libcups' 'libarchive' 'libxml2' 'cups' 'cups-filters' 'ghostscript' 'shared-mime-info')
     install_app reliefexcel
 }
 
 package_reliefos-reliefppt() {
     pkgdesc='ReliefOS presentation application'
-    depends+=('libpng' 'shared-mime-info')
+    depends+=('libpng' 'cairo' 'pango' 'libcups' 'libarchive' 'libxml2' 'cups' 'cups-filters' 'ghostscript' 'shared-mime-info')
     install_app reliefppt
 }
 
 package_reliefos-reliefword() {
     pkgdesc='ReliefOS word processor'
-    depends+=('shared-mime-info')
+    depends+=('cairo' 'pango' 'glib2' 'libcups' 'libarchive' 'libxml2' 'cups' 'cups-filters' 'ghostscript' 'shared-mime-info')
     install_app reliefword
 }
 

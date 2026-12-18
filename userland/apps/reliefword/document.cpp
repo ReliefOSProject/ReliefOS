@@ -1,5 +1,8 @@
 #include "document.h"
+#include "docx.h"
+#include "../shared/ooxml_package.h"
 
+#include <atomic>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -16,10 +19,11 @@
 namespace rw {
 namespace {
 
-constexpr size_t MaxFileBytes = 16U * 1024U * 1024U;
+constexpr size_t MaxFileBytes = 32U * 1024U * 1024U;
 constexpr size_t IoQuantum = 64U * 1024U;
 constexpr size_t MaxPathBytes = 4000;
 constexpr uint16_t NativeVersion = 1;
+constexpr uint16_t ExtendedNativeVersion = 2;
 
 bool set_error(Text &error, const char *message) {
     if (!error.set(message)) error.clear();
@@ -153,13 +157,7 @@ bool document_ready(const Document &document, Text &error) {
 }
 
 void replace_document(Document &target, Document &source) {
-    target.chars.swap(source.chars);
-    target.styles.swap(source.styles);
-    target.paragraphs.swap(source.paragraphs);
-    target.page = static_cast<PageSettings &&>(source.page);
-    target.title = static_cast<Text &&>(source.title);
-    target.author = static_cast<Text &&>(source.author);
-    target.revision = source.revision;
+    target = static_cast<Document &&>(source);
 }
 
 bool append_style(ByteBuffer &out, const TextStyle &style) {
@@ -182,6 +180,11 @@ bool append_paragraph(ByteBuffer &out, const Paragraph &paragraph) {
 
 bool encode_native(const Document &document, Text &output, Text &error) {
     if (!document_ready(document, error)) return false;
+    bool extended=document.track_changes||!document.comments.empty()||!document.changes.empty()||!document.embedded.empty();
+    for (size_t i=0;!extended&&i<document.paragraphs.size();++i) {
+        const ParagraphStyle &style=document.paragraphs[i].style;
+        extended=style.heading||style.contents;
+    }
     ByteBuffer bytes;
     unsigned char header[16] = {'R','W','O','R',0,0,0,0,0,0,0,0,0,0,0,0};
     if (!bytes.append(header, sizeof(header)) || !append_u64(bytes, document.revision) ||
@@ -204,14 +207,41 @@ bool encode_native(const Document &document, Text &output, Text &error) {
             return set_error(error, "Not enough memory to encode document characters");
     if (!append_u32(bytes, (uint32_t)document.paragraphs.size()))
         return set_error(error, "Not enough memory to encode paragraphs");
-    for (size_t i = 0; i < document.paragraphs.size(); ++i)
-        if (!append_paragraph(bytes, document.paragraphs[i]))
+    for (size_t i = 0; i < document.paragraphs.size(); ++i) {
+        const Paragraph &paragraph=document.paragraphs[i];
+        uint8_t flags=paragraph.style.heading|(paragraph.style.contents?0x80:0);
+        if (!append_paragraph(bytes,paragraph)||(extended&&!append_u8(bytes,flags)))
             return set_error(error, "Not enough memory to encode paragraphs");
+    }
+    if (extended) {
+        if (!append_u8(bytes,document.track_changes)||!append_u32(bytes,uint32_t(document.embedded.size())))
+            return set_error(error,"Could not encode embedded objects");
+        for (size_t i=0;i<document.embedded.size();++i) {
+            const Embedded &o=document.embedded[i];
+            if (!append_u32(bytes,uint32_t(o.offset))||!append_u8(bytes,uint8_t(o.kind))||
+                !append_u16(bytes,o.width)||!append_u16(bytes,o.height)||!append_string(bytes,o.contents))
+                return set_error(error,"Could not encode embedded objects");
+        }
+        if (!append_u32(bytes,uint32_t(document.comments.size()))) return set_error(error,"Could not encode comments");
+        for (size_t i=0;i<document.comments.size();++i) {
+            const ReviewComment &c=document.comments[i];
+            if (!append_u32(bytes,uint32_t(c.start))||!append_u32(bytes,uint32_t(c.end))||!append_string(bytes,c.body))
+                return set_error(error,"Could not encode comments");
+        }
+        if (!append_u32(bytes,uint32_t(document.changes.size()))) return set_error(error,"Could not encode tracked changes");
+        for (size_t i=0;i<document.changes.size();++i) {
+            const TrackedEdit &c=document.changes[i];
+            Text original;
+            if (c.original.get()&&!encode_native(*c.original.get(),original,error)) return false;
+            if (!append_u32(bytes,uint32_t(c.start))||!append_u32(bytes,uint32_t(c.end))||!append_string(bytes,original))
+                return set_error(error,"Could not encode tracked changes");
+        }
+    }
 
     if (bytes.size < sizeof(header))
         return set_error(error, "Encoded document length is invalid");
     memcpy(bytes.data, "RWOR", 4);
-    store_u16((unsigned char *)bytes.data + 4, NativeVersion);
+    store_u16((unsigned char *)bytes.data + 4, extended ? ExtendedNativeVersion : NativeVersion);
     store_u16((unsigned char *)bytes.data + 6, 0);
     store_u64((unsigned char *)bytes.data + 8, (uint64_t)(bytes.size - sizeof(header)));
     if (!output.set(bytes.data, bytes.size)) return set_error(error, "Not enough memory to return document");
@@ -243,11 +273,11 @@ struct Reader {
         unsigned char b[8]; if (!read(b, sizeof(b))) return false;
         value = load_u64(b); return true;
     }
-    bool string(Text &value) {
+    bool string(Text &value,bool binary=false,size_t limit=MaxFileBytes) {
         uint32_t length;
         if (!u32(length)) return false;
-        if (length > MaxFileBytes || length > size - at ||
-            !valid_file_text((const char *)bytes + at, length))
+        if (length > limit || length > size - at ||
+            (!binary&&!valid_file_text((const char *)bytes + at, length)))
             return set_error(*error, "Document contains invalid or oversized UTF-8 text");
         if (!value.set((const char *)bytes + at, length))
             return set_error(*error, "Not enough memory to read document text");
@@ -256,7 +286,7 @@ struct Reader {
     }
 };
 
-bool decode_native(const char *input, size_t length, Document &output, Text &error) {
+bool decode_native(const char *input, size_t length, Document &output, Text &error, bool fragment=false) {
     if (!input || length < 16 || length > MaxFileBytes)
         return set_error(error, "Native document has an invalid size");
     const unsigned char *bytes = (const unsigned char *)input;
@@ -264,7 +294,8 @@ bool decode_native(const char *input, size_t length, Document &output, Text &err
     uint64_t payload = load_u64(bytes + 8);
     if (memcmp(bytes, "RWOR", 4) || flags || payload != length - 16)
         return set_error(error, "Native document signature or length is invalid");
-    if (version != NativeVersion) return set_error(error, "Unsupported native document version");
+    if (version != NativeVersion && version != ExtendedNativeVersion) return set_error(error, "Unsupported native document version");
+    const bool extended=version==ExtendedNativeVersion;
 
     Document candidate;
     if (!candidate.init()) return set_error(error, "Not enough memory to create document");
@@ -329,22 +360,65 @@ bool decode_native(const char *input, size_t length, Document &output, Text &err
     for (uint32_t i = 0; i < count; ++i) {
         Paragraph paragraph;
         uint32_t start;
-        uint8_t alignment, list;
+        uint8_t alignment, list, flags=0;
         uint16_t left, right, first;
         if (!reader.u32(start) || !reader.u8(alignment) || !reader.u8(list) ||
             !reader.u16(left) || !reader.u16(right) || !reader.u16(first) ||
             !reader.u16(paragraph.style.before) || !reader.u16(paragraph.style.after) ||
-            !reader.u16(paragraph.style.line_spacing)) return false;
+            !reader.u16(paragraph.style.line_spacing)||
+            (extended&&!reader.u8(flags))) return false;
         paragraph.start = start;
         paragraph.style.alignment = (Alignment)alignment;
         paragraph.style.list = (ListKind)list;
         paragraph.style.left_indent = decode_i16(left);
         paragraph.style.right_indent = decode_i16(right);
         paragraph.style.first_indent = decode_i16(first);
+        paragraph.style.heading=flags&0x7f;
+        paragraph.style.contents=(flags&0x80)!=0;
         if (alignment > (uint8_t)Alignment::Justify || list > (uint8_t)ListKind::Number)
             return set_error(error, "Native document contains invalid paragraph settings");
         if (!candidate.paragraphs.push(paragraph))
             return set_error(error, "Not enough memory to read paragraphs");
+    }
+    if (extended) {
+        uint8_t tracking;
+        if (!reader.u8(tracking)||tracking>1||(fragment&&tracking)||!reader.u32(count)||count>MaxEmbedded)
+            return set_error(error,"Invalid embedded object data");
+        candidate.track_changes=tracking!=0;
+        for (uint32_t i=0;i<count;++i) {
+            Embedded o; uint32_t offset; uint8_t kind;
+            if (!reader.u32(offset)||!reader.u8(kind)||kind>uint8_t(EmbeddedKind::Table)||
+                !reader.u16(o.width)||!reader.u16(o.height)||!reader.string(o.contents,true,4u*1024u*1024u))
+                return set_error(error,"Invalid embedded object data");
+            o.offset=offset; o.kind=EmbeddedKind(kind);
+            if (!candidate.embedded.push(o)) return set_error(error,"Not enough memory to read document");
+        }
+        if (!reader.u32(count)||count>MaxComments||(fragment&&count)) return set_error(error,"Invalid comment data");
+        for (uint32_t i=0;i<count;++i) {
+            ReviewComment c; uint32_t start,end;
+            if (!reader.u32(start)||!reader.u32(end)||!reader.string(c.body,false,4096)) return false;
+            c.start=start; c.end=end;
+            if (!candidate.comments.push(c)) return set_error(error,"Not enough memory to read document");
+        }
+        if (!reader.u32(count)||count>MaxTrackedChanges||(fragment&&count))
+            return set_error(error,"Invalid tracked change data");
+        size_t tracked_bytes=0;
+        for (uint32_t i=0;i<count;++i) {
+            TrackedEdit c; uint32_t start,end;
+            Text bytes;
+            if (!reader.u32(start)||!reader.u32(end)||!reader.string(bytes,true,MaxTrackedBytes-tracked_bytes))
+                return false;
+            if (!bytes.empty()) {
+                Document original;
+                if (!decode_native(bytes.c_str(),bytes.size(),original,error,true)) return false;
+                if (!c.original.set(static_cast<Document &&>(original)))
+                    return set_error(error,"Invalid tracked change data");
+            }
+            tracked_bytes+=c.original.size();
+            if (tracked_bytes>MaxTrackedBytes) return set_error(error,"Invalid tracked change data");
+            c.start=start; c.end=end;
+            if (!candidate.changes.push(c)) return set_error(error,"Not enough memory to read document");
+        }
     }
     if (reader.at != reader.size) return set_error(error, "Native document has trailing data");
     if (!document_ready(candidate, error)) return false;
@@ -403,11 +477,29 @@ bool build_plain_text(const char *input, size_t length, Document &output, Text &
 
 bool encode_text(const Document &document, Text &output, Text &error) {
     if (!document_ready(document, error)) return false;
-    Text text;
-    if (!document_text(document, 0, document.chars.size(), text))
-        return set_error(error, "Not enough memory to export text");
-    if (text.size() > MaxFileBytes) return set_error(error, "Text output exceeds the file limit");
-    output = static_cast<Text &&>(text);
+    ByteBuffer bytes;
+    size_t start=0;
+    for (size_t i=0;i<document.embedded.size();++i) {
+        const Embedded &object=document.embedded[i];
+        Text text;
+        if (!document_text(document,start,object.offset,text)||!bytes.append(text.c_str(),text.size()))
+            return set_error(error,"Not enough memory to export text");
+        if (object.kind==EmbeddedKind::Image) {
+            if (!bytes.text(gettext("[Image]"))) return set_error(error,"Not enough memory to export text");
+        } else {
+            for (unsigned row=0;row<object.height;++row) for (unsigned col=0;col<object.width;++col) {
+                Text cell;
+                if ((col&&!bytes.byte('\t'))||(!col&&row&&!bytes.byte('\n'))||
+                    !object.cell(row,col,cell)||!bytes.append(cell.c_str(),cell.size()))
+                    return set_error(error,"Not enough memory to export text");
+            }
+        }
+        start=object.offset+1;
+    }
+    Text suffix;
+    if (!document_text(document,start,document.chars.size(),suffix)||!bytes.append(suffix.c_str(),suffix.size())||
+        !output.set(bytes.data?bytes.data:"",bytes.size))
+        return set_error(error,"Not enough memory to export text");
     error.clear();
     return true;
 }
@@ -489,6 +581,36 @@ bool append_html_style(ByteBuffer &out, const TextStyle &style) {
     return n > 0 && (size_t)n < sizeof(attributes) && out.append(attributes, (size_t)n);
 }
 
+bool append_html_object(ByteBuffer &out,const Embedded &object) {
+    if (object.kind==EmbeddedKind::Table) {
+        if (!out.text("<table style=\"border-collapse:collapse\"><tbody>")) return false;
+        for (unsigned row=0;row<object.height;++row) {
+            if (!out.text("<tr>")) return false;
+            for (unsigned col=0;col<object.width;++col) {
+                Text cell;
+                if (!object.cell(row,col,cell)||!out.text("<td style=\"border:1px solid;padding:3pt\">")||
+                    !append_html_string(out,cell.c_str(),cell.size(),false)||!out.text("</td>")) return false;
+            }
+            if (!out.text("</tr>")) return false;
+        }
+        return out.text("</tbody></table>");
+    }
+    char tag[110];
+    const int length=snprintf(tag,sizeof(tag),"<img alt=\"Image\" style=\"width:%upt;height:%upt\" src=\"data:image/png;base64,",
+        unsigned(object.width),unsigned(object.height));
+    if (length<0||size_t(length)>=sizeof(tag)||!out.append(tag,size_t(length))) return false;
+    const auto *source=reinterpret_cast<const unsigned char *>(object.contents.c_str());
+    static constexpr char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    for (size_t i=0;i<object.contents.size();i+=3) {
+        const size_t remaining=object.contents.size()-i;
+        const unsigned first=source[i],second=remaining>1?source[i+1]:0,third=remaining>2?source[i+2]:0;
+        const char group[]={alphabet[first>>2],alphabet[((first&3)<<4)|(second>>4)],
+            remaining>1?alphabet[((second&15)<<2)|(third>>6)]:'=',remaining>2?alphabet[third&63]:'='};
+        if (!out.append(group,sizeof(group))) return false;
+    }
+    return out.text("\">");
+}
+
 bool encode_html(const Document &document, Text &output, Text &error) {
     if (!document_ready(document, error)) return false;
     ByteBuffer bytes;
@@ -522,16 +644,22 @@ bool encode_html(const Document &document, Text &output, Text &error) {
         size_t end = p + 1 < document.paragraphs.size() ?
             document.paragraphs[p + 1].start - 1 : document.chars.size();
         const ParagraphStyle &style = paragraph.style;
+        bool has_table=false;
+        for (size_t i=begin;i<end&&!has_table;++i) {
+            if (const Embedded *object=document.chars[i].codepoint==ObjectMarker?document.object_at(i):nullptr)
+                has_table=object->kind==EmbeddedKind::Table;
+        }
+        const char *tag=has_table?"div":style.heading==1?"h1":style.heading==2?"h2":style.heading==3?"h3":"p";
         char opening[768];
         const char *list = style.list == ListKind::Bullet ? "bullet" :
             style.list == ListKind::Number ? "number" : "none";
         int n = snprintf(opening, sizeof(opening),
-            "<p style=\"text-align:%s;margin-left:%dpt;margin-right:%dpt;text-indent:%dpt;"
+            "<%s style=\"text-align:%s;margin-left:%dpt;margin-right:%dpt;text-indent:%dpt;"
             "margin-top:%upt;margin-bottom:%upt;line-height:%u%%\" "
             "data-rw-list=\"%s\" data-rw-left=\"%d\" data-rw-right=\"%d\" "
             "data-rw-first=\"%d\" data-rw-before=\"%u\" data-rw-after=\"%u\" "
             "data-rw-line=\"%u\">",
-            alignment_css(style.alignment), (int)style.left_indent, (int)style.right_indent,
+            tag, alignment_css(style.alignment), (int)style.left_indent, (int)style.right_indent,
             (int)style.first_indent, (unsigned)style.before, (unsigned)style.after,
             (unsigned)style.line_spacing, list, (int)style.left_indent, (int)style.right_indent,
             (int)style.first_indent, (unsigned)style.before, (unsigned)style.after,
@@ -540,9 +668,15 @@ bool encode_html(const Document &document, Text &output, Text &error) {
             return set_error(error, "Not enough memory to encode HTML paragraph");
         size_t at = begin;
         while (at < end) {
+            if (const Embedded *object=document.chars[at].codepoint==ObjectMarker?document.object_at(at):nullptr) {
+                if (!append_html_object(bytes,*object)) return set_error(error,"Could not export an embedded object");
+                ++at;
+                continue;
+            }
             uint16_t style_index = document.chars[at].style;
             size_t run_end = at + 1;
-            while (run_end < end && document.chars[run_end].style == style_index) ++run_end;
+            while (run_end < end && document.chars[run_end].style == style_index &&
+                !(document.chars[run_end].codepoint==ObjectMarker&&document.object_at(run_end))) ++run_end;
             if (!append_html_style(bytes, document.styles[style_index]))
                 return set_error(error, "Not enough memory to encode HTML character style");
             while (at < run_end) {
@@ -552,7 +686,8 @@ bool encode_html(const Document &document, Text &output, Text &error) {
             }
             if (!bytes.text("</span>")) return set_error(error, "Not enough memory to encode HTML");
         }
-        if (!bytes.text("</p>")) return set_error(error, "Not enough memory to encode HTML paragraph");
+        if (!bytes.text("</")||!bytes.text(tag)||!bytes.byte('>'))
+            return set_error(error, "Not enough memory to encode HTML paragraph");
     }
     if (!bytes.text("</body></html>")) return set_error(error, "Not enough memory to finish HTML");
     if (!output.set(bytes.data ? bytes.data : "", bytes.size))
@@ -886,7 +1021,7 @@ struct HtmlImport {
         if (!valid_scalar(codepoint)) return set_error(error, "HTML contains an invalid Unicode scalar");
         if (document.chars.size() >= MaxChars)
             return set_error(error, "HTML exceeds the document character limit");
-        uint16_t style;
+        uint16_t style = 0;
         if (!intern_style(style) || !document.chars.push({codepoint, style}))
             return set_error(error, "Not enough memory to import HTML text");
         paragraph_has_content = codepoint != '\n';
@@ -1087,11 +1222,13 @@ struct HtmlImport {
             if (!tag.self_closing && depth && !strcmp(frames[depth - 1].name, tag.name))
                 frames[depth - 1].block_content_start = document.chars.size();
             paragraph.list = list;
+            paragraph.heading = 0;
             if (!strcmp(tag.name, "pre")) character.family = FontFamily::Mono;
             if (tag.name[0] == 'h' && tag.name[1] >= '1' && tag.name[1] <= '6' && !tag.name[2]) {
                 static const uint16_t sizes[] = {0,24,18,16,14,13,12};
                 character.size = sizes[tag.name[1] - '0'];
                 character.bold = 1;
+                if (tag.name[1] <= '3') paragraph.heading = uint8_t(tag.name[1] - '0');
             }
             if (!strcmp(tag.name, "li") && list == ListKind::Plain) paragraph.list = ListKind::Bullet;
         }
@@ -1248,13 +1385,13 @@ bool sync_parent_directory(const char *path, Text &error) {
 }
 
 bool make_temp_path(const char *path, char **out, Text &error) {
-    static uint32_t serial = 0;
+    static std::atomic<uint32_t> serial{0};
     size_t length = strlen(path);
     if (!length || length > MaxPathBytes) return set_error(error, "Save path is too long");
     char *temporary = (char *)malloc(length + 64);
     if (!temporary) return set_error(error, "Not enough memory to save document");
     for (unsigned attempt = 0; attempt < 64; ++attempt) {
-        uint32_t id = ++serial;
+        uint32_t id = serial.fetch_add(1,std::memory_order_relaxed) + 1;
         int n = snprintf(temporary, length + 64, "%s.tmp.%ld.%u", path, (long)getpid(), id);
         if (n < 0 || (size_t)n >= length + 64) break;
         *out = temporary;
@@ -1282,7 +1419,7 @@ bool stat_matches_stamp(const struct stat &st, const FileStamp &stamp) {
 
 bool make_rollback_copy(const char *path, const FileStamp &expected, char **out,
                         mode_t &original_mode, Text &error, Progress progress,
-                        void *context, size_t progress_base, size_t progress_total) {
+                        void *context, size_t progress_total) {
     *out = nullptr;
     if (!expected.exists) return true;
     int source = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
@@ -1297,20 +1434,16 @@ bool make_rollback_copy(const char *path, const FileStamp &expected, char **out,
         close(source);
         return set_error(error, "The file changed outside ReliefWord; the original was preserved");
     }
-    if (source_stat.st_size < 0 || (uint64_t)source_stat.st_size > MaxFileBytes) {
-        close(source);
-        return set_error(error, "Existing save target exceeds the rollback size limit");
-    }
     original_mode = source_stat.st_mode & 0777;
 
     size_t path_length = strlen(path);
     if (path_length > MaxPathBytes) { close(source); return set_error(error, "Save path is too long"); }
     char *rollback = (char *)malloc(path_length + 64);
     if (!rollback) { close(source); return set_error(error, "Not enough memory to preserve save target"); }
-    static uint32_t serial = 0;
+    static std::atomic<uint32_t> serial{0};
     int target = -1;
     for (unsigned attempt = 0; attempt < 64; ++attempt) {
-        uint32_t id = ++serial;
+        uint32_t id = serial.fetch_add(1,std::memory_order_relaxed) + 1;
         int n = snprintf(rollback, path_length + 64, "%s.rollback.%ld.%u", path, (long)getpid(), id);
         if (n < 0 || (size_t)n >= path_length + 64) break;
         target = open(rollback, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
@@ -1350,7 +1483,7 @@ bool make_rollback_copy(const char *path, const FileStamp &expected, char **out,
         remaining -= (size_t)got;
         copied += (size_t)got;
         if (progress && (copied >= next_progress || copied == (size_t)source_stat.st_size)) {
-            if (!progress_call(progress, context, progress_base + copied, progress_total)) {
+            if (!progress_call(progress, context, copied, progress_total)) {
                 set_error(error, "Operation cancelled");
                 ok = false;
                 break;
@@ -1473,11 +1606,19 @@ bool same_stamp(const FileStamp &a, const FileStamp &b) {
 bool decode_document(const char *bytes, size_t length, FileFormat format, Document &output,
                      Text &error, Text *warning) {
     if (warning) warning->clear();
-    if (length > MaxFileBytes) return set_error(error, "Document file exceeds the 16 MiB limit");
+    size_t limit=format==FileFormat::Docx?reliefos::ooxml::MaxPackageFileBytes:MaxFileBytes;
+    if (length > limit) return set_error(error, "Document file exceeds the supported size limit");
     switch (format) {
     case FileFormat::Native: return decode_native(bytes, length, output, error);
+    case FileFormat::Docx: {
+        reliefos::ooxml::Package package;
+        char detail[192]{};
+        if(!package.read_memory(bytes,length,detail,sizeof(detail))) return set_error(error,detail);
+        return decode_docx(package,output,error,warning);
+    }
     case FileFormat::Text: return build_plain_text(bytes, length, output, error);
     case FileFormat::Html: return decode_html(bytes, length, output, error, warning);
+    case FileFormat::Pdf: break;
     }
     return set_error(error, "Unknown document format");
 }
@@ -1485,8 +1626,19 @@ bool decode_document(const char *bytes, size_t length, FileFormat format, Docume
 bool encode_document(const Document &document, FileFormat format, Text &output, Text &error) {
     switch (format) {
     case FileFormat::Native: return encode_native(document, output, error);
+    case FileFormat::Docx: {
+        reliefos::ooxml::Package package;
+        reliefos::ooxml::Bytes bytes;
+        char detail[192]{};
+        if(!encode_docx(document,package,error)) return false;
+        if(!package.write_memory(bytes,detail,sizeof(detail))) return set_error(error,detail);
+        if(!output.set(reinterpret_cast<const char *>(bytes.data),bytes.size))
+            return set_error(error,"Not enough memory to encode DOCX document");
+        return true;
+    }
     case FileFormat::Text: return encode_text(document, output, error);
     case FileFormat::Html: return encode_html(document, output, error);
+    case FileFormat::Pdf: break;
     }
     return set_error(error, "Unknown document format");
 }
@@ -1502,9 +1654,10 @@ bool load_document(const char *path, FileFormat format, Document &output, Text &
         int saved = errno; close(fd); errno = saved;
         return set_errno_error(error, "Could not inspect document");
     }
-    if (!S_ISREG(st.st_mode) || st.st_size < 0 || (uint64_t)st.st_size > MaxFileBytes) {
+    size_t max_file=format==FileFormat::Docx?reliefos::ooxml::MaxPackageFileBytes:MaxFileBytes;
+    if (!S_ISREG(st.st_mode) || st.st_size < 0 || (uint64_t)st.st_size > max_file) {
         close(fd);
-        return set_error(error, "Document file has an invalid type or exceeds 16 MiB");
+        return set_error(error, "Document file has an invalid type or exceeds the supported size limit");
     }
     size_t size = (size_t)st.st_size;
     char *bytes = (char *)malloc(size ? size : 1);
@@ -1541,16 +1694,41 @@ bool load_document(const char *path, FileFormat format, Document &output, Text &
     return ok;
 }
 
-bool save_document(const char *path, const Document &document, FileFormat format, Text &error,
-                   const FileStamp *expected, Progress progress, void *context) {
+namespace {
+
+bool write_encoded_document(int fd, const Text &encoded, Text &error, size_t rollback_size,
+                            size_t progress_total, Progress progress, void *context) {
+    size_t offset = 0, next_progress = IoQuantum;
+    while (offset < encoded.size()) {
+        size_t request = encoded.size() - offset;
+        if (request > 32U * 1024U) request = 32U * 1024U;
+        ssize_t written = write(fd, encoded.c_str() + offset, request);
+        if (written < 0 && errno == EINTR) continue;
+        if (written <= 0) return set_errno_error(error, "Could not write temporary document");
+        offset += (size_t)written;
+        if (progress && (offset >= next_progress || offset == encoded.size())) {
+            if (!progress_call(progress, context, rollback_size + offset, progress_total))
+                return set_error(error, "Operation cancelled");
+            next_progress = offset + IoQuantum;
+        }
+    }
+    return true;
+}
+
+bool write_encoded_callback(int fd,void *context,Text &error) {
+    const Text &encoded=*static_cast<const Text *>(context);
+    return write_encoded_document(fd,encoded,error,0,encoded.size(),nullptr,nullptr);
+}
+
+bool save_output_file(const char *path, const Text &encoded, WriteDocument *writer, void *writer_context,
+                      Text &error, const FileStamp *expected, Progress progress, void *context) {
     if (!path || !*path) return set_error(error, "Save path is empty");
-    Text encoded;
-    if (!encode_document(document, format, encoded, error)) return false;
     FileStamp initial;
     if (!file_stamp(path, initial, error)) return false;
     if (expected && !same_stamp(*expected, initial))
         return set_error(error, "The file changed outside ReliefWord; the original was preserved");
-    if (initial.exists && initial.size > MaxFileBytes)
+    const uint64_t rollback_limit = writer ? SIZE_MAX : MaxFileBytes;
+    if (initial.exists && initial.size > rollback_limit)
         return set_error(error, "Existing save target exceeds the rollback size limit");
     size_t rollback_size = initial.exists ? (size_t)initial.size : 0;
     size_t progress_total = encoded.size() + rollback_size;
@@ -1564,7 +1742,7 @@ bool save_document(const char *path, const Document &document, FileFormat format
     char *rollback = nullptr;
     mode_t original_mode = 0600;
     if (!make_rollback_copy(path, initial, &rollback, original_mode, error,
-                            progress, context, 0, progress_total)) return false;
+                            progress, context, progress_total)) return false;
 
     char *temporary = nullptr;
     if (!make_temp_path(path, &temporary, error)) {
@@ -1579,32 +1757,14 @@ bool save_document(const char *path, const Document &document, FileFormat format
     }
     bool ok = fchmod(fd, 0600) == 0;
     if (!ok) set_errno_error(error, "Could not secure temporary document");
-    size_t offset = 0, next_progress = IoQuantum;
-    while (ok && offset < encoded.size()) {
-        size_t request = encoded.size() - offset;
-        if (request > 32U * 1024U) request = 32U * 1024U;
-        ssize_t written = write(fd, encoded.c_str() + offset, request);
-        if (written < 0 && errno == EINTR) continue;
-        if (written <= 0) {
-            set_errno_error(error, "Could not write temporary document");
-            ok = false;
-            break;
-        }
-        offset += (size_t)written;
-        if (progress && (offset >= next_progress || offset == encoded.size())) {
-            if (!progress_call(progress, context, rollback_size + offset, progress_total)) {
-                set_error(error, "Operation cancelled");
-                ok = false;
-                break;
-            }
-            next_progress = offset + IoQuantum;
-        }
-    }
-    if (ok && offset != encoded.size()) ok = set_error(error, "Temporary document write was incomplete");
+    if (ok) ok = writer ? writer(fd,writer_context,error)
+                       : write_encoded_document(fd,encoded,error,rollback_size,progress_total,progress,context);
     if (ok && fsync(fd) < 0) { set_errno_error(error, "Could not sync temporary document"); ok = false; }
     int saved_errno = errno;
     if (close(fd) < 0 && ok) { set_errno_error(error, "Could not close temporary document"); ok = false; }
     else errno = saved_errno;
+    if (ok && writer && !progress_call(progress,context,progress_total,progress_total))
+        ok = set_error(error, "Operation cancelled");
 
     FileStamp latest;
     if (ok && !file_stamp(path, latest, error)) ok = false;
@@ -1668,6 +1828,23 @@ bool save_document(const char *path, const Document &document, FileFormat format
     free(temporary);
     if (ok) error.clear();
     return ok;
+}
+
+} // namespace
+
+bool save_document(const char *path, const Document &document, FileFormat format, Text &error,
+                   const FileStamp *expected, Progress progress, void *context) {
+    if (!path || !*path) return set_error(error, "Save path is empty");
+    Text encoded;
+    if (!encode_document(document, format, encoded, error)) return false;
+    return format==FileFormat::Docx
+        ? save_output_file(path,encoded,write_encoded_callback,&encoded,error,expected,progress,context)
+        : save_output_file(path,encoded,nullptr,nullptr,error,expected,progress,context);
+}
+
+bool save_generated_document(const char *path, WriteDocument &writer, void *context, Text &error,
+                             const FileStamp *expected, Progress progress) {
+    return save_output_file(path,Text{},&writer,context,error,expected,progress,context);
 }
 
 bool recovery_directory(Text &output, Text &error) {

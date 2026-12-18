@@ -1,4 +1,6 @@
 #include "document.h"
+#include "xlsx.h"
+#include "../shared/ooxml_package.h"
 #include "formula.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -17,12 +19,19 @@
 namespace rx {
 namespace {
 
-constexpr uint16_t NativeVersion = 1;
+constexpr uint16_t NativeVersion = 1, ConditionalVersion = 2, ExtendedVersion = 3;
+constexpr uint16_t CurrentVersion = 4;
+constexpr uint64_t ChartBytes = 16 + 1 + 1 + 4;
+constexpr uint64_t ValidationRuleBytes = 16 + 4;
+constexpr uint64_t PivotBytes = 4 + 16 + 16 + 12 + 1 + 1 + 4 + 4 + 4;
+constexpr uint64_t PivotOwnedCellBytes = 4 + 4 + 8;
 constexpr uint64_t MaxDocumentBytes = 256ULL * 1024ULL * 1024ULL;
 constexpr uint64_t MaxDelimitedBytes = 64ULL * 1024ULL * 1024ULL;
 constexpr uint64_t MaxAggregateTextBytes = 128ULL * 1024ULL * 1024ULL;
 constexpr size_t IoProgressQuantum = 64 * 1024;
 constexpr size_t WriteBufferSize = 32 * 1024;
+constexpr uint64_t ConditionalRuleBytes = 16 + 1 + 8 + 8 + 4 + 4;
+static_assert(sizeof(double) == sizeof(uint64_t), "workbook number storage");
 
 bool set_error(Text &error, const char *message) {
     if (!error.set(gettext(message))) error.clear();
@@ -89,6 +98,84 @@ void store_u64(unsigned char *p, uint64_t value) {
     for (unsigned i = 0; i < 8; ++i) p[i] = (unsigned char)(value >> (i * 8));
 }
 
+uint16_t workbook_version(const Workbook &book) {
+    uint16_t version = NativeVersion;
+    auto beyond_legacy = [](const Range &range) {
+        return range.r2 >= LegacyMaxRows || range.c2 >= LegacyMaxCols;
+    };
+    for (size_t i = 0; i < book.sheets.size(); ++i) {
+        const Sheet &sheet = book.sheets[i];
+        if (sheet.pivot.source_sheet) return CurrentVersion;
+        if (!sheet.charts.empty() || !sheet.validation_rules.empty() ||
+            sheet.column_widths.size() > LegacyMaxCols || sheet.row_heights.size() > LegacyMaxRows ||
+            sheet.cursor_row >= LegacyMaxRows || sheet.scroll_row >= LegacyMaxRows ||
+            sheet.cursor_col >= LegacyMaxCols || sheet.scroll_col >= LegacyMaxCols ||
+            beyond_legacy(sheet.filter_range)) version = ExtendedVersion;
+        for (size_t j = 0; j < sheet.cells.size(); ++j) {
+            const Cell &cell = sheet.cells[j];
+            if (cell.style.format > NumberFormat::Currency) return CurrentVersion;
+            if (cell.row >= LegacyMaxRows || cell.col >= LegacyMaxCols) version = ExtendedVersion;
+        }
+        if (version == ExtendedVersion) continue;
+        for (size_t j = 0; j < sheet.filters.size(); ++j)
+            if (sheet.filters[j].column >= LegacyMaxCols) version = ExtendedVersion;
+        for (size_t j = 0; j < sheet.merges.size(); ++j)
+            if (beyond_legacy(sheet.merges[j])) version = ExtendedVersion;
+        for (size_t j = 0; j < sheet.conditional_rules.size(); ++j)
+            if (beyond_legacy(sheet.conditional_rules[j].range)) version = ExtendedVersion;
+        if (version == NativeVersion && !sheet.conditional_rules.empty()) version = ConditionalVersion;
+    }
+    return version;
+}
+
+struct MergeEvent {
+    int row = 0, first_column = 0, last_column = 0, delta = 0;
+};
+struct MergeCoverage { int base = 0, peak = 0; };
+
+void add_merge_coverage(Array<MergeCoverage> &tree, size_t node, int first, int last,
+                        const MergeEvent &event) {
+    MergeCoverage &coverage = tree[node];
+    if (event.first_column <= first && last <= event.last_column) {
+        coverage.base += event.delta;
+        coverage.peak += event.delta;
+        return;
+    }
+    const int middle = first + (last - first) / 2;
+    if (event.first_column <= middle)
+        add_merge_coverage(tree, node * 2, first, middle, event);
+    if (event.last_column > middle)
+        add_merge_coverage(tree, node * 2 + 1, middle + 1, last, event);
+    const int left = tree[node * 2].peak, right = tree[node * 2 + 1].peak;
+    coverage.peak = coverage.base + (left > right ? left : right);
+}
+
+bool validate_merges(const Array<Range> &merges, Text &error) {
+    if (merges.empty()) return true;
+    if (merges.size() > MaxCells) return set_error(error, "Too many merged ranges");
+    Array<MergeEvent> events;
+    Array<MergeCoverage> tree;
+    if (!events.resize(2 * merges.size()) || !tree.resize(4 * MaxCols))
+        return set_error(error, "Not enough memory to validate merged ranges");
+    for (size_t i = 0; i < merges.size(); ++i) {
+        const Range &range = merges[i];
+        if (!range.valid() || range.area() == 1) return set_error(error, "Invalid merged range");
+        events[2 * i] = MergeEvent{range.r1, range.c1, range.c2, 1};
+        events[2 * i + 1] = MergeEvent{range.r2 + 1, range.c1, range.c2, -1};
+    }
+    qsort(&events[0], events.size(), sizeof(MergeEvent), [](const void *left, const void *right) {
+        const MergeEvent &a = *static_cast<const MergeEvent *>(left);
+        const MergeEvent &b = *static_cast<const MergeEvent *>(right);
+        return a.row == b.row ? a.delta - b.delta : a.row - b.row;
+    });
+    // End events precede start events at a shared row so adjacent rectangles are allowed.
+    for (size_t i = 0; i < events.size(); ++i) {
+        add_merge_coverage(tree, 1, 0, MaxCols - 1, events[i]);
+        if (tree[1].peak > 1) return set_error(error, "Overlapping merged ranges");
+    }
+    return true;
+}
+
 bool validate_sheet(const Sheet &sheet, uint64_t &cell_total, uint64_t &text_total,
                     Text &error) {
     if (!sheet.id || !sheet.name.size() || !valid_bytes(sheet.name.c_str(), sheet.name.size()) ||
@@ -119,44 +206,35 @@ bool validate_sheet(const Sheet &sheet, uint64_t &cell_total, uint64_t &text_tot
         if (!checked_add(text_total, filter.query.size()))
             return set_error(error, "Workbook text exceeds the resource limit");
     }
-    if (sheet.merges.size() > MaxCells)
-        return set_error(error, "Too many merged ranges");
-    unsigned char *merge_occupancy = nullptr;
-    if (sheet.merges.size()) {
-        merge_occupancy = (unsigned char *)calloc((size_t)MaxRows * (size_t)MaxCols, 1);
-        if (!merge_occupancy) return set_error(error, "Not enough memory to validate merged ranges");
+    if (sheet.conditional_rules.size() > MaxConditionalRules)
+        return set_error(error, "Too many conditional formatting rules");
+    for (size_t i = 0; i < sheet.conditional_rules.size(); ++i) {
+        const ConditionalRule &rule = sheet.conditional_rules[i];
+        if (!rule.valid()) return set_error(error, "Invalid conditional formatting rule");
+        if (!checked_add(text_total, rule.text.size()))
+            return set_error(error, "Workbook text exceeds the resource limit");
     }
-    for (size_t i = 0; i < sheet.merges.size(); ++i) {
-        const Range &range = sheet.merges[i];
-        if (!range.valid() || (range.r1 == range.r2 && range.c1 == range.c2)) {
-            free(merge_occupancy);
-            return set_error(error, "Invalid merged range");
-        }
-        bool overlaps = false;
-        for (int row = range.r1; row <= range.r2 && !overlaps; ++row) {
-            size_t at = (size_t)row * (size_t)MaxCols + (size_t)range.c1;
-            for (int column = range.c1; column <= range.c2; ++column, ++at) {
-                if (merge_occupancy[at]) {
-                    overlaps = true;
-                    break;
-                }
-                merge_occupancy[at] = 1;
-            }
-        }
-        if (overlaps) {
-            free(merge_occupancy);
-                return set_error(error, "Overlapping merged ranges");
-        }
+    if (sheet.charts.size() > MaxCharts || sheet.validation_rules.size() > MaxValidationRules)
+        return set_error(error, "Too many worksheet charts or validation rules");
+    for (size_t i = 0; i < sheet.charts.size(); ++i) {
+        if (!sheet.charts[i].valid()) return set_error(error, "Invalid worksheet chart");
+        if (!checked_add(text_total, sheet.charts[i].title.size()))
+            return set_error(error, "Workbook text exceeds the resource limit");
     }
-    free(merge_occupancy);
+    for (size_t i = 0; i < sheet.validation_rules.size(); ++i) {
+        if (!sheet.validation_rules[i].valid()) return set_error(error, "Invalid worksheet validation rule");
+        if (!checked_add(text_total, sheet.validation_rules[i].options.size()))
+            return set_error(error, "Workbook text exceeds the resource limit");
+    }
+    if (!validate_merges(sheet.merges, error)) return false;
     if (sheet.cells.size() > MaxCells - cell_total)
         return set_error(error, "Workbook exceeds the cell limit");
-    int previous = -1;
+    uint64_t previous = 0;
     for (size_t i = 0; i < sheet.cells.size(); ++i) {
         const Cell &cell = sheet.cells[i];
         if (cell.row < 0 || cell.row >= MaxRows || cell.col < 0 || cell.col >= MaxCols)
             return set_error(error, "Cell coordinate is outside worksheet bounds");
-        const int key = cell.row * MaxCols + cell.col;
+        const uint64_t key = coordinate_key(cell.row, cell.col) + 1;
         if (key <= previous) return set_error(error, "Duplicate or unordered cell coordinate");
         previous = key;
         if (!valid_bytes(cell.input.c_str(), cell.input.size()))
@@ -164,7 +242,7 @@ bool validate_sheet(const Sheet &sheet, uint64_t &cell_total, uint64_t &text_tot
         if (cell.style.size < 6 || cell.style.size > 96 ||
             cell.style.bold > 1 || cell.style.italic > 1 || cell.style.wrap > 1 ||
             cell.style.borders > 15 || (unsigned)cell.style.alignment > (unsigned)Alignment::Right ||
-            (unsigned)cell.style.format > (unsigned)NumberFormat::Currency)
+            cell.style.format > NumberFormat::Time)
             return set_error(error, "Invalid cell style");
         if (!checked_add(text_total, cell.input.size()))
             return set_error(error, "Workbook text exceeds the resource limit");
@@ -173,13 +251,14 @@ bool validate_sheet(const Sheet &sheet, uint64_t &cell_total, uint64_t &text_tot
     return true;
 }
 
-bool validate_workbook(const Workbook &book, uint64_t &file_size, Text &error) {
+bool validate_workbook(const Workbook &book, uint16_t version, uint64_t &file_size, Text &error) {
     if (book.sheets.empty() || book.sheets.size() > (size_t)MaxSheets ||
         !book.next_id || !book.active_id || !book.revision)
         return set_error(error, "Invalid workbook metadata");
     bool active_found = false;
     uint32_t max_id = 0;
     uint64_t cells = 0, text = 0;
+    size_t pivot_cells = 0;
     uint64_t size = 16 + 20;
     for (size_t i = 0; i < book.sheets.size(); ++i) {
         const Sheet &sheet = book.sheets[i];
@@ -201,6 +280,49 @@ bool validate_workbook(const Workbook &book, uint64_t &file_size, Text &error) {
         for (size_t j = 0; j < sheet.cells.size(); ++j)
             if (!checked_add(size, 29 + sheet.cells[j].input.size()))
                 return set_error(error, "Workbook exceeds the file size limit");
+        if (version >= ConditionalVersion) {
+            if (!checked_add(size, 4)) return set_error(error, "Workbook exceeds the file size limit");
+            for (size_t j = 0; j < sheet.conditional_rules.size(); ++j)
+                if (!checked_add(size, ConditionalRuleBytes + sheet.conditional_rules[j].text.size()))
+                    return set_error(error, "Workbook exceeds the file size limit");
+        }
+        if (version >= ExtendedVersion) {
+            if (!checked_add(size, 8)) return set_error(error, "Workbook exceeds the file size limit");
+            for (size_t j = 0; j < sheet.charts.size(); ++j)
+                if (!checked_add(size, ChartBytes + sheet.charts[j].title.size()))
+                    return set_error(error, "Workbook exceeds the file size limit");
+            for (size_t j = 0; j < sheet.validation_rules.size(); ++j)
+                if (!checked_add(size, ValidationRuleBytes + sheet.validation_rules[j].options.size()))
+                    return set_error(error, "Workbook exceeds the file size limit");
+        }
+        if (version >= CurrentVersion && !checked_add(size, 1))
+            return set_error(error, "Workbook exceeds the file size limit");
+        const PivotDefinition &pivot = sheet.pivot;
+        if (!pivot.source_sheet && !sheet.pivot_cells.empty())
+            return set_error(error, "Invalid pivot summary settings");
+        if (pivot.source_sheet) {
+            if (sheet.pivot_cells.empty() || !pivot.valid() || pivot.source_sheet == sheet.id ||
+                pivot.source_sheet >= book.next_id ||
+                (!pivot.broken && !book.valid_pivot_source(sheet.id, pivot.source_sheet)))
+                return set_error(error, "Invalid pivot summary settings");
+            if (sheet.pivot_cells.size() > MaxCells - pivot_cells)
+                return set_error(error, "Workbook exceeds the cell limit");
+            pivot_cells += sheet.pivot_cells.size();
+            uint64_t previous = 0;
+            for (size_t j = 0; j < sheet.pivot_cells.size(); ++j) {
+                const PivotOwnedCell &cell = sheet.pivot_cells[j];
+                if (!pivot.output.contains(cell.row, cell.col))
+                    return set_error(error, "Invalid pivot summary settings");
+                const uint64_t key = coordinate_key(cell.row, cell.col) + 1;
+                if (key <= previous) return set_error(error, "Invalid pivot summary settings");
+                previous = key;
+            }
+            const uint64_t labels = pivot.total_label.size() + pivot.blank_label.size();
+            if (!checked_add(size, PivotBytes + labels + PivotOwnedCellBytes * sheet.pivot_cells.size()))
+                return set_error(error, "Workbook exceeds the file size limit");
+            if (!checked_add(text, labels))
+                return set_error(error, "Workbook text exceeds the resource limit");
+        }
     }
     if (!active_found || book.next_id <= max_id)
         return set_error(error, "Invalid active worksheet or identifier sequence");
@@ -271,6 +393,11 @@ struct FileWriter {
     bool u64(uint64_t value) {
         unsigned char bytes[8]; store_u64(bytes, value); return write(bytes, sizeof(bytes));
     }
+    bool f64(double value) {
+        uint64_t bits;
+        memcpy(&bits, &value, sizeof(bits));
+        return u64(bits);
+    }
     bool i32(int value) { return u32((uint32_t)(int32_t)value); }
     bool string(const Text &value) {
         return value.size() <= UINT32_MAX && u32((uint32_t)value.size()) &&
@@ -283,7 +410,7 @@ bool write_range(FileWriter &writer, const Range &range) {
         writer.i32(range.r2) && writer.i32(range.c2);
 }
 
-bool write_sheet(FileWriter &writer, const Sheet &sheet) {
+bool write_sheet(FileWriter &writer, const Sheet &sheet, uint16_t version) {
     if (!writer.u32(sheet.id) || !writer.string(sheet.name) || !writer.i32(sheet.zoom) ||
         !writer.i32(sheet.cursor_row) || !writer.i32(sheet.cursor_col) ||
         !writer.i32(sheet.scroll_row) || !writer.i32(sheet.scroll_col) ||
@@ -317,18 +444,59 @@ bool write_sheet(FileWriter &writer, const Sheet &sheet) {
             !writer.u8((uint8_t)style.alignment) || !writer.u8((uint8_t)style.format) ||
             !writer.string(cell.input)) return false;
     }
+    if (version >= ConditionalVersion) {
+        if (!writer.u32((uint32_t)sheet.conditional_rules.size())) return false;
+        for (size_t i = 0; i < sheet.conditional_rules.size(); ++i) {
+            const ConditionalRule &rule = sheet.conditional_rules[i];
+            if (!write_range(writer, rule.range) || !writer.u8((uint8_t)rule.condition) ||
+                !writer.f64(rule.number) || !writer.f64(rule.upper) || !writer.u32(rule.fill) ||
+                !writer.string(rule.text)) return false;
+        }
+    }
+    if (version >= ExtendedVersion) {
+        if (!writer.u32((uint32_t)sheet.charts.size())) return false;
+        for (size_t i = 0; i < sheet.charts.size(); ++i) {
+            const ChartDefinition &chart = sheet.charts[i];
+            const uint8_t flags = (chart.headings ? 1 : 0) | (chart.labels ? 2 : 0);
+            if (!write_range(writer, chart.source) || !writer.u8((uint8_t)chart.kind) ||
+                !writer.u8(flags) || !writer.string(chart.title)) return false;
+        }
+        if (!writer.u32((uint32_t)sheet.validation_rules.size())) return false;
+        for (size_t i = 0; i < sheet.validation_rules.size(); ++i) {
+            const ValidationRule &rule = sheet.validation_rules[i];
+            if (!write_range(writer, rule.range) || !writer.string(rule.options)) return false;
+        }
+    }
+    if (version >= CurrentVersion) {
+        const PivotDefinition &pivot = sheet.pivot;
+        if (!writer.u8(pivot.source_sheet ? 1 : 0)) return false;
+        if (pivot.source_sheet) {
+            if (!writer.u32(pivot.source_sheet) || !write_range(writer, pivot.source) ||
+                !write_range(writer, pivot.output) || !writer.i32(pivot.row_field) ||
+                !writer.i32(pivot.column_field) || !writer.i32(pivot.value_field) ||
+                !writer.u8(static_cast<uint8_t>(pivot.operation)) ||
+                !writer.u8((pivot.visible_only ? 1 : 0) | (pivot.broken ? 2 : 0)) ||
+                !writer.string(pivot.total_label) || !writer.string(pivot.blank_label) ||
+                !writer.u32(static_cast<uint32_t>(sheet.pivot_cells.size()))) return false;
+            for (size_t i = 0; i < sheet.pivot_cells.size(); ++i) {
+                const PivotOwnedCell &cell = sheet.pivot_cells[i];
+                if (!writer.i32(cell.row) || !writer.i32(cell.col) || !writer.u64(cell.fingerprint)) return false;
+            }
+        }
+    }
     return true;
 }
 
 bool serialize_workbook(FileWriter &writer, const Workbook &book, uint64_t file_size) {
     unsigned char header[16] = {'R','E','X','L',0,0,0,0,0,0,0,0,0,0,0,0};
-    store_u16(header + 4, NativeVersion);
+    const uint16_t version = workbook_version(book);
+    store_u16(header + 4, version);
     store_u64(header + 8, file_size - sizeof(header));
     if (!writer.write(header, sizeof(header)) || !writer.u32(book.next_id) ||
         !writer.u32(book.active_id) || !writer.u64(book.revision) ||
         !writer.u32((uint32_t)book.sheets.size())) return false;
     for (size_t i = 0; i < book.sheets.size(); ++i)
-        if (!write_sheet(writer, book.sheets[i])) return false;
+        if (!write_sheet(writer, book.sheets[i], version)) return false;
     (void)file_size;
     return true;
 }
@@ -397,6 +565,12 @@ struct FileReader {
         unsigned char bytes[8]; if (!read(bytes, sizeof(bytes))) return false;
         value = load_u64(bytes); return true;
     }
+    bool f64(double &value) {
+        uint64_t bits;
+        if (!u64(bits)) return false;
+        memcpy(&value, &bits, sizeof(value));
+        return true;
+    }
     bool i32(int &value) {
         uint32_t raw; if (!u32(raw)) return false;
         value = (int)(int32_t)raw; return true;
@@ -434,8 +608,8 @@ bool read_range(FileReader &reader, Range &range) {
         reader.i32(range.r2) && reader.i32(range.c2);
 }
 
-bool read_sheet(FileReader &reader, Sheet &sheet, uint64_t &cell_total,
-                uint64_t &text_total) {
+bool read_sheet(FileReader &reader, Sheet &sheet, uint16_t version, uint64_t &cell_total,
+                uint64_t &text_total, size_t &pivot_total) {
     if (!reader.u32(sheet.id) || !reader.string(sheet.name) || !reader.i32(sheet.zoom) ||
         !reader.i32(sheet.cursor_row) || !reader.i32(sheet.cursor_col) ||
         !reader.i32(sheet.scroll_row) || !reader.i32(sheet.scroll_col)) return false;
@@ -509,7 +683,8 @@ bool read_sheet(FileReader &reader, Sheet &sheet, uint64_t &cell_total,
         if (reader.error) set_error(*reader.error, "Not enough memory to read cells");
         return false;
     }
-    int previous = -1;
+    uint64_t previous = 0;
+    const NumberFormat max_format = version >= CurrentVersion ? NumberFormat::Time : NumberFormat::Currency;
     for (uint32_t i = 0; i < count; ++i) {
         int row, column;
         uint8_t literal, bold, italic, wrap, borders, alignment, format;
@@ -523,11 +698,11 @@ bool read_sheet(FileReader &reader, Sheet &sheet, uint64_t &cell_total,
             !reader.string(input)) return false;
         if (row < 0 || row >= MaxRows || column < 0 || column >= MaxCols || literal > 1 ||
             bold > 1 || italic > 1 || wrap > 1 || borders > 15 || alignment > (uint8_t)Alignment::Right ||
-            format > (uint8_t)NumberFormat::Currency || font_size < 6 || font_size > 96) {
+            format > static_cast<uint8_t>(max_format) || font_size < 6 || font_size > 96) {
             if (reader.error) set_error(*reader.error, "Invalid cell coordinate or style");
             return false;
         }
-        int key = row * MaxCols + column;
+        const uint64_t key = coordinate_key(row, column) + 1;
         if (key <= previous) {
             if (reader.error) set_error(*reader.error, "Duplicate or unordered cell coordinate");
             return false;
@@ -557,10 +732,77 @@ bool read_sheet(FileReader &reader, Sheet &sheet, uint64_t &cell_total,
         }
     }
     cell_total += count;
+    if (version >= ConditionalVersion) {
+        if (!reader.u32(count)) return false;
+        if (count > MaxConditionalRules) return set_error(*reader.error, "Too many conditional formatting rules");
+        if (!sheet.conditional_rules.resize(count))
+            return set_error(*reader.error, "Not enough memory to read workbook");
+        for (size_t i = 0; i < count; ++i) {
+            ConditionalRule &rule = sheet.conditional_rules[i];
+            uint8_t condition;
+            if (!read_range(reader, rule.range) || !reader.u8(condition) || !reader.f64(rule.number) ||
+                !reader.f64(rule.upper) || !reader.u32(rule.fill) || !reader.string(rule.text)) return false;
+            rule.condition = static_cast<Condition>(condition);
+            if (!rule.valid()) return set_error(*reader.error, "Invalid conditional formatting rule");
+            if (!checked_add(text_total, rule.text.size()))
+                return set_error(*reader.error, "Workbook text exceeds the resource limit");
+        }
+    }
+    if (version >= ExtendedVersion) {
+        if (!reader.u32(count)) return false;
+        if (count > MaxCharts || !sheet.charts.resize(count))
+            return set_error(*reader.error, "Invalid worksheet chart");
+        for (size_t i = 0; i < count; ++i) {
+            ChartDefinition &chart = sheet.charts[i];
+            uint8_t kind, flags;
+            if (!read_range(reader, chart.source) || !reader.u8(kind) || !reader.u8(flags) ||
+                !reader.string(chart.title)) return false;
+            chart.kind = static_cast<ChartKind>(kind);
+            chart.headings = (flags & 1) != 0;
+            chart.labels = (flags & 2) != 0;
+            if (flags > 3 || !chart.valid()) return set_error(*reader.error, "Invalid worksheet chart");
+        }
+        if (!reader.u32(count)) return false;
+        if (count > MaxValidationRules || !sheet.validation_rules.resize(count))
+            return set_error(*reader.error, "Invalid worksheet validation rule");
+        for (size_t i = 0; i < count; ++i) {
+            ValidationRule &rule = sheet.validation_rules[i];
+            if (!read_range(reader, rule.range) || !reader.string(rule.options)) return false;
+            if (!rule.valid()) return set_error(*reader.error, "Invalid worksheet validation rule");
+        }
+    }
+    if (version >= CurrentVersion) {
+        uint8_t present;
+        if (!reader.u8(present)) return false;
+        if (present > 1) return set_error(*reader.error, "Invalid pivot summary settings");
+        if (present) {
+            PivotDefinition &pivot = sheet.pivot;
+            uint8_t operation, flags;
+            if (!reader.u32(pivot.source_sheet) || !read_range(reader, pivot.source) ||
+                !read_range(reader, pivot.output) || !reader.i32(pivot.row_field) ||
+                !reader.i32(pivot.column_field) || !reader.i32(pivot.value_field) || !reader.u8(operation) ||
+                !reader.u8(flags) || !reader.string(pivot.total_label) || !reader.string(pivot.blank_label)) return false;
+            pivot.operation = static_cast<PivotOperation>(operation);
+            pivot.visible_only = (flags & 1) != 0;
+            pivot.broken = (flags & 2) != 0;
+            if (flags > 3 || !pivot.valid()) return set_error(*reader.error, "Invalid pivot summary settings");
+            if (!reader.u32(count)) return false;
+            if (!count || count > MaxCells - pivot_total ||
+                PivotOwnedCellBytes * count > reader.size - reader.consumed)
+                return set_error(*reader.error, "Invalid pivot summary settings");
+            if (!sheet.pivot_cells.resize(count))
+                return set_error(*reader.error, "Not enough memory to read workbook");
+            pivot_total += count;
+            for (size_t i = 0; i < count; ++i) {
+                PivotOwnedCell &cell = sheet.pivot_cells[i];
+                if (!reader.i32(cell.row) || !reader.i32(cell.col) || !reader.u64(cell.fingerprint)) return false;
+            }
+        }
+    }
     return true;
 }
 
-bool read_workbook(FileReader &reader, Workbook &book) {
+bool read_workbook(FileReader &reader, Workbook &book, uint16_t version) {
     uint32_t sheet_count;
     if (!reader.u32(book.next_id) || !reader.u32(book.active_id) ||
         !reader.u64(book.revision) || !reader.u32(sheet_count) ||
@@ -573,9 +815,10 @@ bool read_workbook(FileReader &reader, Workbook &book) {
         return false;
     }
     uint64_t cell_total = 0, text_total = 0;
+    size_t pivot_total = 0;
     for (uint32_t i = 0; i < sheet_count; ++i) {
         Sheet sheet;
-        if (!read_sheet(reader, sheet, cell_total, text_total)) return false;
+        if (!read_sheet(reader, sheet, version, cell_total, text_total, pivot_total)) return false;
         if (!book.sheets.push(static_cast<Sheet &&>(sheet))) {
             if (reader.error) set_error(*reader.error, "Not enough memory to read worksheets");
             return false;
@@ -586,7 +829,7 @@ bool read_workbook(FileReader &reader, Workbook &book) {
         return false;
     }
     uint64_t estimated;
-    if (!validate_workbook(book, estimated, *reader.error)) return false;
+    if (!validate_workbook(book, version, estimated, *reader.error)) return false;
     return true;
 }
 
@@ -654,7 +897,8 @@ bool sync_parent_directory(const char *path, Text &error) {
 
 bool write_atomic(const char *path, const Workbook *book, uint32_t sheet_id,
                   const Range *range, Text &error, bool native, bool bom,
-                  const FileStamp *expected, Progress progress, void *context);
+                  const FileStamp *expected, Progress progress, void *context,
+                  const void *encoded = nullptr, size_t encoded_size = 0);
 
 struct ByteBuffer {
     char *data = nullptr;
@@ -701,6 +945,36 @@ bool append_utf8_field(ByteBuffer &output, const char *value, size_t length,
 
 bool valid_delimiter(char delimiter) {
     return delimiter && delimiter != '"' && delimiter != '\r' && delimiter != '\n';
+}
+
+template<class ReportProgress>
+bool read_delimited_field(const char *bytes, size_t length, size_t &position,
+                          char delimiter, ByteBuffer &field, Text &error,
+                          ReportProgress report_progress) {
+    const bool quoted = position < length && bytes[position] == '"';
+    if (quoted) ++position;
+    while (position < length) {
+        char current = bytes[position];
+        if (!quoted && (current == delimiter || current == '\r' || current == '\n')) break;
+        ++position;
+        if (current == '"') {
+            if (!quoted) return set_error(error, "Unexpected quote in unquoted field");
+            if (position == length || bytes[position] != '"') {
+                if (position < length && bytes[position] != delimiter &&
+                    bytes[position] != '\r' && bytes[position] != '\n')
+                    return set_error(error, "Unexpected data after quoted field");
+                return true;
+            }
+            ++position;
+        }
+        if (field.size == MaxTextBytes)
+            return set_error(error, "Delimited field exceeds the text limit");
+        if (!field.byte(current))
+            return set_error(error, "Delimited field exceeds resource limits");
+        if (!report_progress()) return set_error(error, "Operation cancelled");
+    }
+    if (quoted) return set_error(error, "Unterminated quoted field");
+    return true;
 }
 
 bool numeric_csv_value(const char *field, size_t length, double &number) {
@@ -801,45 +1075,9 @@ bool decode_impl(const char *bytes, size_t length, Workbook &output, Text &error
     };
     while (position < length || (position == length && column > 0 && !record_just_ended)) {
         ByteBuffer field;
-        bool quoted = false;
-        if (position < length && bytes[position] == '"') {
-            quoted = true;
-            ++position;
-            bool closed = false;
-            while (position < length) {
-                char current = bytes[position++];
-                if (current != '"') {
-                    if (!field.byte(current)) return set_error(error, "Delimited field exceeds resource limits");
-                    if (field.size > MaxTextBytes)
-                        return set_error(error, "Delimited field exceeds the text limit");
-                } else if (position < length && bytes[position] == '"') {
-                    ++position;
-                    if (!field.byte('"')) return set_error(error, "Delimited field exceeds resource limits");
-                    if (field.size > MaxTextBytes)
-                        return set_error(error, "Delimited field exceeds the text limit");
-                } else {
-                    closed = true;
-                    break;
-                }
-                if (!report_parse_progress(false))
-                    return set_error(error, "Operation cancelled");
-            }
-            if (!closed) return set_error(error, "Unterminated quoted field");
-            if (position < length && bytes[position] != delimiter && bytes[position] != '\n' && bytes[position] != '\r')
-                return set_error(error, "Unexpected data after quoted field");
-        } else {
-            while (position < length && bytes[position] != delimiter &&
-                   bytes[position] != '\n' && bytes[position] != '\r') {
-                if (bytes[position] == '"') return set_error(error, "Unexpected quote in unquoted field");
-                if (!field.byte(bytes[position++])) return set_error(error, "Delimited field exceeds resource limits");
-                if (field.size > MaxTextBytes)
-                    return set_error(error, "Delimited field exceeds the text limit");
-                if (!report_parse_progress(false))
-                    return set_error(error, "Operation cancelled");
-            }
-        }
+        if (!read_delimited_field(bytes, length, position, delimiter, field, error,
+                                  [&] { return report_parse_progress(false); })) return false;
         if (!report_parse_progress(false)) return set_error(error, "Operation cancelled");
-        (void)quoted;
         if (row >= MaxRows || column >= MaxCols)
             return set_error(error, "Delimited input exceeds worksheet dimensions");
         if (!assign_csv_field(sheet, row, column, field, cell_total, error)) return false;
@@ -897,8 +1135,8 @@ bool encode_range(Workbook &book, uint32_t sheet_id, Range range, Text &output,
                   Text &error, char delimiter, Progress progress, void *context) {
     if (!valid_delimiter(delimiter) || !range.valid())
         return set_error(error, "Invalid delimited range");
-    uint64_t area = (uint64_t)(range.r2 - range.r1 + 1) * (uint64_t)(range.c2 - range.c1 + 1);
-    if (area > 2ULL * MaxRows * MaxCols) return set_error(error, "Export range exceeds resource limits");
+    const uint64_t area = range.area();
+    if (area > 2 * MaxDenseRange) return set_error(error, "Export range exceeds resource limits");
     if (!book.sheet(sheet_id)) return set_error(error, "Worksheet no longer exists");
     ByteBuffer buffer;
     uint64_t total_rows = (uint64_t)(range.r2 - range.r1 + 1);
@@ -973,12 +1211,17 @@ bool private_directory(const char *path, Text &error) {
 
 bool write_atomic(const char *path, const Workbook *book, uint32_t sheet_id,
                   const Range *range, Text &error, bool native, bool bom,
-                  const FileStamp *expected, Progress progress, void *context) {
+                  const FileStamp *expected, Progress progress, void *context,
+                  const void *encoded, size_t encoded_size) {
     if (!path || !*path) return set_error(error, "Save path is empty");
     uint64_t total = 0;
     Text delimited;
-    if (native) {
-        if (!book || !validate_workbook(*book, total, error)) return false;
+    if (encoded) {
+        if (!encoded_size || encoded_size > MaxDocumentBytes)
+            return set_error(error, "OOXML workbook output has an invalid size");
+        total = encoded_size;
+    } else if (native) {
+        if (!book || !validate_workbook(*book, workbook_version(*book), total, error)) return false;
     } else {
         if (!book) return set_error(error, "Worksheet is unavailable");
         if (range && !encode_range(*const_cast<Workbook *>(book), sheet_id, *range,
@@ -1019,7 +1262,8 @@ bool write_atomic(const char *path, const Workbook *book, uint32_t sheet_id,
     writer.progress = progress;
     writer.context = context;
     writer.error = &error;
-    if (ok && native) ok = serialize_workbook(writer, *book, total);
+    if (ok && encoded) ok = writer.write(encoded, encoded_size);
+    else if (ok && native) ok = serialize_workbook(writer, *book, total);
     else if (ok) {
         if (bom) {
             static const unsigned char utf8_bom[3] = {0xef, 0xbb, 0xbf};
@@ -1107,17 +1351,85 @@ bool load_workbook(const char *path, Workbook &output, Text &error,
     }
     unsigned char header[16];
     if (!reader.read(header, sizeof(header))) { close(fd); return false; }
+    if (header[0] == 'P' && header[1] == 'K') {
+        if (reader.size > reliefos::ooxml::MaxPackageFileBytes) {
+            close(fd);
+            return set_error(error, "OOXML workbook exceeds the package size limit");
+        }
+        size_t length = static_cast<size_t>(reader.size);
+        unsigned char *bytes = static_cast<unsigned char *>(malloc(length));
+        if (!bytes) { close(fd); return set_error(error, "Not enough memory to read OOXML workbook"); }
+        size_t offset = 0;
+        bool ok = true;
+        while (ok && offset < length) {
+            size_t request = length - offset;
+            if (request > WriteBufferSize) request = WriteBufferSize;
+            ssize_t got = pread(fd, bytes + offset, request, static_cast<off_t>(offset));
+            if (got < 0 && errno == EINTR) continue;
+            if (got <= 0) {
+                if (!got) set_error(error, "OOXML workbook was truncated while reading");
+                else set_errno_error(error, "Could not read OOXML workbook");
+                ok = false;
+                break;
+            }
+            offset += static_cast<size_t>(got);
+            if (progress && !progress_call(progress, context,
+                    static_cast<unsigned>(offset > UINT_MAX ? UINT_MAX : offset),
+                    static_cast<unsigned>(length > UINT_MAX ? UINT_MAX : length))) {
+                set_error(error, "Operation cancelled");
+                ok = false;
+            }
+        }
+        struct stat after_read{};
+        if (ok && (fstat(fd, &after_read) < 0 || after_read.st_dev != st.st_dev ||
+            after_read.st_ino != st.st_ino || after_read.st_size != st.st_size ||
+#if defined(__APPLE__)
+            after_read.st_mtimespec.tv_sec != st.st_mtimespec.tv_sec ||
+            after_read.st_mtimespec.tv_nsec != st.st_mtimespec.tv_nsec ||
+            after_read.st_ctimespec.tv_sec != st.st_ctimespec.tv_sec ||
+            after_read.st_ctimespec.tv_nsec != st.st_ctimespec.tv_nsec))
+#else
+            after_read.st_mtim.tv_sec != st.st_mtim.tv_sec ||
+            after_read.st_mtim.tv_nsec != st.st_mtim.tv_nsec ||
+            after_read.st_ctim.tv_sec != st.st_ctim.tv_sec ||
+            after_read.st_ctim.tv_nsec != st.st_ctim.tv_nsec))
+#endif
+            ok = set_error(error, "The workbook changed while it was being opened");
+        int close_result = close(fd);
+        if (close_result < 0 && ok) ok = set_errno_error(error, "Could not close workbook");
+        Workbook candidate;
+        if (ok) {
+            reliefos::ooxml::Package package;
+            char detail[192]{};
+            ok = package.read_memory(bytes, length, detail, sizeof(detail));
+            if (!ok) set_error(error, detail);
+            if (ok) ok = decode_xlsx(package, candidate, error);
+        }
+        free(bytes);
+        if (!ok) return false;
+        if (!recalculate(candidate, progress, context))
+            return set_error(error, "Could not calculate workbook or operation cancelled");
+        output.sheets.swap(candidate.sheets);
+        output.next_id = candidate.next_id;
+        output.active_id = candidate.active_id;
+        output.revision = candidate.revision;
+        output.clock_revision = candidate.clock_revision;
+        output.clock_serial = candidate.clock_serial;
+        error.clear();
+        return true;
+    }
     uint16_t version = (uint16_t)header[4] | ((uint16_t)header[5] << 8);
     uint16_t flags = (uint16_t)header[6] | ((uint16_t)header[7] << 8);
     uint64_t payload = load_u64(header + 8);
-    if (memcmp(header, "REXL", 4) || version != NativeVersion || flags ||
+    const bool supported = version >= NativeVersion && version <= CurrentVersion;
+    if (memcmp(header, "REXL", 4) || !supported || flags ||
         payload != reader.size - sizeof(header)) {
         close(fd);
-        return set_error(error, version != NativeVersion ? "Unsupported workbook version" :
+        return set_error(error, !supported ? "Unsupported workbook version" :
                          "Invalid workbook header or length");
     }
     Workbook candidate;
-    if (!read_workbook(reader, candidate)) { close(fd); return false; }
+    if (!read_workbook(reader, candidate, version)) { close(fd); return false; }
     close(fd);
     if (!recalculate(candidate, progress, context))
         return set_error(error, "Could not calculate workbook or operation cancelled");
@@ -1125,12 +1437,31 @@ bool load_workbook(const char *path, Workbook &output, Text &error,
     output.next_id = candidate.next_id;
     output.active_id = candidate.active_id;
     output.revision = candidate.revision;
+    output.clock_revision = candidate.clock_revision;
+    output.clock_serial = candidate.clock_serial;
+    error.clear();
+    return true;
+}
+
+bool validate_workbook_for_save(const Workbook &book, Text &error) {
+    uint64_t file_size = 0;
+    if (!validate_workbook(book, workbook_version(book), file_size, error)) return false;
     error.clear();
     return true;
 }
 
 bool save_workbook(const char *path, const Workbook &book, Text &error,
                    const FileStamp *expected, Progress progress, void *context) {
+    const char *extension=path?strrchr(path,'.'):nullptr;
+    if(extension&&!strcasecmp(extension,".xlsx")) {
+        reliefos::ooxml::Package package;
+        reliefos::ooxml::Bytes bytes;
+        char detail[192]{};
+        if(!encode_xlsx(book,package,error)) return false;
+        if(!package.write_memory(bytes,detail,sizeof(detail))) return set_error(error,detail);
+        return write_atomic(path,nullptr,0,nullptr,error,false,false,expected,progress,context,
+                            bytes.data,bytes.size);
+    }
     return write_atomic(path, &book, 0, nullptr, error, true, false, expected, progress, context);
 }
 
@@ -1202,6 +1533,36 @@ bool decode_delimited(const char *bytes, size_t length, Workbook &output, Text &
     bool result = decode_impl(bytes, length, output, error, delimiter, nullptr, nullptr);
     if (result) error.clear();
     return result;
+}
+
+bool decode_delimited_record(const Text &record, char delimiter,
+                             Array<DelimitedField> &fields, Text &error) {
+    if (!valid_delimiter(delimiter)) return set_error(error, "Invalid field delimiter");
+    Array<DelimitedField> parsed;
+    const char *bytes = record.c_str();
+    size_t position = 0;
+    for (;;) {
+        ByteBuffer field;
+        if (!read_delimited_field(bytes, record.size(), position, delimiter, field,
+                                  error, [] { return true; })) return false;
+        const char *input = field.data ? field.data : "";
+        if (!valid_bytes(input, field.size))
+            return set_error(error, "Delimited text contains invalid UTF-8 or a NUL byte");
+        if (parsed.size() == MaxCols)
+            return set_error(error, "Delimited input exceeds worksheet dimensions");
+        DelimitedField value;
+        double number;
+        value.literal = field.size && !numeric_csv_value(input, field.size, number);
+        if (!value.input.set(input, field.size) || !parsed.push(static_cast<DelimitedField &&>(value)))
+            return set_error(error, "Not enough memory to import worksheet cell");
+        if (position == record.size()) break;
+        if (bytes[position] != delimiter)
+            return set_error(error, "Use quotes around fields containing line breaks");
+        ++position;
+    }
+    fields.swap(parsed);
+    error.clear();
+    return true;
 }
 
 bool encode_delimited(Workbook &book, uint32_t sheet, Range range, Text &output,

@@ -10,7 +10,8 @@ class SheetGrid : public Fl_Table {
     struct Slot { int index = 0, position = 0, extent = 0; bool frozen = false; };
     ExcelWindow *owner_;
     CellInput *input_;
-    Array<int> visible_rows_;
+    Array<int> filtered_rows_;
+    int filter_first_ = 0, filter_end_ = 0;
     Array<Slot> rows_, columns_;
     Range selection_, fill_source_, fill_target_;
     int anchor_row_ = 0, anchor_col_ = 0;
@@ -23,6 +24,10 @@ class SheetGrid : public Fl_Table {
     int header_width_ = 52, header_height_ = 26;
     void layout_cells();
     void rebuild_visible();
+    int visible_row_count() const;
+    int visible_row(int index) const;
+    int visible_index(int row) const;
+    bool show_validation_options(int row, int column);
     bool hit(int x, int y, int &row, int &col) const;
     bool rectangle(Range range, int &x, int &y, int &w, int &h, bool frozen_row, bool frozen_col) const;
     void draw_cell(TableContext context, int row, int col, int x, int y, int w, int h) override;

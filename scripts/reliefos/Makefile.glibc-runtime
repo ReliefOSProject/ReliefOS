@@ -12,7 +12,9 @@ ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_RUNTIME_DEPENDENCIES += fltk libx11
 endif
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
-GLIBC_RUNTIME_DEPENDENCIES += pacman glib2 sqlite cairo freetype2 ffmpeg alsa-lib
+GLIBC_RUNTIME_DEPENDENCIES += pacman glib2 sqlite cairo freetype2 pango ffmpeg alsa-lib libcups
+GLIBC_RUNTIME_DEPENDENCIES += libarchive libxml2
+GLIBC_RUNTIME_PC_MODULES += libarchive libxml-2.0
 endif
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_RUNTIME_DEPENDENCIES += ncurses
@@ -25,11 +27,11 @@ $(error glibc-runtime needs the Arch development packages; run make fetch then m
 endif
 GLIBC_RUNTIME_DEP_CFLAGS := $(shell $(GLIBC_RUNTIME_PC) --cflags $(GLIBC_RUNTIME_PC_MODULES))
 ifneq ($(.SHELLSTATUS),0)
-$(error glibc-runtime cannot resolve libpng, Mbed TLS 3 and libsystemd headers with pkg-config)
+$(error glibc-runtime cannot resolve the required development headers with pkg-config)
 endif
 GLIBC_RUNTIME_DEP_LIBS := $(shell $(GLIBC_RUNTIME_PC) --libs $(GLIBC_RUNTIME_PC_MODULES))
 ifneq ($(.SHELLSTATUS),0)
-$(error glibc-runtime cannot resolve libpng, Mbed TLS 3 and libsystemd libraries with pkg-config)
+$(error glibc-runtime cannot resolve the required libraries with pkg-config)
 endif
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_APPS_FLTK_CFLAGS := $(filter-out -I/usr/include,$(filter -I%,$(shell fltk-config --cxxflags)))
@@ -53,6 +55,11 @@ GLIBC_MATH_CFLAGS := $(shell pkg-config --cflags cairo freetype2)
 GLIBC_MATH_LIBS := $(shell pkg-config --libs cairo freetype2)
 ifneq ($(.SHELLSTATUS),0)
 $(error glibc-apps cannot resolve Cairo and FreeType development files)
+endif
+GLIBC_WORD_PDF_CFLAGS := $(shell pkg-config --cflags pangocairo)
+GLIBC_WORD_PDF_LIBS := $(shell pkg-config --libs pangocairo)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve Pango and Cairo PDF development files)
 endif
 endif
 endif
@@ -131,10 +138,14 @@ USERLAND_CXX_FLAGS := $(filter-out -std=%,$(USERLAND_FLAGS)) -std=c++17 \
 	-fno-exceptions -fno-rtti -I$(RELIEFOS_SRC)/userland/apps $(GLIBC_APPS_FLTK_CFLAGS)
 USERLAND_CXX_EXTRA_fileman := $(GLIBC_GIO_CFLAGS)
 USERLAND_CXX_EXTRA_taskmgr := $(GLIBC_GIO_CFLAGS)
+USERLAND_CXX_EXTRA_reliefword := $(GLIBC_WORD_PDF_CFLAGS)
+USERLAND_CXX_EXTRA_reliefexcel := $(GLIBC_WORD_PDF_CFLAGS)
+USERLAND_CXX_EXTRA_reliefppt := $(GLIBC_WORD_PDF_CFLAGS)
 USERLAND_EXTRA_doom := -I$(RELIEFOS_SRC)/third_party/doomgeneric/doomgeneric -I$(RELIEFOS_OPL3_DIR)
 USERLAND_EXTRA_reliefplayer := $(GLIBC_FFMPEG_CFLAGS) -I$(RELIEFOS_SRC)/third_party/minimp3
 RELIEFMATH_WORKER_FLAGS := $(USERLAND_CXX_FLAGS) $(GLIBC_MATH_CFLAGS)
 export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX_EXTRA_taskmgr
+export USERLAND_CXX_EXTRA_reliefword USERLAND_CXX_EXTRA_reliefexcel USERLAND_CXX_EXTRA_reliefppt
 export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
 
 GLIBC_CONSOLE_APPS := driverinfo fileman-volume-helper linuxuname matrix memtest pleditor smptest snake soundctl wavplay
@@ -146,12 +157,19 @@ GLIBC_APP_LIBS_installer := -lncursesw
 GLIBC_APP_LIBS_reliefpackages := -lalpm
 GLIBC_APP_LIBS_reliefmail := -lsqlite3 $(filter -L% -lmbed%,$(GLIBC_RUNTIME_DEP_LIBS))
 GLIBC_APP_LIBS_reliefplayer := $(GLIBC_FFMPEG_LIBS)
+GLIBC_OFFICE_LIBS := -Wl,--push-state,--as-needed $(GLIBC_WORD_PDF_LIBS) -larchive -lxml2 -lcups -pthread -Wl,--pop-state
+GLIBC_APP_LIBS_reliefword := $(GLIBC_OFFICE_LIBS)
+GLIBC_APP_LIBS_reliefexcel := $(GLIBC_OFFICE_LIBS)
+GLIBC_APP_LIBS_reliefppt := $(GLIBC_OFFICE_LIBS)
 GLIBC_PNG_APPS := paint reliefcapture reliefclipboard reliefdiagram reliefmail reliefmath reliefmathpp reliefppt
 
 define RELIEFOS_GLIBC_APP
 RELIEFOS_CAPTURE_APP_KBUILD := 1
 include $(RELIEFOS_SRC)/userland/apps/$(1)/Kbuild
 GLIBC_APP_OBJECTS_$(1) := $$(addprefix $$(O)/userland/apps/$(1)/,$$(RELIEFOS_APP_OBJECTS))
+ifneq ($$(filter $(1),reliefword reliefexcel reliefppt),)
+GLIBC_APP_OBJECTS_$(1) += $$(addprefix $$(O)/userland/apps/$(1)/,shared_printing.o shared_print_cups.o shared_print_render.o shared_ooxml_package.o)
+endif
 obj-y += userland/apps/$(1)/
 userland/apps/$(1): $$(AUTOCONF_H) $$(RUNTIME_HEADERS) $$(HEADER_EXPORT_MANIFEST) \
 	$$(BUILD_INFO_HEADER) $$(RELIEFOS_CC_ID) $$(RELIEFOS_CXX_ID) $$(RELIEFOS_AR_ID)

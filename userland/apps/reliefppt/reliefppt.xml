@@ -7,4 +7,8 @@
     <glob pattern="*.rppt"/>
     <magic priority="60"><match type="string" offset="0" value="RPPT"/></magic>
   </mime-type>
+  <mime-type type="application/vnd.openxmlformats-officedocument.presentationml.presentation">
+    <comment>Microsoft PowerPoint presentation</comment>
+    <glob pattern="*.pptx"/>
+  </mime-type>
 </mime-info>

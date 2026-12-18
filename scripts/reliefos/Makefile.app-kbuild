@@ -2,6 +2,21 @@
 # and therefore its compile context, including objects sourced from shared or
 # vendor directories.
 
+ifneq ($(filter $(RELIEFOS_APP_NAME),reliefword reliefexcel reliefppt),)
+RELIEFOS_APP_OBJECTS += shared_printing.o shared_print_cups.o shared_print_render.o
+RELIEFOS_APP_CXX_OBJECTS += shared_printing.o shared_print_cups.o shared_print_render.o
+$(obj)/shared_printing.o: $(srctree)/userland/apps/shared/printing.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+$(obj)/shared_print_cups.o: $(srctree)/userland/apps/shared/print_cups.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+$(obj)/shared_print_render.o: $(srctree)/userland/apps/shared/print_render.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+RELIEFOS_APP_OBJECTS += shared_ooxml_package.o
+RELIEFOS_APP_CXX_OBJECTS += shared_ooxml_package.o
+$(obj)/shared_ooxml_package.o: $(srctree)/userland/apps/shared/ooxml_package.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+endif
+
 obj-y += $(RELIEFOS_APP_OBJECTS)
 
 ccflags-y += $(if $(USERLAND_APP_FLAGS_$(RELIEFOS_APP_NAME)),$(USERLAND_APP_FLAGS_$(RELIEFOS_APP_NAME)),$(USERLAND_FLAGS) $(USERLAND_CFLAGS)) \

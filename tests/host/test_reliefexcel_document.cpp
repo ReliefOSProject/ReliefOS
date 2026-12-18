@@ -73,6 +73,31 @@ struct CsvConflictState {
     bool changed = false;
 };
 
+struct WorkbookReadChangeState {
+    const char *path = nullptr;
+    bool changed = false;
+};
+
+static bool change_workbook_timestamp_during_read(void *context, unsigned completed, unsigned total) {
+    auto *state = static_cast<WorkbookReadChangeState *>(context);
+    if (!state->changed && completed == 0 && total > 1) {
+        struct stat status;
+        assert(stat(state->path, &status) == 0);
+        struct timespec times[2];
+#if defined(__APPLE__)
+        times[0] = status.st_atimespec;
+        times[1] = status.st_mtimespec;
+#else
+        times[0] = status.st_atim;
+        times[1] = status.st_mtim;
+#endif
+        times[1].tv_nsec = times[1].tv_nsec == 999999999 ? 0 : times[1].tv_nsec + 1;
+        assert(utimensat(AT_FDCWD, state->path, times, 0) == 0);
+        state->changed = true;
+    }
+    return true;
+}
+
 static bool cancel_during_csv_parse(void *context, unsigned completed, unsigned total) {
     ParseProgressState *state = static_cast<ParseProgressState *>(context);
     if (total && completed == total) state->read_complete = true;
@@ -316,7 +341,7 @@ static void test_native_round_trip_and_corrupt_rejection() {
     const uint32_t preserved_id = preserved.active_id;
     unsigned char damaged[1024 * 1024];
     memcpy(damaged, bytes, size);
-    damaged[4] = 2; // unsupported version
+    damaged[4] = 5; // unsupported version
     write_bytes("unknown.rexl", damaged, size);
     char corrupt_path[1200];
     path(corrupt_path, sizeof(corrupt_path), "unknown.rexl");
@@ -826,11 +851,191 @@ static void test_recovery_lock_is_exclusive_and_refuses_unsafe_sidecars() {
     assert(same_file("symlink-lock-target", "preserve target", sizeof("preserve target") - 1));
 }
 
+static void test_conditional_formatting_round_trip() {
+    rx::Workbook source;
+    uint32_t second_id=0;
+    make_workbook(source,second_id);
+    rx::ConditionalRule between;
+    between.range={1,1,5,1}; between.condition=rx::Condition::Between;
+    between.number=12.25; between.upper=19.75; between.fill=0x231154;
+    rx::ConditionalRule contains;
+    contains.range={0,2,10,2}; contains.condition=rx::Condition::TextContains;
+    assert(contains.text.set("中文@"));
+    assert(source.sheet(second_id)->conditional_rules.push(between));
+    assert(source.sheet(second_id)->conditional_rules.push(contains));
+    char target[1200];
+    path(target,sizeof(target),"rules.rexl");
+    rx::Text error;
+    assert(rx::save_workbook(target,source,error));
+    unsigned char bytes[4096];
+    const size_t size=read_bytes("rules.rexl",bytes,sizeof(bytes));
+    assert(bytes[4]==2 && bytes[5]==0);
+    rx::Workbook restored;
+    assert(rx::load_workbook(target,restored,error));
+    assert(restored.sheets[0].conditional_rules.empty() && restored.active_id==second_id);
+    const auto &rules=restored.sheet(second_id)->conditional_rules;
+    assert(rules.size()==2 && rules[0]==between && rules[1]==contains);
+    const size_t condition_byte=size-41-contains.text.size()+16;
+    assert(bytes[condition_byte]==static_cast<uint8_t>(rx::Condition::TextContains));
+    bytes[condition_byte]=255;
+    write_bytes("bad-condition.rexl",bytes,size);
+    path(target,sizeof(target),"bad-condition.rexl");
+    assert(!rx::load_workbook(target,restored,error));
+    assert(restored.sheet(second_id)->conditional_rules[1]==contains);
+}
+
+static void test_extended_worksheet_round_trip() {
+    rx::Workbook source;
+    assert(source.init());
+    const uint32_t id = source.active_id;
+    const int row = rx::MaxRows - 1, col = rx::MaxCols - 1;
+    assert(source.set_input(id, row, col, "9"));
+    assert(source.set_input(id, 0, 0, "=XFD1048576+1"));
+    rx::Sheet *sheet = source.sheet(id);
+    sheet->cursor_row = sheet->scroll_row = row;
+    sheet->cursor_col = sheet->scroll_col = col;
+    assert(sheet->merges.push({0, 1, row, 1}));
+    assert(sheet->merges.push({0, 2, row, 2}));
+    rx::ChartDefinition chart;
+    chart.source = {row - 2, col - 1, row, col};
+    chart.kind = rx::ChartKind::Bar;
+    chart.headings = true;
+    assert(chart.title.set("売上"));
+    rx::ValidationRule rule;
+    rule.range = {row - 2, col, row, col};
+    assert(rule.options.set("8\n9"));
+    assert(sheet->charts.push(chart) && sheet->validation_rules.push(rule));
+    char target[1200];
+    path(target, sizeof(target), "extended.rexl");
+    rx::Text error;
+    assert(rx::save_workbook(target, source, error));
+    unsigned char bytes[4096];
+    const size_t size = read_bytes("extended.rexl", bytes, sizeof(bytes));
+    assert(bytes[4] == 3 && bytes[5] == 0);
+    rx::Workbook reopened;
+    assert(rx::load_workbook(target, reopened, error));
+    assert(reopened.get(id, 0, 0)->result.number == 10);
+    assert(reopened.get(id, row, col)->input == "9");
+    const rx::Sheet *loaded = reopened.sheet(id);
+    assert(loaded->cursor_row == row && loaded->cursor_col == col);
+    assert(loaded->merges.size() == 2);
+    assert(loaded->charts.size() == 1 && loaded->charts[0] == chart);
+    assert(loaded->validation_rules.size() == 1 && loaded->validation_rules[0] == rule);
+    bytes[size - 2] = '\r'; // Reject malformed list metadata without replacing the open book.
+    write_bytes("invalid-list.rexl", bytes, size);
+    path(target, sizeof(target), "invalid-list.rexl");
+    assert(!rx::load_workbook(target, reopened, error));
+    assert(reopened.sheet(id)->validation_rules[0] == rule);
+}
+
+static void test_date_formats_survive_save_and_undo() {
+    rx::Editor editor;
+    assert(editor.book.init());
+    const uint32_t id = editor.book.active_id;
+    assert(editor.set_cell(id, 0, 0, "=DATE(2024,2,29)+TIME(13,15,20)"));
+    assert(editor.set_cell(id, 1, 0, "=A1"));
+    rx::Style format;
+    format.format = rx::NumberFormat::Date;
+    assert(editor.patch_style(id, {0, 0, 0, 0}, format, 256));
+    format.format = rx::NumberFormat::Time;
+    assert(editor.patch_style(id, {1, 0, 1, 0}, format, 256));
+    assert(editor.undo());
+    assert(editor.book.get(id, 1, 0)->style.format == rx::NumberFormat::General);
+    assert(editor.redo());
+
+    char target[1200];
+    path(target, sizeof(target), "calendar.rexl");
+    rx::Text error;
+    assert(rx::save_workbook(target, editor.book, error));
+    unsigned char bytes[4096];
+    read_bytes("calendar.rexl", bytes, sizeof(bytes));
+    assert(bytes[4] == 4 && bytes[5] == 0);
+
+    rx::Workbook reopened;
+    assert(rx::load_workbook(target, reopened, error));
+    const rx::Cell *date = reopened.get(id, 0, 0);
+    const rx::Cell *time = reopened.get(id, 1, 0);
+    assert(date && time && date->result.number == time->result.number);
+    assert(date->style.format == rx::NumberFormat::Date);
+    assert(time->style.format == rx::NumberFormat::Time);
+    assert(rx::format_value(date->result, date->style) == "2024-02-29");
+    assert(rx::format_value(time->result, time->style) == "13:15:20");
+}
+
+static void test_xlsx_file_entry_points_preserve_state_on_failure() {
+    rx::Workbook source;
+    assert(source.init());
+    assert(source.set_input(source.active_id, 0, 0, "中文 & <text>", true));
+    assert(source.set_input(source.active_id, 1, 0, "2"));
+    assert(source.set_input(source.active_id, 2, 0, "=SUM(A2,3)"));
+    char target[1200];
+    path(target, sizeof(target), "entry.XLSX");
+    rx::Text error;
+    rx::FileStamp expected;
+    assert(rx::file_stamp(target, expected, error) && !expected.exists);
+    assert(rx::save_workbook(target, source, error, &expected));
+    rx::Workbook restored;
+    assert(rx::load_workbook(target, restored, error));
+    assert(restored.sheets.size() == 1);
+    assert(restored.sheets[0].get(0, 0)->input == "中文 & <text>");
+    assert(restored.sheets[0].get(2, 0)->input == "=SUM(A2,3)");
+    assert(rx::evaluate(restored, restored.active_id, 2, 0).number == 5);
+    unsigned char saved[65536], after[65536];
+    size_t length = read_bytes("entry.XLSX", saved, sizeof(saved));
+    assert(length > 4 && !memcmp(saved, "PK\003\004", 4));
+    assert(rx::file_stamp(target, expected, error));
+    assert(!rx::save_workbook(target, source, error, &expected, cancel_progress));
+    assert(read_bytes("entry.XLSX", after, sizeof(after)) == length);
+    assert(!memcmp(saved, after, length));
+    assert(!has_temporary_save("entry.XLSX.tmp."));
+    assert(!rx::load_workbook(target, restored, error, cancel_progress));
+    assert(restored.sheets[0].get(0, 0)->input == "中文 & <text>");
+    WorkbookReadChangeState changed{target};
+    assert(!rx::load_workbook(target, restored, error,
+                              change_workbook_timestamp_during_read, &changed));
+    assert(changed.changed);
+    assert(error == "The workbook changed while it was being opened");
+    assert(restored.sheets[0].get(0, 0)->input == "中文 & <text>");
+    assert(read_bytes("entry.XLSX", after, sizeof(after)) == length);
+    assert(!memcmp(saved, after, length));
+    const char outside[] = "external edit";
+    write_bytes("entry.XLSX", outside, sizeof(outside) - 1);
+    assert(!rx::save_workbook(target, source, error, &expected));
+    assert(same_file("entry.XLSX", outside, sizeof(outside) - 1));
+    assert(!rx::load_workbook(target, restored, error));
+    assert(restored.sheets[0].get(0, 0)->input == "中文 & <text>");
+}
+
+static void test_loaded_workbook_preserves_volatile_clock_cache() {
+    const char *names[] = {"clock.xlsx", "clock.rexl"};
+    for (const char *name : names) {
+        rx::Workbook source, restored;
+        assert(source.init() && restored.init());
+        assert(source.set_input(source.active_id, 0, 0, "=NOW()"));
+        char target[1200];
+        path(target, sizeof(target), name);
+        rx::Text error;
+        assert(rx::save_workbook(target, source, error));
+        restored.clock_revision = 1;
+        restored.clock_serial = 1234;
+        assert(rx::load_workbook(target, restored, error));
+        const rx::Cell *clock = restored.sheets[0].get(0, 0);
+        assert(clock && clock->result.kind == rx::ValueKind::Number);
+        assert(restored.clock_revision == restored.revision);
+        assert(restored.clock_serial == clock->result.number);
+    }
+}
+
 int main(int argc, char **argv) {
     assert(argc == 2);
     assert(strlen(argv[1]) < sizeof(test_root));
     strcpy(test_root, argv[1]);
     test_native_round_trip_and_corrupt_rejection();
+    test_xlsx_file_entry_points_preserve_state_on_failure();
+    test_loaded_workbook_preserves_volatile_clock_cache();
+    test_conditional_formatting_round_trip();
+    test_extended_worksheet_round_trip();
+    test_date_formats_survive_save_and_undo();
     test_large_merge_validation_is_bounded();
     test_atomic_save_conflict_and_cancellation();
     test_external_edit_with_restored_mtime_is_a_conflict();

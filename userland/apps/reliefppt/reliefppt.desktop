@@ -11,5 +11,5 @@ TryExec=/usr/bin/reliefppt
 Icon=reliefos-reliefppt
 Terminal=false
 Categories=Office;Presentation;
-MimeType=application/x-reliefppt;
+MimeType=application/x-reliefppt;application/vnd.openxmlformats-officedocument.presentationml.presentation;
 StartupWMClass=reliefos-reliefppt

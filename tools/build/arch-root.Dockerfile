@@ -15,6 +15,9 @@ RUN pacman -Syu --noconfirm --needed fltk glib2 cairo freetype2 ffmpeg sqlite al
 # Offline disk composition uses upstream filesystem and BIOS/UEFI tools.
 RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio gzip zstd \
     && pacman -Scc --noconfirm
-RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg && pacman -Scc --noconfirm
+# Driver builds need the SDK. Installing the server here would also select the
+# distribution's libinput driver, which can lag a new server ABI.
+RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg libcups libarchive libxml2 \
+    xorg-server-devel libinput libevdev libxi mtdev && pacman -Scc --noconfirm
 # The NTFS daemon uses the libfuse3 low-level API.
 RUN pacman -Syu --noconfirm --needed fuse3 && pacman -Scc --noconfirm
