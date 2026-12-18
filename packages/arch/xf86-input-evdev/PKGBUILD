@@ -1,0 +1,27 @@
+pkgname=xf86-input-evdev
+pkgver=2.11.0
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:-1}
+pkgdesc='Xorg evdev input driver rebuilt for the ReliefOS Xorg SDK'
+arch=('x86_64')
+url='https://www.x.org/'
+license=('MIT')
+# The server package's virtual ABI provides can lag its installed SDK.
+_server_version=$(pacman -Q xorg-server-devel) || return 1
+_server_version=${_server_version#* }
+depends=('glibc' 'libevdev' 'mtdev' 'systemd-libs' "xorg-server=$_server_version")
+makedepends=("xorg-server-devel=$_server_version" 'xorgproto' 'pkgconf')
+options=('!debug')
+source=("https://www.x.org/releases/individual/driver/$pkgname-$pkgver.tar.xz")
+sha256sums=('730022de934cc366bb12439daf202a7bfff52a028cf4573e457642e25a071315')
+
+build() {
+    cd "$srcdir/$pkgname-$pkgver"
+    ./configure --prefix=/usr --disable-static
+    make
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    make DESTDIR="$pkgdir" install
+    install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the desktop policy and st packages without guest-only build dependencies.
+# Build desktop packages and Xorg drivers against the build root's SDK.
 set -euo pipefail
 operation=$1
 source_root=$2
@@ -9,11 +9,14 @@ downloads=$output/downloads/desktop
 builddir=$output/arch-desktop
 packages=$output/packages/arch
 recipes=$source_root/packages/arch
+source_packages=(reliefos-st xf86-video-fbdev xf86-input-evdev)
 mkdir -p -- "$downloads" "$builddir"
 
 if [[ $operation == fetch ]]; then
-    makepkg --dir "$recipes/reliefos-st" --nocolor --verifysource \
-        BUILDDIR="$builddir" SRCDEST="$downloads" PKGDEST="$builddir"
+    for package in "${source_packages[@]}"; do
+        makepkg --dir "$recipes/$package" --nocolor --verifysource \
+            BUILDDIR="$builddir" SRCDEST="$downloads" PKGDEST="$builddir"
+    done
     exit
 fi
 [[ $operation == build ]] || { printf 'arch-desktop: unknown operation %s\n' "$operation" >&2; exit 2; }
@@ -25,26 +28,35 @@ export RELIEFOS_SOURCE_ROOT=$source_root
 export MAKEFLAGS="-j$jobs"
 makepkg=(makepkg --nocolor --nosign --cleanbuild
     BUILDDIR="$builddir" SRCDEST="$downloads" PKGDEST="$pending")
-"${makepkg[@]}" --dir "$recipes/reliefos-st"
+for package in "${source_packages[@]}"; do
+    "${makepkg[@]}" --dir "$recipes/$package"
+done
 # Only package() runs for the policy package. Its dependencies are installed
 # by pacman in the guest, not in the offline build environment.
 "${makepkg[@]}" --dir "$recipes/reliefos-desktop" --nodeps
 
 shopt -s nullglob
-term=("$pending"/reliefos-st-*-x86_64.pkg.tar.zst)
-desktop=("$pending"/reliefos-desktop-*-any.pkg.tar.zst)
-if (( ${#term[@]} != 1 || ${#desktop[@]} != 1 )); then
-    printf 'arch-desktop: expected one terminal and one desktop package\n' >&2
-    exit 1
-fi
-for archive in "${term[0]}" "${desktop[0]}"; do
-    mv -fT -- "$archive" "$packages/${archive##*/}"
-    printf 'arch-desktop: %s\n' "$packages/${archive##*/}"
+archives=()
+for package in reliefos-st:x86_64 xf86-video-fbdev:x86_64 xf86-input-evdev:x86_64 reliefos-desktop:any; do
+    name=${package%:*}
+    arch=${package#*:}
+    candidates=("$pending/$name"-*-"$arch".pkg.tar.zst)
+    if (( ${#candidates[@]} != 1 )); then
+        printf 'arch-desktop: expected one %s package\n' "$name" >&2
+        exit 1
+    fi
+    archives+=("${candidates[0]##*/}")
+done
+for archive in "${archives[@]}"; do
+    mv -fT -- "$pending/$archive" "$packages/$archive"
+    printf 'arch-desktop: %s\n' "$packages/$archive"
 done
 for archive in "$packages"/reliefos-st-*-x86_64.pkg.tar.zst{,.sig} \
+    "$packages"/xf86-video-fbdev-*-x86_64.pkg.tar.zst{,.sig} \
+    "$packages"/xf86-input-evdev-*-x86_64.pkg.tar.zst{,.sig} \
     "$packages"/reliefos-desktop-*-any.pkg.tar.zst{,.sig}; do
-    case ${archive##*/} in
-        "${term[0]##*/}"|"${desktop[0]##*/}") ;;
+    case " ${archives[*]} " in
+        *" ${archive##*/} "*) ;;
         *) rm -f -- "$archive" ;;
     esac
 done

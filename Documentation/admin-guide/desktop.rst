@@ -20,6 +20,11 @@ XDM 使用官方包的 ``/etc/pam.d/xdm`` 完成 PAM 登录，再以已认证用
 ``/usr/lib/reliefos/xdm-session``。服务覆盖配置位于
 ``/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf``。
 
+安装介质和桌面使用 RPR 的 ``xf86-video-fbdev`` 与 ``xf86-input-evdev``。
+构建时从固定版本和校验和的上游源码编译，使用构建根中的 ``xorg-server-devel``，
+并将运行依赖锁定到同版本的 ``xorg-server``。更新 Xorg 时同步重建两款驱动，
+软件包的发布序号随主仓提交递增。
+
 ``/etc/reliefos/desktop-session`` 保存一行 ``icewm`` 或 ``xfce``，默认是 ``icewm``。
 会话脚本分别调用 ``icewm-session`` 或 ``startxfce4``，也接受用户可执行的
 ``~/.xsession``。``console`` 装配选择 ``multi-user.target``。
