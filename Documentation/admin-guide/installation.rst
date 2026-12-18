@@ -61,9 +61,9 @@ Normal Mode 或 GRUB2 Mode。引导程序在 ACPI 表中交接 ISO 区段，安�
 可完成全量更新。并行下载数可以通过 ``/etc/pacman.conf`` 中的
 ``ParallelDownloads`` 调整。
 
-ReliefNT 当前未提供 Landlock。生成的系统配置使用 pacman 标准选项
-``DisableSandboxFilesystem``，下载仍由 ``alpm`` 用户执行并使用 seccomp 过滤，
-软件包签名策略由 ``SigLevel`` 管理。
+生成的系统默认启用 pacman 的 Landlock 文件系统限制、``alpm`` 下载用户和
+seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离的使用方法见
+:doc:`application-sandbox`。
 
 全新安装
 ========

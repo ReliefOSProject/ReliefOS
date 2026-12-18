@@ -241,12 +241,11 @@ rm -f -- "$root/.reliefos/kernel-bundles/$release/.publish.lock"
 printf '[rpr]\nSigLevel = Required TrustedOnly\nServer = %s\n' "$repository_url" > "$root/etc/pacman.d/reliefos-rpr.conf"
 install -m644 /guest-mirrorlist "$root/etc/pacman.d/mirrorlist"
 [[ $(grep -Ec '^\[core\][[:space:]]*$' "$root/etc/pacman.conf") == 1 ]] || fail 'cannot locate the Arch core repository in pacman.conf'
-# Keep the download user and seccomp enabled on ReliefNT, which has no Landlock.
+# Enable pacman's filesystem confinement together with its download user and seccomp.
 awk '/^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/ { next }
      /^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=/ { $0 = "ParallelDownloads = 10" }
      /^\[core\][[:space:]]*$/ { print "Include = /etc/pacman.d/reliefos-rpr.conf" }
-     { print }
-     /^[[:space:]]*\[options\][[:space:]]*$/ { print "DisableSandboxFilesystem" }' \
+     { print }' \
     "$root/etc/pacman.conf" > "$root/etc/pacman.conf.new"
 printf '\nInclude = /etc/pacman.d/ladybird.conf\n' >> "$root/etc/pacman.conf.new"
 chmod --reference="$root/etc/pacman.conf" "$root/etc/pacman.conf.new"
