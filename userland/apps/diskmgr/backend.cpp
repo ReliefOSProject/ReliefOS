@@ -181,6 +181,13 @@ static int mount_partition(const Disk &disk, const Partition &part)
     if (!result && errno) result = -errno;
     closedir(directory);
     if (result) return result;
+    if (part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS) {
+        int fd = open(part.info.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+        if (fd < 0) return -errno;
+        result = reliefos_block_mount_ntfs_readonly(fd, path, 0, 0);
+        close(fd);
+        return result;
+    }
     const char *type = part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_FAT32 ? "vfat" :
                        part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXFAT ? "exfat" :
                        part.info.filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2 ? "ext2" :

@@ -1,0 +1,33 @@
+pkgname=reliefos-ntfs
+pkgver=5.4.0
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
+pkgdesc='ReliefOS userspace NTFS driver with metadata journal recovery'
+arch=('x86_64')
+url='https://github.com/ReliefOSProject/ReliefOS'
+license=('Apache-2.0' 'MIT')
+depends=('glibc' 'gcc-libs' 'fuse3')
+makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'rust')
+options=('!debug' '!lto' '!strip')
+
+build() {
+    local root=${RELIEFOS_SOURCE_ROOT:?build via make arch-build from the ReliefOS checkout}
+    grep -Fxq "release_version=$pkgver" "$root/configs/build-version" || {
+        printf 'reliefos-ntfs: update pkgver to match configs/build-version\n' >&2
+        return 1
+    }
+    make -C "$root" O="$BUILDDIR/kbuild" ARCH=x86_64 \
+        PROFILE="${RELIEFOS_PACKAGE_PROFILE:-release}" glibc-ntfs
+}
+
+package() {
+    local root=${RELIEFOS_SOURCE_ROOT:?} licenses=$pkgdir/usr/share/licenses/$pkgname
+    local vendor=${RELIEFOS_NTFS_VENDOR_DIR:?} file directory
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/reliefos-ntfs" "$pkgdir/usr/bin/reliefos-ntfs"
+    install -Dm644 -t "$licenses" "$root/LICENSE" "$root/NOTICE"
+    install -Dm644 "${RELIEFOS_SLATE_NTFS_DIR:?}/LICENSE" "$licenses/SlateNTFS-LICENSE"
+    for file in "$vendor"/*/LICENSE* "$vendor"/*/COPYRIGHT*; do
+        [[ -f $file ]] || continue
+        directory=${file%/*}
+        install -Dm644 -- "$file" "$licenses/cargo/${directory##*/}/${file##*/}"
+    done
+}

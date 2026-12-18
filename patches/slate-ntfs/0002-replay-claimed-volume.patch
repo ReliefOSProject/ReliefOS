@@ -1,0 +1,368 @@
+diff --git a/src/tools/checker.rs b/src/tools/checker.rs
+--- a/src/tools/checker.rs
++++ b/src/tools/checker.rs
+@@ -2226,13 +2226,24 @@
+     })
+ }
+ 
+-/// Inspect recovery prerequisites without opening the image for writing.
+-/// A valid restart pair does not prove that log records are replayed.
+-pub fn inspect_recovery<R: ReadAt>(reader: R, boot: BootSector) -> io::Result<RecoveryStatus> {
++/// @brief Classify the restart area independently of potentially torn home metadata.
++/// @param reader Read-only target or a proposed replay view.
++/// @param boot Checked boot geometry.
++/// @return The native journal state, with conflicting copies reported as NeedsReview.
++pub(crate) fn inspect_log_state<R: ReadAt>(reader: R, boot: BootSector) -> io::Result<LogState> {
+     let mut volume = Volume::new(reader, boot)?;
+-    let mft_bytes = consistency::mft_image(&mut volume)?;
+-    let mft = MftRecord::from_decoded(&mft_bytes)?;
+-    let logfile_image = crate::recovery_io::checked_family_image(&mut volume, &mft, system_record::LOG)?;
++    let bytes = consistency::mft_image(&mut volume)?;
++    let mft = MftRecord::from_decoded(&bytes)?;
++    log_state(&mut volume, &mft)
++}
++
++/// @brief Classify restart copies through the validated journal mapping.
++/// @param volume Read-only volume view.
++/// @param mft Decoded MFT mapping for reserved records.
++/// @return The restart state or an error reading its authoritative mapping.
++fn log_state<R: ReadAt>(volume: &mut Volume<R>, mft: &MftRecord<'_>) -> io::Result<LogState> {
++    let boot = volume.boot;
++    let logfile_image = crate::recovery_io::checked_family_image(volume, mft, system_record::LOG)?;
+     let logfile = MftRecord::from_decoded(&logfile_image)?;
+     if record_flags(&logfile)? & record_layout::IN_USE == 0 {
+         return Err(invalid(ntfs_rs::Error::InvalidRecord));
+@@ -2273,7 +2284,7 @@
+                 if signature_only && state == LogState::CheckedVolume {
+                     // A four-byte prefix cannot distinguish a completed marker
+                     // from a torn paired write while the volume is still dirty.
+-                    let raw = crate::recovery_io::checked_family_image(&mut volume, &mft, system_record::VOLUME)?;
++                    let raw = crate::recovery_io::checked_family_image(volume, mft, system_record::VOLUME)?;
+                     let record = MftRecord::from_decoded(&raw)?;
+                     let info = ntfs_rs::volume_info::VolumeInfo::from_record(&record)?;
+                     if info.flags & ntfs_rs::volume_info::VOLUME_IS_DIRTY != 0 {
+@@ -2288,6 +2299,16 @@
+             _ => LogState::NeedsReview,
+         }
+     };
++    Ok(log)
++}
++
++/// Inspect recovery prerequisites without opening the image for writing.
++/// A valid restart pair does not prove that log records are replayed.
++pub fn inspect_recovery<R: ReadAt>(reader: R, boot: BootSector) -> io::Result<RecoveryStatus> {
++    let mut volume = Volume::new(reader, boot)?;
++    let mft_bytes = consistency::mft_image(&mut volume)?;
++    let mft = MftRecord::from_decoded(&mft_bytes)?;
++    let log = log_state(&mut volume, &mft)?;
+     let mut root_bytes = vec![0; boot.record_bytes as usize];
+     volume.read_mft_record(&mft, system_record::ROOT, &mut root_bytes)?;
+     // A cut write may have torn the root folder's record. Replay restores
+diff --git a/src/tools/recovery_completion.rs b/src/tools/recovery_completion.rs
+--- a/src/tools/recovery_completion.rs
++++ b/src/tools/recovery_completion.rs
+@@ -350,20 +350,21 @@
+         }
+     }
+ 
++    /// @brief Build and audit a journal-only recovery plan on a read-only view.
++    /// @param source Stable source path covered by the caller's device claim.
++    /// @param mode Authorized replay and optional repair mode.
++    /// @return Changes whose projected volume, mirror and allocation metadata passed the audit.
+     pub(crate) fn completion_plan(source: &Path, mode: CompletionMode) -> io::Result<RepairPlan> {
+-        let probe = checker::probe(source)?;
+-        if (probe.info.major_version, probe.info.minor_version) != SUPPORTED_NTFS_VERSION
+-            || probe.info.has_unsupported_flags()
+-        {
+-            return Err(reject("journal completion requires NTFS 3.1 and supported persistent flags"));
+-        }
++        // Recovery can reconstruct a torn $Volume or root index. Validate
++        // their postimages before using either for writable admission.
++        let boot = checker::open_volume(source)?.boot;
+         let length = image_length(&crate::linux::open_image(source)?)?;
+         let mut changes = RepairPlan::new(length)?;
+-        let recovery = checker::inspect_recovery(PlannedImage::open(source, &changes)?, probe.boot)
++        let log = checker::inspect_log_state(Image::open(source)?, boot)
+             .map_err(crate::recovery_io::stage("reading the restart area"))?;
+         // An uninitialized log has no history to replay. Its metadata must still
+         // pass the complete audit and the writer's fresh admission checks below.
+-        let replay = if recovery.log == ntfs_rs::logfile::LogState::Uninitialized { None } else { Some(plan(source)?) };
++        let replay = if log == ntfs_rs::logfile::LogState::Uninitialized { None } else { Some(plan(source)?) };
+         // An external journal protects the entire operation while the volume stays
+         // dirty. Merge sequential changes to the same target into its final image;
+         // any unsupported overlapping target geometry fails before journal creation.
+@@ -373,42 +374,42 @@
+             }
+         }
+         if let Some(target) = mode.width_target() {
+-            let corrected = widths::append_width_repair(source, &mut changes, probe.boot, target)?;
++            let corrected = widths::append_width_repair(source, &mut changes, boot, target)?;
+             println!("mapping_width_corrections={corrected}");
+         }
+         let flags =
+-            clean_flags(source, &changes, probe.boot).map_err(crate::recovery_io::stage("restoring volume flags"))?;
++            clean_flags(source, &changes, boot).map_err(crate::recovery_io::stage("restoring volume flags"))?;
+         if matches!(mode, CompletionMode::Summaries(_)) {
+             // This opt-in mode accepts only derived summary findings after a complete
+             // structural audit. Recheck the entire corrected candidate before any
+             // external journal is created or any source write becomes possible.
+             let audit = checker::consistency::audit_reader(
+                 PlannedImage { image: PlannedImage::open(source, &changes)?, patches: flags.as_slice() },
+-                probe.boot,
++                boot,
+                 |_, _, _| Ok(()),
+                 |_| Ok(()),
+                 checker::consistency::AuditOptions::default(),
+                 checker::consistency::INDEX_CACHE_BYTES,
+             )?;
+-            let corrected = summaries::plan_summaries(source, probe.boot, &mut changes, &audit)?;
++            let corrected = summaries::plan_summaries(source, boot, &mut changes, &audit)?;
+             println!("index_summary_corrections={corrected}");
+         }
+         if let CompletionMode::WidthsAndAliases(target) = mode {
+             let audit = checker::consistency::audit_reader(
+                 PlannedImage { image: PlannedImage::open(source, &changes)?, patches: flags.as_slice() },
+-                probe.boot,
++                boot,
+                 |_, _, _| Ok(()),
+                 |_| Ok(()),
+                 checker::consistency::AuditOptions::default(),
+                 checker::consistency::INDEX_CACHE_BYTES,
+             )?;
+-            let corrected = widths::append_alias_repairs(source, &mut changes, probe.boot, target, &audit)?;
++            let corrected = widths::append_alias_repairs(source, &mut changes, boot, target, &audit)?;
+             println!("alias_namespace_corrections={corrected}");
+         }
+-        complete_orphans(source, &mut changes, probe.boot)
++        complete_orphans(source, &mut changes, boot)
+             .map_err(crate::recovery_io::stage("finishing interrupted deletions"))?;
+-        let flags = clean_flags(source, &changes, probe.boot)?;
+-        candidate(source, &changes, &flags, probe.boot)
++        let flags = clean_flags(source, &changes, boot)?;
++        candidate(source, &changes, &flags, boot)
+             .map_err(crate::recovery_io::stage("checking the recovered volume"))?;
+         Ok(changes)
+     }
+diff --git a/src/tools/recovery_io.rs b/src/tools/recovery_io.rs
+--- a/src/tools/recovery_io.rs
++++ b/src/tools/recovery_io.rs
+@@ -55,7 +55,7 @@
+ use journal_apply::*;
+ pub use journal_apply::{
+     native_spotfix_in_place, recover_archive_in_place, recover_archive_in_place_with_options, repair_in_place,
+-    resize_log_in_place, resume_current_repair, spotfix_commands_in_place, spotfix_in_place,
++    replay_claimed_for_mount, resize_log_in_place, resume_current_repair, spotfix_commands_in_place, spotfix_in_place,
+ };
+ pub(crate) use journal_apply::{
+     quick_repair_in_place, retained_log_resize_request, retry_device_read, validate_log_size,
+diff --git a/src/tools/recovery_journal_apply.rs b/src/tools/recovery_journal_apply.rs
+--- a/src/tools/recovery_journal_apply.rs
++++ b/src/tools/recovery_journal_apply.rs
+@@ -379,6 +379,69 @@
+         repair_stop_after()?,
+         progress,
+     )
++}
++
++/// @brief Recover a mount through a descriptor whose exclusive claim stays live.
++/// @param device Owned duplicate of the caller's writable, exclusively held device or image.
++/// @param journal External durable preimage journal, private to this volume serial.
++/// @param resume Continue the retained journal before admitting another writer.
++/// @param expected_serial Volume serial verified through the caller's held descriptor.
++/// @param progress Synchronous recovery progress callback.
++/// @return Whether recovery was needed, or an error with retained recovery data.
++pub fn replay_claimed_for_mount(
++    device: File,
++    journal: &Path,
++    resume: bool,
++    expected_serial: u64,
++    progress: &mut dyn FnMut(RepairProgress),
++) -> io::Result<bool> {
++    if !resume {
++        use ntfs_rs::logfile::LogState;
++        let stable = crate::linux::fd_path(&device);
++        let boot = checker::open_volume(&stable)?.boot;
++        if boot.serial_number != expected_serial {
++            return Err(reject("recovery target serial changed"));
++        }
++        let log = checker::inspect_log_state(Image::open(&stable)?, boot)?;
++        match checker::probe(&stable) {
++            Ok(probe) if probe.info.needs_check() => {
++                // An erased log cannot justify clearing an independently set dirty flag.
++                if log == LogState::Uninitialized {
++                    return Err(io::Error::from_raw_os_error(libc::EROFS));
++                }
++            }
++            Ok(_) if log == LogState::NeedsReview => {
++                // The writer can prove and resume a torn first publication
++                // without replay. Other interrupted restart pairs must go
++                // through history discovery, including on a clean $Volume.
++                let mut scratch = vec![0; ntfs_rs::resident_writer::METADATA_SCRATCH_BYTES];
++                let mut source = Image::open(&stable)?;
++                if ntfs_rs::resident_writer::Writer::prepare(&mut source, boot, &mut scratch).is_ok() {
++                    return Ok(false);
++                }
++            }
++            Ok(_) if log == LogState::ReplayRequired => {}
++            Ok(_) => return Ok(false),
++            Err(error) => {
++                if error.kind() != io::ErrorKind::InvalidData
++                    || !matches!(log, LogState::ReplayRequired | LogState::NeedsReview)
++                {
++                    return Err(error);
++                }
++                // Only validated replay can provide an intact $Volume image.
++            }
++        }
++    }
++    apply_in_place_journal(
++        device,
++        journal,
++        resume,
++        None,
++        InPlaceOperation::Replay(Mode::Replay(Some(expected_serial))),
++        repair_stop_after()?,
++        progress,
++    )?;
++    Ok(true)
+ }
+ 
+ fn repair_stop_after() -> io::Result<Option<u64>> {
+@@ -890,8 +953,12 @@
+     reader.seek(SeekFrom::Start(0))?;
+     let mut header = vec![0; header_bytes];
+     reader.read_exact(&mut header)?;
++    // Mount recovery binds removable devices by verified serial, length, journal
++    // checksum and every target preimage. Linux device numbers can change on reboot.
++    let serial_bound_replay = matches!(operation,
++        InPlaceOperation::Replay(Mode::Replay(Some(serial))) if serial == saved_serial);
+     if &header[..8] != operation.magic()
+-        || (saved_rdev != rdev && !scheduled_identity)
++        || (saved_rdev != rdev && !scheduled_identity && !serial_bound_replay)
+         || saved_length != length
+         || count < 4
+         || count > (journal_length - header_bytes as u64 - JOURNAL_CHECKSUM_BYTES) / MINIMUM_JOURNAL_ENTRY_BYTES
+@@ -1364,6 +1431,20 @@
+     Ok(())
+ }
+ 
++/// @brief Durably publish the validated preimages and redo before writing the target.
++/// @param device Exclusively claimed target descriptor.
++/// @param direct Optional direct-I/O descriptor and logical sector size.
++/// @param stable Device path bound to the held descriptor.
++/// @param rdev Target block-device number.
++/// @param length Target size in bytes.
++/// @param journal Active external journal path.
++/// @param completed Retained completion path.
++/// @param parent Open external journal directory for durability barriers.
++/// @param operation Authorized recovery variant.
++/// @param policy Existing journal handling policy.
++/// @param stop Cancellation and injected interruption check at durable boundaries.
++/// @param progress Callback for synchronous progress reports.
++/// @return The durably published journal, or None when no target writes are needed.
+ fn stage_and_publish_journal(
+     device: &mut File,
+     direct: &mut Option<(File, u32)>,
+@@ -1410,15 +1491,18 @@
+         }
+         _ => stable,
+     };
+-    let (boot, initial) = if matches!(operation, InPlaceOperation::Quick) {
++    let replay = matches!(operation, InPlaceOperation::Replay(_));
++    let quick = matches!(operation, InPlaceOperation::Quick);
++    let (boot, initial) = if replay || quick {
+         let (boot, fixes) = bootstrap_boot(guard_source)?;
+         if !fixes.is_empty() {
+             return Err(reject("boot copies need structural repair; run --repair"));
+         }
+-        // Derive guards from the actual primary and mirror, without MFT reconstruction.
+-        completion::volume_flag_patches(stable, &RepairPlan::new(length)?, boot, |flags| {
+-            InPlaceOperation::Quick.completed_flags(flags)
+-        })?;
++        if quick {
++            completion::volume_flag_patches(stable, &RepairPlan::new(length)?, boot, |flags| {
++                InPlaceOperation::Quick.completed_flags(flags)
++            })?;
++        }
+         (boot, fixes)
+     } else {
+         bootstrap_repairs(guard_source)?
+@@ -1427,7 +1511,11 @@
+     for patch in initial {
+         bootstrap.push(patch)?;
+     }
+-    let mut volume = PlannedImage::volume(guard_source, &bootstrap, boot)?;
++    // The replay candidate was audited against both $Volume copies. Its
++    // record layout locates the guards even if the source USA is torn. The
++    // original flag words below must still match these persistent settings.
++    let view = if replay { changes } else { &bootstrap };
++    let mut volume = PlannedImage::volume(guard_source, view, boot)?;
+     let zero = checker::consistency::mft_image(&mut volume)?;
+     let mft = MftRecord::from_decoded(&zero)?;
+     let mut raw = vec![0; boot.record_bytes as usize];
+diff --git a/src/tools/recovery_log.rs b/src/tools/recovery_log.rs
+--- a/src/tools/recovery_log.rs
++++ b/src/tools/recovery_log.rs
+@@ -559,6 +559,10 @@
+         Ok(OpenAttribute { reference, kind, index_bytes, name: Vec::new() })
+     }
+ 
++    /// @brief Resolve the complete recoverable restart history and obsolete record pages.
++    /// @param log Private journal image, decoded in place while indexing.
++    /// @param sector Logical NTFS sector size.
++    /// @return The validated history and pages outside it that replay can retire.
+     pub fn discover(log: &mut [u8], sector: u16) -> Result<History> {
+         // Recover the geometry from a valid secondary copy if the primary header
+         // itself was torn. A candidate must reside at its declared system-page size.
+@@ -881,6 +885,14 @@
+         for slot in 0..reader.pages.slots {
+             let at = slot * size as u64;
+             let Some(p) = reader.pages.get(at)? else {
++                // Every page required by the published history has already
++                // resolved, including any usable redundant tail copy. Keep
++                // erased slots as-is and retire torn slots outside that history.
++                if at >= reader.first
++                    && reader.log[at as usize..at as usize + size].iter().any(|&byte| byte != 0xff)
++                {
++                    discarded_pages.insert(at)?;
++                }
+                 continue;
+             };
+             if p.end.max(p.last) <= last || occupied_pages.contains(at)? {
+diff --git a/src/tools/recovery_replay.rs b/src/tools/recovery_replay.rs
+--- a/src/tools/recovery_replay.rs
++++ b/src/tools/recovery_replay.rs
+@@ -450,6 +450,11 @@
+     Ok((bound, previous))
+ }
+ 
++/// @brief Plan redo, undo and journal cleanup without opening the target for writing.
++/// @param volume Volume used to resolve the logged stream mappings.
++/// @param disk Read-only source for target preimages.
++/// @param h Validated history, including reusable torn or uncommitted pages.
++/// @return The ordered preimage and postimage sets for recovery publication.
+ pub(crate) fn plan<R: ReadAt, D: ReadAt>(
+     mut volume: Volume<R>,
+     mut disk: D,
+@@ -569,9 +574,9 @@
+         })?;
+     }
+     let mut preparation = super::PatchSet::new()?;
+-    // Remove only the proven uncommitted suffix before filling its gap with
+-    // compensation/checkpoint records. Each invalidation is independently
+-    // restartable; a surviving commit beyond the gap was refused at discovery.
++    // Retire slots excluded by history discovery before filling the gap
++    // with compensation or a checkpoint. A surviving commit beyond a gap
++    // still prevents replay.
+     for at in h.discarded_pages.positions() {
+         preparation.extend(log_patch(
+             &mut volume,
+@@ -842,7 +847,7 @@
+         }
+     }
+     if schedule.redo.is_empty() && schedule.undo.is_empty() && h.records.len() == EMPTY_HISTORY_RECORDS {
+-        preparation.clear()?;
++        // Empty history still needs to retire pages from interrupted appends.
+         publication.clear()?;
+         // An empty checkpoint can survive in only one restart copy.
+         // Converge the pair before treating replay as complete, without

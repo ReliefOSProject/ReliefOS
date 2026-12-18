@@ -57,8 +57,9 @@ archives+=("$runtime")
 source "$source_root/tools/build/arch-guest-packages.sh"
 declare -a application_packages=() glibc_only_packages=()
 reliefos_application_packages || fail 'invalid application package manifest'
-app_packages=("${application_packages[@]}")
+app_packages=("${application_packages[@]}" reliefos-ntfs)
 declare -A app_archives app_versions previous_app_versions glibc_only
+glibc_only[reliefos-ntfs]=1
 for name in "${glibc_only_packages[@]}"; do glibc_only[$name]=1; done
 for name in "${app_packages[@]}"; do
     pointer=$output/packages/arch/$name-current

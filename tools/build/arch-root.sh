@@ -228,6 +228,7 @@ if [[ $network == bridge ]]; then
         run_in_root sh "$source_root/tools/build/fetch.sh" --deps "$container_output/host/bin/reliefos-deps" \
             --lock "$source_root/configs/$inputs.lock.json" --cache "$container_output/downloads/$inputs" "${verify[@]}"
     done
+    run_in_root bash "$source_root/tools/build/arch-ntfs.sh" "$operation" "$source_root" "$container_output" "$profile" "$jobs"
     xj380layer=$source_root/third_party/xj380layer
     [[ -f $xj380layer/Makefile ]] || fail 'initialize third_party/xj380layer with git submodule update --init'
     xj380_goal=fetch
@@ -244,6 +245,7 @@ fi
 run_in_root bash "$source_root/tools/build/arch-libreliefos.sh" "$source_root" "$container_output" "$profile" "$jobs"
 if [[ $operation == runtime ]]; then exit; fi
 native_make "$container_output/host/bin/reliefos-deps"
+run_in_root bash "$source_root/tools/build/arch-ntfs.sh" build "$source_root" "$container_output" "$profile" "$jobs"
 run_in_root bash "$source_root/tools/build/arch-apps.sh" "$source_root" "$container_output" "$profile" "$jobs"
 if [[ $operation == userland ]]; then exit; fi
 

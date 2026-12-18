@@ -15,6 +15,7 @@ cat > "$work/blockdev-stub.cpp" <<'EOF'
 #include <errno.h>
 #include <stdint.h>
 extern "C" int reliefos_block_probe_filesystem(const char *, uint32_t *) { return -ENOSYS; }
+extern "C" int reliefos_block_mount_ntfs_readonly(int, const char *, uint32_t, uint32_t) { return -ENOSYS; }
 EOF
 ${HOSTCXX:-c++} -std=c++17 -D_GNU_SOURCE -Wall -Wextra -Werror \
     -fno-exceptions -fno-rtti -idirafter "$src/userland/runtime/include" \

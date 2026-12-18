@@ -1,0 +1,68 @@
+diff --git a/src/engine/stream_writer.rs b/src/engine/stream_writer.rs
+--- a/src/engine/stream_writer.rs
++++ b/src/engine/stream_writer.rs
+@@ -326,8 +326,14 @@
+         Err(Error::Unsupported)
+     }
+ 
+-    /// Set the stream length. Growth is zero-filled lazily (initialized size
+-    /// stays put); every step allocates or frees at least one cluster.
++    /// @brief Set the default stream length and reclaim unused tail clusters.
++    /// Linux-compatible growth creates zero-filled holes. Shrink publishes
++    /// the final EOF in its first commit before reclaiming any remaining tail.
++    /// @param io Exclusive volume I/O.
++    /// @param reference Sequence-qualified file reference.
++    /// @param size Requested logical size.
++    /// @param scratch Writer metadata workspace.
++    /// @return Success when the size and allocation have been reached.
+     pub fn resize<I: WriteIo>(&mut self, io: &mut I, reference: u64, size: u64, scratch: &mut [u8]) -> Result<()> {
+         self.resize_to(io, reference, size, true, scratch)
+     }
+@@ -344,7 +350,7 @@
+         io: &mut I,
+         reference: u64,
+         size: u64,
+-        touch: bool,
++        mut touch: bool,
+         scratch: &mut [u8],
+     ) -> Result<()> {
+         for w in &mut self.windows {
+@@ -353,7 +359,12 @@
+                 w.2 = 0;
+             }
+         }
+-        while let Step::Grow(_) = self.step(io, reference, &[], Op::Resize(size, touch), scratch)? {}
++        while let Step::Grow(_) = self.step(io, reference, &[], Op::Resize(size, touch), scratch)? {
++            if self.linux_compatibility() {
++                // The first shrink commit published EOF and timestamps.
++                touch = false;
++            }
++        }
+         Ok(())
+     }
+ 
+@@ -900,6 +911,13 @@
+         Ok(())
+     }
+ 
++    /// @brief Stage one bounded data or allocation transaction.
++    /// @param io Exclusive volume I/O.
++    /// @param reference Sequence-qualified file reference.
++    /// @param name UTF-16LE stream name, empty for the default stream.
++    /// @param op Data operation and any pending logical size change.
++    /// @param scratch Writer metadata workspace.
++    /// @return Completion or the remaining work after this step.
+     #[inline(never)]
+     fn step<I: WriteIo>(
+         &mut self,
+@@ -1037,7 +1055,9 @@
+                 }
+                 let alloc = next * cluster;
+                 let previous_size = size;
+-                let size = if last { to } else { size.min(alloc) };
++                // Keep the remaining allocation owned by this stream, with
++                // initialized length clamped to the one published EOF.
++                let size = if last || (touch && self.linux_compatibility()) { to } else { size.min(alloc) };
+                 edit::set_sizes(tx.record_mut(slot), at, alloc, size, init.min(size))?;
+                 if size < previous_size || touch {
+                     self.record_stream_change(&mut tx, &mut volume, slot, name, &op, previous_size, size)?;

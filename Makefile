@@ -38,7 +38,7 @@ ifneq ($(filter-out help clean distclean,$(MAKECMDGOALS)),)
 $(error use a separate make invocation for cleanup)
 endif
 endif
-ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer glibc-ntfs,$(MAKECMDGOALS)),)
 ifneq ($(words $(MAKECMDGOALS)),1)
 $(error build each internal glibc target in its own make invocation)
 endif

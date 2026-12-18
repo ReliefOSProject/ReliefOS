@@ -36,14 +36,19 @@ class InstallerPlanTests(unittest.TestCase):
                 stream.truncate(768 * 1024**2)
             subprocess.run([executable, base, "prepare"], check=True, timeout=20)
             for case in ("preview", "initialize-preview", "readonly", "mounted", "stale-gpt", "stale-fs", "read-error-load", "apply",
-                         "bios-clear-preview", "bios-then-data-preview", "bios-delete-preview", "bios-clear-apply"):
+                         "bios-clear-preview", "bios-then-data-preview", "bios-delete-preview", "bios-clear-apply",
+                         "ntfs-preserve"):
                 image = work / f"{case}.raw"
                 subprocess.run(["cp", "--sparse=always", base, image], check=True)
+                if case == "ntfs-preserve":
+                    with image.open("r+b") as stream:
+                        stream.seek(386 * 1024**2)
+                        stream.write(bytes(3) + b"NTFS    " + bytes(499) + b"\x55\xaa")
                 before = digest(image)
                 subprocess.run([executable, image, case], check=True, timeout=30,
                                env={**os.environ, "UBSAN_OPTIONS": "halt_on_error=1"})
                 if case in ("preview", "initialize-preview", "readonly", "mounted",
-                            "bios-clear-preview", "bios-then-data-preview", "bios-delete-preview"):
+                            "bios-clear-preview", "bios-then-data-preview", "bios-delete-preview", "ntfs-preserve"):
                     self.assertEqual(digest(image), before, case)
                 elif case.startswith("stale-") or case == "read-error-load":
                     # Exactly the deliberately injected external byte may change.

@@ -122,7 +122,9 @@ fi
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
-"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units dracut "${local_packages[@]}"
+"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units dracut ntfs-3g "${local_packages[@]}"
+test -x "$root/usr/bin/lowntfs-3g"
+test -x "$root/usr/bin/reliefos-ntfs"
 for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
     [[ $(readlink -- "$root/${entry%:*}") == "${entry#*:}" ]] || fail "unexpected merged-usr link: ${entry%:*}"
 done

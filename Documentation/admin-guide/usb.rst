@@ -62,13 +62,15 @@ Fileman 桌面操作
 
 Fileman 左侧的“设备”列表自动发现可移动存储卷，后台约每两秒刷新一次。
 点击卷名或“打开”后挂载并进入文件夹，已挂载卷前显示星号。支持已有驱动可读的
-FAT32、exFAT、ext2 和 ext4。分区介质与整盘文件系统均可使用。当前存储驱动的
+FAT32、exFAT、ext2、ext3、ext4 和 NTFS。分区介质与整盘文件系统均可使用。当前 USB 存储驱动的
 逻辑扇区要求仍为 512 字节。
 
 挂载点使用 ``/run/media/<数字 UID>/<设备名>-<diskseq>``，由 root 创建。
 普通用户通过 polkit 授权挂载和弹出操作。需要认证时，桌面的 polkit 代理会打开认证窗口。
 FAT32/exFAT 使用 Linux ``uid/gid/fmask/dmask`` 挂载选项，为发起用户提供读写权限。
 ext 文件系统保留介质自身的 POSIX 所有权与模式。挂载同时启用 ``nosuid,nodev``。
+Fileman 使用系统附带的 ``reliefos-ntfs`` 只读挂载 NTFS，为发起用户提供访问权限，
+并禁止执行卷上的程序。
 设备身份通过 sysfs 和 ``BLKGETDISKSEQ`` 复核。拔插后需要重新选择新介质。
 
 拔出前选择卷并点击“弹出”。Fileman 离开当前设备目录，然后后台卸载该设备的
@@ -107,6 +109,33 @@ ext4/exFAT 介质分别使用 ``-t ext4`` 或 ``-t exfat``；整个设备上直�
 应保留设备连接并检查日志；不能把文件能够读回当成安全断电的证明。
 此类设备重新连接后，可使用 ``mount -o ro`` 读取；从未尝试写入的设备无需
 提交本驱动的写缓存，读取后的卸载不会被不支持的同步命令阻断。
+
+NTFS 数据卷
+============
+
+控制台、IceWM、Xfce 和安装介质均包含通过 SlateNTFS 与 ReliefNT FUSE
+访问 NTFS 的 ``reliefos-ntfs``。Fileman 和 Diskmgr 使用只读挂载。
+命令行可以显式挂载具有受支持格式和日志布局的 NTFS 3.1 数据卷。
+先在 Windows 中完全关闭系统，再核对设备名和分区：
+
+.. code-block:: sh
+
+   mkdir -p /mnt/ntfs
+   reliefos-ntfs /dev/sdX1 /mnt/ntfs
+   findmnt /mnt/ntfs
+   sync -f /mnt/ntfs
+   umount /mnt/ntfs
+
+显式只读挂载使用 ``reliefos-ntfs --readonly /dev/sdX1 /mnt/ntfs``。
+检测到 Windows 休眠标记、无法重放的日志或不支持的格式时，驱动拒绝读写挂载。
+Windows 快速启动或休眠期间可读取可解析的卷，写入前需在 Windows 中恢复和完全关机。
+读写路径支持硬链接、符号链接、POSIX 访问权限、稀疏文件与 NTFS 压缩文件。
+
+读写挂载通过原生日志保护 NTFS 元数据。恢复时需要目标卷以外的持久目录，
+默认使用 ``/var/lib/reliefos/ntfs``。驱动锁定卷并核对重放后的目录、分配状态和卷信息，
+完成恢复后才接受写入请求。恢复期间断电或 I/O 失败时，应保留该目录中的活动日志，
+供下一次挂载续做。拔出设备前应卸载并等待同步完成。重新连接设备后，原打开句柄
+仍指向拔出前的设备身份，需重新打开文件。
 
 使用模块配置时
 ==============

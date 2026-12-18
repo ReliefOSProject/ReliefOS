@@ -48,3 +48,13 @@ msgid "向本仓引入或更新第三方源码时，同步维护来源、完整�
 msgstr ""
 "サードパーティーソースを取り込むか更新する際は、出所、完全性情報、ライセンスを一緒に管理します。直接再配布するソースは ``NOTICE`` "
 "に記載し、保存するライセンス文は上流の原文を保持します。"
+
+msgid ""
+"``reliefos-ntfs`` 从同一源码锁获取 SlateNTFS，校验归档并应用 ``patches/slate-ntfs/`` "
+"中的补丁。``make fetch`` 根据 ``userland/fs/ntfs/core/Cargo.lock`` 准备 Cargo "
+"依赖，Arch 打包在离线 构建容器中通过 ``glibc-ntfs`` 构建 FUSE daemon。"
+msgstr ""
+"``reliefos-ntfs`` は同じソースロックから SlateNTFS を取得し、アーカイブを検証して ``patches/slate-"
+"ntfs/`` のパッチを適用します。``make fetch`` は ``userland/fs/ntfs/core/Cargo.lock`` "
+"に従って Cargo 依存関係を準備します。Arch のパッケージ作成はオフラインのビルドコンテナー内で ``glibc-ntfs`` を使い "
+"FUSE デーモンをビルドします。"

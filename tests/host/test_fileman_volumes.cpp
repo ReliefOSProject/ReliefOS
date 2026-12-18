@@ -9,6 +9,7 @@
 #include <initializer_list>
 
 extern "C" int reliefos_block_probe_filesystem(const char *, uint32_t *) { return -ENOSYS; }
+extern "C" int reliefos_block_mount_ntfs_readonly(int, const char *, uint32_t, uint32_t) { return -ENOSYS; }
 
 int main()
 {

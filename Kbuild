@@ -16,6 +16,9 @@ include $(srctree)/scripts/reliefos/Makefile.tests
 ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 include $(srctree)/scripts/reliefos/Makefile.runtime
 endif
+ifeq ($(MAKECMDGOALS),glibc-ntfs)
+include $(srctree)/scripts/reliefos/Makefile.ntfs
+endif
 
 .PHONY: kernel tools config-sync build-info
 kernel: $(RELIEFOS_KERNEL_SYS) $(RELIEFOS_KERNEL_SYMBOLS)

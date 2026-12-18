@@ -19,3 +19,5 @@ RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux
 # distribution's libinput driver, which can lag a new server ABI.
 RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg libcups libarchive libxml2 \
     xorg-server-devel libinput libevdev libxi mtdev && pacman -Scc --noconfirm
+# The NTFS daemon uses the libfuse3 low-level API.
+RUN pacman -Syu --noconfirm --needed fuse3 && pacman -Scc --noconfirm

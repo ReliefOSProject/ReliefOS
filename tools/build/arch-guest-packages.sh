@@ -25,8 +25,8 @@ reliefos_application_packages() {
 reliefos_guest_packages() {
     local desktop=$1 xj380layer=${2-0} name
     case $xj380layer in 0|1) ;; *) return 2 ;; esac
-    local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot)
-    official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut)
+    local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot reliefos-ntfs)
+    official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut extra/ntfs-3g)
     case $desktop in
         icewm|xfce)
             local -a application_packages glibc_only_packages

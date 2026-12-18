@@ -14,6 +14,7 @@
 #include <sys/wait.h>
 #include <linux/fs.h>
 #include <mntent.h>
+#include <spawn.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -430,6 +431,7 @@ const char *reliefos_block_filesystem_name(uint32_t filesystem)
     case RELIEFOS_BLOCK_FILESYSTEM_EXT4: return "ext4";
     case RELIEFOS_BLOCK_FILESYSTEM_ISO9660: return "iso9660";
     case RELIEFOS_BLOCK_FILESYSTEM_EXFAT: return "exfat";
+    case RELIEFOS_BLOCK_FILESYSTEM_NTFS: return "ntfs";
     default: return "unknown";
     }
 }
@@ -855,19 +857,21 @@ int reliefos_block_gpt_initialize(const char *disk_path, int force)
     return ret;
 }
 
-static int block_partition_probe_fd(int fd, uint64_t sectors, uint32_t sector_size,
+static int block_partition_probe_fd(int fd, uint64_t offset, uint64_t sectors, uint32_t sector_size,
                                     uint32_t *out_filesystem)
 {
     uint8_t sector[BLOCK_MAX_SECTOR_SIZE];
     int ret;
     if (!out_filesystem) return -BLOCK_EINVAL;
     *out_filesystem = RELIEFOS_BLOCK_FILESYSTEM_UNKNOWN;
-    ret = block_io(fd, 0, sector, sector_size, 0);
+    ret = block_io(fd, offset, sector, sector_size, 0);
     if (ret < 0) return ret;
     if (sector[510] == 0x55 && sector[511] == 0xaa && memcmp(sector + 82, "FAT32   ", 8) == 0)
         *out_filesystem = RELIEFOS_BLOCK_FILESYSTEM_FAT32;
     else if (sector[510] == 0x55 && sector[511] == 0xaa && memcmp(sector + 3, "EXFAT   ", 8) == 0)
         *out_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXFAT;
+    else if (sector[510] == 0x55 && sector[511] == 0xaa && memcmp(sector + 3, "NTFS    ", 8) == 0)
+        *out_filesystem = RELIEFOS_BLOCK_FILESYSTEM_NTFS;
     else {
         /* The ext superblock starts at byte 1024, irrespective of the
          * device's logical sector size. On 4Kn it is already in sector 0. */
@@ -875,7 +879,7 @@ static int block_partition_probe_fd(int fd, uint64_t sectors, uint32_t sector_si
         if (sector_size >= 2048u) super = sector + 1024;
         else {
             if (sectors <= 1024u / sector_size) return 0;
-            ret = block_io(fd, 1024, sector, sector_size, 0);
+            ret = block_io(fd, offset + 1024, sector, sector_size, 0);
             if (ret < 0) return ret;
             super = sector;
         }
@@ -898,6 +902,35 @@ static int block_partition_probe_fd(int fd, uint64_t sectors, uint32_t sector_si
     return 0;
 }
 
+/** @copydoc reliefos_block_mount_ntfs_readonly */
+int reliefos_block_mount_ntfs_readonly(int fd, const char *target, uint32_t uid, uint32_t gid)
+{
+    if (fd < 0 || !target || target[0] != '/') return -EINVAL;
+    char source[64], owner[32], group[32];
+    /* The caller keeps the descriptor pinned until the FUSE claim exists. Avoid
+     * passing a second block descriptor to its long-lived daemon. */
+    snprintf(source, sizeof(source), "/proc/%ld/fd/%d", (long)getpid(), fd);
+    snprintf(owner, sizeof(owner), "--uid=%u", uid);
+    snprintf(group, sizeof(group), "--gid=%u", gid);
+    char *argv[] = { "reliefos-ntfs", "--readonly", owner, group, source, (char *)target, NULL };
+    char *environment[] = { "PATH=/usr/bin", "LANG=C.UTF-8", NULL };
+    posix_spawn_file_actions_t actions;
+    int result = posix_spawn_file_actions_init(&actions);
+    if (result) return -result;
+    result = posix_spawn_file_actions_addclose(&actions, fd);
+    pid_t child;
+    if (!result) result = posix_spawn(&child, "/usr/bin/reliefos-ntfs", &actions, NULL, argv, environment);
+    posix_spawn_file_actions_destroy(&actions);
+    if (result) return -result;
+    int status;
+    pid_t waited;
+    do { waited = waitpid(child, &status, 0); } while (waited < 0 && errno == EINTR);
+    if (waited < 0) return -errno;
+    if (!WIFEXITED(status)) return -EIO;
+    result = WEXITSTATUS(status);
+    return result <= 125 ? -result : -EIO;
+}
+
 int reliefos_block_probe_filesystem(const char *partition_path, uint32_t *out_filesystem)
 {
     int fd;
@@ -905,7 +938,7 @@ int reliefos_block_probe_filesystem(const char *partition_path, uint32_t *out_fi
     uint32_t sector_size;
     int ret = block_open_geometry(partition_path, 0, 1, &fd, &sectors, &sector_size);
     if (ret < 0) return ret;
-    ret = block_partition_probe_fd(fd, sectors, sector_size, out_filesystem);
+    ret = block_partition_probe_fd(fd, 0, sectors, sector_size, out_filesystem);
     (void)close(fd);
     return ret;
 }
@@ -925,12 +958,10 @@ int reliefos_block_list_partitions(const char *disk_path,
     ret = block_open_geometry(disk_path, 0, 1, &fd, &sectors, &sector_size);
     if (ret < 0) return ret;
     ret = block_gpt_load_fd(fd, sectors, sector_size, &table);
-    (void)close(fd);
-    if (ret == -BLOCK_ENOENT) {
-        *out_count = 0;
-        return 0;
+    if (ret < 0) {
+        (void)close(fd);
+        return ret == -BLOCK_ENOENT ? 0 : ret;
     }
-    if (ret < 0) return ret;
     for (uint32_t index = 0; index < table.primary.partition_entry_count; ++index) {
         const struct block_gpt_entry *entry = &table.entries[index];
         if (block_guid_empty(entry->type_guid)) continue;
@@ -943,11 +974,15 @@ int reliefos_block_list_partitions(const char *disk_path,
             out->gpt_type = block_guid_type(entry->type_guid);
             block_name_get(out->name, sizeof(out->name), entry->name);
             (void)reliefos_block_partition_path(disk_path, index, out->path, sizeof(out->path));
-            (void)reliefos_block_probe_filesystem(out->path, &out->filesystem);
+            ret = block_partition_probe_fd(fd, out->first_lba * sector_size,
+                                           out->sector_count, sector_size, &out->filesystem);
+            if (ret < 0) break;
         }
         ++count;
     }
     block_gpt_free(&table);
+    (void)close(fd);
+    if (ret < 0) return ret;
     *out_count = count;
     return 0;
 }

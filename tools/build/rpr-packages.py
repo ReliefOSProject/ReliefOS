@@ -19,6 +19,7 @@ SOURCE_PATHS = {
     "reliefos-desktop": ("system/xorg", "tools/build/arch-desktop.sh"),
     "reliefos-filesystem": ("tools/build/arch-filesystem.sh",),
     "reliefos-keyring": ("tools/build/arch-rpr-sign.sh",),
+    "reliefos-ntfs": ("userland/fs/ntfs", "patches/slate-ntfs", "tools/build/arch-ntfs.sh"),
     "reliefos-st": ("tools/build/arch-desktop.sh",),
 }
 
