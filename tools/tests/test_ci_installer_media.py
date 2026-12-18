@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Exercise installer-media discovery with isolated block-device fixtures."""
+"""Exercise installer-media discovery and diagnostics with isolated fixtures."""
 
-import stat
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -13,31 +13,34 @@ SESSION = ROOT / "system/installer/installer-session"
 
 
 class InstallerMediaTests(unittest.TestCase):
-    def make_device(self, path, minor):
-        try:
-            os.mknod(path, stat.S_IFBLK | 0o600, os.makedev(7, minor))
-        except PermissionError as error:
-            self.skipTest(f"block-device fixtures require CAP_MKNOD: {error}")
-
-    def run_session(self, directory, *, first_type, second_type=None,
-                    valid_device="sdb", delay_second=False):
+    def run_session(self, directory, *, first_type="ext4", second_type=None,
+                    valid_device="sdb", delay_second=False, fault="",
+                    ventoy_status=None, argument="--mount-media"):
         work = Path(directory)
         devices = work / "dev"
         commands = work / "commands"
         media = work / "media"
         devices.mkdir()
         commands.mkdir()
-        self.make_device(devices / "sda", 251)
-        if second_type and not delay_second:
-            self.make_device(devices / "sdb", 252)
+        if fault != "no-devices":
+            (devices / "sda").touch()
+            if second_type and not delay_second:
+                (devices / "sdb").touch()
+        if ventoy_status is not None:
+            (work / "VTOY").touch()
 
         source = SESSION.read_text()
         replacements = {
             "    media=/run/reliefosmedia": f"    media={media}",
-            "    deadline=$((SECONDS + 60))": "    deadline=$((SECONDS + 3))",
+            "    diagnostic_log=/var/log/installer-media.log":
+                f"    diagnostic_log={work / 'diagnostics.log'}",
+            "    deadline=$((SECONDS + 60))": "    deadline=$((SECONDS + 1))",
             "    if [[ -f /sys/firmware/acpi/tables/VTOY ]]; then":
                 f"    if [[ -f {work / 'VTOY'} ]]; then",
             "    device_root=/dev": f"    device_root={devices}",
+            # Only the isolated copy accepts regular-file device fixtures.
+            "[[ -b $device ]]": "[[ -f $device ]]",
+            "/usr/libexec/reliefos/ventoy-media": str(commands / "ventoy-media"),
         }
         for original, replacement in replacements.items():
             self.assertIn(original, source)
@@ -49,6 +52,10 @@ class InstallerMediaTests(unittest.TestCase):
         blkid.write_text(
             "#!/bin/bash\n"
             "set -eu\n"
+            "if [[ $INSTALLER_TEST_FAULT == blkid ]]; then\n"
+            "  printf 'fixture read error\\n' >&2\n"
+            "  exit 8\n"
+            "fi\n"
             "device=${!#}\n"
             "case ${device##*/} in\n"
             "  sda) filesystem=$INSTALLER_TEST_FIRST_TYPE ;;\n"
@@ -56,7 +63,7 @@ class InstallerMediaTests(unittest.TestCase):
             "  *) exit 2 ;;\n"
             "esac\n"
             "if [[ ${device##*/} == sda && $INSTALLER_TEST_DELAY_SECOND == 1 && ! -e $INSTALLER_TEST_DEVICE_ROOT/sdb ]]; then\n"
-            "  mknod \"$INSTALLER_TEST_DEVICE_ROOT/sdb\" b 7 252\n"
+            "  touch \"$INSTALLER_TEST_DEVICE_ROOT/sdb\"\n"
             "fi\n"
             "printf '%s\\n' \"$filesystem\"\n"
         )
@@ -67,10 +74,16 @@ class InstallerMediaTests(unittest.TestCase):
             "[[ $# == 7 && $1 == -t && $3 == -o && $5 == -- ]] || exit 2\n"
             "filesystem=$2 device=$6 target=$7\n"
             "printf '%s %s\\n' \"$filesystem\" \"$device\" >>\"$INSTALLER_TEST_MOUNT_LOG\"\n"
+            "if [[ $INSTALLER_TEST_FAULT == mount ]]; then\n"
+            "  printf 'fixture mount error\\n' >&2\n"
+            "  exit 32\n"
+            "fi\n"
             "mkdir -p \"$target/install/packages\"\n"
             "if [[ ${device##*/} == $INSTALLER_TEST_VALID_DEVICE ]]; then\n"
             "  printf 'ReliefOS offline installer v1\\n' >\"$target/reliefos.id\"\n"
-            "  printf 'package\\n' >\"$target/install/packages/packages.lst\"\n"
+            "  if [[ $INSTALLER_TEST_FAULT != packages ]]; then\n"
+            "    printf 'package\\n' >\"$target/install/packages/packages.lst\"\n"
+            "  fi\n"
             "fi\n"
         )
         umount = commands / "umount"
@@ -79,8 +92,39 @@ class InstallerMediaTests(unittest.TestCase):
             "set -eu\n"
             "[[ $# == 3 && $1 == -q && $2 == -- ]] || exit 2\n"
             "printf '%s\\n' \"$3\" >>\"$INSTALLER_TEST_UMOUNT_LOG\"\n"
+            "if [[ $INSTALLER_TEST_FAULT == umount ]]; then\n"
+            "  printf 'fixture unmount error\\n' >&2\n"
+            "  exit 32\n"
+            "fi\n"
+            "rm -f -- \"$3/reliefos.id\" \"$3/install/packages/packages.lst\"\n"
         )
-        for command in (blkid, mount, umount):
+        lsblk = commands / "lsblk"
+        lsblk.write_text(
+            "#!/bin/bash\n"
+            "if [[ $INSTALLER_TEST_FAULT == diagnostics ]]; then\n"
+            "  printf 'fixture lsblk unavailable\\n' >&2\n"
+            "  exit 1\n"
+            "fi\n"
+            "printf 'NAME SIZE TYPE FSTYPE LABEL MODEL TRAN\\n'\n"
+            "printf '/dev/sda 32000000000 disk iso9660 RELIEFOS FixtureUSB usb\\n'\n"
+        )
+        dmesg = commands / "dmesg"
+        dmesg.write_text(
+            "#!/bin/bash\n"
+            "if [[ $INSTALLER_TEST_FAULT == diagnostics ]]; then\n"
+            "  printf 'fixture kernel log unavailable\\n' >&2\n"
+            "  exit 1\n"
+            "fi\n"
+            "printf '[usb] xHCI root_port=1 attach error=-110 stage=address\\n'\n"
+            "printf 'unrelated fixture message\\n'\n"
+        )
+        ventoy = commands / "ventoy-media"
+        ventoy.write_text(
+            "#!/bin/bash\n"
+            "printf 'fixture Ventoy handoff result\\n' >&2\n"
+            "exit \"$INSTALLER_TEST_VENTOY_STATUS\"\n"
+        )
+        for command in (blkid, mount, umount, lsblk, dmesg, ventoy):
             command.chmod(0o755)
 
         environment = {
@@ -90,12 +134,14 @@ class InstallerMediaTests(unittest.TestCase):
             "INSTALLER_TEST_SECOND_TYPE": second_type or "",
             "INSTALLER_TEST_VALID_DEVICE": valid_device,
             "INSTALLER_TEST_DELAY_SECOND": "1" if delay_second else "0",
+            "INSTALLER_TEST_FAULT": fault,
+            "INSTALLER_TEST_VENTOY_STATUS": str(ventoy_status or 0),
             "INSTALLER_TEST_DEVICE_ROOT": str(devices),
             "INSTALLER_TEST_MOUNT_LOG": str(work / "mount.log"),
             "INSTALLER_TEST_UMOUNT_LOG": str(work / "umount.log"),
         }
         result = subprocess.run(
-            ["bash", str(entry), "--mount-media"],
+            ["bash", str(entry), argument],
             env=environment,
             capture_output=True,
             text=True,
@@ -112,6 +158,7 @@ class InstallerMediaTests(unittest.TestCase):
                 "vfat " + str(work / "dev/sdb"),
             ])
             self.assertFalse((work / "umount.log").exists())
+            self.assertFalse((work / "diagnostics.log").exists())
 
     def test_mounts_a_directly_written_iso9660_image(self):
         with tempfile.TemporaryDirectory(prefix="installer-media-iso-") as directory:
@@ -140,6 +187,104 @@ class InstallerMediaTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("Could not find the ReliefOS installation medium", result.stderr)
             self.assertFalse((work / "mount.log").exists())
+            self.assertIn("unsupported filesystem ntfs", result.stderr)
+
+    def test_failure_reports_and_saves_probe_errors_and_usb_diagnostics(self):
+        cases = (
+            ("blkid", "sda", "filesystem probe failed (blkid exit 8, fixture read error)"),
+            ("mount", "sda", "could not mount iso9660 (fixture mount error)"),
+            ("marker", "sdb", "missing or invalid reliefos.id (iso9660)"),
+            ("packages", "sda", "missing or empty install/packages/packages.lst (iso9660)"),
+            ("umount", "sdb", "could not unmount installation media (fixture unmount error)"),
+            ("no-devices", "sda", "No candidate block device nodes appeared"),
+        )
+        for fault, valid_device, message in cases:
+            with self.subTest(fault=fault), tempfile.TemporaryDirectory() as directory:
+                result, work = self.run_session(
+                    directory, first_type="iso9660", valid_device=valid_device, fault=fault,
+                )
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertIn("32000000000", result.stderr)
+                self.assertIn("[usb] xHCI root_port=1 attach error=-110", result.stderr)
+                self.assertNotIn("unrelated fixture message", result.stderr)
+                self.assertIn("Alt+F2", result.stderr)
+                self.assertEqual((work / "diagnostics.log").read_text(), result.stderr)
+
+    def test_diagnostic_command_works_without_installation_media(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, work = self.run_session(directory, argument="--diagnose")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("Block devices", result.stdout)
+            self.assertIn("[usb] xHCI", result.stdout)
+            self.assertFalse((work / "mount.log").exists())
+
+    def test_diagnostic_command_reports_unavailable_tools(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, _ = self.run_session(directory, fault="diagnostics", argument="--diagnose")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("fixture lsblk unavailable", result.stdout)
+            self.assertIn("fixture kernel log unavailable", result.stdout)
+            self.assertIn("Alt+F2", result.stdout)
+
+    def test_ventoy_failure_is_reported_without_falling_back_to_other_disks(self):
+        for status in (1, 2):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory:
+                result, work = self.run_session(directory, ventoy_status=status)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertIn("installation medium from Ventoy", result.stderr)
+                self.assertEqual(result.stderr.count("fixture Ventoy handoff result"), 1)
+                self.assertIn("[usb] xHCI", result.stderr)
+                self.assertFalse((work / "mount.log").exists())
+                self.assertEqual((work / "diagnostics.log").read_text(), result.stderr)
+
+    def test_ventoy_success_does_not_collect_failure_diagnostics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, work = self.run_session(directory, ventoy_status=0)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("fixture Ventoy handoff result", result.stderr)
+            self.assertFalse((work / "diagnostics.log").exists())
+
+    def test_root_shell_boot_entry_uses_an_available_vt(self):
+        config = (ROOT / "boot/grub/arch-installer.cfg").read_text()
+        self.assertIn('systemd.show_status=yes "$@"', config)
+        entry = config.split('menuentry "Install ReliefOS (diagnostics and root shell)"', 1)[1]
+        command = next(line.strip() for line in entry.splitlines()
+                       if line.strip().startswith("reliefos_live_installer "))
+        arguments = shlex.split(command)[1:]
+        self.assertEqual(arguments, [
+            "reliefos.installer=tty", "systemd.debug_shell=/dev/tty2",
+            "systemd.mask=getty@tty2.service",
+        ])
+
+        generator = Path("/usr/lib/systemd/system-generators/systemd-debug-generator")
+        if not generator.is_file():
+            self.skipTest("systemd debug generator is unavailable on this test host")
+        with tempfile.TemporaryDirectory() as directory:
+            outputs = [Path(directory) / name for name in ("normal", "early", "late")]
+            for output in outputs:
+                output.mkdir()
+            result = subprocess.run(
+                [str(generator), *map(str, outputs)],
+                env={**os.environ, "SYSTEMD_PROC_CMDLINE": " ".join(arguments),
+                     "SYSTEMD_IN_INITRD": "0"},
+                capture_output=True, text=True, timeout=5,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            early = outputs[1]
+            self.assertIn("TTYPath=/dev/tty2", (
+                early / "debug-shell.service.d/50-tty.conf"
+            ).read_text())
+            self.assertTrue((early / "default.target.wants/debug-shell.service").is_symlink())
+            self.assertEqual((early / "getty@tty2.service").readlink(), Path("/dev/null"))
+
+    def test_default_iso_build_includes_root_shell_requirements(self):
+        build = (ROOT / "tools/build/arch-installer-build.sh").read_text()
+        self.assertIn('test -x "$root/usr/lib/systemd/system-generators/systemd-debug-generator"', build)
+        self.assertIn('test -r "$root/usr/lib/systemd/system/debug-shell.service"', build)
+        self.assertIn('test -x "$root/bin/bash"', build)
+        self.assertIn('"$root/etc/systemd/system/debug-shell.service.d/terminal.conf"', build)
+        self.assertIn("[Service]\nEnvironment=TERM=xterm\n", build)
 
     def test_service_suppresses_unmounted_cleanup_noise(self):
         service = (ROOT / "system/installer/reliefos-installer.service").read_text()
