@@ -89,3 +89,6 @@ $(addprefix $(2)/,test_common test_json test_locale_conf): native-host-tests-$(1
 endef
 $(eval $(call RELIEFOS_NATIVE_HOST_TESTS,plain,$(O_HOST)/tests,$(HOST_CFLAGS),))
 $(eval $(call RELIEFOS_NATIVE_HOST_TESTS,sanitised,$(O_HOST)/tests-sanitised,$(RELIEFOS_SANITISE) -g -O1,$(RELIEFOS_SANITISE) -g -O1))
+
+.PHONY: sandbox-probes
+sandbox-probes: $(O_HOST)/bin/reliefos-sandbox-probe $(O_HOST)/bin/reliefos-sandbox-alpm-probe

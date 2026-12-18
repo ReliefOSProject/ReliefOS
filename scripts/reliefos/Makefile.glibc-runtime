@@ -119,7 +119,7 @@ targets += $(GLIBC_BOOT_BINARY)
 glibc-boot: $(GLIBC_BOOT_BINARY)
 endif
 
-ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-apps glibc-installer glibc-sandbox,$(MAKECMDGOALS)),)
 GLIBC_APPLICATIONS := $(shell awk '$$1 !~ /^\#/ && $$3 != "installer" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APPS :=
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
@@ -132,6 +132,9 @@ endif
 endif
 ifneq ($(filter glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_APPS += installer
+endif
+ifneq ($(filter glibc-sandbox,$(MAKECMDGOALS)),)
+GLIBC_APPS += reliefos-sandbox
 endif
 USERLAND_FLAGS := $(RUNTIME_FLAGS) -fPIE
 USERLAND_CXX_FLAGS := $(filter-out -std=%,$(USERLAND_FLAGS)) -std=c++17 \
@@ -148,7 +151,7 @@ export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX
 export USERLAND_CXX_EXTRA_reliefword USERLAND_CXX_EXTRA_reliefexcel USERLAND_CXX_EXTRA_reliefppt
 export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
 
-GLIBC_CONSOLE_APPS := driverinfo fileman-volume-helper linuxuname matrix memtest pleditor smptest snake soundctl wavplay
+GLIBC_CONSOLE_APPS := reliefos-sandbox driverinfo fileman-volume-helper linuxuname matrix memtest pleditor smptest snake soundctl wavplay
 GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
@@ -175,7 +178,7 @@ userland/apps/$(1): $$(AUTOCONF_H) $$(RUNTIME_HEADERS) $$(HEADER_EXPORT_MANIFEST
 	$$(BUILD_INFO_HEADER) $$(RELIEFOS_CC_ID) $$(RELIEFOS_CXX_ID) $$(RELIEFOS_AR_ID)
 quiet_cmd_reliefos_glibc_app_$(1) = LD      $$@
       cmd_reliefos_glibc_app_$(1) = mkdir -p $$(dir $$@); \
-	$$(TARGET_CXX) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
+	$$(if $$(filter $(1),reliefos-sandbox),$$(TARGET_CC),$$(TARGET_CXX)) --target=x86_64-linux-gnu -fuse-ld=lld -pie \
 		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
 		-o $$@.tmp $$(GLIBC_APP_OBJECTS_$(1)) -L$$(GLIBC_RUNTIME_ROOT)/lib \
 		$$(if $$(filter $(1),$$(GLIBC_STANDALONE_APPS)),,-l:libreliefos.so.2) \
@@ -219,3 +222,6 @@ endif
 glibc-apps: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,$(GLIBC_APPS)) $(GLIBC_APP_HELPERS)
 glibc-installer: $(GLIBC_RUNTIME_ROOT)/bin/installer
 endif
+
+.PHONY: glibc-sandbox
+glibc-sandbox: $(GLIBC_RUNTIME_ROOT)/bin/reliefos-sandbox

@@ -10,10 +10,11 @@ include $(srctree)/scripts/reliefos/Makefile.headers
 include $(srctree)/scripts/reliefos/Makefile.tool-identity
 include $(srctree)/tools/host/Kbuild
 include $(srctree)/system/installer/Kbuild
+include $(srctree)/tests/integration/Kbuild
 include $(srctree)/scripts/reliefos/Makefile.nls
 include $(srctree)/scripts/reliefos/Makefile.grub
 include $(srctree)/scripts/reliefos/Makefile.tests
-ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-runtime glibc-boot glibc-apps glibc-installer glibc-sandbox,$(MAKECMDGOALS)),)
 include $(srctree)/scripts/reliefos/Makefile.runtime
 endif
 ifeq ($(MAKECMDGOALS),glibc-ntfs)

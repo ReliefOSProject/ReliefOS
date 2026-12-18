@@ -37,3 +37,4 @@ xiaobai                 reliefos-xiaobai                     optional
 pleditor                reliefos-pleditor                    optional               glibc
 soundctl                reliefos-soundctl                    optional               glibc
 xj380layer              reliefos-xj380layer                  optional               glibc                         submodule
+reliefos-sandbox         reliefos-sandbox                     base                   glibc

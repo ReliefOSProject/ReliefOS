@@ -351,3 +351,10 @@ package_reliefos-smptest() {
     depends=('glibc')
     install_command smptest
 }
+
+package_reliefos-sandbox() {
+    pkgdesc='ReliefOS application sandbox using Linux namespaces, Landlock and seccomp'
+    depends=('glibc')
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/reliefos-sandbox" "$pkgdir/usr/bin/reliefos-sandbox"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$RELIEFOS_SOURCE_ROOT/LICENSE" "$RELIEFOS_SOURCE_ROOT/NOTICE"
+}
