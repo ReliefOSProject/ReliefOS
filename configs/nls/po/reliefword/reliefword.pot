@@ -2,547 +2,959 @@ msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: userland/apps/reliefword/window.cpp:256
+#: userland/apps/reliefword/window.cpp:360
 msgid "%s\nCharacters: %zu\nNon-space characters: %zu\nWords / CJK characters: %zu\nParagraphs: %zu\nPages: %u"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:258
+#: userland/apps/reliefword/dialogs.cpp:614
+msgid "%zu  Original: %.350s   Current: %.350s"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:362
 msgid "A native ReliefOS word processor.\nCtrl+S: save  ·  Ctrl+F: find  ·  Ctrl+Enter: page break\nUse the original .rword format to keep all formatting."
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:37
+#: userland/apps/shared/print_cups.cpp:197
+msgid "A print queue with this name already exists."
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:41
 msgid "About ReliefWord"
 msgstr ""
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/reliefword/dialogs.cpp:622
+msgid "Accept all changes"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:620
+msgid "Accept change"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:156
+msgid "Add"
+msgstr ""
+
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:93
+#: userland/apps/reliefword/dialogs.cpp:293
 msgid "Alignment"
 msgstr ""
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:164
+#: userland/apps/reliefword/files.cpp:278
 msgid "An unsaved ReliefWord recovery copy is available. Recover it into a new document?"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:61
+#: userland/apps/reliefword/dialogs.cpp:174
 msgid "Apply"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:96
+#: userland/apps/reliefword/dialogs.cpp:502
+msgid "Apply heading styles to add entries"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:382
+msgid "Author"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:52
+msgid "Automatic"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:115
 msgid "Body text"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:85
+#: userland/apps/reliefword/window.cpp:104
 msgid "Bold (Ctrl+B)"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:54
+#: userland/apps/reliefword/dialogs.cpp:254
 msgid "Bottom margin (mm)"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:94
+#: userland/apps/reliefword/dialogs.cpp:294
 msgid "Bullets"
 msgstr ""
 
-#: userland/apps/fltk_support.h:44
+#: userland/apps/shared/print_cups.cpp:208
+msgid "CUPS could not create a temporary IPP printer queue."
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:367
+msgid "CUPS could not finish submitting the document."
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:369
+msgid "CUPS could not receive the document."
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:371
+msgid "CUPS could not start receiving the document."
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:355
+msgid "CUPS refused the print job."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:172
 msgid "Cancel"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:93
+#: userland/apps/reliefword/window.cpp:126
+msgid "Capitalize each word"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:293
 msgid "Center"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:124
+#: userland/apps/reliefword/window.cpp:122
+msgid "Change case"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:214
 msgid "Choose a different export file"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:84
+#: userland/apps/shared/printing.cpp:372
+msgid "Choose a printer to print."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:471
+msgid "Choose a valid PNG image no larger than 2048 × 2048 pixels"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:103
 msgid "Clear format"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:77
+#: userland/apps/reliefword/window.cpp:96
 msgid "Clipboard"
 msgstr ""
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/reliefword/dialogs.cpp:621
 msgid "Close"
 msgstr ""
 
-#: userland/apps/reliefword/view.cpp:303
+#: userland/apps/shared/printing.cpp:53
+msgid "Color"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:433
+msgid "Columns"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:587
+msgid "Comment"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:588
+msgid "Comment text"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:604
+msgid "Comments"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:54
+msgid "Comments..."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:323
+msgid "Connecting to the IPP printer..."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:161
+msgid "Copies"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:463
 msgid "Copy"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:18
-msgid "Could not clean recovery reservation"
+#: userland/apps/reliefword/view.cpp:463
+msgid "Copy formatting"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:19
-msgid "Could not close document"
+#: userland/apps/reliefword/window.cpp:129
+msgid "Copy formatting (Ctrl+Shift+C)"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:20
-msgid "Could not close existing save target"
+#: userland/apps/reliefword/window.cpp:290
+msgid "Copy formatting first"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:162
+msgid "Copy table"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:21
+msgid "Could not add the comment"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:41
+msgid "Could not clean recovery reservation"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:42
+msgid "Could not close document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:43
+msgid "Could not close existing save target"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:44
 msgid "Could not close rollback copy"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:22
+#: configs/nls/messages/reliefword.c:45
 msgid "Could not close temporary document"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:174
+#: userland/apps/shared/print_cups.cpp:103
+msgid "Could not connect to the CUPS print service."
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:22
+msgid "Could not copy the embedded object"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:167
+msgid "Could not copy the table cells"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:231
 msgid "Could not create a new document"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:23
+#: configs/nls/messages/reliefword.c:46
 msgid "Could not create recovery directory"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:24
+#: configs/nls/messages/reliefword.c:47
 msgid "Could not create recovery file"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:25
+#: configs/nls/messages/reliefword.c:48
 msgid "Could not create rollback copy"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:26
+#: configs/nls/messages/reliefword.c:49
 msgid "Could not create temporary document"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:382
+msgid "Could not create the temporary print document."
 msgstr ""
 
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:130
+#: userland/apps/shared/print_cups.cpp:163
+msgid "Could not discover printers."
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:23
+msgid "Could not encode comments"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:24
+msgid "Could not encode embedded objects"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:25
+msgid "Could not encode tracked changes"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:26
+msgid "Could not export an embedded object"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:226
 msgid "Could not export the document"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:27
+#: configs/nls/messages/reliefword.c:50
 msgid "Could not finalize recovery file"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:28
-msgid "Could not inspect document"
+#: userland/apps/reliefword/dialogs.cpp:584
+msgid "Could not generate the table of contents"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:29
-msgid "Could not inspect existing save target"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:30
-msgid "Could not inspect file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:31
-msgid "Could not inspect recovery directory"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:32
-msgid "Could not lock recovery file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:33
-msgid "Could not make a temporary save path"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:34
-msgid "Could not open document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:35
-msgid "Could not open existing save target"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:36
-msgid "Could not open recovery lock"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:37
-msgid "Could not open save directory"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:101
-msgid "Could not open the document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:38
-msgid "Could not read document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:39
-msgid "Could not read existing save target"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:40
-msgid "Could not recheck existing save target"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:41
-msgid "Could not remove temporary document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:42
-msgid "Could not replace document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:43
-msgid "Could not reserve a unique recovery file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:44
-msgid "Could not reserve recovery file"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:149
-msgid "Could not save the recovery copy"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:45
-msgid "Could not secure recovery directory"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:46
-msgid "Could not secure recovery file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:47
-msgid "Could not secure recovery lock"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:48
-msgid "Could not secure rollback copy"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:49
-msgid "Could not secure temporary document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:50
-msgid "Could not sync rollback copy"
+#: configs/nls/messages/reliefword.c:27
+msgid "Could not insert the embedded object"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:51
-msgid "Could not sync save directory"
+msgid "Could not inspect document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:52
-msgid "Could not sync temporary document"
+msgid "Could not inspect existing save target"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:53
-msgid "Could not sync the saved document or restore the original"
+msgid "Could not inspect file"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:54
-msgid "Could not write rollback copy"
+msgid "Could not inspect recovery directory"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:55
-msgid "Could not write temporary document"
-msgstr ""
-
-#: userland/apps/fltk_support.h:57
-msgid "Create a new directory"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:47
-msgid "Custom"
-msgstr ""
-
-#: userland/apps/fltk_support.h:50
-msgid "Custom Filter"
-msgstr ""
-
-#: userland/apps/reliefword/view.cpp:303
-msgid "Cut"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:37
-msgid "Discard"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:119
-msgid "Display"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:256
-msgid "Document"
+msgid "Could not lock recovery file"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:56
-msgid "Document contains an invalid character or style reference"
+msgid "Could not make a temporary save path"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:57
-msgid "Document contains invalid or oversized UTF-8 text"
+msgid "Could not open document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:58
-msgid "Document exceeds file resource limits"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:130
-msgid "Document exported; original remains open"
+msgid "Could not open existing save target"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:59
-msgid "Document file exceeds the 16 MiB limit"
+msgid "Could not open recovery lock"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:60
-msgid "Document file has an invalid type or exceeds 16 MiB"
+msgid "Could not open save directory"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:188
+msgid "Could not open the document"
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:123
+msgid "Could not open the selected printer."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:390
+msgid "Could not open the temporary print document."
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:28
+msgid "Could not paste the embedded object"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:61
-msgid "Document file is truncated"
+msgid "Could not read document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:62
-msgid "Document file was truncated while reading"
+msgid "Could not read existing save target"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:469
+msgid "Could not read the PNG image"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:448
+msgid "Could not read the table cells"
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:311
+msgid "Could not read the temporary print document."
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:63
-msgid "Document metadata is not valid UTF-8 text"
+msgid "Could not recheck existing save target"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:29
+msgid "Could not record the tracked change"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:64
-msgid "Document path is empty"
+msgid "Could not remove temporary document"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:86
-msgid "Document saved"
+#: userland/apps/shared/print_render.cpp:119
+msgid "Could not render the print document."
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:83
-msgid "Document was not saved"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:102
-msgid "Editing"
+#: userland/apps/shared/printing.cpp:97
+msgid "Could not render the print preview."
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:65
-msgid "Encoded document length is invalid"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:214
-msgid "Enter a font size from 6 to 96 points"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:75
-msgid "Enter finite page values within the displayed ranges"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:108
-msgid "Enter finite paragraph values within the displayed ranges"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:146
-msgid "Enter search text"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:37
-msgid "Example document"
+msgid "Could not replace document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:66
-msgid "Existing save target changed while preserving it"
+msgid "Could not reserve a unique recovery file"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:67
-msgid "Existing save target exceeds the rollback size limit"
+msgid "Could not reserve recovery file"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:37
-msgid "Exit"
+#: configs/nls/messages/reliefword.c:30
+msgid "Could not restore all tracked changes"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:119
-msgid "Export"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:36
-msgid "Export HTML..."
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:36
-msgid "Export TXT..."
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:127
-msgid "Exporting document..."
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:123
-msgid "Exporting over the imported source could discard content ReliefWord did not preserve"
-msgstr ""
-
-#: userland/apps/fltk_support.h:52
-msgid "Favorites"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:31
-msgid "File"
-msgstr ""
-
-#: userland/apps/fltk_support.h:54
-msgid "File Systems"
-msgstr ""
-
-#: userland/apps/fltk_support.h:53
-msgid "File name:"
+#: userland/apps/reliefword/files.cpp:263
+msgid "Could not save the recovery copy"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:68
-msgid "File path is empty"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:53
-msgid "File path is too long"
+msgid "Could not secure recovery directory"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:69
-msgid "File stamp requires a regular non-symlink file"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:119
-msgid "Find and replace"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:123
-msgid "Find next"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:100
-msgid "Find..."
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:120
-msgid "Find:"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:97
-msgid "First line indent (mm)"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:115
-msgid "Fit width"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:90
-msgid "Font"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:79
-msgid "Font family"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:80
-msgid "Font size in points (6–96); press Enter to apply"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:58
-msgid "Footer ({page} inserts the page number)"
+msgid "Could not secure recovery file"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:70
-msgid "HTML attribute contains invalid text"
+msgid "Could not secure recovery lock"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:71
-msgid "HTML contains an invalid Unicode scalar"
+msgid "Could not secure rollback copy"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:72
-msgid "HTML contains invalid UTF-8 text"
+msgid "Could not secure temporary document"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:386
+msgid "Could not secure the temporary print document."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:80
+msgid "Could not start PDF export"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:73
-msgid "HTML exceeds the document character limit"
+msgid "Could not sync rollback copy"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:74
-msgid "HTML exceeds the paragraph limit"
+msgid "Could not sync save directory"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:75
-msgid "HTML file exceeds the size limit"
+msgid "Could not sync temporary document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:76
-msgid "HTML file is not valid UTF-8"
+msgid "Could not sync the saved document or restore the original"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:133
+msgid "Could not update the table structure"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:77
-msgid "HTML nesting exceeds the supported depth"
+msgid "Could not write rollback copy"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:78
-msgid "HTML paragraph state is invalid"
+msgid "Could not write temporary document"
+msgstr ""
+
+#: userland/apps/reliefword/pdf.cpp:337
+msgid "Could not write the PDF file"
+msgstr ""
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:247
+msgid "Custom"
+msgstr ""
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:463
+msgid "Cut"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:8
+msgid "DOCX export cannot yet preserve review comments or tracked changes. Save in ReliefWord format to retain review data."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:200
+msgid "DOCX opened; some Office features may not be preserved"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:7
+msgid "DOCX support covers common text, paragraphs, tables and PNG images. Complex layouts, fields and review data may be lost. Save a copy to preserve the original file."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:148
+msgid "Delete column"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:621
+msgid "Delete comment"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:147
+msgid "Delete row"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:95
+msgid "Discard"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:157
+msgid "Display"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:360
+msgid "Document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:79
-msgid "HTML uses too many distinct text styles"
+msgid "Document contains an invalid character or style reference"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:57
-msgid "Header"
+#: configs/nls/messages/reliefword.c:80
+msgid "Document contains invalid or oversized UTF-8 text"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:96
-msgid "Heading 1"
+#: configs/nls/messages/reliefword.c:81
+msgid "Document exceeds file resource limits"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:96
-msgid "Heading 2"
+#: configs/nls/messages/reliefword.c:31
+msgid "Document exceeds the embedded object or review limits"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:51
-msgid "Height (mm)"
+#: userland/apps/reliefword/files.cpp:226
+msgid "Document exported; original remains open"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:89
-msgid "Highlight"
+#: configs/nls/messages/reliefword.c:82
+msgid "Document file exceeds the 16 MiB limit"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:83
+msgid "Document file has an invalid type or exceeds 16 MiB"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:84
+msgid "Document file is truncated"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:85
+msgid "Document file was truncated while reading"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:86
+msgid "Document metadata is not valid UTF-8 text"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:234
+msgid "Document paper size"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:87
+msgid "Document path is empty"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:379
+msgid "Document properties"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:39
+msgid "Document properties..."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:173
+msgid "Document saved"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:380
+msgid "Document title"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:170
+msgid "Document was not saved"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:620
+msgid "Edit comment"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:146
+msgid "Edit table cells"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:464
+msgid "Edit table or image..."
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:128
+msgid "Editing"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:32
+msgid "Embedded objects exceed the document size limit"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:88
+msgid "Encoded document length is invalid"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:274
+msgid "Enter a font size from 6 to 96 points"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:344
+msgid "Enter a page number in the displayed range"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:344
+msgid "Enter a paragraph number in the displayed range"
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:179
+msgid "Enter a printer address such as ipp://printer.local/ipp/print."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:597
+msgid "Enter a valid comment"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:375
+msgid "Enter an ordered range of whole page numbers"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:275
+msgid "Enter finite page values within the displayed ranges"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:308
+msgid "Enter finite paragraph values within the displayed ranges"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:495
+msgid "Enter image dimensions within the displayed ranges"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:722
+msgid "Enter search text"
+msgstr ""
+
+#: userland/apps/shared/print_render.cpp:82
+msgid "Enter valid page numbers, such as 1,3-5, within the document."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:444
+msgid "Enter whole numbers within the displayed ranges"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:41
+msgid "Example document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:89
+msgid "Existing save target changed while preserving it"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:90
+msgid "Existing save target exceeds the rollback size limit"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:41
+msgid "Exit"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:361
+msgid "Export"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:37
+msgid "Export HTML..."
 msgstr ""
 
 #: userland/apps/reliefword/window.cpp:38
-msgid "Home tab"
+msgid "Export PDF..."
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:10
-msgid "I/O error"
+#: userland/apps/reliefword/window.cpp:37
+msgid "Export TXT..."
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:102
-msgid "Import"
+#: userland/apps/reliefword/dialogs.cpp:355
+msgid "Export pages from 1 to %u"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:35
-msgid "Import HTML..."
+#: userland/apps/reliefword/files.cpp:67
+msgid "Exporting PDF"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:35
-msgid "Import TXT..."
+#: userland/apps/reliefword/files.cpp:220
+msgid "Exporting document..."
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:113
-msgid "Imported — save as .rword to keep formatting"
+#: userland/apps/reliefword/files.cpp:213
+msgid "Exporting over the imported source could discard content ReliefWord did not preserve"
+msgstr ""
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:32
+msgid "File"
+msgstr ""
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr ""
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:91
+msgid "File path is empty"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:135
+msgid "File path is too long"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:92
+msgid "File stamp requires a regular non-symlink file"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:707
+msgid "Find"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:679
+msgid "Find all"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:670
+msgid "Find and replace"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:677
+msgid "Find next"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:674
+msgid "Find whole words only"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:120
+msgid "Find..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:671
+msgid "Find:"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:270
+msgid "Finding printers..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:297
+msgid "First line indent (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:358
+msgid "First page"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:150
+msgid "Fit page"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:150
+msgid "Fit width"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:109
+msgid "Font"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:98
+msgid "Font family"
 msgstr ""
 
 #: userland/apps/reliefword/window.cpp:99
+msgid "Font size in points (6–96); press Enter to apply"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:258
+msgid "Footer ({page} inserts the page number)"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:132
+msgid "Format painter"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:293
+msgid "Formatting applied"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:288
+msgid "Formatting copied"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:154
+msgid "Formatting marks"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:511
+msgid "Go to heading"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:320
+msgid "Go to page"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:158
+msgid "Go to page (Ctrl+G)"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:158
+msgid "Go to page..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:320
+msgid "Go to paragraph"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:161
+msgid "Go to paragraph..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:620
+msgid "Go to selection"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:93
+msgid "HTML attribute contains invalid text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:94
+msgid "HTML contains an invalid Unicode scalar"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:95
+msgid "HTML contains invalid UTF-8 text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:96
+msgid "HTML exceeds the document character limit"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:97
+msgid "HTML exceeds the paragraph limit"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:98
+msgid "HTML file exceeds the size limit"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:99
+msgid "HTML file is not valid UTF-8"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:100
+msgid "HTML nesting exceeds the supported depth"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:101
+msgid "HTML paragraph state is invalid"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:102
+msgid "HTML uses too many distinct text styles"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:257
+msgid "Header"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:115
+msgid "Heading 1"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:115
+msgid "Heading 2"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:116
+msgid "Heading 3"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:503
+msgid "Headings"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:56
+msgid "Headings..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:251
+msgid "Height (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:108
+msgid "Highlight"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:42
+msgid "Home tab"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:13
+msgid "I/O error"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:155
+msgid "IPP printer address"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:483
+msgid "Image size"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:189
+msgid "Import"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:36
+msgid "Import HTML..."
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:36
+msgid "Import TXT..."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:201
+msgid "Imported — save as .rword to keep formatting"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:119
 msgid "Indent"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:107
+#: userland/apps/reliefword/window.cpp:137
 msgid "Indentation, spacing and line height"
 msgstr ""
 
@@ -550,1034 +962,1406 @@ msgstr ""
 msgid "Input is too long"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:105
+#: userland/apps/reliefword/dialogs.cpp:436
+msgid "Insert"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:466
+msgid "Insert PNG image"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:135
 msgid "Insert a page break (Ctrl+Enter)"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:106
+#: userland/apps/reliefword/dialogs.cpp:148
+msgid "Insert column left"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:148
+msgid "Insert column right"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:136
 msgid "Insert date"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:80
-msgid "Invalid HTML page settings"
+#: userland/apps/reliefword/window.cpp:143
+msgid "Insert image..."
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:81
-msgid "Invalid native document character count"
+#: userland/apps/reliefword/dialogs.cpp:147
+msgid "Insert row above"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:82
-msgid "Invalid native document paragraph count"
+#: userland/apps/reliefword/dialogs.cpp:147
+msgid "Insert row below"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:83
-msgid "Invalid native document style count"
+#: userland/apps/reliefword/dialogs.cpp:409
+msgid "Insert symbol"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:84
-msgid "Invalid page settings in native document"
+#: userland/apps/reliefword/window.cpp:141
+msgid "Insert symbol..."
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:85
-msgid "Italic (Ctrl+I)"
+#: userland/apps/reliefword/dialogs.cpp:432
+msgid "Insert table"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:93
-msgid "Justify"
+#: userland/apps/reliefword/window.cpp:57
+msgid "Insert table of contents"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:50
-msgid "Landscape"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:164
-msgid "Later"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:93
-msgid "Left"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:95
-msgid "Left indent (mm)"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:53
-msgid "Left margin (mm)"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:97
-msgid "Line spacing (%)"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:94
-msgid "List"
-msgstr ""
-
-#: userland/apps/fltk_support.h:55
-msgid "Manage Favorites"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:122
-msgid "Match case"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:150
-msgid "Match selected"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:155
-msgid "Modified"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:78
-msgid "Monospace"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:85
-msgid "Native document contains an invalid character or style reference"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:86
-msgid "Native document contains an invalid text style"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:87
-msgid "Native document contains invalid paragraph settings"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:88
-msgid "Native document has an invalid size"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:89
-msgid "Native document has trailing data"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:90
-msgid "Native document signature or length is invalid"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:33
-msgid "New"
-msgstr ""
-
-#: userland/apps/fltk_support.h:56
-msgid "New Directory?"
-msgstr ""
-
-#: userland/apps/fltk_support.h:47
-msgid "No"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:91
-msgid "No per-user state directory is available"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:94
-msgid "None"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:84
-msgid "Not enough memory"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:92
-msgid "Not enough memory to create HTML document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:93
-msgid "Not enough memory to create document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:94
-msgid "Not enough memory to create recovery directory"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:95
-msgid "Not enough memory to create recovery lock path"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:96
-msgid "Not enough memory to encode HTML"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:97
-msgid "Not enough memory to encode HTML character style"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:98
-msgid "Not enough memory to encode HTML metadata"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:99
-msgid "Not enough memory to encode HTML page settings"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:100
-msgid "Not enough memory to encode HTML paragraph"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:101
-msgid "Not enough memory to encode HTML text"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:102
-msgid "Not enough memory to encode document"
+#: userland/apps/reliefword/window.cpp:142
+msgid "Insert table..."
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:103
-msgid "Not enough memory to encode document characters"
+msgid "Invalid HTML page settings"
+msgstr ""
+
+#: userland/apps/reliefword/pdf.cpp:297
+msgid "Invalid PDF page range or document layout"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:33
+msgid "Invalid comment data"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:36
+msgid "Invalid embedded PNG image"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:34
+msgid "Invalid embedded object data"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:35
+msgid "Invalid embedded object position or size"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:104
-msgid "Not enough memory to encode document styles"
+msgid "Invalid native document character count"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:105
-msgid "Not enough memory to encode paragraphs"
+msgid "Invalid native document paragraph count"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:106
-msgid "Not enough memory to export text"
+msgid "Invalid native document style count"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:107
-msgid "Not enough memory to finish HTML"
+msgid "Invalid page settings in native document"
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:334
+msgid "Invalid print document or paper size."
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:37
+msgid "Invalid table data"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:38
+msgid "Invalid tracked change data"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:104
+msgid "Italic (Ctrl+I)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:293
+msgid "Justify"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:250
+msgid "Landscape"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:358
+msgid "Last page"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:278
+msgid "Later"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:437
+msgid "Leave blank for all pages, or enter 1,3-5."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:293
+msgid "Left"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:295
+msgid "Left indent (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:253
+msgid "Left margin (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:297
+msgid "Line spacing (%)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:294
+msgid "List"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:124
+msgid "Lowercase"
+msgstr ""
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:673
+msgid "Match case"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:726
+msgid "Match selected"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:771
+msgid "Matches found: %zu"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:212
+msgid "Modified"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:54
+msgid "Monochrome"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:97
+msgid "Monospace"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:108
-msgid "Not enough memory to import HTML paragraphs"
+msgid "Native document contains an invalid character or style reference"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:109
-msgid "Not enough memory to import HTML styles"
+msgid "Native document contains an invalid text style"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:110
-msgid "Not enough memory to import HTML text"
+msgid "Native document contains invalid paragraph settings"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:111
-msgid "Not enough memory to import HTML title"
+msgid "Native document has an invalid size"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:112
-msgid "Not enough memory to import paragraphs"
+msgid "Native document has trailing data"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:113
-msgid "Not enough memory to import text"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:114
-msgid "Not enough memory to locate recovery directory"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:115
-msgid "Not enough memory to normalize text"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:116
-msgid "Not enough memory to preserve save target"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:117
-msgid "Not enough memory to read HTML title"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:118
-msgid "Not enough memory to read characters"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:119
-msgid "Not enough memory to read document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:120
-msgid "Not enough memory to read document text"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:121
-msgid "Not enough memory to read paragraphs"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:122
-msgid "Not enough memory to read styles"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:123
-msgid "Not enough memory to record HTML import warning"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:124
-msgid "Not enough memory to reserve recovery file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:125
-msgid "Not enough memory to retain the import source path"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:126
-msgid "Not enough memory to retain the opened file path"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:127
-msgid "Not enough memory to return HTML"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:128
-msgid "Not enough memory to return document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:129
-msgid "Not enough memory to return recovery path"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:130
-msgid "Not enough memory to save document"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:131
-msgid "Not enough memory to sync save directory"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:94
-msgid "Numbering"
-msgstr ""
-
-#: userland/apps/fltk_support.h:43
-msgid "OK"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:43
-msgid "Open document"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:33
-msgid "Open..."
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:96
-msgid "Opening document..."
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:132
-msgid "Operation cancelled"
-msgstr ""
-
-#: userland/apps/reliefword/view.cpp:107
-msgid "Operation failed"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:50
-msgid "Orientation"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:99
-msgid "Outdent"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:106
-msgid "Page"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:145
-msgid "Page %u / %u   ·   %zu characters   ·   %zu words   ·   %d%%"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:105
-msgid "Page break"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:38
-msgid "Page layout"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:46
-msgid "Page setup"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:104
-msgid "Page setup..."
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:47
-msgid "Paper size"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:104
-msgid "Paper, orientation, margins, headers and footers"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:92
-msgid "Paragraph"
-msgstr ""
-
-#: userland/apps/reliefword/view.cpp:303
-msgid "Paragraph..."
-msgstr ""
-
-#: userland/apps/reliefword/view.cpp:303
-msgid "Paste"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:75
-msgid "Paste (Ctrl+V)"
-msgstr ""
-
-#: userland/apps/fltk_support.h:51
-msgid "Please choose an existing file!"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:50
-msgid "Portrait"
-msgstr ""
-
-#: userland/apps/fltk_support.h:58
-msgid "Preview"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:54
-msgid "Ready"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:164
-msgid "Recover"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:172
-msgid "Recovered — save this document to a new file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:133
-msgid "Recovery base directory must be an absolute path"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:148
-msgid "Recovery copy saved"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:134
-msgid "Recovery directory belongs to another user"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:135
-msgid "Recovery file is already in use"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:136
-msgid "Recovery lock must be a private regular file"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:137
-msgid "Recovery lock path is too long"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:138
-msgid "Recovery path contains a non-directory component"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:139
-msgid "Recovery path is empty"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:140
-msgid "Recovery path is not a directory"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:141
-msgid "Recovery path is too long"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:41
-msgid "Redo"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:267
-msgid "ReliefOS project report\nA document made with ReliefWord\n\nOverview\nWrite, edit and arrange Chinese and English text on real pages. The ribbon keeps everyday commands within reach.\n\nThis week's work\nDraft the proposal and collect feedback.\nReview the document together.\nSave the final document in the original format.\n\nNext steps\nUse headings, lists and paragraph spacing to make the report easy to read. You can open TXT or HTML and save an editable .rword copy.\n\nPrepared with ReliefWord — simple tools for everyday writing."
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:125
-msgid "Replace"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:127
-msgid "Replace all"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:70
-msgid "Replace the existing file?\n%s"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:100
-msgid "Replace..."
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:121
-msgid "Replace:"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:167
-msgid "Replaced %u matches"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:93
-msgid "Right"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:95
-msgid "Right indent (mm)"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:53
-msgid "Right margin (mm)"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:117
-msgid "Ruler"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:78
-msgid "Sans serif"
-msgstr ""
-
-#: userland/apps/fltk_support.h:59
-msgid "Save"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:78
-msgid "Save a copy..."
+msgid "Native document signature or length is invalid"
 msgstr ""
 
 #: userland/apps/reliefword/window.cpp:34
-msgid "Save as..."
+msgid "New"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:37
-msgid "Save changes before continuing?"
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:43
-msgid "Save document"
+#: userland/apps/reliefword/window.cpp:53
+msgid "New comment..."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:168
+msgid "Next"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:52
+msgid "Next change"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:160
+msgid "Next page"
+msgstr ""
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:603
+msgid "No comments"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:136
+msgid "No pages to preview"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:114
+msgid "No per-user state directory is available"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:289
+msgid "No printers found. Enter an IPP address or configure a CUPS printer."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:603
+msgid "No tracked changes"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:294
+msgid "None"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:284
+msgid "Not enough memory"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:115
+msgid "Not enough memory to create HTML document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:116
+msgid "Not enough memory to create document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:117
+msgid "Not enough memory to create recovery directory"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:118
+msgid "Not enough memory to create recovery lock path"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:119
+msgid "Not enough memory to encode HTML"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:120
+msgid "Not enough memory to encode HTML character style"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:121
+msgid "Not enough memory to encode HTML metadata"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:122
+msgid "Not enough memory to encode HTML page settings"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:123
+msgid "Not enough memory to encode HTML paragraph"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:124
+msgid "Not enough memory to encode HTML text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:125
+msgid "Not enough memory to encode document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:126
+msgid "Not enough memory to encode document characters"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:127
+msgid "Not enough memory to encode document styles"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:128
+msgid "Not enough memory to encode paragraphs"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:129
+msgid "Not enough memory to export text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:130
+msgid "Not enough memory to finish HTML"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:131
+msgid "Not enough memory to import HTML paragraphs"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:132
+msgid "Not enough memory to import HTML styles"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:133
+msgid "Not enough memory to import HTML text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:134
+msgid "Not enough memory to import HTML title"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:135
+msgid "Not enough memory to import paragraphs"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:136
+msgid "Not enough memory to import text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:137
+msgid "Not enough memory to locate recovery directory"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:138
+msgid "Not enough memory to normalize text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:139
+msgid "Not enough memory to preserve save target"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:140
+msgid "Not enough memory to read HTML title"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:141
+msgid "Not enough memory to read characters"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:142
-msgid "Save path is empty"
+msgid "Not enough memory to read document"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:143
+msgid "Not enough memory to read document text"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:144
+msgid "Not enough memory to read paragraphs"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:145
+msgid "Not enough memory to read styles"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:146
+msgid "Not enough memory to record HTML import warning"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:147
+msgid "Not enough memory to reserve recovery file"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:148
+msgid "Not enough memory to retain the import source path"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:149
+msgid "Not enough memory to retain the opened file path"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:150
+msgid "Not enough memory to return HTML"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:151
+msgid "Not enough memory to return document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:152
+msgid "Not enough memory to return recovery path"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:153
+msgid "Not enough memory to save document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:154
+msgid "Not enough memory to sync save directory"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:294
+msgid "Numbering"
+msgstr ""
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:45
+msgid "One-sided"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:109
+msgid "Open document"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:34
+msgid "Open..."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:183
+msgid "Opening document..."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:226
+msgid "Operation cancelled"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:210
+msgid "Operation failed"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:250
+msgid "Orientation"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:119
+msgid "Outdent"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:353
+msgid "PDF pages"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:136
+msgid "Page"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:201
+msgid "Page %u / %u   ·   %zu characters   ·   %zu words   ·   %d%%"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:341
+msgid "Page %zu of %zu"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:135
+msgid "Page break"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:42
+msgid "Page layout"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:323
+msgid "Page number (1–%u)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:246
+msgid "Page setup"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:134
+msgid "Page setup..."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:162
+msgid "Pages (blank for all)"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:157
+msgid "Paper"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:247
+msgid "Paper size"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:134
+msgid "Paper, orientation, margins, headers and footers"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:292
+msgid "Paragraph"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:751
+msgid "Paragraph %zu, character %zu  ·  "
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:323
+msgid "Paragraph number (1–%u)"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:464
+msgid "Paragraph..."
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:463
+msgid "Paste"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:94
+msgid "Paste (Ctrl+V)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:169
+msgid "Paste cells"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:170
+msgid "Paste cells (Ctrl+Shift+V)"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:464
+msgid "Paste formatting"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:130
+msgid "Paste formatting (Ctrl+Alt+V)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:525
+msgid "Place the cursor in a table of contents"
+msgstr ""
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:250
+msgid "Portrait"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:399
+msgid "Preparing page %zu of %zu..."
+msgstr ""
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:166
+msgid "Previous"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:51
+msgid "Previous change"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:159
+msgid "Previous page"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:171
+msgid "Print"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:419
+msgid "Print job %d was submitted to CUPS."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:163
+msgid "Print layout"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:40
+msgid "Print..."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:153
+msgid "Printer"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:258
+msgid "Printer default"
+msgstr ""
+
+#: userland/apps/shared/print_render.cpp:99
+msgid "Printing cancelled."
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:299
+msgid "Reading printer capabilities..."
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:73
+msgid "Ready"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:372
+msgid "Ready to print"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:278
+msgid "Recover"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:286
+msgid "Recovered — save this document to a new file"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:156
+msgid "Recovery base directory must be an absolute path"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:262
+msgid "Recovery copy saved"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:157
+msgid "Recovery directory belongs to another user"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:158
+msgid "Recovery file is already in use"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:159
+msgid "Recovery lock must be a private regular file"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:160
+msgid "Recovery lock path is too long"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:161
+msgid "Recovery path contains a non-directory component"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:162
+msgid "Recovery path is empty"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:163
+msgid "Recovery path is not a directory"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:164
+msgid "Recovery path is too long"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:60
+msgid "Redo"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:55
+msgid "References"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:154
+msgid "Refresh"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:58
+msgid "Refresh table of contents"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:622
+msgid "Reject all changes"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:621
+msgid "Reject change"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:371
+msgid "ReliefOS project report\nA document made with ReliefWord\n\nOverview\nWrite, edit and arrange Chinese and English text on real pages. The ribbon keeps everyday commands within reach.\n\nThis week's work\nDraft the proposal and collect feedback.\nReview the document together.\nSave the final document in the original format.\n\nNext steps\nUse headings, lists and paragraph spacing to make the report easy to read. You can open TXT or HTML and save an editable .rword copy.\n\nPrepared with ReliefWord — simple tools for everyday writing."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:681
+msgid "Replace"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:683
+msgid "Replace all"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:152
+msgid "Replace the existing file?\n%s"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:120
+msgid "Replace..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:672
+msgid "Replace:"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:800
+msgid "Replaced %u matches"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:44
+msgid "Review"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:604
+msgid "Review changes"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:50
+msgid "Review changes..."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:293
+msgid "Right"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:295
+msgid "Right indent (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:253
+msgid "Right margin (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:89
+msgid "Row %u of %u, column %u of %u"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:433
+msgid "Rows"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:152
+msgid "Ruler"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:97
+msgid "Sans serif"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:95
+msgid "Save"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:111
+msgid "Save PDF"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:165
+msgid "Save a copy..."
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:35
+msgid "Save as..."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:95
+msgid "Save changes before continuing?"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:109
+msgid "Save document"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:165
+msgid "Save path is empty"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:166
 msgid "Save path is too long"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:72
+#: userland/apps/reliefword/files.cpp:157
+msgid "Saving as DOCX preserves supported text, paragraphs, tables and PNG images. Complex layout and fields may be simplified or lost. Continue saving?"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:159
 msgid "Saving document..."
 msgstr ""
 
-#: userland/apps/reliefword/view.cpp:303
+#: configs/nls/messages/reliefword.c:39
+msgid "Select a comment first"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:480
+msgid "Select a table or image first"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:40
+msgid "Select a tracked change first"
+msgstr ""
+
+#: userland/apps/reliefword/view.cpp:463
 msgid "Select all"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:256
+#: userland/apps/reliefword/window.cpp:298
+msgid "Select text to change its case"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:360
 msgid "Selection"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:78
+#: userland/apps/reliefword/window.cpp:97
 msgid "Serif"
 msgstr ""
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:59
+#: userland/apps/reliefword/dialogs.cpp:259
 msgid "Show page numbers"
 msgstr ""
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/reliefword/window.cpp:49
+msgid "Show review marks"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:155
+msgid "Show spaces, tabs, paragraph marks and page breaks (Ctrl+Shift+8)"
+msgstr ""
+
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:768
+msgid "Showing the first %zu of %zu matches"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:159
+msgid "Sides"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:6
+msgid "Some DOCX content or formatting was simplified. Complex layouts, fields and review data may be lost. Save a copy to preserve the original file."
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:5
 msgid "Some HTML links, tables, or embedded objects were flattened or skipped"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:99
+#: userland/apps/reliefword/dialogs.cpp:299
 msgid "Space after (pt)"
 msgstr ""
 
-#: userland/apps/reliefword/dialogs.cpp:99
+#: userland/apps/reliefword/dialogs.cpp:299
 msgid "Space before (pt)"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:144
+#: configs/nls/messages/reliefword.c:167
 msgid "State directory path is too long"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:85
+#: userland/apps/reliefword/window.cpp:104
 msgid "Strikethrough"
 msgstr ""
 
-#: userland/apps/reliefword/window.cpp:99
+#: userland/apps/reliefword/window.cpp:119
 msgid "Styles"
 msgstr ""
 
-#: userland/apps/reliefword/files.cpp:119
+#: userland/apps/shared/printing.cpp:415
+msgid "Submitting the document to CUPS..."
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:207
 msgid "TXT keeps text only. Character formatting, paragraph layout and page settings are not saved. Your original document remains open."
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:145
-msgid "Temporary document write was incomplete"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:89
-msgid "Text color"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:146
-msgid "Text file exceeds document character limits"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:147
-msgid "Text file exceeds the size limit"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:148
-msgid "Text file is not valid UTF-8"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:149
-msgid "Text not found"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:149
-msgid "Text output exceeds the file limit"
-msgstr ""
-
-#: userland/apps/reliefword/files.cpp:78
-msgid "The file changed outside ReliefWord. Save a copy or explicitly replace it."
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:150
-msgid "The file changed outside ReliefWord; the original was preserved"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:11
-msgid "The file changed while it was being opened"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:96
-msgid "Title"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:54
-msgid "Top margin (mm)"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:151
-msgid "UTF-8 输入为空"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:152
-msgid "UTF-8 输入无效"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:85
-msgid "Underline (Ctrl+U)"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:41
-msgid "Undo"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:153
-msgid "Unknown document format"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:154
-msgid "Unsupported native document version"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:147
-msgid "Untitled"
-msgstr ""
-
-#: userland/apps/reliefword/main.cpp:10
-msgid "Usage: reliefword [document.rword | text.txt | page.html]"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:38
-msgid "View"
-msgstr ""
-
-#: userland/apps/reliefword/dialogs.cpp:51
-msgid "Width (mm)"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:101
-msgid "Word count"
-msgstr ""
-
-#: userland/apps/fltk_support.h:46
-msgid "Yes"
-msgstr ""
-
-#: userland/apps/reliefword/window.cpp:116
-msgid "Zoom"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:12
-msgid "none"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:13
-msgid "s"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:155
-msgid "内存不足，无法保存撤销状态"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:156
-msgid "内存不足，无法保留文档内容"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:157
-msgid "内存不足，无法保留段落格式"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:158
-msgid "内存不足，无法创建剪贴板内容"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:159
-msgid "内存不足，无法创建撤销历史"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:160
-msgid "内存不足，无法创建文档"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:161
-msgid "内存不足，无法复制字符格式"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:162
-msgid "内存不足，无法复制段落格式"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:163
-msgid "内存不足，无法复制选区"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:164
-msgid "内存不足，无法建立替换副本"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:165
-msgid "内存不足，无法建立粘贴副本"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:166
-msgid "内存不足，无法建立编辑副本"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:167
-msgid "内存不足，无法扩展文档"
+#: userland/apps/reliefword/dialogs.cpp:536
+msgid "Table of contents"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:168
-msgid "内存不足，无法插入文本"
+msgid "Temporary document write was incomplete"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:108
+msgid "Text color"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:169
-msgid "内存不足，无法搜索文档"
+msgid "Text file exceeds document character limits"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:170
-msgid "内存不足，无法撤销编辑"
+msgid "Text file exceeds the size limit"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:171
-msgid "内存不足，无法替换文本"
+msgid "Text file is not valid UTF-8"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:725
+msgid "Text not found"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:172
-msgid "内存不足，无法替换文档内容"
+msgid "Text output exceeds the file limit"
+msgstr ""
+
+#: userland/apps/shared/print_cups.cpp:240
+msgid "The IPP printer did not become ready. Check its address and network connection."
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:183
+msgid "The clipboard must contain tab-separated cells that fit in the table"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:165
+msgid "The file changed outside ReliefWord. Save a copy or explicitly replace it."
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:173
-msgid "内存不足，无法粘贴文本"
+msgid "The file changed outside ReliefWord; the original was preserved"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:14
+msgid "The file changed while it was being opened"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:307
+msgid "The printer did not report any supported paper sizes."
+msgstr ""
+
+#: userland/apps/reliefword/print.cpp:53
+msgid "The selected paper and margins leave too little space for this document"
+msgstr ""
+
+#: userland/apps/shared/print_render.cpp:48
+msgid "There are no pages to print."
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:115
+msgid "Title"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:127
+msgid "Toggle case"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:254
+msgid "Top margin (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:48
+msgid "Track changes"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:46
+msgid "Two-sided, long edge"
+msgstr ""
+
+#: userland/apps/shared/printing.cpp:47
+msgid "Two-sided, short edge"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:174
-msgid "内存不足，无法规范化换行"
+msgid "UTF-8 输入为空"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:175
-msgid "内存不足，无法解码 UTF-8"
+msgid "UTF-8 输入无效"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:104
+msgid "Underline (Ctrl+U)"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:60
+msgid "Undo"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:176
-msgid "内存不足，无法记录撤销状态"
+msgid "Unknown document format"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:177
-msgid "内存不足，无法记录编辑历史"
+msgid "Unsupported native document version"
+msgstr ""
+
+#: userland/apps/reliefword/files.cpp:240
+msgid "Untitled"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:125
+msgid "Uppercase"
+msgstr ""
+
+#: userland/apps/reliefword/main.cpp:10
+msgid "Usage: reliefword [document.rword | document.docx | text.txt | page.html]"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:42
+msgid "View"
+msgstr ""
+
+#: userland/apps/reliefword/dialogs.cpp:251
+msgid "Width (mm)"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:162
+msgid "Word count"
+msgstr ""
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr ""
+
+#: userland/apps/reliefword/window.cpp:151
+msgid "Zoom"
+msgstr ""
+
+#: userland/apps/reliefword/document.cpp:488
+msgid "[Image]"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:15
+msgid "none"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:16
+msgid "s"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:178
-msgid "内存不足，无法记录重做状态"
+msgid "内存不足，无法保存撤销状态"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:179
-msgid "内存不足，无法重做编辑"
+msgid "内存不足，无法保留文档内容"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:180
-msgid "内存不足，无法重建替换段落"
+msgid "内存不足，无法保留段落格式"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:181
-msgid "内存不足，无法重建段落"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:224
-msgid "列表标记测量结果无效"
+msgid "内存不足，无法创建剪贴板内容"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:182
-msgid "剪贴板内容为空"
+msgid "内存不足，无法创建撤销历史"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:183
-msgid "剪贴板样式索引无效"
+msgid "内存不足，无法创建文档"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:184
-msgid "字符样式属性无效"
+msgid "内存不足，无法复制字符格式"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:185
-msgid "字符样式数超过上限或内存不足"
+msgid "内存不足，无法复制段落格式"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:186
-msgid "字符样式索引无效"
+msgid "内存不足，无法复制选区"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:187
-msgid "字符格式属性无效"
+msgid "内存不足，无法建立替换副本"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:188
-msgid "字符格式掩码无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:225
-msgid "字符测量结果无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:226
-msgid "布局内存分配失败"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:227
-msgid "布局缺少字符测量函数"
+msgid "内存不足，无法建立粘贴副本"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:189
-msgid "插入字符样式无效"
+msgid "内存不足，无法建立编辑副本"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:190
-msgid "撤销历史不可用"
+msgid "内存不足，无法扩展文档"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:191
-msgid "文档元信息无效"
+msgid "内存不足，无法插入文本"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:192
-msgid "文档含无效 Unicode 标量"
+msgid "内存不足，无法搜索文档"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:193
-msgid "文档字符数超过上限"
+msgid "内存不足，无法撤销编辑"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:194
-msgid "文档字符样式数无效"
+msgid "内存不足，无法替换文本"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:195
-msgid "文档必须使用 LF 换行"
+msgid "内存不足，无法替换文档内容"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:196
-msgid "文档段落数无效"
+msgid "内存不足，无法粘贴文本"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:197
-msgid "文档版本号已达上限"
+msgid "内存不足，无法规范化换行"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:198
-msgid "文档版本号无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:228
-msgid "文档缺少段落"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:229
-msgid "文档行数超过索引范围"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:230
-msgid "文档超过 4096 页限制"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:231
-msgid "文档超过排版上限"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:232
-msgid "无法确定换行位置"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:233
-msgid "无法确定组合字符边界"
+msgid "内存不足，无法解码 UTF-8"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:199
-msgid "替换后文档字符数超过上限"
+msgid "内存不足，无法记录撤销状态"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:200
-msgid "替换后段落数超过上限"
+msgid "内存不足，无法记录编辑历史"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:201
-msgid "替换文本不是有效 UTF-8 或内存不足"
+msgid "内存不足，无法记录重做状态"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:202
-msgid "替换结果超出上限"
+msgid "内存不足，无法重做编辑"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:203
-msgid "查找或替换文本为空"
+msgid "内存不足，无法重建替换段落"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:204
-msgid "查找或替换文本超过上限"
+msgid "内存不足，无法重建段落"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:247
+msgid "列表标记测量结果无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:205
-msgid "查找文本必须是非空的有效 UTF-8"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:234
-msgid "段前距与行高超过页面可用高度"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:235
-msgid "段落中包含未登记的换行符"
+msgid "剪贴板内容为空"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:206
-msgid "段落数超过上限或内存不足"
+msgid "剪贴板样式索引无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:207
-msgid "段落格式属性无效"
+msgid "字符样式属性无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:208
-msgid "段落格式掩码无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:236
-msgid "段落格式无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:237
-msgid "段落缩进超出可用页面宽度"
+msgid "字符样式数超过上限或内存不足"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:209
-msgid "段落起点与 LF 不匹配"
+msgid "字符样式索引无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:210
-msgid "段落起点数量与 LF 不匹配"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:238
-msgid "段落起点无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:239
-msgid "段落起点未对应换行符"
+msgid "字符格式属性无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:211
-msgid "没有可复制的选区"
+msgid "字符格式掩码无效"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:240
-msgid "空文档未生成可编辑行"
+#: configs/nls/messages/reliefword.c:248
+msgid "字符测量结果无效"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:241
-msgid "空行测量结果无效"
+#: configs/nls/messages/reliefword.c:249
+msgid "布局内存分配失败"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:250
+msgid "布局缺少字符测量函数"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:212
-msgid "粘贴后字符样式数超过上限或内存不足"
+msgid "插入字符样式无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:213
-msgid "粘贴后文档字符数超过上限"
+msgid "撤销历史不可用"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:214
-msgid "粘贴后段落数超过上限或内存不足"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:242
-msgid "行高超过页面可用高度"
+msgid "文档元信息无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:215
-msgid "输入字符数超过上限"
+msgid "文档含无效 Unicode 标量"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:216
-msgid "选区位置超出文档范围"
+msgid "文档字符数超过上限"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:217
-msgid "选区字符样式索引无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:243
-msgid "页面可用高度无效"
+msgid "文档字符样式数无效"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:218
-msgid "页面设置无效"
-msgstr ""
-
-#: configs/nls/messages/reliefword.c:244
-msgid "页面边距超出页面范围"
+msgid "文档必须使用 LF 换行"
 msgstr ""
 
 #: configs/nls/messages/reliefword.c:219
+msgid "文档段落数无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:220
+msgid "文档版本号已达上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:221
+msgid "文档版本号无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:251
+msgid "文档缺少段落"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:252
+msgid "文档行数超过索引范围"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:253
+msgid "文档超过 4096 页限制"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:254
+msgid "文档超过排版上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:255
+msgid "无法确定换行位置"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:256
+msgid "无法确定组合字符边界"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:222
+msgid "替换后文档字符数超过上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:223
+msgid "替换后段落数超过上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:224
+msgid "替换文本不是有效 UTF-8 或内存不足"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:225
+msgid "替换结果超出上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:226
+msgid "查找或替换文本为空"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:227
+msgid "查找或替换文本超过上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:228
+msgid "查找文本必须是非空的有效 UTF-8"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:257
+msgid "段前距与行高超过页面可用高度"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:258
+msgid "段落中包含未登记的换行符"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:229
+msgid "段落数超过上限或内存不足"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:230
+msgid "段落格式属性无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:231
+msgid "段落格式掩码无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:259
+msgid "段落格式无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:260
+msgid "段落缩进超出可用页面宽度"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:232
+msgid "段落起点与 LF 不匹配"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:233
+msgid "段落起点数量与 LF 不匹配"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:261
+msgid "段落起点无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:262
+msgid "段落起点未对应换行符"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:234
+msgid "没有可复制的选区"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:263
+msgid "空文档未生成可编辑行"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:264
+msgid "空行测量结果无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:235
+msgid "粘贴后字符样式数超过上限或内存不足"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:236
+msgid "粘贴后文档字符数超过上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:237
+msgid "粘贴后段落数超过上限或内存不足"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:265
+msgid "行高超过页面可用高度"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:238
+msgid "输入字符数超过上限"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:239
+msgid "选区位置超出文档范围"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:240
+msgid "选区字符样式索引无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:266
+msgid "页面可用高度无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:241
+msgid "页面设置无效"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:267
+msgid "页面边距超出页面范围"
+msgstr ""
+
+#: configs/nls/messages/reliefword.c:242
 msgid "首段起点必须为零"
 msgstr ""
 
-#: configs/nls/messages/reliefword.c:245
+#: configs/nls/messages/reliefword.c:268
 msgid "首段起点无效"
 msgstr ""

@@ -20,6 +20,9 @@ RELIEFOS_NLS_SHARED_reliefpackages := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_reliefdiagram := userland/apps/relieftodo/file_io.cpp
 RELIEFOS_NLS_SHARED_reliefmathpp := userland/apps/relieftodo/file_io.cpp
 RELIEFOS_NLS_SHARED_reliefmail := userland/apps/reliefword/layout.cpp userland/apps/reliefword/model.cpp
+RELIEFOS_NLS_SHARED_reliefword := userland/apps/shared/printing.cpp userland/apps/shared/print_cups.cpp userland/apps/shared/print_render.cpp
+RELIEFOS_NLS_SHARED_reliefexcel := $(RELIEFOS_NLS_SHARED_reliefword)
+RELIEFOS_NLS_SHARED_reliefppt := $(RELIEFOS_NLS_SHARED_reliefword)
 
 reliefos_nls_directory_sources = $(wildcard $(1)/*.[ch] $(1)/*.cpp) \
     $(foreach directory,$(wildcard $(1)/*/),\

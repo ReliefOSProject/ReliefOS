@@ -111,6 +111,20 @@ void Canvas::set_zoom(int z) {
     redraw();
     owner_->selected();
 }
+void Canvas::reveal(Rect rect) {
+    const int X = paper_x() + int(round(rect.x * scale()));
+    const int Y = paper_y() + int(round(rect.y * scale()));
+    const int width = int(round(rect.w * scale()));
+    const int height = int(round(rect.h * scale()));
+    const int view_width = w() - 14, view_height = h() - 14;
+    if (X < x() || X + width > x() + view_width)
+        horizontal_->value(int(round(fmax(0, horizontal_->value() + X - x() - (view_width - width) / 2))));
+    if (Y < y() || Y + height > y() + view_height)
+        vertical_->value(int(round(fmax(0, vertical_->value() + Y - y() - (view_height - height) / 2))));
+    bars();
+    position_edit();
+    redraw();
+}
 void Canvas::resize(int X, int Y, int W, int H) {
     Fl_Group::resize(X, Y, W, H);
     if (!input_)
@@ -146,7 +160,8 @@ void Canvas::draw() {
                 fl_point(X + int(px * scale()), Y + int(py * scale()));
     }
     const Slide &slide = owner_->editor.deck.slides[owner_->editor.current];
-    if (slide.objects.empty()) {
+    const Slide *master = owner_->editor.deck.master_for(owner_->editor.current);
+    if (slide.objects.empty() && (!master || master->objects.empty())) {
         fl_color(FL_DARK3);
         fl_font(FL_HELVETICA, 16);
         fl_draw(T("Insert text, pictures or shapes to start your slide"), X + 20, Y + H / 2, W - 40, 40,
@@ -235,7 +250,11 @@ void Canvas::edit(uint32_t id) {
     position_edit();
     input_->show();
     input_->take_focus();
+#if FL_API_VERSION >= 10400
+    input_->insert_position(input_->size());
+#else
     input_->position(input_->size());
+#endif
     owner_->selected();
     redraw();
 }
@@ -449,13 +468,26 @@ Thumbnails::Thumbnails(int X, int Y, int W, int H, PptWindow *owner) : Fl_Group(
     scroll_->callback([](Fl_Widget *, void *c) { static_cast<Thumbnails *>(c)->redraw(); }, this);
     end();
 }
+int Thumbnails::columns() const {
+    return owner_->sorter_ && w() >= 404 ? (w() - 14) / 195 : 1;
+}
+int Thumbnails::item_width() const { return (w() - 14) / columns(); }
 int Thumbnails::item_height() const {
-    return int((w() - 46) * owner_->editor.deck.height / owner_->editor.deck.width) + 38;
+    return int(fmin(180, (item_width() - 32) * owner_->editor.deck.height / owner_->editor.deck.width)) + 38;
+}
+size_t Thumbnails::hit_slide() const {
+    const int dx = Fl::event_x() - x(), dy = Fl::event_y() - y();
+    if (dx < 0 || dx >= columns() * item_width() || dy < 0 || dy >= h())
+        return SIZE_MAX;
+    size_t index = size_t(((dy + int(scroll_->value())) / item_height()) * columns() +
+                          dx / item_width());
+    return index < owner_->editor.deck.slides.size() ? index : SIZE_MAX;
 }
 void Thumbnails::refresh() {
-    int total = int(owner_->editor.deck.slides.size()) * item_height();
+    int cols = columns();
+    int total = ((int(owner_->editor.deck.slides.size()) + cols - 1) / cols) * item_height();
     scroll_->value(int(fmin(scroll_->value(), fmax(0, total - h()))), h(), 0, total > h() ? total : h());
-    int top = int(owner_->editor.current) * item_height();
+    int top = (int(owner_->editor.current) / cols) * item_height();
     if (top < scroll_->value())
         scroll_->value(top);
     if (top + item_height() > scroll_->value() + h())
@@ -471,25 +503,41 @@ void Thumbnails::draw() {
     fl_push_clip(x(), y(), w() - 14, h());
     fl_color(fl_rgb_color(232, 236, 240));
     fl_rectf(x(), y(), w(), h());
-    int row = item_height(), offset = int(scroll_->value());
+    int row = item_height(), offset = int(scroll_->value()), cols = columns(), cell = item_width();
     for (size_t i = 0; i < owner_->editor.deck.slides.size(); ++i) {
-        int Y = y() + int(i) * row - offset;
+        int X0 = x() + (int(i) % cols) * cell, Y = y() + (int(i) / cols) * row - offset;
         if (Y + row < y() || Y > y() + h())
             continue;
-        int X = x() + 28, W = w() - 46, H = int(W * owner_->editor.deck.height / owner_->editor.deck.width);
+        const float scale = fmin((cell - 32) / owner_->editor.deck.width,
+                                 (row - 38) / owner_->editor.deck.height);
+        int W = int(roundf(owner_->editor.deck.width * scale));
+        int H = int(roundf(owner_->editor.deck.height * scale));
+        int X = X0 + (owner_->sorter_ ? (cell - W) / 2 : 28 + (cell - W - 32) / 2);
         if (i == owner_->editor.current) {
             fl_color(fl_rgb_color(212, 227, 243));
-            fl_rectf(x() + 3, Y + 4, w() - 20, row - 8);
+            fl_rectf(X0 + 3, Y + 4, cell - 6, row - 8);
         }
-        draw_slide(owner_->editor.deck, i, X, Y + 13, W / owner_->editor.deck.width);
-        fl_color(i == owner_->editor.current ? fl_rgb_color(40, 107, 177) : FL_DARK3);
-        fl_line_style(FL_SOLID, i == owner_->editor.current ? 2 : 1);
+        draw_slide(owner_->editor.deck, i, X, Y + 13, scale);
+        const bool active = i == owner_->editor.current, target = i == drop_ && i != dragged_;
+        fl_color(active || target ? fl_rgb_color(40, 107, 177) : FL_DARK3);
+        fl_line_style(target ? FL_DASH : FL_SOLID, active || target ? 2 : 1);
         fl_rect(X - 1, Y + 12, W + 2, H + 2);
         fl_line_style(0);
         char number[20];
         snprintf(number, sizeof(number), "%zu", i + 1);
         fl_font(FL_HELVETICA, 12);
-        fl_draw(number, x() + 4, Y + 13, 21, 20, FL_ALIGN_CENTER);
+        const Slide &slide = owner_->editor.deck.slides[i];
+        const int number_y = owner_->sorter_ ? Y + 14 + H : Y + 13;
+        const int number_x = X0 + (owner_->sorter_ ? 16 : 4);
+        fl_draw(number, number_x, number_y, 21, 20, FL_ALIGN_CENTER);
+        if (slide.hidden) {
+            fl_line(number_x + 4, number_y + 16, number_x + 17, number_y + 4);
+        }
+        if (slide.hidden || slide.is_master) {
+            fl_draw(slide.is_master ? T("Slide master") : T("Hidden slide"),
+                    X0 + 28, owner_->sorter_ ? number_y : Y + H + 16, cell - 43, 18,
+                    FL_ALIGN_RIGHT | FL_ALIGN_INSIDE);
+        }
     }
     fl_pop_clip();
     draw_children();
@@ -498,10 +546,43 @@ int Thumbnails::handle(int e) {
     if (e == FL_PUSH && Fl::event_button() == FL_LEFT_MOUSE) {
         if (Fl::event_x() >= scroll_->x())
             return Fl_Group::handle(e);
-        int index = (Fl::event_y() - y() + int(scroll_->value())) / item_height();
-        if (index >= 0 && size_t(index) < owner_->editor.deck.slides.size())
-            owner_->change_slide(size_t(index));
+        size_t index = hit_slide();
+        dragged_ = drop_ = SIZE_MAX;
+        if (index != SIZE_MAX) {
+            owner_->change_slide(index);
+            if (owner_->editor.current != index) return 1;
+            if (owner_->sorter_ && Fl::event_clicks()) {
+                owner_->show_sorter(false);
+                return 1;
+            }
+            dragged_ = index;
+            press_x_ = Fl::event_x();
+            press_y_ = Fl::event_y();
+        }
         take_focus();
+        return 1;
+    }
+    if (e == FL_DRAG && dragged_ != SIZE_MAX) {
+        if (abs(Fl::event_x() - press_x_) + abs(Fl::event_y() - press_y_) < 6) return 1;
+        int dy = Fl::event_y() - y();
+        int step = dy < 16 ? -18 : dy >= h() - 16 ? 18 : 0;
+        if (step)
+            scroll_->value(fmax(0, fmin(scroll_->value() + step, scroll_->maximum() - h())));
+        drop_ = hit_slide();
+        redraw();
+        return 1;
+    }
+    if (e == FL_RELEASE && dragged_ != SIZE_MAX) {
+        size_t target = drop_ == SIZE_MAX ? SIZE_MAX : hit_slide();
+        if (target != SIZE_MAX && dragged_ == owner_->editor.current && target != dragged_) {
+            if (owner_->editor.move_slide(int(target) - int(dragged_))) {
+                owner_->notes_page_ = SIZE_MAX;
+                owner_->changed();
+            } else
+                owner_->message(T(owner_->editor.error.c_str()));
+        }
+        dragged_ = drop_ = SIZE_MAX;
+        redraw();
         return 1;
     }
     if (e == FL_MOUSEWHEEL) {
@@ -518,10 +599,22 @@ int Thumbnails::handle(int e) {
             owner_->act(Command::DeleteSlide);
             return 1;
         }
-        if (key == FL_Up || key == FL_Down) {
-            int n = int(owner_->editor.current) + (key == FL_Up ? -1 : 1);
+        if (owner_->sorter_ && (key == FL_Enter || key == FL_KP_Enter)) {
+            owner_->show_sorter(false);
+            return 1;
+        }
+        if (key == FL_Up || key == FL_Down || (owner_->sorter_ && (key == FL_Left || key == FL_Right))) {
+            if (Fl::event_state(FL_CTRL)) {
+                owner_->act(key == FL_Up || key == FL_Left ? Command::SlideUp : Command::SlideDown);
+                take_focus();
+                return 1;
+            }
+            const int delta = key == FL_Up ? -columns() : key == FL_Down ? columns() :
+                              key == FL_Left ? -1 : 1;
+            int n = int(owner_->editor.current) + delta;
             if (n >= 0 && size_t(n) < owner_->editor.deck.slides.size())
                 owner_->change_slide(size_t(n));
+            take_focus();
             return 1;
         }
     }

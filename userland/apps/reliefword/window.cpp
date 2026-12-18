@@ -13,7 +13,8 @@
 #include <unistd.h>
 namespace rw {
 namespace {
-const int Zooms[]={50,75,90,100,110,125,150,175,200,250,300};
+const int Zooms[]={10,25,50,75,90,100,110,125,150,175,200,250,300};
+constexpr int ZoomCount=sizeof(Zooms)/sizeof(Zooms[0]);
 unsigned long clipboard_owner() {
     using AtomFn=Atom (*)(Display *,const char *,Bool);
     using OwnerFn=Window (*)(Display *,Atom);
@@ -34,10 +35,28 @@ WordWindow::WordWindow():Fl_Double_Window(1160,740,"ReliefWord") {
     item(T("Save"),Command::Save,FL_CTRL+'s'); item(T("Save as..."),Command::SaveAs,FL_CTRL+FL_SHIFT+'s');
     item(T("Import TXT..."),Command::ImportText); item(T("Import HTML..."),Command::ImportHtml);
     item(T("Export TXT..."),Command::ExportText); item(T("Export HTML..."),Command::ExportHtml);
+    item(T("Export PDF..."),Command::ExportPdf);
+    item(T("Document properties..."),Command::Properties);
+    item(T("Print..."),Command::Print,FL_CTRL+'p');
     item(T("Example document"),Command::Example); item(T("About ReliefWord"),Command::About); item(T("Exit"),Command::Quit);
     const char *tabs[]={T("Home tab"),T("Page layout"),T("View")};
     for(int i=0;i<3;++i) { tabs_[i]=new Fl_Button(80+i*88,3,84,28,tabs[i]); tabs_[i]->callback(tab_cb,reinterpret_cast<void *>(intptr_t(i))); tabs_[i]->clear_visible_focus(); }
-    Fl_Box *stretch=new Fl_Box(348,0,w()-552,34);
+    review_menu_=new Fl_Menu_Button(348,3,86,28,T("Review"));
+    auto command_item=[](Fl_Menu_Button *menu,const char *label,Command command,int flags=0){
+        menu->add(label,0,dispatch,reinterpret_cast<void *>(intptr_t(command)+1),flags);
+    };
+    command_item(review_menu_,T("Track changes"),Command::TrackChanges,FL_MENU_TOGGLE);
+    command_item(review_menu_,T("Show review marks"),Command::ReviewMarks,FL_MENU_TOGGLE|FL_MENU_VALUE);
+    command_item(review_menu_,T("Review changes..."),Command::ReviewChanges);
+    command_item(review_menu_,T("Previous change"),Command::PreviousChange);
+    command_item(review_menu_,T("Next change"),Command::NextChange);
+    command_item(review_menu_,T("New comment..."),Command::NewComment);
+    command_item(review_menu_,T("Comments..."),Command::Comments);
+    Fl_Menu_Button *references=new Fl_Menu_Button(442,3,108,28,T("References"));
+    command_item(references,T("Headings..."),Command::Outline);
+    command_item(references,T("Insert table of contents"),Command::Contents);
+    command_item(references,T("Refresh table of contents"),Command::RefreshContents);
+    Fl_Box *stretch=new Fl_Box(554,0,w()-758,34);
     const char *quick[]={T("Save"),T("Undo"),T("Redo")}; Command commands[]={Command::Save,Command::Undo,Command::Redo};
     for(int i=0;i<3;++i) {
         Fl_Button *button=new Fl_Button(w()-200+i*65,4,61,26,quick[i]); button->callback(dispatch,reinterpret_cast<void *>(intptr_t(commands[i])+1)); button->clear_visible_focus();
@@ -71,7 +90,7 @@ void WordWindow::build_ribbon() {
         Fl_Button *b=new Fl_Button(X,Y,W,H,label); b->callback(dispatch,reinterpret_cast<void *>(intptr_t(command)+1));
         b->clear_visible_focus(); if(tip) b->tooltip(tip); return b;
     };
-    panes_[0]=new Fl_Group(0,34,1100,88);
+    panes_[0]=new Fl_Group(0,34,1290,88);
     button(10,42,60,T("Paste"),Command::Paste,T("Paste (Ctrl+V)"),54);
     button(76,42,58,T("Cut"),Command::Cut); button(76,72,58,T("Copy"),Command::Copy);
     group_label(10,100,124,T("Clipboard"));
@@ -94,29 +113,54 @@ void WordWindow::build_ribbon() {
     button(470,72,80,T("Bullets"),Command::Bullets); button(556,72,80,T("Numbering"),Command::Numbering);
     button(642,72,88,T("Paragraph..."),Command::Paragraph); group_label(470,100,260,T("Paragraph"));
     preset_=new Fl_Choice(750,42,142,26); preset_->add(T("Body text")); preset_->add(T("Title")); preset_->add(T("Heading 1")); preset_->add(T("Heading 2"));
+    preset_->add(T("Heading 3"));
     preset_->value(0);
     preset_->callback(dispatch,reinterpret_cast<void *>(intptr_t(Command::Preset)+1));
     button(750,72,68,T("Outdent"),Command::Outdent); button(824,72,68,T("Indent"),Command::Indent); group_label(750,100,142,T("Styles"));
     button(912,42,88,T("Find..."),Command::Find); button(912,72,88,T("Replace..."),Command::Replace);
-    button(1008,42,82,T("Select all"),Command::SelectAll); button(1008,72,82,T("Word count"),Command::Count);
-    group_label(912,100,178,T("Editing")); panes_[0]->end();
-    panes_[1]=new Fl_Group(0,34,900,88);
+    button(1008,42,112,T("Select all"),Command::SelectAll);
+    Fl_Menu_Button *letter_case=new Fl_Menu_Button(1008,72,112,26,T("Change case"));
+    letter_case->clear_visible_focus();
+    letter_case->add(T("Lowercase"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::Lowercase)+1));
+    letter_case->add(T("Uppercase"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::Uppercase)+1));
+    letter_case->add(T("Capitalize each word"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::CapitalizeWords)+1));
+    letter_case->add(T("Toggle case"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::ToggleCase)+1));
+    group_label(912,100,208,T("Editing"));
+    button(1130,42,148,T("Copy formatting"),Command::CopyFormat,T("Copy formatting (Ctrl+Shift+C)"));
+    paste_format_button_=button(1130,72,148,T("Paste formatting"),Command::PasteFormat,T("Paste formatting (Ctrl+Alt+V)"));
+    paste_format_button_->deactivate();
+    group_label(1130,100,148,T("Format painter")); panes_[0]->end();
+    panes_[1]=new Fl_Group(0,34,1190,88);
     button(10,42,116,T("Page setup..."),Command::PageSetup,T("Paper, orientation, margins, headers and footers"),54);
     button(136,42,110,T("Page break"),Command::PageBreak,T("Insert a page break (Ctrl+Enter)"));
     button(136,72,110,T("Insert date"),Command::Date); group_label(10,100,236,T("Page"));
     button(270,42,116,T("Paragraph..."),Command::Paragraph,T("Indentation, spacing and line height"),54);
     button(398,42,90,T("Outdent"),Command::Outdent); button(398,72,90,T("Indent"),Command::Indent);
     button(500,42,110,T("Bullets"),Command::Bullets); button(500,72,110,T("Numbering"),Command::Numbering);
-    group_label(270,100,340,T("Paragraph")); panes_[1]->end();
+    group_label(270,100,340,T("Paragraph"));
+    button(630,42,132,T("Insert symbol..."),Command::Symbol);
+    button(768,42,124,T("Insert table..."),Command::InsertTable);
+    button(768,72,124,T("Insert image..."),Command::InsertImage);
+    button(898,42,160,T("Edit table or image..."),Command::EditObject);
+    group_label(630,100,428,T("Insert")); panes_[1]->end();
     panes_[2]=new Fl_Group(0,34,900,88);
     zoom_=new Fl_Choice(10,42,100,26); for(int value:Zooms) { char label[16]; snprintf(label,sizeof(label),"%d%%",value); zoom_->add(label); }
     zoom_->callback(dispatch,reinterpret_cast<void *>(intptr_t(Command::Zoom)+1));
     button(10,72,46,"−",Command::ZoomOut); button(64,72,46,"+",Command::ZoomIn);
-    button(126,42,108,T("Fit width"),Command::FitWidth); button(126,72,108,"100%",Command::Zoom100);
+    button(126,42,108,T("Fit width"),Command::FitWidth); button(126,72,108,T("Fit page"),Command::FitPage);
     group_label(10,100,224,T("Zoom"));
-    ruler_button_=new Fl_Check_Button(262,45,132,26,T("Ruler")); ruler_button_->value(1);
+    ruler_button_=new Fl_Check_Button(262,42,176,26,T("Ruler")); ruler_button_->value(1);
     ruler_button_->callback(dispatch,reinterpret_cast<void *>(intptr_t(Command::Ruler)+1));
-    button(262,76,132,T("Word count"),Command::Count); group_label(262,104,132,T("Display")); panes_[2]->end();
+    marks_button_=new Fl_Check_Button(262,72,176,26,T("Formatting marks"));
+    marks_button_->tooltip(T("Show spaces, tabs, paragraph marks and page breaks (Ctrl+Shift+8)"));
+    marks_button_->callback(dispatch,reinterpret_cast<void *>(intptr_t(Command::Marks)+1));
+    group_label(262,100,176,T("Display"));
+    button(462,42,208,T("Go to page..."),Command::GoToPage,T("Go to page (Ctrl+G)"));
+    button(462,72,100,T("Previous page"),Command::PreviousPage);
+    button(570,72,100,T("Next page"),Command::NextPage);
+    button(692,42,174,T("Go to paragraph..."),Command::GoToParagraph);
+    button(692,72,174,T("Word count"),Command::Count);
+    panes_[2]->end();
 }
 void WordWindow::dispatch(Fl_Widget *widget,void *data) {
     WordWindow *window=static_cast<WordWindow *>(widget->window());
@@ -138,8 +182,20 @@ void WordWindow::selected() {
     const unsigned flags[]={s.bold,s.italic,s.underline,s.strike}; for(int i=0;i<4;++i) format_[i]->value(flags[i]!=0);
     if(editor.can_undo()) undo_->activate(); else undo_->deactivate();
     if(editor.can_redo()) redo_->activate(); else redo_->deactivate();
-    for(size_t i=0;i<sizeof(Zooms)/sizeof(Zooms[0]);++i) if(view->zoom()==Zooms[i]) zoom_->value(int(i));
+    int zoom_item=0;
+    while(zoom_item<ZoomCount&&view->zoom()!=Zooms[zoom_item]) ++zoom_item;
+    bool custom_zoom=zoom_->size()>ZoomCount+1;
+    if(zoom_item==ZoomCount) {
+        char percent[16]; snprintf(percent,sizeof(percent),"%d%%",view->zoom());
+        if(custom_zoom) zoom_->replace(ZoomCount,percent);
+        else zoom_->add(percent);
+    } else if(custom_zoom) zoom_->remove(ZoomCount);
+    zoom_->value(zoom_item);
     ruler_button_->value(view->ruler());
+    review_menu_->mode(0,FL_MENU_TOGGLE|(editor.doc.track_changes?FL_MENU_VALUE:0));
+    review_menu_->mode(1,FL_MENU_TOGGLE|(view->review_marks()?FL_MENU_VALUE:0));
+    const uint8_t heading=editor.doc.paragraphs[editor.doc.paragraph_at(editor.caret)].style.heading;
+    preset_->value(heading?heading+1:0);
     if(statistics_revision_!=editor.doc.revision) { statistics_=statistics(editor.doc); statistics_revision_=editor.doc.revision; }
     char summary[256];
     snprintf(summary,sizeof(summary),T("Page %u / %u   ·   %zu characters   ·   %zu words   ·   %d%%"),view->current_page()+1,view->layout.pages,statistics_.nonspace,statistics_.words,view->zoom());
@@ -149,6 +205,7 @@ void WordWindow::selected() {
     updating_=false;
 }
 void WordWindow::changed() {
+    if(matches_revision_&&matches_revision_!=editor.doc.revision) clear_find_results();
     bool laid_out=view->reflow();
     if(laid_out) view->ensure_caret();
     selected(); view->redraw(); view->take_focus();
@@ -186,6 +243,9 @@ void WordWindow::act(Command command) {
     }
     case Command::ExportText: export_file(FileFormat::Text); return;
     case Command::ExportHtml: export_file(FileFormat::Html); return;
+    case Command::ExportPdf: export_file(FileFormat::Pdf); return;
+    case Command::Print: print_document(); return;
+    case Command::Properties: properties_dialog(); return;
     case Command::Example: example_document(); return;
     case Command::Quit:
         if(confirm_discard()) { discard_recovery(); if(search_window_) search_window_->hide(); hide(); } return;
@@ -221,12 +281,30 @@ void WordWindow::act(Command command) {
     }
     case Command::Highlight: style.highlight=!style.highlight; ok=editor.apply_style(style,Highlight); edited=ok; break;
     case Command::ClearFormat: ok=editor.apply_style(TextStyle{}); edited=ok; break;
+    case Command::CopyFormat:
+        copied_text_format_=style;
+        copied_paragraph_format_=editor.doc.paragraphs[editor.doc.paragraph_at(editor.selection_start())].style;
+        has_copied_format_=true; paste_format_button_->activate();
+        message(T("Formatting copied")); view->take_focus(); return;
+    case Command::PasteFormat:
+        if(!has_copied_format_) { message(T("Copy formatting first")); return; }
+        if(editor.apply_format(copied_text_format_,copied_paragraph_format_)) {
+            changed();
+            if(view->layout.error.empty()) message(T("Formatting applied"));
+        } else message(editor.error.c_str());
+        return;
+    case Command::Lowercase: case Command::Uppercase: case Command::CapitalizeWords:
+    case Command::ToggleCase: case Command::CycleCase: {
+        if(editor.anchor==editor.caret) { message(T("Select text to change its case")); return; }
+        const CaseChange changes[]={CaseChange::Lowercase,CaseChange::Uppercase,CaseChange::CapitalizeWords,CaseChange::Toggle,CaseChange::Cycle};
+        ok=editor.change_case(changes[int(command)-int(Command::Lowercase)]); edited=ok; break;
+    }
     case Command::Preset: {
         size_t anchor=editor.anchor,caret=editor.caret;
         if(anchor==caret) { size_t p=editor.doc.paragraph_at(caret); editor.select(editor.doc.paragraphs[p].start,p+1<editor.doc.paragraphs.size()?editor.doc.paragraphs[p+1].start:editor.doc.chars.size()); }
-        TextStyle preset; int index=preset_->value(); preset.size=index==1?24:index==2?18:index==3?14:12; preset.bold=index==2||index==3;
-        preset.foreground=index==2||index==3?0x244b7a:0x202020;
-        ok=editor.apply_style(preset); if(anchor==caret) editor.select(anchor,caret); edited=ok; break;
+        TextStyle preset; int index=preset_->value(); preset.size=index==1?24:index==2?18:index==3?14:index==4?13:12; preset.bold=index>=2;
+        preset.foreground=index>=2?0x244b7a:0x202020;
+        ok=editor.apply_heading(preset,index>=2?uint8_t(index-1):0); if(anchor==caret) editor.select(anchor,caret); edited=ok; break;
     }
     case Command::AlignLeft: case Command::AlignCenter: case Command::AlignRight: case Command::AlignJustify:
         paragraph.alignment=Alignment(int(command)-int(Command::AlignLeft)); ok=editor.apply_paragraph(paragraph,ParaAlignment); edited=ok; break;
@@ -244,12 +322,38 @@ void WordWindow::act(Command command) {
         time_t now=time(nullptr); struct tm calendar{}; localtime_r(&now,&calendar); char date[64]; strftime(date,sizeof(date),"%Y-%m-%d",&calendar);
         ok=editor.insert_utf8(date,strlen(date)); edited=ok; break;
     }
+    case Command::Symbol: symbol_dialog(); return;
+    case Command::InsertTable: table_dialog(); return;
+    case Command::InsertImage: insert_image(); return;
+    case Command::EditObject: edit_object(); return;
+    case Command::Outline: outline_dialog(); return;
+    case Command::Contents: insert_contents(); return;
+    case Command::RefreshContents: insert_contents(true); return;
+    case Command::NewComment: comment_dialog(); return;
+    case Command::Comments: review_dialog(false); return;
+    case Command::TrackChanges: ok=editor.set_tracking(!editor.doc.track_changes); edited=ok; break;
+    case Command::ReviewChanges: review_dialog(true); return;
+    case Command::ReviewMarks: view->show_review_marks(!view->review_marks()); selected(); view->take_focus(); return;
+    case Command::PreviousChange: navigate_change(false); return;
+    case Command::NextChange: navigate_change(true); return;
     case Command::Ruler: view->show_ruler(ruler_button_->value()); selected(); return;
-    case Command::Zoom: if(zoom_->value()>=0&&zoom_->value()<int(sizeof(Zooms)/sizeof(Zooms[0]))) view->set_zoom(Zooms[zoom_->value()]); return;
+    case Command::Marks: {
+        view->show_marks(!view->marks()); marks_button_->value(view->marks()); view->take_focus(); return;
+    }
+    case Command::Zoom: if(zoom_->value()>=0&&zoom_->value()<ZoomCount) view->set_zoom(Zooms[zoom_->value()]); return;
     case Command::ZoomIn: view->set_zoom(view->zoom()+10); return;
     case Command::ZoomOut: view->set_zoom(view->zoom()-10); return;
     case Command::Zoom100: view->set_zoom(100); return;
     case Command::FitWidth: view->fit_width(); return;
+    case Command::FitPage: view->fit_page(); return;
+    case Command::GoToPage: case Command::GoToParagraph:
+        navigation_dialog(command==Command::GoToParagraph); return;
+    case Command::PreviousPage: case Command::NextPage: {
+        unsigned page=view->current_page();
+        if(command==Command::NextPage) view->go_to_page(page+1);
+        else if(page>0) view->go_to_page(page-1);
+        view->take_focus(); return;
+    }
     case Command::Count: {
         Statistics s=statistics(editor.doc,editor.selection_start(),editor.selection_end()); bool selection=editor.anchor!=editor.caret;
         if(!selection) s=statistics(editor.doc);
@@ -299,6 +403,7 @@ void WordWindow::resize(int X,int Y,int W,int H) {
 }
 int WordWindow::handle(int event) {
     if((event==FL_KEYDOWN||event==FL_SHORTCUT)&&Fl::event_key()==FL_Escape) {
+        if(busy_) return 1;
         if(search_window_&&search_window_->shown()) search_window_->hide();
         if(editor.anchor!=editor.caret) {
             editor.select(editor.caret,editor.caret); view->redraw(); selected();
@@ -313,22 +418,39 @@ int WordWindow::handle(int event) {
             return Fl_Double_Window::handle(event);
         }
     }
+    if((event==FL_KEYDOWN||event==FL_SHORTCUT)&&!busy_&&!Fl::compose_state&&
+       (Fl::event_state()&(FL_CTRL|FL_ALT|FL_SHIFT|FL_META))==(FL_CTRL|FL_ALT)&&Fl::event_key()=='v') {
+        act(Command::PasteFormat); return 1;
+    }
     if((event==FL_KEYDOWN||event==FL_SHORTCUT)&&!busy_&&!Fl::compose_state&&Fl::event_state(FL_CTRL)&&!Fl::event_state(FL_ALT)) {
         int key=Fl::event_key(); bool shift=Fl::event_state(FL_SHIFT); Command command;
         switch(key) {
         case 'n': command=Command::New; break; case 'o': command=Command::Open; break;
         case 's': command=shift?Command::SaveAs:Command::Save; break; case 'z': command=shift?Command::Redo:Command::Undo; break;
-        case 'y': command=Command::Redo; break; case 'c': command=Command::Copy; break; case 'x': command=Command::Cut; break;
+        case 'p':
+            if(shift) return Fl_Double_Window::handle(event);
+            command=Command::Print; break;
+        case 'y': command=Command::Redo; break; case 'c': command=shift?Command::CopyFormat:Command::Copy; break; case 'x': command=Command::Cut; break;
         case 'v': command=shift?Command::PastePlain:Command::Paste; break; case 'a': command=Command::SelectAll; break;
         case 'b': command=Command::Bold; break; case 'i': command=Command::Italic; break; case 'u': command=Command::Underline; break;
         case 'f': command=Command::Find; break; case 'h': command=Command::Replace; break;
+        case 'g': command=shift?Command::Count:Command::GoToPage; break;
+        case '8': case '*':
+            if(!shift) return Fl_Double_Window::handle(event);
+            command=Command::Marks; break;
         case 'l': command=Command::AlignLeft; break; case 'e': command=Command::AlignCenter; break; case 'r': command=Command::AlignRight; break; case 'j': command=Command::AlignJustify; break;
         case FL_Enter: command=Command::PageBreak; break; case '+': case '=': command=Command::ZoomIn; break; case '-': command=Command::ZoomOut; break;
+        case '0': command=Command::Zoom100; break;
+        case FL_Page_Up: case FL_Page_Down:
+            if(shift) return Fl_Double_Window::handle(event);
+            command=key==FL_Page_Up?Command::PreviousPage:Command::NextPage; break;
         default:return Fl_Double_Window::handle(event);
         }
         act(command); return 1;
     }
-    if(event==FL_KEYDOWN&&Fl::event_key()==FL_F+3) { act(Command::FindNext); return 1; }
+    if(event==FL_KEYDOWN&&Fl::event_key()==FL_F+3&&!Fl::compose_state) {
+        act(Fl::event_state(FL_SHIFT)?Command::CycleCase:Command::FindNext); return 1;
+    }
     return Fl_Double_Window::handle(event);
 }
 }

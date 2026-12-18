@@ -10,15 +10,19 @@ msgstr ""
 "Language: zh_CN\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: userland/apps/reliefppt/document.cpp:895
+#: userland/apps/reliefppt/document.cpp:974
 msgid "%s；%s"
 msgstr ""
 
-#: userland/apps/reliefppt/document.cpp:900
+#: userland/apps/reliefppt/document.cpp:979
 msgid "%s；%s，但恢复目录项同步失败：%s"
 msgstr ""
 
-#: userland/apps/reliefppt/window.cpp:636
+#: userland/apps/reliefppt/dialogs.cpp:170
+msgid "0 waits for manual advance"
+msgstr "0 表示等待手动换片"
+
+#: userland/apps/reliefppt/window.cpp:754
 msgid ""
 "A native ReliefOS presentation editor.\n"
 "Double-click text to edit. Drag handles to resize.\n"
@@ -30,209 +34,393 @@ msgstr ""
 "F5：放映 · Ctrl+S：保存 · Esc：结束编辑\n"
 "保存为 .rppt 可保留可编辑的幻灯片和内嵌图片。"
 
-#: userland/apps/reliefppt/window.cpp:54
+#: userland/apps/shared/print_cups.cpp:197
+msgid "A print queue with this name already exists."
+msgstr "同名打印队列已存在。"
+
+#: userland/apps/reliefppt/window.cpp:57
 msgid "About ReliefPPT"
 msgstr "关于 ReliefPPT"
 
-#: userland/apps/fltk_support.h:48
+#: userland/apps/shared/printing.cpp:156
+msgid "Add"
+msgstr "添加"
+
+#: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
 msgstr "添加到收藏夹"
 
-#: userland/apps/reliefppt/window.cpp:193
+#: userland/apps/reliefppt/dialogs.cpp:168
+msgid "Advance after (seconds)"
+msgstr "停留时间（秒）"
+
+#: userland/apps/reliefppt/dialogs.cpp:245
+msgid "After previous animation"
+msgstr "上一动画之后"
+
+#: userland/apps/reliefppt/window.cpp:207
 msgid "Align bottom"
 msgstr "底端对齐"
 
-#: userland/apps/reliefppt/window.cpp:188
+#: userland/apps/reliefppt/window.cpp:202
 msgid "Align left"
 msgstr "左对齐"
 
-#: userland/apps/reliefppt/window.cpp:190
+#: userland/apps/reliefppt/window.cpp:204
 msgid "Align right"
 msgstr "右对齐"
 
-#: userland/apps/reliefppt/window.cpp:194
+#: userland/apps/reliefppt/window.cpp:208
 msgid "Align selected objects"
 msgstr "对齐选中对象"
 
-#: userland/apps/reliefppt/window.cpp:191
+#: userland/apps/reliefppt/window.cpp:221
+msgid "Align to slide"
+msgstr "对齐到幻灯片"
+
+#: userland/apps/reliefppt/window.cpp:205
 msgid "Align top"
 msgstr "顶端对齐"
 
-#: userland/apps/fltk_support.h:49
+#: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "所有文件 (*)"
 
-#: userland/apps/reliefppt/files.cpp:336
-msgid "An unsaved ReliefPPT recovery copy is available. Recover it into a new presentation?"
+#: userland/apps/reliefppt/files.cpp:367
+msgid ""
+"An unsaved ReliefPPT recovery copy is available. Recover it into a new "
+"presentation?"
 msgstr "发现未保存的 ReliefPPT 恢复副本。是否恢复为新的演示文稿？"
 
-#: userland/apps/reliefppt/dialogs.cpp:94
+#: userland/apps/reliefppt/dialogs.cpp:277
+msgid "Animation order"
+msgstr "动画顺序"
+
+#: userland/apps/reliefppt/window.cpp:220
+msgid "Animation order..."
+msgstr "动画顺序…"
+
+#: userland/apps/reliefppt/window.cpp:273
+msgid "Animations..."
+msgstr "动画…"
+
+#: userland/apps/reliefppt/dialogs.cpp:238
+msgid "Appear"
+msgstr "出现"
+
+#: userland/apps/reliefppt/dialogs.cpp:39
 msgid "Apply"
 msgstr "应用"
 
-#: userland/apps/reliefppt/window.cpp:186
+#: userland/apps/reliefppt/dialogs.cpp:172
+msgid "Apply this timing to all slides"
+msgstr "将计时应用到所有幻灯片"
+
+#: userland/apps/reliefppt/dialogs.cpp:357
+msgid "Apply this transition to all slides"
+msgstr "将切换效果应用到所有幻灯片"
+
+#: userland/apps/reliefppt/window.cpp:209
+msgid "Arrange"
+msgstr "排列"
+
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Arrow"
 msgstr "箭头"
 
-#: userland/apps/reliefppt/window.cpp:241
-msgid ""
-"Arrow keys: change slide\n"
-"B: black screen   Esc: return"
-msgstr ""
-"方向键：切换幻灯片\n"
-"B：黑屏   Esc：返回编辑"
+#: userland/apps/shared/printing.cpp:52
+msgid "Automatic"
+msgstr "自动"
 
-#: userland/apps/reliefppt/window.cpp:207
+#: userland/apps/reliefppt/slideshow.cpp:275
+msgid "Automatic advance paused"
+msgstr "自动换片已暂停"
+
+#: userland/apps/reliefppt/window.cpp:229
 msgid "Background..."
 msgstr "背景..."
 
-#: userland/apps/reliefppt/window.cpp:130
+#: userland/apps/reliefppt/window.cpp:144
 msgid "Blank slide"
 msgstr "空白幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:208
+#: userland/apps/reliefppt/window.cpp:230
 msgid "Blue theme"
 msgstr "蓝色"
 
-#: userland/apps/reliefppt/window.cpp:157
+#: userland/apps/reliefppt/window.cpp:171
 #. ReliefWord
 msgid "Bold (Ctrl+B)"
 msgstr "加粗（Ctrl+B）"
 
-#: userland/apps/reliefppt/window.cpp:169
+#: userland/apps/reliefppt/window.cpp:183
 #. ReliefWord
 msgid "Bullets"
 msgstr "项目符号"
 
-#: userland/apps/reliefppt/dialogs.cpp:92
+#: userland/apps/shared/print_cups.cpp:208
+msgid "CUPS could not create a temporary IPP printer queue."
+msgstr "CUPS 无法创建临时 IPP 打印队列。"
+
+#: userland/apps/shared/print_cups.cpp:367
+msgid "CUPS could not finish submitting the document."
+msgstr "CUPS 无法完成文档提交。"
+
+#: userland/apps/shared/print_cups.cpp:369
+msgid "CUPS could not receive the document."
+msgstr "CUPS 无法接收文档。"
+
+#: userland/apps/shared/print_cups.cpp:371
+msgid "CUPS could not start receiving the document."
+msgstr "CUPS 无法开始接收文档。"
+
+#: userland/apps/shared/print_cups.cpp:355
+msgid "CUPS refused the print job."
+msgstr "CUPS 拒绝了打印任务。"
+
+#: userland/apps/reliefppt/dialogs.cpp:36
 msgid "Cancel"
 msgstr "取消"
 
-#: userland/apps/reliefppt/window.cpp:167
+#: userland/apps/reliefppt/window.cpp:181
 msgid "Center"
 msgstr "居中"
 
-#: userland/apps/reliefppt/window.cpp:189
+#: userland/apps/reliefppt/window.cpp:203
 msgid "Center X"
 msgstr "水平居中"
 
-#: userland/apps/reliefppt/window.cpp:192
+#: userland/apps/reliefppt/window.cpp:206
 msgid "Center Y"
 msgstr "垂直居中"
 
-#: userland/apps/reliefppt/window.cpp:140
+#: userland/apps/reliefppt/dialogs.cpp:251
+msgid "Change the playback sequence in Insert → Arrange → Animation order."
+msgstr "在“插入 → 排列 → 动画顺序”中调整播放顺序。"
+
+#: userland/apps/reliefppt/window.cpp:154
 msgid "Chinese / serif"
 msgstr "宋体 / 衬线"
 
-#: userland/apps/reliefppt/files.cpp:241
+#: userland/apps/shared/printing.cpp:372
+msgid "Choose a printer to print."
+msgstr "请选择打印机。"
+
+#: userland/apps/reliefppt/files.cpp:271
 msgid "Choose an export file different from the editable presentation"
 msgstr "请选择与可编辑演示文稿不同的导出文件"
 
-#: userland/apps/reliefppt/window.cpp:127
+#: userland/apps/reliefppt/window.cpp:141
 msgid "Clipboard"
 msgstr "剪贴板"
 
-#: userland/apps/fltk_support.h:45
+#: userland/apps/reliefppt/dialogs.cpp:61
 msgid "Close"
 msgstr "关闭"
 
-#: userland/apps/reliefppt/window.cpp:126
+#: userland/apps/shared/printing.cpp:53
+msgid "Color"
+msgstr "彩色"
+
+#: userland/apps/shared/printing.cpp:323
+msgid "Connecting to the IPP printer..."
+msgstr "正在连接 IPP 打印机…"
+
+#: userland/apps/shared/printing.cpp:161
+msgid "Copies"
+msgstr "份数"
+
+#: userland/apps/reliefppt/window.cpp:140
 msgid "Copy"
 msgstr "复制"
+
+#: configs/nls/messages/reliefppt.c:209
+msgid "Could not build the PDF within the export size limit"
+msgstr "生成的 PDF 超出导出大小限制，或者可用内存不足"
 
 #: configs/nls/messages/reliefppt.c:5
 msgid "Could not capture the edited text"
 msgstr "无法保存正在编辑的文字"
 
+#: userland/apps/shared/print_cups.cpp:103
+msgid "Could not connect to the CUPS print service."
+msgstr "无法连接 CUPS 打印服务。"
+
+#: userland/apps/shared/printing.cpp:382
+msgid "Could not create the temporary print document."
+msgstr "无法创建打印临时文件。"
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "无法解码图像"
 
-#: configs/nls/messages/reliefppt.c:17
+#: configs/nls/messages/reliefppt.c:18
 msgid "Could not decode the PNG image"
 msgstr "无法解码 PNG 图片"
+
+#: userland/apps/shared/print_cups.cpp:163
+msgid "Could not discover printers."
+msgstr "无法查找打印机。"
 
 #: configs/nls/messages/reliefppt.c:11
 msgid "Could not encode the slide image"
 msgstr "无法编码幻灯片图片"
 
-#: configs/nls/messages/reliefppt.c:18
+#: userland/apps/reliefppt/print.cpp:123
+msgid "Could not lay out the presentation for printing"
+msgstr "无法为演示文稿设置打印版式"
+
+#: configs/nls/messages/reliefppt.c:19
 msgid "Could not open the image"
 msgstr "无法打开图片"
 
-#: userland/apps/reliefppt/files.cpp:213
+#: userland/apps/reliefppt/files.cpp:227
 msgid "Could not open the presentation"
 msgstr "无法打开演示文稿"
 
-#: configs/nls/messages/reliefppt.c:19
+#: userland/apps/shared/print_cups.cpp:123
+msgid "Could not open the selected printer."
+msgstr "无法连接所选打印机。"
+
+#: userland/apps/shared/printing.cpp:390
+msgid "Could not open the temporary print document."
+msgstr "无法打开打印临时文件。"
+
+#: configs/nls/messages/reliefppt.c:20
 msgid "Could not read the image"
 msgstr "无法读取图片"
 
-#: configs/nls/messages/reliefppt.c:15
+#: configs/nls/messages/reliefppt.c:16
 msgid "Could not read the image file"
 msgstr "无法读取图片文件"
+
+#: userland/apps/shared/print_cups.cpp:311
+msgid "Could not read the temporary print document."
+msgstr "无法读取打印临时文件。"
+
+#: userland/apps/shared/print_render.cpp:119
+msgid "Could not render the print document."
+msgstr "无法生成打印文档。"
+
+#: userland/apps/reliefppt/print.cpp:251
+msgid "Could not render the print page"
+msgstr "无法绘制要打印的页面"
+
+#: userland/apps/shared/printing.cpp:97
+msgid "Could not render the print preview."
+msgstr "无法生成打印预览。"
 
 #: configs/nls/messages/reliefppt.c:10
 msgid "Could not render the slide image"
 msgstr "无法渲染幻灯片图片"
 
-#: userland/apps/reliefppt/files.cpp:323
+#: userland/apps/reliefppt/files.cpp:354
 msgid "Could not save the recovery copy"
 msgstr "无法保存恢复副本"
 
-#: userland/apps/fltk_support.h:57
+#: userland/apps/shared/printing.cpp:386
+msgid "Could not secure the temporary print document."
+msgstr "无法保护打印临时文件。"
+
+#: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
 msgstr "创建新目录"
 
-#: userland/apps/reliefppt/window.cpp:211
+#: userland/apps/reliefppt/slideshow.cpp:254
+msgid "Current slide %zu"
+msgstr "当前幻灯片 %zu"
+
+#: userland/apps/reliefppt/window.cpp:233
 msgid "Current slide colors"
 msgstr "当前幻灯片配色"
 
-#: userland/apps/fltk_support.h:50
+#: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "自定义筛选器"
 
-#: userland/apps/reliefppt/window.cpp:125
+#: userland/apps/reliefppt/window.cpp:139
 msgid "Cut"
 msgstr "剪切"
 
-#: userland/apps/reliefppt/window.cpp:177
+#: userland/apps/reliefppt/dialogs.cpp:247
+msgid "Delay (milliseconds)"
+msgstr "延迟（毫秒）"
+
+#: userland/apps/reliefppt/window.cpp:191
 msgid "Delete"
 msgstr "删除"
 
-#: userland/apps/reliefppt/window.cpp:137
+#: userland/apps/reliefppt/window.cpp:151
 msgid "Delete slide"
 msgstr "删除幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Design"
 msgstr "设计"
 
-#: userland/apps/reliefppt/files.cpp:61
+#: userland/apps/reliefppt/dialogs.cpp:214
+msgid "Detach this slide from the master"
+msgstr "取消当前页继承"
+
+#: userland/apps/reliefppt/files.cpp:62
 msgid "Discard"
 msgstr "放弃"
 
-#: userland/apps/reliefppt/dialogs.cpp:48
+#: userland/apps/reliefppt/window.cpp:217
+msgid "Distribute horizontally"
+msgstr "水平分布"
+
+#: userland/apps/reliefppt/window.cpp:218
+msgid "Distribute vertically"
+msgstr "垂直分布"
+
+#: userland/apps/shared/printing.cpp:440
+msgid "Document"
+msgstr "文档"
+
+#: userland/apps/shared/printing.cpp:234
+msgid "Document paper size"
+msgstr "文档纸张尺寸"
+
+#: userland/apps/reliefppt/dialogs.cpp:382
 msgid "Draw outline"
 msgstr "显示边框"
 
-#: userland/apps/reliefppt/window.cpp:176
+#: userland/apps/reliefppt/window.cpp:190
 msgid "Duplicate"
 msgstr "创建副本"
 
-#: userland/apps/reliefppt/window.cpp:136
+#: userland/apps/reliefppt/window.cpp:150
 msgid "Duplicate slide"
 msgstr "复制幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:237
+#: userland/apps/reliefppt/dialogs.cpp:217
+msgid ""
+"Edit the master slide to update its shared background and objects. The "
+"master is initially hidden during slide shows."
+msgstr "编辑母版页可更新共享背景和对象。母版初始设为放映时隐藏。"
+
+#: userland/apps/reliefppt/window.cpp:262
 msgid "Editor view"
 msgstr "编辑视图"
 
-#: userland/apps/reliefppt/window.cpp:184
+#: userland/apps/reliefppt/dialogs.cpp:235
+msgid "Effect"
+msgstr "效果"
+
+#: userland/apps/reliefppt/slideshow.cpp:151
+msgid "Elapsed %02u:%02u:%02u"
+msgstr "已用时 %02u:%02u:%02u"
+
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Ellipse"
 msgstr "椭圆"
 
-#: userland/apps/reliefppt/slideshow.cpp:20
+#: userland/apps/reliefppt/slideshow.cpp:192
+msgid "End of presentation"
+msgstr "放映结束"
+
+#: userland/apps/reliefppt/slideshow.cpp:192
 msgid ""
 "End of presentation\n"
 "Press Esc to return, or Left to go back"
@@ -240,28 +428,50 @@ msgstr ""
 "放映结束\n"
 "按 Esc 返回编辑，按左方向键回到上一张"
 
-#: userland/apps/reliefppt/window.cpp:490
+#: userland/apps/reliefppt/window.cpp:603
 msgid "Enter a font size from 6 to 144 points"
 msgstr "请输入 6 至 144 磅的字号"
 
-#: userland/apps/reliefppt/dialogs.cpp:111
+#: userland/apps/shared/print_cups.cpp:179
+msgid "Enter a printer address such as ipp://printer.local/ipp/print."
+msgstr "请输入打印机地址，例如 ipp://printer.local/ipp/print。"
+
+#: userland/apps/reliefppt/dialogs.cpp:189
+msgid "Enter a whole number from 0 to 3600 seconds"
+msgstr "请输入 0 到 3600 秒之间的整数"
+
+#: userland/apps/reliefppt/dialogs.cpp:445
 msgid "Enter finite values that keep the object inside the slide"
 msgstr "请输入有效数值，确保对象位于幻灯片内"
 
-#: userland/apps/reliefppt/window.cpp:53
+#: userland/apps/reliefppt/dialogs.cpp:81
+msgid "Enter text to find"
+msgstr "请输入要查找的文字"
+
+#: userland/apps/shared/print_render.cpp:82
+msgid "Enter valid page numbers, such as 1,3-5, within the document."
+msgstr "请输入文档范围内的有效页码，例如 1,3-5。"
+
+#: userland/apps/reliefppt/dialogs.cpp:256
+msgid ""
+"Enter whole milliseconds. Delay ranges from 0 to 10000 and duration from 1 "
+"to 10000."
+msgstr "请输入整数毫秒。延迟为 0 到 10000 毫秒，持续时间为 1 到 10000 毫秒。"
+
+#: userland/apps/reliefppt/window.cpp:56
 msgid "Example presentation"
 msgstr "示例演示文稿"
 
-#: userland/apps/reliefppt/window.cpp:55
+#: userland/apps/reliefppt/window.cpp:58
 msgid "Exit"
 msgstr "退出"
 
-#: userland/apps/reliefppt/window.cpp:239
+#: userland/apps/reliefppt/window.cpp:264
 #. ReliefWord
 msgid "Export HTML..."
 msgstr "导出 HTML..."
 
-#: userland/apps/reliefppt/window.cpp:238
+#: userland/apps/reliefppt/window.cpp:263
 msgid "Export PNG..."
 msgstr "导出 PNG..."
 
@@ -269,84 +479,120 @@ msgstr "导出 PNG..."
 msgid "Export cancelled"
 msgstr "已取消导出"
 
-#: userland/apps/reliefppt/files.cpp:284
+#: userland/apps/reliefppt/files.cpp:315
 msgid "Export complete; the editable presentation remains open"
 msgstr "导出完成，可以继续编辑演示文稿"
 
-#: userland/apps/reliefppt/window.cpp:51
+#: userland/apps/reliefppt/window.cpp:53
 msgid "Export current slide as PNG..."
 msgstr "导出当前幻灯片为 PNG..."
 
-#: userland/apps/reliefppt/window.cpp:52
+#: userland/apps/reliefppt/window.cpp:54
 msgid "Export presentation as HTML..."
 msgstr "导出演示文稿为 HTML..."
 
-#: userland/apps/reliefppt/files.cpp:285
+#: userland/apps/reliefppt/window.cpp:55
+msgid "Export slides or handouts as PDF..."
+msgstr "将幻灯片或讲义导出为 PDF…"
+
+#: userland/apps/reliefppt/files.cpp:316
 msgid "Export was not completed"
 msgstr "导出未完成"
 
-#: userland/apps/reliefppt/files.cpp:254
+#: userland/apps/reliefppt/files.cpp:284
 msgid "Exporting presentation"
 msgstr "导出演示文稿"
 
-#: userland/apps/reliefppt/files.cpp:249
+#: userland/apps/reliefppt/files.cpp:279
 msgid "Exporting presentation..."
 msgstr "正在导出演示文稿..."
 
-#: userland/apps/fltk_support.h:52
+#: userland/apps/fltk_support.h:33
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: userland/apps/reliefppt/window.cpp:43
+#: userland/apps/reliefppt/window.cpp:44
 msgid "File"
 msgstr "文件"
 
-#: userland/apps/fltk_support.h:54
+#: userland/apps/fltk_support.h:35
 msgid "File Systems"
 msgstr "文件系统"
 
-#: userland/apps/fltk_support.h:53
+#: userland/apps/fltk_support.h:34
 msgid "File name:"
 msgstr "文件名："
 
-#: userland/apps/reliefppt/files.cpp:100
+#: userland/apps/reliefppt/files.cpp:104
 #. ReliefWord
 msgid "File path is too long"
 msgstr "文件路径过长"
 
-#: userland/apps/reliefppt/dialogs.cpp:146
+#: userland/apps/reliefppt/dialogs.cpp:480
 msgid "Fill color"
 msgstr "填充色"
 
-#: userland/apps/reliefppt/dialogs.cpp:47
+#: userland/apps/reliefppt/dialogs.cpp:381
 msgid "Fill object"
 msgstr "填充对象"
 
-#: userland/apps/reliefppt/window.cpp:234
+#: userland/apps/reliefppt/dialogs.cpp:51
+msgid "Find and replace"
+msgstr "查找和替换"
+
+#: userland/apps/reliefppt/dialogs.cpp:58
+msgid "Find next"
+msgstr "查找下一个"
+
+#: userland/apps/reliefppt/dialogs.cpp:52
+msgid "Find what"
+msgstr "查找内容"
+
+#: userland/apps/reliefppt/window.cpp:65
+msgid "Find..."
+msgstr "查找…"
+
+#: userland/apps/shared/printing.cpp:270
+msgid "Finding printers..."
+msgstr "正在查找打印机…"
+
+#: userland/apps/reliefppt/window.cpp:259
 msgid "Fit slide"
 msgstr "适应窗口"
 
-#: userland/apps/reliefppt/window.cpp:144
+#: userland/apps/reliefppt/dialogs.cpp:239
+msgid "Fly in from the left"
+msgstr "从左侧飞入"
+
+#: userland/apps/reliefppt/dialogs.cpp:248
+msgid "Fly-in duration (milliseconds)"
+msgstr "飞入持续时间（毫秒）"
+
+#: userland/apps/reliefppt/window.cpp:158
 msgid "Font for the selected text boxes"
 msgstr "选中文本框的字体"
 
-#: userland/apps/reliefppt/window.cpp:154
+#: userland/apps/reliefppt/window.cpp:168
 msgid "Font size: 6–144 points; press Enter"
 msgstr "字号：6–144 磅，按 Enter 应用"
 
-#: userland/apps/reliefppt/window.cpp:223
+#: userland/apps/reliefppt/window.cpp:247
 msgid "From beginning"
 msgstr "从头开始"
 
-#: userland/apps/reliefppt/window.cpp:224
+#: userland/apps/reliefppt/window.cpp:248
 msgid "From current slide"
 msgstr "从当前幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:209
+#: userland/apps/reliefppt/slideshow.cpp:272
+msgid "Go to slide %u"
+msgstr "跳转到第 %u 页"
+
+#: userland/apps/reliefppt/window.cpp:231
 msgid "Green theme"
 msgstr "绿色"
 
-#: userland/apps/reliefppt/window.cpp:217
+#: userland/apps/reliefppt/window.cpp:239
 msgid "Guides"
 msgstr "辅助线"
 
@@ -354,39 +600,75 @@ msgstr "辅助线"
 msgid "HTML export is too large"
 msgstr "HTML 导出内容过大"
 
-#: userland/apps/reliefppt/dialogs.cpp:42
+#: userland/apps/reliefppt/dialogs.cpp:342
+msgid "Handout with four slides per page"
+msgstr "讲义，每页四张幻灯片"
+
+#: userland/apps/reliefppt/files.cpp:249
+msgid "Handout with six slides per page"
+msgstr "讲义，每页六张幻灯片"
+
+#: userland/apps/reliefppt/dialogs.cpp:341
+msgid "Handout with two slides per page"
+msgstr "讲义，每页两张幻灯片"
+
+#: userland/apps/reliefppt/dialogs.cpp:376
 msgid "Height"
 msgstr "高度"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/canvas.cpp:537
+msgid "Hidden slide"
+msgstr "隐藏幻灯片"
+
+#: userland/apps/reliefppt/window.cpp:266
+msgid "Hide current slide"
+msgstr "隐藏当前幻灯片"
+
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Home tab"
 msgstr "开始"
 
-#: userland/apps/reliefppt/document.cpp:52
+#: userland/apps/reliefppt/document.cpp:63
 msgid "I/O 错误"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:16
+#: userland/apps/shared/printing.cpp:155
+msgid "IPP printer address"
+msgstr "IPP 打印机地址"
+
+#: configs/nls/messages/reliefppt.c:17
 msgid "Image dimensions exceed the supported limit"
 msgstr "图片尺寸超过支持的上限"
+
+#: userland/apps/reliefppt/files.cpp:250
+msgid "Include hidden slides"
+msgstr "包含隐藏幻灯片"
+
+#: userland/apps/reliefppt/dialogs.cpp:213
+msgid "Inherit master on all other slides"
+msgstr "让其他所有页继承母版"
+
+#: userland/apps/reliefppt/dialogs.cpp:212
+msgid "Inherit master on this slide"
+msgstr "让当前页继承母版"
 
 #: userland/apps/fltk_files.h:23
 msgid "Input is too long"
 msgstr "输入内容过长"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Insert"
 msgstr "插入"
 
-#: userland/apps/reliefppt/window.cpp:187
+#: userland/apps/reliefppt/window.cpp:201
 msgid "Insert objects"
 msgstr "插入对象"
 
-#: userland/apps/reliefppt/files.cpp:90
+#: userland/apps/reliefppt/files.cpp:94
 msgid "Insert picture"
 msgstr "插入图片"
 
-#: userland/apps/reliefppt/canvas.cpp:152
+#: userland/apps/reliefppt/canvas.cpp:167
 msgid "Insert text, pictures or shapes to start your slide"
 msgstr "插入文字、图片或图形，开始制作幻灯片"
 
@@ -394,81 +676,153 @@ msgstr "插入文字、图片或图形，开始制作幻灯片"
 msgid "Invalid image reference"
 msgstr "图片引用无效"
 
-#: userland/apps/reliefppt/window.cpp:157
+#: userland/apps/shared/print_cups.cpp:334
+msgid "Invalid print document or paper size."
+msgstr "打印文档或纸张尺寸无效。"
+
+#: userland/apps/reliefppt/window.cpp:171
 #. ReliefWord
 msgid "Italic (Ctrl+I)"
 msgstr "斜体（Ctrl+I）"
 
-#: userland/apps/reliefppt/dialogs.cpp:54
+#: userland/apps/reliefppt/dialogs.cpp:388
 msgid "Keep aspect ratio"
 msgstr "保持宽高比"
 
-#: userland/apps/reliefppt/files.cpp:335
+#: userland/apps/shared/printing.cpp:431
+msgid "Landscape"
+msgstr "横向"
+
+#: userland/apps/reliefppt/files.cpp:366
 msgid "Later"
 msgstr "稍后"
 
-#: userland/apps/reliefppt/window.cpp:135
+#: userland/apps/reliefppt/window.cpp:149
 msgid "Layout for the next new slide"
 msgstr "下一张新建幻灯片的版式"
 
-#: userland/apps/reliefppt/window.cpp:166
+#: userland/apps/shared/printing.cpp:437
+msgid "Leave blank for all pages, or enter 1,3-5."
+msgstr "留空打印全部页面，或输入 1,3-5。"
+
+#: userland/apps/reliefppt/window.cpp:180
 msgid "Left"
 msgstr "左对齐"
 
-#: userland/apps/reliefppt/window.cpp:210
+#: userland/apps/reliefppt/window.cpp:232
 msgid "Light theme"
 msgstr "浅色"
 
-#: userland/apps/reliefppt/window.cpp:185
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Line"
 msgstr "直线"
 
-#: userland/apps/reliefppt/dialogs.cpp:147
+#: userland/apps/reliefppt/dialogs.cpp:481
 msgid "Line color"
 msgstr "线条颜色"
 
-#: userland/apps/reliefppt/dialogs.cpp:51
+#: userland/apps/reliefppt/dialogs.cpp:385
 msgid "Line width (0–20)"
 msgstr "线宽（0–20）"
 
-#: userland/apps/reliefppt/window.cpp:198
+#: userland/apps/reliefppt/dialogs.cpp:173
+msgid "Loop the slide show"
+msgstr "循环放映"
+
+#: userland/apps/reliefppt/window.cpp:216
 msgid "Lower"
 msgstr "下移一层"
 
-#: userland/apps/fltk_support.h:55
+#: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
 msgstr "管理收藏夹"
 
-#: userland/apps/reliefppt/window.cpp:142
+#: userland/apps/shared/printing.cpp:54
+msgid "Monochrome"
+msgstr "黑白"
+
+#: userland/apps/reliefppt/window.cpp:156
 #. ReliefWord
 msgid "Monospace"
 msgstr "等宽"
 
-#: userland/apps/reliefppt/window.cpp:219
+#: userland/apps/reliefppt/dialogs.cpp:280
+msgid "Move earlier"
+msgstr "向前移动"
+
+#: userland/apps/reliefppt/dialogs.cpp:281
+msgid "Move later"
+msgstr "向后移动"
+
+#: userland/apps/reliefppt/window.cpp:241
 msgid "Move slide down"
 msgstr "下移幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:218
+#: userland/apps/reliefppt/window.cpp:240
 msgid "Move slide up"
 msgstr "上移幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:47
+#: userland/apps/reliefppt/window.cpp:48
 msgid "New"
 msgstr "新建"
 
-#: userland/apps/fltk_support.h:56
+#: userland/apps/fltk_support.h:37
 msgid "New Directory?"
 msgstr "新建目录？"
 
-#: userland/apps/reliefppt/window.cpp:128
+#: userland/apps/reliefppt/window.cpp:142
 msgid "New slide"
 msgstr "新建幻灯片"
 
-#: userland/apps/fltk_support.h:47
+#: userland/apps/shared/printing.cpp:168
+msgid "Next"
+msgstr "下一页"
+
+#: userland/apps/reliefppt/slideshow.cpp:339
+msgid "Next slide"
+msgstr "下一张"
+
+#: userland/apps/reliefppt/slideshow.cpp:259
+msgid "Next slide %zu"
+msgstr "下一张幻灯片 %zu"
+
+#: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "否"
 
-#: userland/apps/reliefppt/canvas.cpp:266
+#: userland/apps/reliefppt/dialogs.cpp:237
+msgid "No animation"
+msgstr "无动画"
+
+#: userland/apps/reliefppt/dialogs.cpp:114
+msgid "No further matches before the end of the presentation"
+msgstr "从当前位置到演示文稿末尾没有更多匹配项"
+
+#: userland/apps/reliefppt/dialogs.cpp:115
+msgid "No matching slide text"
+msgstr "没有匹配的幻灯片文字"
+
+#: userland/apps/reliefppt/slideshow.cpp:263
+msgid "No next slide"
+msgstr "没有下一张幻灯片"
+
+#: userland/apps/shared/printing.cpp:136
+msgid "No pages to preview"
+msgstr "没有可预览的页面"
+
+#: userland/apps/shared/printing.cpp:289
+msgid "No printers found. Enter an IPP address or configure a CUPS printer."
+msgstr "未找到打印机。请输入 IPP 地址或配置 CUPS 打印机。"
+
+#: userland/apps/reliefppt/slideshow.cpp:158
+msgid "No speaker notes for this slide"
+msgstr "这张幻灯片没有演讲备注"
+
+#: userland/apps/reliefppt/dialogs.cpp:353
+msgid "No transition"
+msgstr "无切换效果"
+
+#: userland/apps/reliefppt/canvas.cpp:285
 msgid "Not enough memory"
 msgstr "内存不足"
 
@@ -476,71 +830,131 @@ msgstr "内存不足"
 msgid "Not enough memory to draw text"
 msgstr "内存不足，无法绘制文字"
 
-#: configs/nls/messages/reliefppt.c:8
+#: userland/apps/reliefppt/print.cpp:149
 msgid "Not enough memory to draw the image"
 msgstr "内存不足，无法绘制图片"
 
-#: configs/nls/messages/reliefppt.c:14
+#: configs/nls/messages/reliefppt.c:15
 msgid "Not enough memory to export HTML"
 msgstr "内存不足，无法导出 HTML"
 
-#: userland/apps/reliefppt/window.cpp:83
+#: userland/apps/reliefppt/window.cpp:89
 msgid "Notes"
 msgstr "备注"
 
-#: userland/apps/fltk_support.h:43
+#: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "确定"
 
-#: userland/apps/reliefppt/window.cpp:201
+#: userland/apps/reliefppt/window.cpp:223
 msgid "Object"
 msgstr "对象"
 
-#: userland/apps/reliefppt/window.cpp:178
+#: userland/apps/reliefppt/dialogs.cpp:234
+msgid "Object animation"
+msgstr "对象动画"
+
+#: userland/apps/reliefppt/window.cpp:192
 msgid "Objects"
 msgstr "对象"
 
-#: userland/apps/reliefppt/window.cpp:409
+#: userland/apps/reliefppt/window.cpp:521
 msgid "Objects copied"
 msgstr "已复制对象"
 
-#: userland/apps/reliefppt/files.cpp:91
+#: userland/apps/reliefppt/dialogs.cpp:145
+msgid "Off"
+msgstr "关闭"
+
+#: userland/apps/reliefppt/dialogs.cpp:243
+msgid "On click"
+msgstr "单击时"
+
+#: userland/apps/reliefppt/dialogs.cpp:340
+msgid "One slide per page"
+msgstr "每页一张幻灯片"
+
+#: userland/apps/shared/printing.cpp:45
+msgid "One-sided"
+msgstr "单面"
+
+#: userland/apps/reliefppt/files.cpp:221
+msgid "Open"
+msgstr ""
+
+#: userland/apps/reliefppt/files.cpp:95
 msgid "Open presentation"
 msgstr "打开演示文稿"
 
-#: userland/apps/reliefppt/window.cpp:48
+#: userland/apps/reliefppt/window.cpp:49
 msgid "Open..."
 msgstr "打开…"
 
-#: userland/apps/reliefppt/files.cpp:200
+#: userland/apps/reliefppt/files.cpp:211
 msgid "Opening presentation..."
 msgstr "正在打开演示文稿..."
 
-#: userland/apps/reliefppt/window.cpp:199
-msgid "Order"
-msgstr "图层顺序"
+#: userland/apps/shared/printing.cpp:158
+msgid "Orientation"
+msgstr "方向"
 
-#: userland/apps/reliefppt/window.cpp:124
+#: userland/apps/reliefppt/dialogs.cpp:337
+msgid "PDF export"
+msgstr "导出 PDF"
+
+#: userland/apps/reliefppt/files.cpp:222
+msgid "PPTX support covers common slide content and formatting. Advanced Office features may be omitted. Saving this presentation writes the content ReliefPPT can represent."
+msgstr "PPTX 支持常用幻灯片内容和格式。部分高级 Office 功能可能被省略，保存时仅写出 ReliefPPT 能够表示的内容。"
+
+#: userland/apps/shared/printing.cpp:341
+msgid "Page %zu of %zu"
+msgstr "第 %zu 页，共 %zu 页"
+
+#: userland/apps/reliefppt/dialogs.cpp:338
+msgid "Page layout"
+msgstr "页面布局"
+
+#: userland/apps/shared/printing.cpp:162
+msgid "Pages (blank for all)"
+msgstr "页码（留空打印全部）"
+
+#: userland/apps/shared/printing.cpp:157
+msgid "Paper"
+msgstr "纸张"
+
+#: userland/apps/reliefppt/window.cpp:138
 msgid "Paste"
 msgstr "粘贴"
 
-#: userland/apps/reliefppt/window.cpp:173
+#: userland/apps/reliefppt/slideshow.cpp:144
+msgid "Pause timing"
+msgstr "暂停计时"
+
+#: userland/apps/reliefppt/dialogs.cpp:290
+msgid "Picture"
+msgstr "图片"
+
+#: userland/apps/reliefppt/window.cpp:187
 msgid "Picture..."
 msgstr "图片..."
 
-#: userland/apps/fltk_support.h:51
+#: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
 msgstr "请选择已存在的文件！"
 
-#: userland/apps/reliefppt/dialogs.cpp:40
+#: userland/apps/shared/printing.cpp:430
+msgid "Portrait"
+msgstr "纵向"
+
+#: userland/apps/reliefppt/dialogs.cpp:374
 msgid "Position and size"
 msgstr "位置与大小"
 
-#: userland/apps/reliefppt/window.cpp:200
+#: userland/apps/reliefppt/window.cpp:222
 msgid "Position and size..."
 msgstr "位置与大小..."
 
-#: userland/apps/reliefppt/dialogs.cpp:87
+#: userland/apps/reliefppt/dialogs.cpp:421
 msgid ""
 "Positions and sizes are measured in slide units.\n"
 "The object must remain inside the slide."
@@ -548,63 +962,145 @@ msgstr ""
 "位置和大小以幻灯片单位计量。\n"
 "对象必须完全位于幻灯片内。"
 
-#: userland/apps/reliefppt/window.cpp:226
+#: userland/apps/shared/printing.cpp:399
+msgid "Preparing page %zu of %zu..."
+msgstr "正在准备第 %zu 页，共 %zu 页…"
+
+#: userland/apps/reliefppt/window.cpp:251
 msgid "Present"
 msgstr "存在"
 
-#: userland/apps/reliefppt/files.cpp:224
+#: userland/apps/reliefppt/files.cpp:238
 msgid "Presentation opened"
 msgstr "已打开演示文稿"
 
-#: userland/apps/reliefppt/files.cpp:182
+#: userland/apps/reliefppt/files.cpp:193
 msgid "Presentation saved"
 msgstr "已保存演示文稿"
 
-#: userland/apps/reliefppt/files.cpp:170
+#: userland/apps/reliefppt/files.cpp:181
 msgid "Presentation was not saved"
 msgstr "演示文稿未保存"
 
-#: userland/apps/fltk_support.h:58
+#: userland/apps/reliefppt/slideshow.cpp:334
+msgid "Presenter view"
+msgstr "演示者视图"
+
+#: userland/apps/reliefppt/slideshow.cpp:542
+msgid "Presenter view ended because the display configuration changed."
+msgstr "显示器配置已更改，演示者视图已退出。"
+
+#: userland/apps/reliefppt/slideshow.cpp:515
+msgid ""
+"Presenter view needs two extended displays. Use Rehearse slide show on one "
+"display."
+msgstr "演示者视图需要两块扩展屏。单屏可使用排练放映。"
+
+#: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "预览"
 
-#: userland/apps/reliefppt/window.cpp:170
+#: userland/apps/shared/printing.cpp:166
+msgid "Previous"
+msgstr "上一页"
+
+#: userland/apps/reliefppt/slideshow.cpp:337
+msgid "Previous slide"
+msgstr "上一张"
+
+#: userland/apps/shared/printing.cpp:171
+msgid "Print"
+msgstr "打印"
+
+#: userland/apps/shared/printing.cpp:419
+msgid "Print job %d was submitted to CUPS."
+msgstr "打印任务 %d 已提交到 CUPS。"
+
+#: userland/apps/shared/printing.cpp:163
+msgid "Print layout"
+msgstr "打印版式"
+
+#: userland/apps/reliefppt/window.cpp:52
+msgid "Print..."
+msgstr "打印…"
+
+#: userland/apps/shared/printing.cpp:153
+msgid "Printer"
+msgstr "打印机"
+
+#: userland/apps/shared/printing.cpp:258
+msgid "Printer default"
+msgstr "打印机默认设置"
+
+#: userland/apps/shared/print_render.cpp:99
+msgid "Printing cancelled."
+msgstr "已取消打印。"
+
+#: userland/apps/reliefppt/window.cpp:184
 msgid "Properties..."
 msgstr "属性..."
 
-#: userland/apps/reliefppt/window.cpp:196
+#: userland/apps/reliefppt/dialogs.cpp:355
+msgid "Push in from the right"
+msgstr "从右侧推入"
+
+#: userland/apps/reliefppt/window.cpp:214
 msgid "Raise"
 msgstr "上移一层"
 
-#: userland/apps/reliefppt/window.cpp:91
+#: userland/apps/shared/printing.cpp:299
+msgid "Reading printer capabilities..."
+msgstr "正在读取打印机支持的设置…"
+
+#: userland/apps/reliefppt/window.cpp:105
 msgid "Ready"
 msgstr "就绪"
 
-#: userland/apps/reliefppt/files.cpp:335
+#: userland/apps/shared/printing.cpp:372
+msgid "Ready to print"
+msgstr "可以打印"
+
+#: userland/apps/reliefppt/files.cpp:366
 msgid "Recover"
 msgstr "恢复"
 
-#: userland/apps/reliefppt/files.cpp:359
+#: userland/apps/reliefppt/files.cpp:390
 msgid "Recovered — save this presentation to a new file"
 msgstr "已恢复，请将演示文稿保存为新文件"
 
-#: userland/apps/reliefppt/files.cpp:321
+#: userland/apps/reliefppt/files.cpp:352
 msgid "Recovery copy saved"
 msgstr "恢复副本已保存"
 
-#: userland/apps/reliefppt/window.cpp:183
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Rectangle"
 msgstr "矩形"
 
-#: userland/apps/reliefppt/window.cpp:63
+#: userland/apps/reliefppt/window.cpp:69
 msgid "Redo"
 msgstr "重做"
 
-#: userland/apps/reliefppt/files.cpp:141
+#: userland/apps/shared/printing.cpp:154
+msgid "Refresh"
+msgstr "刷新"
+
+#: userland/apps/reliefppt/slideshow.cpp:334
+msgid "Rehearse slide show"
+msgstr "排练放映"
+
+#: userland/apps/reliefppt/dialogs.cpp:215
+msgid "Remove the master from the presentation"
+msgstr "移除整个演示文稿的母版"
+
+#: userland/apps/reliefppt/dialogs.cpp:59
 msgid "Replace"
 msgstr "替换"
 
-#: userland/apps/reliefppt/files.cpp:141
+#: userland/apps/reliefppt/dialogs.cpp:60
+msgid "Replace all"
+msgstr "全部替换"
+
+#: userland/apps/reliefppt/files.cpp:147
 #. ReliefWord
 #, c-format
 msgid ""
@@ -614,226 +1110,427 @@ msgstr ""
 "是否替换现有文件？\n"
 "%s"
 
-#: userland/apps/reliefppt/window.cpp:168
+#: userland/apps/reliefppt/dialogs.cpp:53
+msgid "Replace with"
+msgstr "替换为"
+
+#: userland/apps/reliefppt/dialogs.cpp:101
+msgid "Replaced %zu occurrences"
+msgstr "已替换 %zu 处"
+
+#: userland/apps/reliefppt/slideshow.cpp:343
+msgid "Reset timer"
+msgstr "重置用时"
+
+#: userland/apps/reliefppt/slideshow.cpp:144
+msgid "Resume timing"
+msgstr "继续计时"
+
+#: userland/apps/reliefppt/window.cpp:182
 msgid "Right"
 msgstr "右对齐"
 
-#: userland/apps/reliefppt/window.cpp:141
+#: userland/apps/reliefppt/window.cpp:155
 #. ReliefWord
 msgid "Sans serif"
 msgstr "无衬线"
 
-#: userland/apps/reliefppt/files.cpp:61
+#: userland/apps/reliefppt/files.cpp:62
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/reliefppt/files.cpp:157
+#: userland/apps/reliefppt/files.cpp:168
 #. ReliefWord
 msgid "Save a copy..."
 msgstr "另存副本..."
 
-#: userland/apps/reliefppt/window.cpp:50
+#: userland/apps/reliefppt/window.cpp:51
 msgid "Save as..."
 msgstr "另存为…"
 
-#: userland/apps/reliefppt/files.cpp:61
+#: userland/apps/reliefppt/files.cpp:62
 msgid "Save changes to this presentation?"
 msgstr "是否保存对演示文稿的修改？"
 
-#: userland/apps/reliefppt/files.cpp:89
+#: userland/apps/reliefppt/files.cpp:93
 msgid "Save presentation or export"
 msgstr "保存演示文稿或导出"
 
-#: userland/apps/reliefppt/files.cpp:147
+#: userland/apps/reliefppt/files.cpp:154
+msgid "Saving as PPTX preserves supported slide content. Complex objects, layouts and effects may be simplified or lost. Continue saving?"
+msgstr "保存为 PPTX 会保留已支持的幻灯片内容。复杂对象、版式和效果可能被简化或丢失。是否继续保存？"
+
+#: userland/apps/reliefppt/files.cpp:158
 msgid "Saving presentation..."
 msgstr "正在保存演示文稿..."
 
-#: userland/apps/reliefppt/window.cpp:542
+#: userland/apps/reliefppt/dialogs.cpp:56
+msgid "Search all slide text boxes. Matches are case-sensitive."
+msgstr "查找整个演示文稿中的文本框，区分大小写。"
+
+#: userland/apps/reliefppt/window.cpp:655
 msgid "Select a text box first"
 msgstr "请先选择文本框"
 
-#: userland/apps/reliefppt/dialogs.cpp:136
+#: userland/apps/reliefppt/dialogs.cpp:470
 msgid "Select an object first"
 msgstr "请先选择对象"
 
-#: userland/apps/reliefppt/dialogs.cpp:33
+#: userland/apps/reliefppt/window.cpp:855
+msgid "Select at least three objects to distribute"
+msgstr "请选择至少三个对象以均匀分布"
+
+#: userland/apps/reliefppt/dialogs.cpp:367
 msgid "Select one object to edit its position and size"
 msgstr "请选择一个对象，再编辑位置和大小"
 
-#: userland/apps/reliefppt/window.cpp:240
+#: userland/apps/reliefppt/window.cpp:219
+msgid "Selection pane"
+msgstr "选择窗格"
+
+#: userland/apps/reliefppt/window.cpp:265
 msgid "Share"
 msgstr "分享"
 
-#: userland/apps/reliefppt/window.cpp:212
+#: userland/apps/reliefppt/dialogs.cpp:147
+msgid "Show after the first slide"
+msgstr "从第二张幻灯片开始显示"
+
+#: userland/apps/reliefppt/window.cpp:234
 msgid "Show grid"
 msgstr "显示网格"
 
-#: userland/apps/fltk_support.h:61
+#: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
 msgstr "显示隐藏文件"
 
-#: userland/apps/fltk_support.h:60
+#: userland/apps/reliefppt/dialogs.cpp:146
+msgid "Show on every slide"
+msgstr "在每张幻灯片上显示"
+
+#: userland/apps/fltk_support.h:41
 msgid "Show:"
 msgstr "显示："
 
-#: userland/apps/reliefppt/window.cpp:349
+#: userland/apps/shared/printing.cpp:159
+msgid "Sides"
+msgstr "单双面"
+
+#: userland/apps/reliefppt/print.cpp:186
+msgid "Slide %zu"
+msgstr "第 %zu 张幻灯片"
+
+#: userland/apps/reliefppt/print.cpp:186
+msgid "Slide %zu (continued)"
+msgstr "第 %zu 张幻灯片（续）"
+
+#: userland/apps/reliefppt/window.cpp:458
+msgid "Slide %zu / %zu"
+msgstr "幻灯片 %zu / %zu"
+
+#: userland/apps/reliefppt/window.cpp:460
 msgid "Slide %zu / %zu  ·  %zu selected  ·  %d%%"
 msgstr "幻灯片 %zu / %zu  ·  已选 %zu 项  ·  %d%%"
 
-#: userland/apps/reliefppt/dialogs.cpp:144
+#: userland/apps/reliefppt/dialogs.cpp:207
+msgid "Slide %zu is the master"
+msgstr "第 %zu 张幻灯片是母版"
+
+#: userland/apps/reliefppt/dialogs.cpp:129
+msgid "Slide %zu · Text box %u · Character %d"
+msgstr "第 %zu 张幻灯片 · 文本框 %u · 第 %d 个字符"
+
+#: userland/apps/reliefppt/dialogs.cpp:478
 msgid "Slide background"
 msgstr "幻灯片背景"
 
-#: userland/apps/reliefppt/window.cpp:220
+#: userland/apps/reliefppt/canvas.cpp:537
+msgid "Slide master"
+msgstr "幻灯片母版"
+
+#: userland/apps/reliefppt/window.cpp:244
+msgid "Slide master..."
+msgstr "幻灯片母版…"
+
+#: userland/apps/reliefppt/dialogs.cpp:143
+msgid "Slide numbers"
+msgstr "幻灯片编号"
+
+#: userland/apps/reliefppt/window.cpp:243
+msgid "Slide numbers..."
+msgstr "幻灯片编号…"
+
+#: userland/apps/reliefppt/window.cpp:242
 msgid "Slide order"
 msgstr "幻灯片顺序"
 
-#: userland/apps/reliefppt/window.cpp:56
+#: userland/apps/reliefppt/window.cpp:59
 msgid "Slide show"
 msgstr "放映"
 
-#: userland/apps/reliefppt/window.cpp:206
+#: userland/apps/reliefppt/slideshow.cpp:26
+msgid "Slide show audience"
+msgstr "观众放映画面"
+
+#: userland/apps/reliefppt/slideshow.cpp:235
+msgid ""
+"Slide show shortcuts\n"
+"\n"
+"Arrows or Page Up / Down: change slides\n"
+"Home / End: first or last visible slide\n"
+"Slide number then Enter: jump to a slide\n"
+"B / W: black or white screen\n"
+"P: pause or resume automatic advance\n"
+"F1: hide this help   Esc: return to editing"
+msgstr ""
+"放映快捷键\n"
+"\n"
+"方向键或 Page Up / Down：切换幻灯片\n"
+"Home / End：第一张或最后一张可见幻灯片\n"
+"输入页码后按 Enter：跳转到指定幻灯片\n"
+"B / W：切换黑屏或白屏\n"
+"P：暂停或继续自动换片\n"
+"F1：隐藏帮助　Esc：返回编辑"
+
+#: userland/apps/reliefppt/dialogs.cpp:167
+msgid "Slide show timing"
+msgstr "放映计时"
+
+#: userland/apps/reliefppt/window.cpp:228
 msgid "Slide size"
 msgstr "幻灯片大小"
 
-#: userland/apps/reliefppt/window.cpp:138
+#: userland/apps/reliefppt/window.cpp:268
+msgid "Slide sorter"
+msgstr "幻灯片浏览"
+
+#: userland/apps/reliefppt/dialogs.cpp:351
+msgid "Slide transition"
+msgstr "幻灯片切换"
+
+#: userland/apps/reliefppt/files.cpp:248
 msgid "Slides"
 msgstr "幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:216
+#: userland/apps/reliefppt/window.cpp:238
 msgid "Snap movement to 10 units; hold Alt to bypass"
 msgstr "移动时吸附至 10 单位网格；按住 Alt 暂时取消"
 
-#: userland/apps/reliefppt/window.cpp:214
+#: userland/apps/reliefppt/window.cpp:236
 msgid "Snap to grid"
 msgstr "吸附网格"
 
-#: userland/apps/reliefppt/window.cpp:235
+#: userland/apps/reliefppt/files.cpp:248
 msgid "Speaker notes"
 msgstr "演讲备注"
 
-#: userland/apps/reliefppt/window.cpp:205
+#: userland/apps/reliefppt/window.cpp:227
 msgid "Standard 4:3"
 msgstr "标准 4:3"
 
-#: userland/apps/reliefppt/window.cpp:225
+#: userland/apps/reliefppt/dialogs.cpp:241
+msgid "Start"
+msgstr "开始时机"
+
+#: userland/apps/reliefppt/window.cpp:249
 msgid "Start from current slide (Shift+F5)"
 msgstr "从当前幻灯片放映（Shift+F5）"
 
-#: userland/apps/reliefppt/window.cpp:223
+#: userland/apps/reliefppt/window.cpp:247
 msgid "Start slide show (F5)"
 msgstr "开始放映（F5）"
 
-#: userland/apps/reliefppt/window.cpp:165
+#: userland/apps/shared/printing.cpp:415
+msgid "Submitting the document to CUPS..."
+msgstr "正在向 CUPS 提交文档…"
+
+#: userland/apps/reliefppt/window.cpp:179
 msgid "Text"
 msgstr "文本"
 
-#: userland/apps/reliefppt/window.cpp:171
+#: userland/apps/reliefppt/window.cpp:185
 msgid "Text / object"
 msgstr "文字与对象"
 
-#: userland/apps/reliefppt/window.cpp:172
+#: userland/apps/reliefppt/dialogs.cpp:290
 msgid "Text box"
 msgstr "文本框"
 
-#: userland/apps/reliefppt/dialogs.cpp:145
+#: userland/apps/reliefppt/dialogs.cpp:479
 msgid "Text color"
 msgstr "文字色"
 
-#: userland/apps/reliefppt/dialogs.cpp:86
+#: userland/apps/reliefppt/dialogs.cpp:420
 msgid "Text exceeds this box. Increase its height or reduce the font size."
 msgstr "文字超出文本框，请增大高度或减小字号。"
 
-#: configs/nls/messages/reliefppt.c:21
+#: configs/nls/messages/reliefppt.c:22
 msgid "The BMP image is truncated"
 msgstr "BMP 图片数据不完整"
 
-#: userland/apps/reliefppt/files.cpp:158
-msgid "The file changed outside ReliefPPT. Save a copy or explicitly replace it."
+#: userland/apps/shared/print_cups.cpp:240
+msgid ""
+"The IPP printer did not become ready. Check its address and network "
+"connection."
+msgstr "IPP 打印机未就绪，请检查地址和网络连接。"
+
+#: userland/apps/reliefppt/files.cpp:169
+msgid ""
+"The file changed outside ReliefPPT. Save a copy or explicitly replace it."
 msgstr "文件已被其他程序修改。可以另存副本，或明确选择替换。"
 
 #: configs/nls/messages/reliefppt.c:6
 msgid "The file changed while it was being opened"
 msgstr "文件在打开期间发生变化"
 
-#: userland/apps/reliefppt/window.cpp:132
+#: userland/apps/shared/printing.cpp:307
+msgid "The printer did not report any supported paper sizes."
+msgstr "打印机没有提供支持的纸张尺寸。"
+
+#: userland/apps/reliefppt/print.cpp:222
+msgid "The requested print page is outside the presentation"
+msgstr "所选打印页面超出演示文稿的范围"
+
+#: userland/apps/reliefppt/print.cpp:92
+msgid "The selected paper has too little printable space"
+msgstr "所选纸张的可打印区域过小"
+
+#: userland/apps/reliefppt/dialogs.cpp:274
+msgid "There are no animated objects on this slide"
+msgstr "本页幻灯片没有设置动画的对象"
+
+#: userland/apps/shared/print_render.cpp:48
+msgid "There are no pages to print."
+msgstr "没有可打印的页面。"
+
+#: userland/apps/reliefppt/print.cpp:112
+msgid "There are no visible slides"
+msgstr "没有可见的幻灯片"
+
+#: userland/apps/reliefppt/slideshow.cpp:509
+msgid "There are no visible slides from this position"
+msgstr "从当前位置起没有可见的幻灯片"
+
+#: userland/apps/reliefppt/dialogs.cpp:209
+msgid "This presentation has no master slide"
+msgstr "此演示文稿还没有母版"
+
+#: userland/apps/reliefppt/window.cpp:271
+msgid "Timing and loop..."
+msgstr "计时和循环…"
+
+#: userland/apps/reliefppt/window.cpp:146
 msgid "Title and content"
 msgstr "标题和内容"
 
-#: userland/apps/reliefppt/window.cpp:131
+#: userland/apps/reliefppt/window.cpp:145
 msgid "Title slide"
 msgstr "标题幻灯片"
 
-#: userland/apps/reliefppt/window.cpp:197
+#: userland/apps/reliefppt/window.cpp:215
 msgid "To back"
 msgstr "置于底层"
 
-#: userland/apps/reliefppt/window.cpp:195
+#: userland/apps/reliefppt/window.cpp:213
 msgid "To front"
 msgstr "置于顶层"
 
-#: userland/apps/reliefppt/window.cpp:133
+#: userland/apps/reliefppt/window.cpp:99
+msgid ""
+"Topmost objects are listed first. Use Ctrl or Shift to select several "
+"objects."
+msgstr "列表从最上层对象开始。按住 Ctrl 或 Shift 可选择多个对象。"
+
+#: userland/apps/reliefppt/window.cpp:274
+msgid "Transitions..."
+msgstr "切换…"
+
+#: userland/apps/reliefppt/window.cpp:147
 msgid "Two columns"
 msgstr "两栏内容"
 
-#: userland/apps/reliefppt/window.cpp:157
+#: userland/apps/shared/printing.cpp:46
+msgid "Two-sided, long edge"
+msgstr "双面，长边翻转"
+
+#: userland/apps/shared/printing.cpp:47
+msgid "Two-sided, short edge"
+msgstr "双面，短边翻转"
+
+#: userland/apps/reliefppt/window.cpp:171
 #. ReliefWord
 msgid "Underline (Ctrl+U)"
 msgstr "下划线（Ctrl+U）"
 
-#: userland/apps/reliefppt/window.cpp:63
+#: userland/apps/reliefppt/window.cpp:69
 msgid "Undo"
 msgstr "撤销"
 
-#: userland/apps/reliefppt/window.cpp:284
+#: userland/apps/shared/printing.cpp:426
+msgid "Untitled"
+msgstr "未命名"
+
+#: userland/apps/reliefppt/files.cpp:253
 msgid "Untitled presentation"
 msgstr "未命名演示文稿"
 
 #: userland/apps/reliefppt/main.cpp:16
-msgid "Usage: reliefppt [presentation.rppt]"
-msgstr "用法：reliefppt [演示文稿.rppt]"
+msgid "Usage: reliefppt [presentation.rppt | presentation.pptx]"
+msgstr "用法：reliefppt [演示文稿.rppt | 演示文稿.pptx]"
 
-#: configs/nls/messages/reliefppt.c:20
+#: configs/nls/messages/reliefppt.c:21
 msgid "Use PNG or an uncompressed 24/32-bit BMP image"
 msgstr "请选择 PNG 或未压缩的 24/32 位 BMP 图片"
 
-#: userland/apps/reliefppt/window.cpp:204
+#: userland/apps/reliefppt/dialogs.cpp:211
+msgid "Use this slide as the master"
+msgstr "将当前页设为母版"
+
+#: userland/apps/reliefppt/window.cpp:226
 msgid "Widescreen 16:9"
 msgstr "宽屏 16:9"
 
-#: userland/apps/reliefppt/dialogs.cpp:42
+#: userland/apps/reliefppt/dialogs.cpp:376
 msgid "Width"
 msgstr "宽度"
 
-#: userland/apps/reliefppt/dialogs.cpp:41
+#: userland/apps/reliefppt/dialogs.cpp:354
+msgid "Wipe from the left"
+msgstr "从左侧擦入"
+
+#: userland/apps/reliefppt/dialogs.cpp:244
+msgid "With previous animation"
+msgstr "与上一动画同时"
+
+#: userland/apps/reliefppt/dialogs.cpp:375
 msgid "X position"
 msgstr "水平位置"
 
-#: userland/apps/reliefppt/dialogs.cpp:41
+#: userland/apps/reliefppt/dialogs.cpp:375
 msgid "Y position"
 msgstr "垂直位置"
 
-#: userland/apps/fltk_support.h:46
+#: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr "是"
 
-#: configs/nls/messages/reliefppt.c:29
+#: configs/nls/messages/reliefppt.c:31
 msgid "不支持此原生演示文稿版本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:30
+#: configs/nls/messages/reliefppt.c:32
 msgid "临时文件名过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:31
+#: configs/nls/messages/reliefppt.c:33
 msgid "保存原文件时发现文件已被截断"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:32
+#: configs/nls/messages/reliefppt.c:34
 msgid "保存路径为空"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:33
+#: configs/nls/messages/reliefppt.c:35
 msgid "修订号已耗尽"
 msgstr ""
 
@@ -841,83 +1538,83 @@ msgstr ""
 msgid "内存不足"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:35
+#: configs/nls/messages/reliefppt.c:37
 msgid "内存不足或图片资源超出文件大小限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:36
+#: configs/nls/messages/reliefppt.c:38
 msgid "内存不足或幻灯片内容超出文件大小限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:37
+#: configs/nls/messages/reliefppt.c:39
 msgid "内存不足或幻灯片对象超出文件大小限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:38
+#: configs/nls/messages/reliefppt.c:40
 msgid "内存不足或幻灯片超出文件大小限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:39
+#: configs/nls/messages/reliefppt.c:41
 msgid "内存不足或演示文稿超出文件大小限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:40
+#: configs/nls/messages/reliefppt.c:42
 msgid "内存不足，无法保存幻灯片对象"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:41
+#: configs/nls/messages/reliefppt.c:43
 msgid "内存不足，无法保存恢复文件路径"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:42
+#: configs/nls/messages/reliefppt.c:44
 msgid "内存不足，无法保存演示文稿图片"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:43
+#: configs/nls/messages/reliefppt.c:45
 msgid "内存不足，无法保存演示文稿幻灯片"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:44
+#: configs/nls/messages/reliefppt.c:46
 msgid "内存不足，无法创建演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:45
+#: configs/nls/messages/reliefppt.c:47
 msgid "内存不足，无法读取图片像素"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:46
+#: configs/nls/messages/reliefppt.c:48
 msgid "内存不足，无法读取幻灯片对象"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:47
+#: configs/nls/messages/reliefppt.c:49
 msgid "内存不足，无法读取演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:48
+#: configs/nls/messages/reliefppt.c:50
 msgid "内存不足，无法读取演示文稿图片"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:49
+#: configs/nls/messages/reliefppt.c:51
 msgid "内存不足，无法读取演示文稿幻灯片"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:50
+#: configs/nls/messages/reliefppt.c:52
 msgid "内存不足，无法读取演示文稿文本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:51
+#: configs/nls/messages/reliefppt.c:53
 msgid "内存不足，无法返回恢复文件路径"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:52
+#: configs/nls/messages/reliefppt.c:54
 msgid "内存不足，无法返回恢复目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:53
+#: configs/nls/messages/reliefppt.c:55
 msgid "内存不足，无法返回演示文稿数据"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:54
+#: configs/nls/messages/reliefppt.c:56
 msgid "剪贴对象格式无效"
 msgstr ""
 
@@ -925,207 +1622,223 @@ msgstr ""
 msgid "单个文字簇超出文本框宽度"
 msgstr ""
 
-#: userland/apps/reliefppt/document.cpp:896
+#: userland/apps/reliefppt/document.cpp:975
 msgid "原文件已恢复"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:181
+#: userland/apps/reliefppt/model.cpp:186
 msgid "右侧内容"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:58
+#: configs/nls/messages/reliefppt.c:60
 msgid "图层操作无效"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:1136
+#: userland/apps/reliefppt/model.cpp:1481
 msgid "图片保存在演示文稿中"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:60
+#: configs/nls/messages/reliefppt.c:62
 msgid "图片尺寸或数据无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:61
+#: configs/nls/messages/reliefppt.c:63
 msgid "图片尺寸无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:62
+#: configs/nls/messages/reliefppt.c:64
 msgid "图片引用无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:63
+#: configs/nls/messages/reliefppt.c:65
 msgid "图片引用无效或内存不足"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:64
+#: configs/nls/messages/reliefppt.c:66
 msgid "图片或对象数量超限"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:1139
+#: userland/apps/reliefppt/model.cpp:1484
 msgid "图片数据已嵌入，无需保留来源文件。"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:66
+#: configs/nls/messages/reliefppt.c:68
 msgid "图片数据超限"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:67
+#: configs/nls/messages/reliefppt.c:69
 msgid "图片数据长度无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:68
+#: configs/nls/messages/reliefppt.c:70
 msgid "图片数量超限"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:166
+#: userland/apps/reliefppt/model.cpp:171
 msgid "在此输入内容"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:70
+#: configs/nls/messages/reliefppt.c:72
 msgid "备注文本无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:71
+#: configs/nls/messages/reliefppt.c:73
 msgid "对象属性无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:72
+#: configs/nls/messages/reliefppt.c:74
 msgid "对象数量超限"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:73
+#: configs/nls/messages/reliefppt.c:75
 msgid "对象文本超过长度限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:74
+#: configs/nls/messages/reliefppt.c:76
 msgid "对象编号已耗尽"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:75
+#: configs/nls/messages/reliefppt.c:77
 msgid "对象编号或修订号无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:76
+#: configs/nls/messages/reliefppt.c:78
 msgid "对象编号重复或无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:77
+#: configs/nls/messages/reliefppt.c:79
 msgid "对齐方式无效"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:175
+#: userland/apps/reliefppt/model.cpp:180
 msgid "左侧内容"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:79
+#: configs/nls/messages/reliefppt.c:81
 msgid "幻灯片备注超过长度限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:80
+#: configs/nls/messages/reliefppt.c:82
 msgid "幻灯片属性无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:81
+#: configs/nls/messages/reliefppt.c:205
+msgid "幻灯片换片时间无效"
+msgstr "幻灯片换片时间无效"
+
+#: configs/nls/messages/reliefppt.c:83
 msgid "幻灯片数量无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:82
+#: configs/nls/messages/reliefppt.c:206
+msgid "幻灯片母版或切换设置无效"
+msgstr "幻灯片母版或切换设置无效"
+
+#: configs/nls/messages/reliefppt.c:204
+msgid "幻灯片编号设置无效"
+msgstr "幻灯片编号设置无效"
+
+#: configs/nls/messages/reliefppt.c:84
 msgid "当前幻灯片对象数量超限"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:83
+#: configs/nls/messages/reliefppt.c:85
 msgid "当前幻灯片无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:84
+#: configs/nls/messages/reliefppt.c:86
 msgid "恢复文件不在私有恢复目录中"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:85
+#: configs/nls/messages/reliefppt.c:87
 msgid "恢复文件名过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:86
+#: configs/nls/messages/reliefppt.c:88
 msgid "恢复文件在扫描期间发生更改"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:87
+#: configs/nls/messages/reliefppt.c:89
 msgid "恢复文件已被其他进程使用"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:88
+#: configs/nls/messages/reliefppt.c:90
 msgid "恢复文件必须使用 .rppt 扩展名"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:89
+#: configs/nls/messages/reliefppt.c:91
 msgid "恢复文件必须是私有普通文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:90
+#: configs/nls/messages/reliefppt.c:92
 msgid "恢复文件路径为空"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:91
+#: configs/nls/messages/reliefppt.c:93
 msgid "恢复文件路径过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:92
+#: configs/nls/messages/reliefppt.c:94
 msgid "恢复目录必须属于当前用户"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:93
+#: configs/nls/messages/reliefppt.c:95
 msgid "恢复目录权限不够安全"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:94
+#: configs/nls/messages/reliefppt.c:96
 msgid "恢复锁必须是私有普通文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:95
+#: configs/nls/messages/reliefppt.c:97
 msgid "恢复锁文件名过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:96
+#: configs/nls/messages/reliefppt.c:27
+msgid "所选对象的跨度不足，无法均匀分布"
+msgstr "所选对象的跨度不足，无法均匀分布"
+
+#: configs/nls/messages/reliefppt.c:98
 msgid "打开期间演示文稿已发生更改"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:97
+#: configs/nls/messages/reliefppt.c:99
 msgid "找不到当前用户的状态目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:98
+#: configs/nls/messages/reliefppt.c:100
 msgid "撤销历史不可用"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:99
+#: configs/nls/messages/reliefppt.c:101
 msgid "撤销历史无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:100
+#: configs/nls/messages/reliefppt.c:102
 msgid "撤销历史超出内存限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:101
+#: configs/nls/messages/reliefppt.c:103
 msgid "撤销状态超出内存限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:102
+#: configs/nls/messages/reliefppt.c:104
 msgid "文件名无效或过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:103
+#: configs/nls/messages/reliefppt.c:105
 msgid "文件已在 ReliefPPT 外部更改，已保留原文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:104
+#: configs/nls/messages/reliefppt.c:106
 msgid "文件时间戳仅支持非符号链接的普通文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:105
+#: configs/nls/messages/reliefppt.c:107
 msgid "文件路径为空"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:106
+#: configs/nls/messages/reliefppt.c:108
 msgid "文件路径过长"
 msgstr ""
 
@@ -1133,7 +1846,7 @@ msgstr ""
 msgid "文字内容超出文本框高度"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:108
+#: configs/nls/messages/reliefppt.c:110
 msgid "文字对象不存在"
 msgstr ""
 
@@ -1161,7 +1874,7 @@ msgstr ""
 msgid "文本对象无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:115
+#: configs/nls/messages/reliefppt.c:117
 msgid "文本无效"
 msgstr ""
 
@@ -1169,147 +1882,147 @@ msgstr ""
 msgid "文本框没有可用排版区域"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:117
+#: configs/nls/messages/reliefppt.c:119
 msgid "文档信息文本无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:118
+#: configs/nls/messages/reliefppt.c:120
 msgid "文档大小超限"
 msgstr ""
 
-#: userland/apps/reliefppt/document.cpp:896
+#: userland/apps/reliefppt/document.cpp:975
 msgid "新目标已删除"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:120
+#: configs/nls/messages/reliefppt.c:122
 msgid "无法保留原文件权限"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:121
+#: configs/nls/messages/reliefppt.c:123
 msgid "无法关闭临时输出文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:122
+#: configs/nls/messages/reliefppt.c:124
 msgid "无法关闭原文件回滚副本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:123
+#: configs/nls/messages/reliefppt.c:125
 msgid "无法关闭恢复目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:124
+#: configs/nls/messages/reliefppt.c:126
 msgid "无法关闭演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:125
+#: configs/nls/messages/reliefppt.c:127
 msgid "无法关闭状态目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:126
+#: configs/nls/messages/reliefppt.c:128
 msgid "无法关闭现有保存文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:127
+#: configs/nls/messages/reliefppt.c:129
 msgid "无法写入临时输出文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:128
+#: configs/nls/messages/reliefppt.c:130
 msgid "无法写入原文件回滚副本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:129
+#: configs/nls/messages/reliefppt.c:131
 msgid "无法分配唯一临时文件名"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:130
+#: configs/nls/messages/reliefppt.c:132
 msgid "无法分配唯一恢复文件名"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:131
+#: configs/nls/messages/reliefppt.c:133
 msgid "无法创建临时文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:132
+#: configs/nls/messages/reliefppt.c:134
 msgid "无法创建原文件回滚副本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:133
+#: configs/nls/messages/reliefppt.c:135
 msgid "无法创建恢复文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:134
+#: configs/nls/messages/reliefppt.c:136
 msgid "无法创建撤销历史"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:135
+#: configs/nls/messages/reliefppt.c:137
 msgid "无法创建状态目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:136
+#: configs/nls/messages/reliefppt.c:138
 msgid "无法创建空白文档"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:137
+#: configs/nls/messages/reliefppt.c:139
 msgid "无法创建输出文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:138
+#: configs/nls/messages/reliefppt.c:140
 msgid "无法同步临时输出文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:139
+#: configs/nls/messages/reliefppt.c:141
 msgid "无法同步原文件回滚副本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:140
+#: configs/nls/messages/reliefppt.c:142
 msgid "无法同步原文件回滚目录项"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:141
+#: configs/nls/messages/reliefppt.c:143
 msgid "无法同步输出目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:142
+#: configs/nls/messages/reliefppt.c:144
 msgid "无法同步输出目录或删除新目标；目标文件可能仍存在"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:143
+#: configs/nls/messages/reliefppt.c:145
 msgid "无法同步输出目录或恢复原文件"
 msgstr ""
 
-#: userland/apps/reliefppt/document.cpp:911
+#: userland/apps/reliefppt/document.cpp:990
 msgid "无法同步输出目录或恢复原文件；回滚副本保留在同目录：%s"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:145
+#: configs/nls/messages/reliefppt.c:147
 msgid "无法复制幻灯片"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:146
+#: configs/nls/messages/reliefppt.c:148
 msgid "无法安全创建临时输出文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:147
+#: configs/nls/messages/reliefppt.c:149
 msgid "无法打开恢复文件锁"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:148
+#: configs/nls/messages/reliefppt.c:150
 msgid "无法打开文件系统根目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:149
+#: configs/nls/messages/reliefppt.c:151
 msgid "无法打开演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:150
+#: configs/nls/messages/reliefppt.c:152
 msgid "无法打开现有保存文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:151
+#: configs/nls/messages/reliefppt.c:153
 msgid "无法打开目标目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:152
+#: configs/nls/messages/reliefppt.c:154
 msgid "无法扫描恢复目录"
 msgstr ""
 
@@ -1317,194 +2030,234 @@ msgstr ""
 msgid "无法排版文字"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:154
+#: configs/nls/messages/reliefppt.c:156
 msgid "无法替换演示文稿文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:155
+#: configs/nls/messages/reliefppt.c:157
 msgid "无法检查恢复文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:156
+#: configs/nls/messages/reliefppt.c:158
 msgid "无法检查恢复目录"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:157
+#: configs/nls/messages/reliefppt.c:159
 msgid "无法检查文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:158
+#: configs/nls/messages/reliefppt.c:160
 msgid "无法检查演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:159
+#: configs/nls/messages/reliefppt.c:161
 msgid "无法检查现有保存文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:160
+#: configs/nls/messages/reliefppt.c:162
 msgid "无法添加幻灯片"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:161
+#: configs/nls/messages/reliefppt.c:163
 msgid "无法设置恢复文件权限"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:162
+#: configs/nls/messages/reliefppt.c:164
 msgid "无法设置恢复目录权限"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:163
+#: configs/nls/messages/reliefppt.c:165
 msgid "无法读取演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:164
+#: configs/nls/messages/reliefppt.c:166
 msgid "无法读取现有保存文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:165
+#: configs/nls/messages/reliefppt.c:167
 msgid "无法重新检查演示文稿"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:166
+#: configs/nls/messages/reliefppt.c:168
 msgid "无法重新检查现有保存文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:167
+#: configs/nls/messages/reliefppt.c:169
 msgid "无法锁定恢复文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:168
+#: configs/nls/messages/reliefppt.c:170
 msgid "更新对象编号无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:169
+#: configs/nls/messages/reliefppt.c:171
 msgid "更新对象编号重复"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:156
+#: configs/nls/messages/reliefppt.c:211
+msgid "替换结果超过文本框长度限制"
+msgstr "替换结果超过文本框长度限制"
+
+#: configs/nls/messages/reliefppt.c:210
+msgid "查找或替换文字无效"
+msgstr "查找或替换文字无效"
+
+#: userland/apps/reliefppt/model.cpp:161
 msgid "标题"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:1084
+#: userland/apps/reliefppt/model.cpp:1429
 msgid "欢迎使用 ReliefPPT"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:1095
+#: userland/apps/reliefppt/model.cpp:1440
 msgid "清晰表达每一个想法"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:173
+#: configs/nls/messages/reliefppt.c:175
 msgid "演示文稿作者字段超过长度限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:174
+#: configs/nls/messages/reliefppt.c:176
 msgid "演示文稿包含无效的 UTF-8 文本"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:175
+#: configs/nls/messages/reliefppt.c:177
 msgid "演示文稿包含未知对象类型或样式值"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:176
+#: configs/nls/messages/reliefppt.c:178
 msgid "演示文稿图片尺寸无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:177
+#: configs/nls/messages/reliefppt.c:179
 msgid "演示文稿图片数据长度无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:178
+#: configs/nls/messages/reliefppt.c:180
 msgid "演示文稿图片数量无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:179
+#: configs/nls/messages/reliefppt.c:181
 msgid "演示文稿对象数量无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:180
+#: configs/nls/messages/reliefppt.c:182
 msgid "演示文稿幻灯片数量无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:181
+#: configs/nls/messages/reliefppt.c:183
 msgid "演示文稿文件包含多余数据"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:182
+#: configs/nls/messages/reliefppt.c:184
 msgid "演示文稿文件大小无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:183
+#: configs/nls/messages/reliefppt.c:185
 msgid "演示文稿文件已截断"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:184
+#: configs/nls/messages/reliefppt.c:186
 msgid "演示文稿文件超过 96 MiB 限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:185
+#: configs/nls/messages/reliefppt.c:187
 msgid "演示文稿标题超过长度限制"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:186
+#: configs/nls/messages/reliefppt.c:188
 msgid "演示文稿签名、标志或长度无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:187
+#: configs/nls/messages/reliefppt.c:189
 msgid "演示文稿类型无效或文件超过 96 MiB"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:188
+#: configs/nls/messages/reliefppt.c:190
 msgid "演示文稿路径为空"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:189
+#: configs/nls/messages/reliefppt.c:191
 msgid "演示文稿路径过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:190
+#: configs/nls/messages/reliefppt.c:192
 msgid "状态目录包含无效路径段"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:191
+#: configs/nls/messages/reliefppt.c:193
 msgid "状态目录必须使用绝对路径"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:192
+#: configs/nls/messages/reliefppt.c:194
 msgid "状态目录路径过长"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:193
+#: configs/nls/messages/reliefppt.c:195
 msgid "状态路径包含符号链接或非目录文件"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:194
+#: configs/nls/messages/reliefppt.c:196
 msgid "现有输出文件超过 256 MiB 回滚保护限制"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:1112
+#: userland/apps/reliefppt/model.cpp:1457
 msgid "第二页介绍文字与形状。"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:196
+#: configs/nls/messages/reliefppt.c:198
 msgid "背景颜色无效"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:197
+#: configs/nls/messages/reliefppt.c:207
+msgid "请先设置幻灯片母版"
+msgstr "请先设置幻灯片母版"
+
+#: userland/apps/reliefppt/dialogs.cpp:229
+msgid "请先选择要添加动画的对象"
+msgstr "请先选择要添加动画的对象"
+
+#: configs/nls/messages/reliefppt.c:199
 msgid "读取演示文稿时文件被截断"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:198
+#: configs/nls/messages/reliefppt.c:200
 msgid "输出数据超过 256 MiB 限制"
 msgstr ""
 
-#: userland/apps/reliefppt/model.cpp:1086
+#: userland/apps/reliefppt/model.cpp:1431
 msgid "这是一个三页演示文稿示例。"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:200
+#: configs/nls/messages/reliefppt.c:202
 msgid "非图片对象包含图片引用"
 msgstr ""
 
-#: configs/nls/messages/reliefppt.c:201
+#: configs/nls/messages/reliefppt.c:203
 msgid "页面尺寸无效"
 msgstr ""
+
+#~ msgid "Usage: reliefppt [presentation.rppt]"
+#~ msgstr "用法：reliefppt [演示文稿.rppt]"
+
+#~ msgid "Appear on click"
+#~ msgstr "单击时出现"
+
+#~ msgid "Fly in from the left on click"
+#~ msgstr "单击时从左侧飞入"
+
+#~ msgid ""
+#~ "Selected objects animate from back to front. Use Next during the slide "
+#~ "show to reveal each object."
+#~ msgstr "所选对象从底层到顶层播放动画。放映时按前进键逐个揭示对象。"
+
+#~ msgid ""
+#~ "Arrow keys: change slide\n"
+#~ "B: black screen   Esc: return"
+#~ msgstr ""
+#~ "方向键：切换幻灯片\n"
+#~ "B：黑屏   Esc：返回编辑"
+
+#~ msgid "Order"
+#~ msgstr "图层顺序"

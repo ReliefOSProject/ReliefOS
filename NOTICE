@@ -30,6 +30,9 @@ Runtime, libraries, and applications
   source commit and checksum, and /usr/share/licenses/paru/LICENSE.
 * st: MIT/X Consortium License. See packages/arch/reliefos-st/PKGBUILD and
   /usr/share/licenses/reliefos-st/LICENSE.
+* Xorg fbdev and evdev drivers use MIT. See packages/arch/xf86-video-fbdev/PKGBUILD
+  and packages/arch/xf86-input-evdev/PKGBUILD for the pinned upstream sources,
+  and /usr/share/licenses/xf86-{video-fbdev,input-evdev}/COPYING.
 * PL Editor: MIT. See third_party/pl_editor/LICENSE.
 * minimp3: CC0-1.0/public-domain dedication. See third_party/minimp3/minimp3.h.
 * DoomGeneric: GPL-2.0-only. See third_party/doomgeneric/LICENSE.

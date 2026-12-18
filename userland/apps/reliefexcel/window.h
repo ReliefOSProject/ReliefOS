@@ -13,15 +13,17 @@
 namespace rx {
 class SheetGrid;
 enum class Command {
-    New, Open, Save, SaveAs, Import, Export, Template, Quit, Undo, Redo,
+    New, Open, Save, SaveAs, Import, Export, Print, Template, Quit, Undo, Redo,
     Cut, Copy, Paste, PasteValues, SelectAll, FillDown, FillRight,
+    ClearContents, ClearFormats, ClearAll, ConditionalFormatting,
     Bold, Italic, Size, TextColor, FillColor, Borders, NoBorders,
     AlignLeft, AlignCenter, AlignRight, Wrap, Merge, Unmerge,
-    General, Number, Percent, Currency,
-    InsertRow, DeleteRow, InsertColumn, DeleteColumn, AddSheet, DeleteSheet, RenameSheet, MoveLeft, MoveRight,
+    General, Number, Percent, Currency, Date, Time,
+    InsertRow, DeleteRow, InsertColumn, DeleteColumn, AddSheet, DuplicateSheet, DeleteSheet, RenameSheet, MoveLeft, MoveRight,
     AutoSum, Function, Recalculate, Formulas,
-    SortAscending, SortDescending, Filter, ClearFilter, Find, Replace,
-    FreezeRow, FreezeColumn, FreezeBoth, Unfreeze, Gridlines, Zoom
+    SortAscending, SortDescending, Filter, ClearFilter, GoTo, Find, Replace,
+    FillSeries, RemoveDuplicates, SplitText, DataValidation, PivotTable, RefreshPivot, EditPivot,
+    FreezeRow, FreezeColumn, FreezeBoth, Unfreeze, Gridlines, Zoom, Chart, SavedCharts
 };
 class ExcelWindow : public Fl_Double_Window {
     friend class SheetGrid;
@@ -54,7 +56,13 @@ class ExcelWindow : public Fl_Double_Window {
     void build_sheet_tabs();
     void select_ribbon(int index);
     void function_dialog();
+    bool go_to_range(const char *address);
     void data_dialog(bool filter, bool descending);
+    void fill_series_dialog();
+    void remove_duplicates_dialog();
+    void split_text_dialog();
+    void conditional_formatting_dialog(uint32_t sheet_id, Range selection);
+    void validation_dialog(uint32_t sheet_id, Range selection);
     void search_dialog(bool replace);
     bool find_next(const char *find, bool match_case);
     void template_book();

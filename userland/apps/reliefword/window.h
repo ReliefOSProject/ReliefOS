@@ -7,17 +7,22 @@
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Input_Choice.H>
 #include <FL/Fl_Input.H>
+#include <FL/Fl_Hold_Browser.H>
 #include <FL/Fl_Check_Button.H>
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Menu_Button.H>
 namespace rw {
 class PageView;
 enum class Command {
-    New,Open,Save,SaveAs,ImportText,ImportHtml,ExportText,ExportHtml,Example,Quit,
+    New,Open,Save,SaveAs,ImportText,ImportHtml,ExportText,ExportHtml,ExportPdf,Print,Properties,Example,Quit,
     Undo,Redo,Cut,Copy,Paste,PastePlain,SelectAll,Find,Replace,FindNext,ReplaceOne,ReplaceAll,
-    Bold,Italic,Underline,Strike,Font,Size,Color,Highlight,ClearFormat,Preset,
+    Bold,Italic,Underline,Strike,Font,Size,Color,Highlight,ClearFormat,CopyFormat,PasteFormat,Preset,
+    Lowercase,Uppercase,CapitalizeWords,ToggleCase,CycleCase,
     AlignLeft,AlignCenter,AlignRight,AlignJustify,Bullets,Numbering,Indent,Outdent,
-    Paragraph,PageSetup,PageBreak,Date,Ruler,Zoom,ZoomIn,ZoomOut,Zoom100,FitWidth,Count,About
+    Paragraph,PageSetup,PageBreak,Date,Symbol,InsertTable,InsertImage,EditObject,
+    Outline,Contents,RefreshContents,NewComment,Comments,TrackChanges,ReviewChanges,ReviewMarks,PreviousChange,NextChange,
+    Ruler,Marks,Zoom,ZoomIn,ZoomOut,Zoom100,FitWidth,FitPage,
+    GoToPage,GoToParagraph,PreviousPage,NextPage,Count,About
 };
 class WordWindow:public Fl_Double_Window {
     friend class PageView;
@@ -30,7 +35,17 @@ class WordWindow:public Fl_Double_Window {
     Fl_Box *status_=nullptr,*summary_=nullptr;
     Fl_Window *search_window_=nullptr;
     Fl_Input *find_=nullptr,*replacement_=nullptr;
-    Fl_Check_Button *match_case_=nullptr,*ruler_button_=nullptr;
+    Fl_Check_Button *match_case_=nullptr,*whole_word_=nullptr,*ruler_button_=nullptr,*marks_button_=nullptr;
+    Fl_Button *replace_one_button_=nullptr,*replace_all_button_=nullptr;
+    Fl_Button *paste_format_button_=nullptr;
+    Fl_Menu_Button *review_menu_=nullptr;
+    Fl_Hold_Browser *find_results_=nullptr;
+    Fl_Box *find_summary_=nullptr;
+    Array<SearchMatch> matches_;
+    uint64_t matches_revision_=0;
+    TextStyle copied_text_format_;
+    ParagraphStyle copied_paragraph_format_;
+    bool has_copied_format_=false;
     Document clipboard_;
     Text clipboard_text_,path_,import_path_,recovery_path_,recovered_from_;
     unsigned long clipboard_owner_=0;
@@ -45,9 +60,18 @@ class WordWindow:public Fl_Double_Window {
     bool choose_path(Text &,bool save,FileFormat format);
     void open_file(const char *,FileFormat format);
     void export_file(FileFormat format);
+    void print_document();
     void discard_recovery();
     void page_dialog(); void paragraph_dialog(); void search_dialog(bool replace);
-    void find_next(); void replace_one(); void replace_all();
+    void navigation_dialog(bool paragraph); void properties_dialog(); void symbol_dialog();
+    bool pdf_export_range(unsigned &first,unsigned &last);
+    void table_dialog(const Embedded *existing=nullptr);
+    void insert_image(); void edit_object();
+    void outline_dialog(); void insert_contents(bool refresh=false);
+    void comment_dialog(size_t index=SIZE_MAX); void review_dialog(bool edits);
+    void navigate_change(bool forward);
+    void find_next(); void find_all(); void clear_find_results(); void select_find_result();
+    void replace_one(); void replace_all();
     void example_document();
     static void dispatch(Fl_Widget *,void *);
     static void tab_cb(Fl_Widget *,void *);

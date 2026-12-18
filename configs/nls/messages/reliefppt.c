@@ -11,6 +11,7 @@ static const char *const reliefppt_messages[] = {
     N_("Could not encode the slide image"),
     N_("Export cancelled"),
     N_("HTML export is too large"),
+    N_("There are no visible slides"),
     N_("Not enough memory to export HTML"),
     N_("Could not read the image file"),
     N_("Image dimensions exceed the supported limit"),
@@ -23,6 +24,7 @@ static const char *const reliefppt_messages[] = {
 
 /* Native document diagnostics and built-in example text. */
 static const char *const reliefppt_document_messages[] = {
+    N_("所选对象的跨度不足，无法均匀分布"),
     N_("%s；%s"),
     N_("%s；%s，但恢复目录项同步失败：%s"),
     N_("I/O 错误"),
@@ -199,4 +201,12 @@ static const char *const reliefppt_document_messages[] = {
     N_("这是一个三页演示文稿示例。"),
     N_("非图片对象包含图片引用"),
     N_("页面尺寸无效"),
+    N_("幻灯片编号设置无效"),
+    N_("幻灯片换片时间无效"),
+    N_("幻灯片母版或切换设置无效"),
+    N_("请先设置幻灯片母版"),
+    N_("请先选择要添加动画的对象"),
+    N_("Could not build the PDF within the export size limit"),
+    N_("查找或替换文字无效"),
+    N_("替换结果超过文本框长度限制"),
 };

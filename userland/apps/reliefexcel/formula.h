@@ -2,6 +2,13 @@
 #define RELIEFEXCEL_FORMULA_H
 #include "model.h"
 namespace rx {
+struct FunctionInfo {
+    const char *name;
+    const char *signature;
+    const char *example;
+};
+size_t function_count();
+const FunctionInfo &function_info(size_t index); // index < function_count()
 Value evaluate(Workbook &book, uint32_t sheet, int row, int column);
 bool recalculate(Workbook &book, Progress progress = nullptr, void *context = nullptr);
 // Copy transformation: quoted strings remain untouched, $ locks the relevant axis.

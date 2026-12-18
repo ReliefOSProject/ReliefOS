@@ -1,8 +1,36 @@
 #include "layout.h"
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 namespace rw {
+
+size_t format_page_text(const Text &text,unsigned page,char *output,size_t capacity) {
+    if (!capacity) return 0;
+    const char *bytes = text.c_str();
+    char number[16];
+    const size_t digits = size_t(snprintf(number,sizeof(number),"%u",page + 1));
+    size_t used = 0;
+    for (size_t i = 0; i < text.size();) {
+        if (text.size() - i >= 6 && !memcmp(bytes + i,"{page}",6)) {
+            if (digits >= capacity - used) break;
+            memcpy(output + used,number,digits);
+            used += digits;
+            i += 6;
+            continue;
+        }
+        // Copy complete UTF-8 scalars when a display buffer is smaller than the text.
+        size_t end = i + 1;
+        while (end < text.size() && (uint8_t(bytes[end]) & 0xc0) == 0x80) ++end;
+        const size_t length = end - i;
+        if (length >= capacity - used) break;
+        memcpy(output + used,bytes + i,length);
+        used += length;
+        i = end;
+    }
+    output[used] = '\0';
+    return used;
+}
 
 namespace {
 
@@ -55,9 +83,11 @@ bool is_regional_indicator(uint32_t cp) {
 size_t cluster_end(const Document &doc, size_t start, size_t limit) {
     if (start >= limit) return start;
     size_t end = start + 1;
+    if (doc.chars[start].codepoint==ObjectMarker) return end;
     unsigned regional_count = is_regional_indicator(doc.chars[start].codepoint) ? 1 : 0;
     while (end < limit) {
         const uint32_t cp = doc.chars[end].codepoint;
+        if (cp==ObjectMarker) break;
         const uint32_t previous = doc.chars[end - 1].codepoint;
         if (is_extend(cp) || cp == 0x200d || previous == 0x200d) {
             if (is_regional_indicator(cp)) ++regional_count;
@@ -327,6 +357,17 @@ bool Layout::build(const Document &doc, Measure measure, void *context) {
     TextStyle fallback_style;
     for (size_t i = 0; i < doc.chars.size(); ++i) {
         const uint32_t cp = doc.chars[i].codepoint;
+        if (const Embedded *object=cp==ObjectMarker?doc.object_at(i):nullptr) {
+            const ParagraphStyle &p=doc.paragraphs[doc.paragraph_at(i)].style;
+            const float width=fmaxf(12,page.width-page.left-page.right-fmaxf(0,p.left_indent)-fmaxf(0,p.right_indent)-fmaxf(0,p.first_indent)-(p.list==ListKind::Plain?0:22));
+            const float height=fmaxf(8,printable_height/fmaxf(1,p.line_spacing/100.0f)-1);
+            if (object->kind==EmbeddedKind::Table) measured[i]={width,fminf(height,22.0f*object->height),0};
+            else {
+                const float scale=fminf(1,fminf(width/object->width,height/object->height));
+                measured[i]={object->width*scale,object->height*scale,0};
+            }
+            continue;
+        }
         if (cp == '\n' || cp == '\f') {
             measured[i] = Metrics{};
             continue;
@@ -491,6 +532,7 @@ bool Layout::build(const Document &doc, Measure measure, void *context) {
                 box.x = glyph_x;
                 box.y = line_y;
                 box.width = measured[i].advance;
+                box.height = measured[i].ascent+measured[i].descent;
                 box.line = line_index;
                 glyph_x += measured[i].advance;
             }

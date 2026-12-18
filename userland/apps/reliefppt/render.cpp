@@ -237,16 +237,22 @@ bool text_overflows(const Object &o) {
            lines.size() * o.style.font_size * 1.25f > o.rect.h - 16;
 }
 bool draw_slide(const Deck &deck, size_t index, int x, int y, float scale, const Array<Object> *preview,
-                Text *error_out) {
+                Text *error_out, const AnimationFrame *animation) {
     if (index >= deck.slides.size() || !isfinite(scale) || scale <= 0)
         return false;
     const Slide &slide = deck.slides[index];
+    const Slide *master = deck.master_for(index);
+    const uint32_t background = master && !slide.override_background ? master->background : slide.background;
     fl_push_clip(x, y, int(round(deck.width * scale)), int(round(deck.height * scale)));
-    fl_color(rgb(slide.background));
+    fl_color(rgb(background));
     fl_rectf(x, y, int(round(deck.width * scale)), int(round(deck.height * scale)));
     bool ok = true;
     Text error;
-    for (size_t i = 0; i < slide.objects.size(); ++i) {
+    if (master) {
+        for (size_t i = 0; ok && i < master->objects.size(); ++i)
+            ok = draw_object(deck, master->objects[i], x, y, scale, error);
+    }
+    for (size_t i = 0; ok && i < slide.objects.size(); ++i) {
         const Object *o = &slide.objects[i];
         if (preview)
             for (size_t p = 0; p < preview->size(); ++p)
@@ -254,50 +260,109 @@ bool draw_slide(const Deck &deck, size_t index, int x, int y, float scale, const
                     o = &(*preview)[p];
                     break;
                 }
-        if (!draw_object(deck, *o, x, y, scale, error)) {
-            ok = false;
-            break;
+        if (animation && o->animation != ObjectAnimation::Disabled) {
+            const float progress = animation->progress[i];
+            if (progress < 0) continue;
+            if (o->animation == ObjectAnimation::FlyIn && progress < 1) {
+                const float offset = deck.width * (1 - progress);
+                ok = draw_object(deck, *o, x - int(round(offset * scale)), y, scale, error);
+                continue;
+            }
         }
+        ok = draw_object(deck, *o, x, y, scale, error);
+    }
+    if (ok && deck.numbering != SlideNumbering::Disabled &&
+        (deck.numbering != SlideNumbering::AfterFirst || index != 0)) {
+        char label[20];
+        snprintf(label, sizeof(label), "%zu", index + 1);
+        fl_font(FL_HELVETICA, int(fmax(6, round(19 * scale))));
+        const int inset = int(fmax(2, round(12 * scale)));
+        const int pad = int(fmax(1, round(5 * scale)));
+        const int width = int(ceil(fl_width(label))) + 2 * pad;
+        const int height = fl_height() + pad;
+        const int X = x + int(round(deck.width * scale)) - inset - width;
+        const int Y = y + int(round(deck.height * scale)) - inset - height;
+        fl_color(rgb(background));
+        fl_rectf(X, Y, width, height);
+        const unsigned lightness = 299 * (background >> 16) + 587 * ((background >> 8) & 255) +
+            114 * (background & 255);
+        fl_color(lightness >= 128000 ? FL_BLACK : FL_WHITE);
+        fl_draw(label, X + pad, Y + height - fl_descent() - pad / 2);
     }
     fl_pop_clip();
     if (!ok && error_out)
         *error_out = error;
     return ok;
 }
-bool render_png(const Deck &deck, size_t index, Text &output, Text &error) {
-    if (index >= deck.slides.size() || !deck.validate(error))
-        return false;
+Fl_RGB_Image *render_slide_image(const Deck &deck, size_t index, float scale, Text &error) {
+    const double width = round(double(deck.width) * scale);
+    const double height = round(double(deck.height) * scale);
+    if (index >= deck.slides.size() || !isfinite(scale) || scale <= 0 ||
+        !isfinite(width) || !isfinite(height) || width < 1 || height < 1 ||
+        width > 4000 || height > 4000) {
+        error.set("Could not render the slide image");
+        return nullptr;
+    }
     Fl_Surface_Device *previous = Fl_Surface_Device::surface();
     Fl_RGB_Image *image = nullptr;
     {
-        Fl_Image_Surface surface(int(round(deck.width)), int(round(deck.height)));
+        Fl_Image_Surface surface(static_cast<int>(width), static_cast<int>(height));
         surface.set_current();
-        bool ok = draw_slide(deck, index, 0, 0, 1, nullptr, &error);
+        bool ok = draw_slide(deck, index, 0, 0, scale, nullptr, &error);
         if (ok)
             image = surface.image();
         previous->set_current();
         if (!ok)
-            return false;
+            return nullptr;
     }
     if (!image || !image->array) {
         delete image;
         error.set("Could not render the slide image");
-        return false;
+        return nullptr;
     }
+    return image;
+}
+bool render_png(const Deck &deck, size_t index, Text &output, Text &error, bool force_rgb) {
+    if (index >= deck.slides.size() || !deck.validate(error))
+        return false;
+    Fl_RGB_Image *image = render_slide_image(deck, index, 1, error);
+    if (!image)
+        return false;
     png_image png{};
     png.version = PNG_IMAGE_VERSION;
     png.width = image->w();
     png.height = image->h();
     png.format = image->d() == 4 ? PNG_FORMAT_RGBA : PNG_FORMAT_RGB;
+    const unsigned char *pixels = image->array;
+    int stride = image->ld();
+    unsigned char *rgb_pixels = nullptr;
+    if (force_rgb && image->d() == 4) {
+        const int source_stride = stride ? stride : image->w() * 4;
+        stride = image->w() * 3;
+        rgb_pixels = static_cast<unsigned char *>(malloc(size_t(stride) * image->h()));
+        if (!rgb_pixels) {
+            delete image;
+            error.set("Not enough memory to draw the image");
+            return false;
+        }
+        for (int y = 0; y < image->h(); ++y) {
+            const unsigned char *source = pixels + size_t(y) * source_stride;
+            unsigned char *row = rgb_pixels + size_t(y) * stride;
+            for (int x = 0; x < image->w(); ++x) memcpy(row + x * 3, source + x * 4, 3);
+        }
+        pixels = rgb_pixels;
+        png.format = PNG_FORMAT_RGB;
+    }
     png_alloc_size_t size = 0;
-    bool ok = png_image_write_to_memory(&png, nullptr, &size, 0, image->array, image->ld(), nullptr) != 0;
+    bool ok = png_image_write_to_memory(&png, nullptr, &size, 0, pixels, stride, nullptr) != 0;
     unsigned char *bytes = ok ? static_cast<unsigned char *>(malloc(size)) : nullptr;
     if (!bytes)
         ok = false;
     if (ok)
-        ok = png_image_write_to_memory(&png, bytes, &size, 0, image->array, image->ld(), nullptr) != 0 &&
+        ok = png_image_write_to_memory(&png, bytes, &size, 0, pixels, stride, nullptr) != 0 &&
              output.set(reinterpret_cast<char *>(bytes), size);
     free(bytes);
+    free(rgb_pixels);
     png_image_free(&png);
     delete image;
     if (!ok)
@@ -305,6 +370,13 @@ bool render_png(const Deck &deck, size_t index, Text &output, Text &error) {
     return ok;
 }
 bool render_html(const Deck &deck, Text &output, Text &error, ExportProgress progress, void *context) {
+    const size_t first = deck.visible_from(0), end = deck.slides.size();
+    unsigned total = 0;
+    for (size_t i = first; i < end; i = deck.visible_from(i + 1)) ++total;
+    if (!total) {
+        error.set("There are no visible slides");
+        return false;
+    }
     Array<char> out;
     bool ok =
         append(out, "<!doctype html><html lang=\"zh-CN\"><meta charset=\"utf-8\"><meta name=\"viewport\" "
@@ -318,20 +390,21 @@ bool render_html(const Deck &deck, Text &output, Text &error, ExportProgress pro
                "38px);display:flex;align-items:center;justify-content:center}img{max-width:100%;max-height:"
                "100%;object-fit:contain;display:none}img.active{display:block}footer{height:38px;display:"
                "flex;align-items:center;justify-content:center;gap:18px}button{font:inherit;color:inherit;"
-               "background:#293443;border:1px solid #667788;padding:3px 14px;cursor:pointer}</style><main>");
-    for (size_t i = 0; ok && i < deck.slides.size(); ++i) {
-        if (progress && !progress(context, unsigned(i), unsigned(deck.slides.size()))) {
+               "background:#293443;border:1px solid #667788;padding:3px 14px;cursor:pointer}</style>") &&
+        append(out, deck.loop_show ? "<main data-loop=\"1\">" : "<main data-loop=\"0\">");
+    unsigned done = 0;
+    for (size_t i = first; ok && i < end; i = deck.visible_from(i + 1), ++done) {
+        if (progress && !progress(context, done, total)) {
             error.set("Export cancelled");
             return false;
         }
         Text png;
         ok = render_png(deck, i, png, error);
-        char number[120];
-        snprintf(number, sizeof(number), "<img%s alt=\"Slide %zu\" src=\"data:image/png;base64,\"",
-                 i == 0 ? " class=\"active\"" : "", i + 1);
+        char number[160];
+        snprintf(number, sizeof(number), "<img%s alt=\"Slide %zu\" data-advance=\"%u\" src=\"data:image/png;base64,",
+                 i == first ? " class=\"active\"" : "", i + 1, unsigned(deck.slides[i].advance_seconds));
         // Keep the data URL in one attribute; no untrusted content enters script.
         if (ok) {
-            number[strlen(number) - 1] = 0;
             ok = append(out, number) && base64(out, png) && append(out, "\">");
         }
         if (out.size() > 256U * 1024U * 1024U) {
@@ -339,23 +412,72 @@ bool render_html(const Deck &deck, Text &output, Text &error, ExportProgress pro
             return false;
         }
     }
-    ok = ok &&
-         append(out, "</main><footer><button id=\"prev\" aria-label=\"Previous slide\">←</button><span "
-                     "id=\"count\"></span><button id=\"next\" aria-label=\"Next slide\">→</button><button "
-                     "id=\"full\">Full screen</button></footer><script>'use strict';const "
-                     "slides=Array.from(document.querySelectorAll('main img'));let n=0;function "
-                     "show(i){n=Math.max(0,Math.min(slides.length-1,i));slides.forEach((s,j)=>s.classList."
-                     "toggle('active',j===n));document.getElementById('count').textContent=(n+1)+' / "
-                     "'+slides.length;}document.getElementById('prev').onclick=()=>show(n-1);document."
-                     "getElementById('next').onclick=()=>show(n+1);document.getElementById('full').onclick=()"
-                     "=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else "
-                     "document.exitFullscreen?.();};document.addEventListener('keydown',e=>{if(['ArrowRight',"
-                     "'PageDown',' "
-                     "'].includes(e.key)){e.preventDefault();show(n+1);}if(['ArrowLeft','PageUp'].includes(e."
-                     "key)){e.preventDefault();show(n-1);}if(e.key==='Home')show(0);if(e.key==='End')show("
-                     "slides.length-1);if(e.key.toLowerCase()==='b')document.querySelector('main').style."
-                     "visibility=document.querySelector('main').style.visibility==='hidden'?'visible':'"
-                     "hidden';});show(0);</script></html>");
+    ok = ok && append(out, R"HTML(
+</main><footer>
+<button id="prev" aria-label="Previous slide">←</button><span id="count"></span>
+<button id="next" aria-label="Next slide">→</button>
+<button id="pause" hidden>Pause timing</button><button id="full">Full screen</button>
+</footer><script>
+'use strict';
+const stage = document.querySelector('main');
+const slides = Array.from(stage.querySelectorAll('img'));
+const pause = document.getElementById('pause');
+const loop = stage.dataset.loop === '1';
+const timed = slides.some(slide => Number(slide.dataset.advance) > 0);
+let n = 0, paused = false, timer = null, deadline = 0, remaining = 0;
+
+function schedule() {
+    if (timer !== null) {
+        clearTimeout(timer);
+        timer = null;
+        remaining = Math.max(0, deadline - performance.now());
+    }
+    if (paused || stage.style.visibility === 'hidden' || Number(slides[n].dataset.advance) === 0 ||
+        (!loop && n === slides.length - 1)) return;
+    deadline = performance.now() + remaining;
+    timer = setTimeout(() => { timer = null; show(n + 1); }, remaining);
+}
+
+function show(i) {
+    n = loop ? (i + slides.length) % slides.length : Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((slide, j) => slide.classList.toggle('active', j === n));
+    document.getElementById('count').textContent = (n + 1) + ' / ' + slides.length;
+    clearTimeout(timer);
+    timer = null;
+    remaining = Number(slides[n].dataset.advance) * 1000;
+    schedule();
+}
+
+function togglePause() {
+    if (!timed) return;
+    paused = !paused;
+    pause.textContent = paused ? 'Resume timing' : 'Pause timing';
+    schedule();
+}
+
+pause.hidden = !timed;
+pause.onclick = togglePause;
+document.getElementById('prev').onclick = () => show(n - 1);
+document.getElementById('next').onclick = () => show(n + 1);
+document.getElementById('full').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+};
+document.addEventListener('keydown', event => {
+    const key = event.key.toLowerCase();
+    if (key === ' ' && document.activeElement?.tagName === 'BUTTON') return;
+    if (['arrowright', 'pagedown', ' '].includes(key)) { event.preventDefault(); show(n + 1); }
+    if (['arrowleft', 'pageup'].includes(key)) { event.preventDefault(); show(n - 1); }
+    if (key === 'home') show(0);
+    if (key === 'end') show(slides.length - 1);
+    if (key === 'p') togglePause();
+    if (key === 'b') {
+        stage.style.visibility = stage.style.visibility === 'hidden' ? 'visible' : 'hidden';
+        schedule();
+    }
+});
+show(0);
+</script></html>)HTML");
     if (out.size() > 256U * 1024U * 1024U) {
         error.set("HTML export is too large");
         return false;

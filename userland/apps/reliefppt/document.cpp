@@ -3,6 +3,8 @@
 #endif
 
 #include "document.h"
+#include "pptx.h"
+#include "../shared/ooxml_package.h"
 #include <libintl.h>
 
 #include <errno.h>
@@ -14,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/file.h>
 #include <sys/syscall.h>
 #include <linux/fs.h>
@@ -29,7 +32,15 @@ constexpr size_t MaxAtomicWriteBytes = 256u * 1024u * 1024u;
 constexpr size_t MaxPathBytes = 4000;
 constexpr size_t MaxComponentBytes = 255;
 constexpr size_t HeaderBytes = 16;
-constexpr uint16_t NativeVersion = 1;
+constexpr uint16_t NativeVersion = 1, HiddenSlideVersion = 2, SlideNumberVersion = 3, ShowTimingVersion = 4;
+constexpr uint16_t EffectsVersion = 5;
+constexpr uint16_t AnimationTimingVersion = 6;
+constexpr uint16_t NumberingMask = 0x3, LoopShowFlag = 0x4;
+constexpr uint32_t SlideHidden = 0x80000000;
+constexpr uint32_t SlideMaster = 0x40000000, InheritMaster = 0x20000000, OverrideBackground = 0x10000000;
+constexpr unsigned TransitionShift = 26, AnimationShift = 6;
+constexpr uint32_t TransitionMask = 0x3u << TransitionShift;
+constexpr uint32_t MasterAndTransitionMask = SlideMaster | InheritMaster | OverrideBackground | TransitionMask;
 constexpr uint8_t ObjectStyleFlags = 0x3f;
 
 static_assert(sizeof(float) == 4, "ReliefPPT v1 requires 32-bit float");
@@ -148,11 +159,11 @@ struct ByteBuffer {
     }
 };
 
-bool append_object(ByteBuffer &bytes, const Object &object) {
+bool append_object(ByteBuffer &bytes, const Object &object, uint16_t version) {
     const uint8_t flags = (object.style.bold ? 1u : 0u) |
         (object.style.italic ? 2u : 0u) | (object.style.underline ? 4u : 0u) |
         (object.style.bullets ? 8u : 0u) | (object.style.filled ? 16u : 0u) |
-        (object.style.outlined ? 32u : 0u);
+        (object.style.outlined ? 32u : 0u) | (static_cast<uint8_t>(object.animation) << AnimationShift);
     return bytes.u32(object.id) && bytes.u8(static_cast<uint8_t>(object.kind)) &&
         bytes.u8(object.style.family) && bytes.u8(flags) &&
         bytes.u8(static_cast<uint8_t>(object.style.alignment)) &&
@@ -160,11 +171,32 @@ bool append_object(ByteBuffer &bytes, const Object &object) {
         bytes.f32(object.rect.w) && bytes.f32(object.rect.h) &&
         bytes.u32(object.style.text) && bytes.u32(object.style.fill) &&
         bytes.u32(object.style.stroke) && bytes.f32(object.style.font_size) &&
-        bytes.f32(object.style.line_width) && bytes.u32(object.asset) && bytes.string(object.text);
+        bytes.f32(object.style.line_width) && bytes.u32(object.asset) && bytes.string(object.text) &&
+        (version < AnimationTimingVersion ||
+         (bytes.u8(static_cast<uint8_t>(object.timing.trigger)) && bytes.u16(object.timing.order) &&
+          bytes.u16(object.timing.delay_ms) && bytes.u16(object.timing.duration_ms)));
+}
+
+uint16_t native_version(const Deck &deck) {
+    uint16_t version = deck.loop_show ? ShowTimingVersion :
+        deck.numbering != SlideNumbering::Disabled ? SlideNumberVersion : NativeVersion;
+    for (size_t s = 0; s < deck.slides.size(); ++s) {
+        const Slide &slide = deck.slides[s];
+        for (size_t i = 0; i < slide.objects.size(); ++i) {
+            if (slide.objects[i].timing.configured()) return AnimationTimingVersion;
+            if (slide.objects[i].animation != ObjectAnimation::Disabled) version = EffectsVersion;
+        }
+        if (slide.is_master || slide.inherits_master || slide.transition != SlideTransition::Disabled)
+            version = EffectsVersion;
+        if (slide.advance_seconds && version < ShowTimingVersion) version = ShowTimingVersion;
+        if (slide.hidden && version < HiddenSlideVersion) version = HiddenSlideVersion;
+    }
+    return version;
 }
 
 bool encode_native(const Deck &deck, Text &output, Text &error) {
     if (!deck.validate(error)) return false;
+    const uint16_t version = native_version(deck);
     ByteBuffer bytes;
     unsigned char header[HeaderBytes] = {'R', 'P', 'P', 'T', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     if (!bytes.append(header, sizeof(header)) || !bytes.f32(deck.width) ||
@@ -183,18 +215,24 @@ bool encode_native(const Deck &deck, Text &output, Text &error) {
         return set_error(error, "内存不足或幻灯片超出文件大小限制");
     for (size_t s = 0; s < deck.slides.size(); ++s) {
         const Slide &slide = deck.slides[s];
-        if (slide.objects.size() > UINT32_MAX || !bytes.u32(slide.background) ||
+        const uint32_t slide_flags = slide.background | (slide.hidden ? SlideHidden : 0) |
+            (slide.is_master ? SlideMaster : 0) | (slide.inherits_master ? InheritMaster : 0) |
+            (slide.override_background ? OverrideBackground : 0) |
+            (static_cast<uint32_t>(slide.transition) << TransitionShift);
+        if (slide.objects.size() > UINT32_MAX || !bytes.u32(slide_flags) ||
+            (version >= ShowTimingVersion && !bytes.u16(slide.advance_seconds)) ||
             !bytes.string(slide.notes) || !bytes.u32(static_cast<uint32_t>(slide.objects.size())))
             return set_error(error, "内存不足或幻灯片内容超出文件大小限制");
         for (size_t i = 0; i < slide.objects.size(); ++i)
-            if (!append_object(bytes, slide.objects[i]))
+            if (!append_object(bytes, slide.objects[i], version))
                 return set_error(error, "内存不足或幻灯片对象超出文件大小限制");
     }
     if (bytes.size < HeaderBytes || bytes.size > MaxFileBytes)
         return set_error(error, "演示文稿文件超过 96 MiB 限制");
     memcpy(bytes.data, "RPPT", 4);
-    store_u16(reinterpret_cast<unsigned char *>(bytes.data) + 4, NativeVersion);
-    store_u16(reinterpret_cast<unsigned char *>(bytes.data) + 6, 0);
+    const uint16_t flags = static_cast<uint16_t>(deck.numbering) | (deck.loop_show ? LoopShowFlag : 0);
+    store_u16(reinterpret_cast<unsigned char *>(bytes.data) + 4, version);
+    store_u16(reinterpret_cast<unsigned char *>(bytes.data) + 6, flags);
     store_u64(reinterpret_cast<unsigned char *>(bytes.data) + 8,
         static_cast<uint64_t>(bytes.size - HeaderBytes));
     if (!output.set(bytes.data, bytes.size))
@@ -253,15 +291,17 @@ struct Reader {
     }
 };
 
-bool read_object(Reader &reader, Object &object) {
-    uint8_t kind, family, flags, alignment;
+bool read_object(Reader &reader, Object &object, uint16_t version) {
+    uint8_t kind = 0, family = 0, flags = 0, alignment = 0;
     if (!reader.u32(object.id) || !reader.u8(kind) || !reader.u8(family) ||
         !reader.u8(flags) || !reader.u8(alignment)) return false;
+    const uint8_t animation = (flags & static_cast<uint8_t>(~ObjectStyleFlags)) >> AnimationShift;
     if (kind > static_cast<uint8_t>(Kind::Image) || family > 2 ||
-        (flags & static_cast<uint8_t>(~ObjectStyleFlags)) ||
+        (version < EffectsVersion && animation) || animation > static_cast<uint8_t>(ObjectAnimation::FlyIn) ||
         alignment > static_cast<uint8_t>(Alignment::Right))
         return set_error(*reader.error, "演示文稿包含未知对象类型或样式值");
     object.kind = static_cast<Kind>(kind);
+    object.animation = static_cast<ObjectAnimation>(animation);
     object.style.family = family;
     object.style.bold = (flags & 1u) != 0;
     object.style.italic = (flags & 2u) != 0;
@@ -277,6 +317,12 @@ bool read_object(Reader &reader, Object &object) {
         !reader.f32(object.style.line_width) || !reader.u32(object.asset) ||
         !reader.string(object.text, MaxTextBytes, "对象文本超过长度限制"))
         return false;
+    if (version >= AnimationTimingVersion) {
+        uint8_t trigger;
+        if (!reader.u8(trigger) || !reader.u16(object.timing.order) || !reader.u16(object.timing.delay_ms) ||
+            !reader.u16(object.timing.duration_ms)) return false;
+        object.timing.trigger = static_cast<AnimationTrigger>(trigger);
+    }
     return true;
 }
 
@@ -284,14 +330,23 @@ bool decode_native(const char *input, size_t length, Deck &output, Text &error) 
     if (!input || length < HeaderBytes || length > MaxFileBytes)
         return set_error(error, "演示文稿文件大小无效");
     const unsigned char *raw = reinterpret_cast<const unsigned char *>(input);
-    if (memcmp(raw, "RPPT", 4) || load_u16(raw + 6) != 0 ||
-        load_u64(raw + 8) != static_cast<uint64_t>(length - HeaderBytes))
+    if (memcmp(raw, "RPPT", 4) || load_u64(raw + 8) != static_cast<uint64_t>(length - HeaderBytes))
         return set_error(error, "演示文稿签名、标志或长度无效");
-    if (load_u16(raw + 4) != NativeVersion)
+    const uint16_t version = load_u16(raw + 4);
+    if (version < NativeVersion || version > AnimationTimingVersion)
         return set_error(error, "不支持此原生演示文稿版本");
+    const uint16_t flags = load_u16(raw + 6);
+    const uint16_t numbering = flags & NumberingMask;
+    if ((version < SlideNumberVersion && flags != 0) ||
+        (version == SlideNumberVersion && (numbering == 0 || flags != numbering)) ||
+        (version >= ShowTimingVersion && (flags & ~(NumberingMask | LoopShowFlag))) ||
+        numbering > static_cast<uint16_t>(SlideNumbering::AfterFirst))
+        return set_error(error, "演示文稿签名、标志或长度无效");
 
     Deck candidate;
     if (!candidate.init()) return set_error(error, "内存不足，无法创建演示文稿");
+    candidate.numbering = static_cast<SlideNumbering>(numbering);
+    candidate.loop_show = (flags & LoopShowFlag) != 0;
     Reader reader{raw + HeaderBytes, length - HeaderBytes, 0, &error};
     if (!reader.f32(candidate.width) || !reader.f32(candidate.height) ||
         !reader.u32(candidate.next_id) || !reader.u64(candidate.revision) ||
@@ -327,26 +382,38 @@ bool decode_native(const char *input, size_t length, Deck &output, Text &error) 
     }
 
     if (!reader.u32(count)) return false;
-    if (!count || count > MaxSlides || count > (reader.size - reader.at) / 12)
+    const size_t slide_record_bytes = version >= ShowTimingVersion ? 14 : 12;
+    if (!count || count > MaxSlides || count > (reader.size - reader.at) / slide_record_bytes)
         return set_error(error, "演示文稿幻灯片数量无效");
     if (!candidate.slides.resize(0) || !candidate.slides.reserve(count))
         return set_error(error, "内存不足，无法读取演示文稿幻灯片");
     size_t object_total = 0;
     for (uint32_t s = 0; s < count; ++s) {
         Slide slide;
-        uint32_t object_count;
-        if (!reader.u32(slide.background) ||
+        uint32_t object_count, background;
+        if (!reader.u32(background) ||
+            (version >= ShowTimingVersion && !reader.u16(slide.advance_seconds)) ||
             !reader.string(slide.notes, MaxNotesBytes, "幻灯片备注超过长度限制") ||
             !reader.u32(object_count)) return false;
+        slide.hidden = version >= HiddenSlideVersion && (background & SlideHidden);
+        slide.background = background & ~(slide.hidden ? SlideHidden : 0);
+        if (version >= EffectsVersion) {
+            slide.is_master = (background & SlideMaster) != 0;
+            slide.inherits_master = (background & InheritMaster) != 0;
+            slide.override_background = (background & OverrideBackground) != 0;
+            slide.transition = static_cast<SlideTransition>((background & TransitionMask) >> TransitionShift);
+            slide.background &= ~MasterAndTransitionMask;
+        }
+        const size_t object_record_bytes = version >= AnimationTimingVersion ? 59 : 52;
         if (object_count > MaxObjectsPerSlide || object_count > MaxObjects - object_total ||
-            object_count > (reader.size - reader.at) / 52)
+            object_count > (reader.size - reader.at) / object_record_bytes)
             return set_error(error, "演示文稿对象数量无效");
         object_total += object_count;
         if (!slide.objects.reserve(object_count))
             return set_error(error, "内存不足，无法读取幻灯片对象");
         for (uint32_t i = 0; i < object_count; ++i) {
             Object object;
-            if (!read_object(reader, object)) return false;
+            if (!read_object(reader, object, version)) return false;
             if (!slide.objects.push(static_cast<Object &&>(object)))
                 return set_error(error, "内存不足，无法保存幻灯片对象");
         }
@@ -760,6 +827,18 @@ bool decode_deck(const char *bytes, size_t length, Deck &out, Text &error) {
 bool load_deck(const char *path, Deck &out, Text &error) {
     if (!path || !*path) return set_error(error, "演示文稿路径为空");
     if (strlen(path) > MaxPathBytes) return set_error(error, "演示文稿路径过长");
+    const char *extension=strrchr(path,'.');
+    if(extension&&!strcasecmp(extension,".pptx")) {
+        reliefos::ooxml::Package package;
+        char detail[192]{};
+        if(!package.read_path(path,MaxFileBytes,detail,sizeof(detail))) return set_error(error,detail);
+        Deck candidate;
+        if(!decode_pptx(package,candidate,error)) return false;
+        if(!candidate.validate(error)) return false;
+        out.swap(candidate);
+        error.clear();
+        return true;
+    }
     int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK);
     if (fd < 0) return set_errno_error(error, "无法打开演示文稿");
     struct stat before;
@@ -932,6 +1011,15 @@ bool atomic_write(const char *path, const char *bytes, size_t length, Text &erro
 }
 
 bool save_deck(const char *path, const Deck &deck, Text &error, const FileStamp *expected) {
+    const char *extension=path?strrchr(path,'.'):nullptr;
+    if(extension&&!strcasecmp(extension,".pptx")) {
+        reliefos::ooxml::Package package;
+        reliefos::ooxml::Bytes bytes;
+        char detail[192]{};
+        if(!encode_pptx(deck,package,error)) return false;
+        if(!package.write_memory(bytes,detail,sizeof(detail))) return set_error(error,detail);
+        return atomic_write(path,reinterpret_cast<const char *>(bytes.data),bytes.size,error,expected);
+    }
     Text encoded;
     if (!encode_native(deck, encoded, error)) return false;
     return atomic_write(path, encoded.c_str(), encoded.size(), error, expected);

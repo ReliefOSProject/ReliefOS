@@ -1,4 +1,5 @@
 #include "model.h"
+#include <algorithm>
 #include <libintl.h>
 #include <math.h>
 #include <stdint.h>
@@ -85,11 +86,14 @@ bool same_style(const Style &a, const Style &b) {
 
 bool same_object(const Object &a, const Object &b) {
     return a.id == b.id && a.kind == b.kind && same_rect(a.rect, b.rect) &&
-        same_style(a.style, b.style) && a.text == b.text && a.asset == b.asset;
+        same_style(a.style, b.style) && a.text == b.text && a.asset == b.asset && a.animation == b.animation &&
+        a.timing == b.timing;
 }
 
 bool same_slide(const Slide &a, const Slide &b) {
-    if (a.background != b.background || a.notes != b.notes ||
+    if (a.background != b.background || a.hidden != b.hidden || a.advance_seconds != b.advance_seconds ||
+        a.transition != b.transition || a.is_master != b.is_master || a.inherits_master != b.inherits_master ||
+        a.override_background != b.override_background || a.notes != b.notes ||
         a.objects.size() != b.objects.size()) return false;
     for (size_t i = 0; i < a.objects.size(); ++i)
         if (!same_object(a.objects[i], b.objects[i])) return false;
@@ -102,7 +106,8 @@ bool same_asset(const Asset &a, const Asset &b) {
 
 bool same_deck_content(const Deck &a, const Deck &b) {
     if (a.width != b.width || a.height != b.height || a.next_id != b.next_id ||
-        a.title != b.title || a.author != b.author || a.slides.size() != b.slides.size() ||
+        a.numbering != b.numbering || a.loop_show != b.loop_show || a.title != b.title || a.author != b.author ||
+        a.slides.size() != b.slides.size() ||
         a.assets.size() != b.assets.size()) return false;
     for (size_t i = 0; i < a.slides.size(); ++i)
         if (!same_slide(a.slides[i], b.slides[i])) return false;
@@ -307,9 +312,74 @@ bool Slide::clone_from(const Slide &other) {
     if (!objects.clone_from(other.objects)) return false;
     Text notes(other.notes);
     background = other.background;
+    hidden = other.hidden;
+    is_master = other.is_master;
+    inherits_master = other.inherits_master;
+    override_background = other.override_background;
+    advance_seconds = other.advance_seconds;
+    transition = other.transition;
     this->notes = static_cast<Text &&>(notes);
     this->objects.swap(objects);
     return true;
+}
+
+size_t Slide::animation_count() const {
+    size_t count = 0;
+    for (size_t i = 0; i < objects.size(); ++i)
+        if (objects[i].animation != ObjectAnimation::Disabled) ++count;
+    return count;
+}
+
+ObjectAnimation Slide::animation_at(size_t index) const {
+    size_t ordered[MaxObjectsPerSlide];
+    const size_t count = animation_indices(ordered);
+    return index < count ? objects[ordered[index]].animation : ObjectAnimation::Disabled;
+}
+
+size_t Slide::animation_indices(size_t (&ordered)[MaxObjectsPerSlide]) const {
+    size_t count = 0;
+    for (size_t i = 0; i < objects.size(); ++i) {
+        if (objects[i].animation != ObjectAnimation::Disabled && count < MaxObjectsPerSlide) ordered[count++] = i;
+    }
+    std::sort(ordered, ordered + count, [&](size_t a, size_t b) {
+        const unsigned left = objects[a].timing.order ? objects[a].timing.order : MaxObjectsPerSlide + 1;
+        const unsigned right = objects[b].timing.order ? objects[b].timing.order : MaxObjectsPerSlide + 1;
+        return left == right ? a < b : left < right;
+    });
+    return count;
+}
+
+void AnimationPlan::build(const Slide &slide) {
+    size_t ordered[MaxObjectsPerSlide];
+    count = slide.animation_indices(ordered);
+    group_count = 1;
+    groups[0] = {};
+    for (size_t i = 0; i < count; ++i) {
+        const Object &object = slide.objects[ordered[i]];
+        const AnimationTiming &timing = object.timing;
+        if (timing.trigger == AnimationTrigger::OnClick) groups[group_count++] = {i, 0, 0};
+        Group &group = groups[group_count - 1];
+        uint32_t start = timing.delay_ms;
+        if (group.count) {
+            const Cue &prior = cues[i - 1];
+            start += timing.trigger == AnimationTrigger::WithPrevious ? prior.start_ms : prior.end_ms;
+        }
+        const uint32_t end = start + (object.animation == ObjectAnimation::FlyIn ? timing.duration_ms : 0);
+        cues[i] = {ordered[i], start, end};
+        ++group.count;
+        group.total_ms = std::max(group.total_ms, end);
+    }
+}
+
+void AnimationPlan::frame(size_t group_index, uint32_t elapsed, float (&progress)[MaxObjectsPerSlide]) const {
+    std::fill(progress, progress + MaxObjectsPerSlide, -1.f);
+    const Group &group = groups[group_index];
+    for (size_t i = 0; i < group.first; ++i) progress[cues[i].object] = 1;
+    for (size_t i = group.first; i < group.first + group.count; ++i) {
+        const Cue &cue = cues[i];
+        if (elapsed < cue.start_ms) continue;
+        progress[cue.object] = elapsed >= cue.end_ms ? 1.f : float(elapsed - cue.start_ms) / (cue.end_ms - cue.start_ms);
+    }
 }
 
 void Deck::swap(Deck &other) noexcept {
@@ -317,6 +387,8 @@ void Deck::swap(Deck &other) noexcept {
     const float old_height = height; height = other.height; other.height = old_height;
     const uint32_t old_next = next_id; next_id = other.next_id; other.next_id = old_next;
     const uint64_t old_revision = revision; revision = other.revision; other.revision = old_revision;
+    std::swap(numbering, other.numbering);
+    std::swap(loop_show, other.loop_show);
     Text old_title(static_cast<Text &&>(title));
     title = static_cast<Text &&>(other.title);
     other.title = static_cast<Text &&>(old_title);
@@ -325,6 +397,44 @@ void Deck::swap(Deck &other) noexcept {
     other.author = static_cast<Text &&>(old_author);
     slides.swap(other.slides);
     assets.swap(other.assets);
+}
+
+size_t Deck::visible_from(size_t first) const {
+    while (first < slides.size() && slides[first].hidden) ++first;
+    return first < slides.size() ? first : slides.size();
+}
+
+size_t Deck::visible_before(size_t limit) const {
+    size_t at = std::min(limit, slides.size());
+    while (at > 0)
+        if (!slides[--at].hidden) return at;
+    return slides.size();
+}
+
+size_t Deck::next_in_show(size_t index) const {
+    if (index >= slides.size()) return slides.size();
+    const size_t next = visible_from(index + 1);
+    return next == slides.size() && loop_show ? visible_from(0) : next;
+}
+
+size_t Deck::previous_in_show(size_t index) const {
+    const size_t prior = visible_before(index);
+    if (prior < slides.size()) return prior;
+    if (loop_show && index < slides.size()) {
+        const size_t last = visible_before(slides.size());
+        if (last < slides.size()) return last;
+    }
+    return index;
+}
+
+const Slide *Deck::master_slide() const {
+    for (size_t i = 0; i < slides.size(); ++i)
+        if (slides[i].is_master) return &slides[i];
+    return nullptr;
+}
+
+const Slide *Deck::master_for(size_t index) const {
+    return index < slides.size() && slides[index].inherits_master ? master_slide() : nullptr;
 }
 
 bool Deck::init() {
@@ -345,6 +455,8 @@ bool Deck::clone_from(const Deck &other) {
     next.height = other.height;
     next.next_id = other.next_id;
     next.revision = other.revision;
+    next.numbering = other.numbering;
+    next.loop_show = other.loop_show;
     next.title = other.title;
     next.author = other.author;
     if (!next.slides.reserve(other.slides.size()) || !next.assets.reserve(other.assets.size())) return false;
@@ -376,6 +488,7 @@ bool Deck::validate(Text &error) const {
     if (!isfinite(width) || !isfinite(height) || width < 240 || height < 240 ||
         width > 4000 || height > 4000) return set_error(error, "页面尺寸无效");
     if (slides.empty() || slides.size() > MaxSlides) return set_error(error, "幻灯片数量无效");
+    if (numbering > SlideNumbering::AfterFirst) return set_error(error, "幻灯片编号设置无效");
     if (assets.size() > MaxAssets) return set_error(error, "图片数量超限");
     if (!next_id || !revision) return set_error(error, "对象编号或修订号无效");
     if (title.size() > MaxTextBytes || author.size() > MaxTextBytes ||
@@ -402,10 +515,16 @@ bool Deck::validate(Text &error) const {
     if (byte_count > MaxFileBytes) return set_error(error, "文档大小超限");
 
     size_t id_bytes = 0;
+    const Slide *master = master_slide();
     for (size_t s = 0; s < slides.size(); ++s) {
         const Slide &slide = slides[s];
         if (slide.background > 0xffffff || slide.objects.size() > MaxObjectsPerSlide)
             return set_error(error, "幻灯片属性无效");
+        if (slide.advance_seconds > MaxSlideAdvanceSeconds)
+            return set_error(error, "幻灯片换片时间无效");
+        if (slide.transition > SlideTransition::Push || (slide.is_master && (&slide != master || slide.inherits_master)) ||
+            (slide.inherits_master && !master) || (slide.override_background && !slide.inherits_master))
+            return set_error(error, "幻灯片母版或切换设置无效");
         if (slide.objects.size() > MaxObjects - object_count)
             return set_error(error, "对象数量超限");
         object_count += slide.objects.size();
@@ -416,7 +535,10 @@ bool Deck::validate(Text &error) const {
             const Object &object = slide.objects[i];
             if (!object.id || object.id == UINT32_MAX || !valid_rect(object.rect, width, height) ||
                 !valid_style(object.style) || !valid_utf8(object.text.c_str(), object.text.size()) ||
-                object.text.size() > MaxTextBytes ||
+                object.text.size() > MaxTextBytes || object.animation > ObjectAnimation::FlyIn ||
+                object.timing.trigger > AnimationTrigger::AfterPrevious || object.timing.order > MaxObjectsPerSlide ||
+                object.timing.delay_ms > MaxAnimationTime || object.timing.duration_ms > MaxAnimationTime ||
+                !object.timing.duration_ms || (object.animation == ObjectAnimation::Disabled && object.timing.configured()) ||
                 static_cast<unsigned>(object.kind) > static_cast<unsigned>(Kind::Image))
                 return set_error(error, "对象属性无效");
             if (object.kind == Kind::Image) {
@@ -639,6 +761,7 @@ bool Editor::add_slide(Layout layout) {
     Deck candidate;
     if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
     Slide slide;
+    slide.inherits_master = candidate.master_slide() != nullptr;
     if (!make_layout_slide(layout, candidate, slide) || !candidate.slides.push(static_cast<Slide &&>(slide)))
         return set_error(error, "无法添加幻灯片");
     Array<uint32_t> empty;
@@ -652,6 +775,10 @@ bool Editor::duplicate_slide() {
     if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
     Slide duplicate;
     if (!duplicate.clone_from(candidate.slides[current])) return set_error(error, "内存不足");
+    if (duplicate.is_master) {
+        duplicate.is_master = false;
+        duplicate.hidden = false;
+    }
     for (size_t i = 0; i < duplicate.objects.size(); ++i) {
         uint32_t id = 0;
         if (!next_id(candidate, id)) return set_error(error, "对象编号已耗尽");
@@ -672,6 +799,12 @@ bool Editor::delete_slide() {
         candidate.slides[0] = static_cast<Slide &&>(blank);
         candidate.assets.clear();
     } else {
+        if (candidate.slides[current].is_master) {
+            for (size_t i = 0; i < candidate.slides.size(); ++i) {
+                candidate.slides[i].inherits_master = false;
+                candidate.slides[i].override_background = false;
+            }
+        }
         candidate.slides.erase(current);
         if (!compact_assets(candidate)) return set_error(error, "内存不足");
     }
@@ -703,6 +836,89 @@ bool Editor::move_slide(int delta) {
         --at;
     }
     return commit_with_state(static_cast<Deck &&>(candidate), static_cast<size_t>(target), selected);
+}
+
+bool Editor::set_slide_hidden(bool hidden) {
+    if (current >= deck.slides.size()) return set_error(error, "当前幻灯片无效");
+    if (deck.slides[current].hidden == hidden) { error.clear(); return true; }
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    candidate.slides[current].hidden = hidden;
+    return commit_with_state(static_cast<Deck &&>(candidate), current, selected);
+}
+
+bool Editor::set_show_timing(uint16_t seconds, bool all_slides, bool loop) {
+    if (current >= deck.slides.size() || seconds > MaxSlideAdvanceSeconds)
+        return set_error(error, "幻灯片换片时间无效");
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    candidate.loop_show = loop;
+    if (all_slides) {
+        for (size_t i = 0; i < candidate.slides.size(); ++i)
+            candidate.slides[i].advance_seconds = seconds;
+    } else {
+        candidate.slides[current].advance_seconds = seconds;
+    }
+    return commit(static_cast<Deck &&>(candidate));
+}
+
+bool Editor::set_master(MasterAction action) {
+    if (current >= deck.slides.size() || action > MasterAction::Remove)
+        return set_error(error, "幻灯片母版或切换设置无效");
+    if ((action == MasterAction::InheritCurrent || action == MasterAction::InheritAll) && !deck.master_slide())
+        return set_error(error, "请先设置幻灯片母版");
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    Slide &current_slide = candidate.slides[current];
+    if (action == MasterAction::UseCurrent || action == MasterAction::Remove) {
+        for (size_t i = 0; i < candidate.slides.size(); ++i) {
+            Slide &slide = candidate.slides[i];
+            slide.is_master = false;
+            if (action == MasterAction::Remove) slide.inherits_master = slide.override_background = false;
+        }
+        if (action == MasterAction::UseCurrent) {
+            current_slide.is_master = current_slide.hidden = true;
+            current_slide.inherits_master = current_slide.override_background = false;
+        }
+    } else if (action == MasterAction::InheritAll) {
+        for (size_t i = 0; i < candidate.slides.size(); ++i) {
+            Slide &slide = candidate.slides[i];
+            slide.inherits_master = !slide.is_master;
+            slide.override_background = false;
+        }
+    } else {
+        current_slide.inherits_master = action == MasterAction::InheritCurrent && !current_slide.is_master;
+        current_slide.override_background = false;
+    }
+    return commit(static_cast<Deck &&>(candidate));
+}
+
+bool Editor::set_animation(ObjectAnimation animation, AnimationTiming timing) {
+    if (current >= deck.slides.size() || animation > ObjectAnimation::FlyIn)
+        return set_error(error, "对象属性无效");
+    if (selected.empty()) return set_error(error, "请先选择要添加动画的对象");
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    Slide &slide = candidate.slides[current];
+    for (size_t i = 0; i < slide.objects.size(); ++i) {
+        Object &object = slide.objects[i];
+        if (!selected_id(selected, object.id)) continue;
+        const uint16_t order = object.timing.order;
+        object.animation = animation;
+        object.timing = animation == ObjectAnimation::Disabled ? AnimationTiming{} : timing;
+        if (animation != ObjectAnimation::Disabled) object.timing.order = order;
+    }
+    return commit(static_cast<Deck &&>(candidate));
+}
+
+bool Editor::set_transition(SlideTransition transition, bool all_slides) {
+    if (current >= deck.slides.size() || transition > SlideTransition::Push)
+        return set_error(error, "幻灯片母版或切换设置无效");
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    for (size_t i = 0; i < candidate.slides.size(); ++i)
+        if (all_slides || i == current) candidate.slides[i].transition = transition;
+    return commit(static_cast<Deck &&>(candidate));
 }
 
 bool Editor::insert_object(Object object, uint32_t *new_id) {
@@ -916,6 +1132,89 @@ bool Editor::set_text(uint32_t id, const char *bytes, size_t length) {
     return commit_with_state(static_cast<Deck &&>(candidate), current, selected);
 }
 
+TextMatch Editor::find_text(const Text &query, size_t first_slide, TextMatch from, bool wrap) const {
+    const size_t slides = deck.slides.size();
+    if (query.empty() || query.size() > MaxTextBytes || !valid_utf8(query.c_str(), query.size()) || !slides)
+        return {};
+    const size_t start = from.slide < slides ? from.slide : std::min(first_slide, slides - 1);
+    const size_t pages = wrap ? slides + (from.object ? 1 : 0) : slides - start;
+    for (size_t step = 0; step < pages; ++step) {
+        const size_t page = (start + step) % slides;
+        const Array<Object> &objects = deck.slides[page].objects;
+        size_t begin = 0;
+        if (!step && page == from.slide && from.object) {
+            while (begin < objects.size() && objects[begin].id != from.object) ++begin;
+            if (begin == objects.size()) begin = 0;
+        }
+        for (size_t i = begin; i < objects.size(); ++i) {
+            const Object &object = objects[i];
+            if (object.kind != Kind::Text) continue;
+            const size_t offset = !step && page == from.slide && object.id == from.object ? from.offset : 0;
+            if (offset > object.text.size() || query.size() > object.text.size() - offset) continue;
+            const char *text = object.text.c_str();
+            if (const char *hit = strstr(text + offset, query.c_str()))
+                return {page, object.id, size_t(hit - text)};
+        }
+    }
+    return {};
+}
+
+bool Editor::replace_text(const Text &query, const Text &replacement, size_t &count, const TextMatch *match) {
+    count = 0;
+    if (query.empty() || query.size() > MaxTextBytes || replacement.size() > MaxTextBytes ||
+        !valid_utf8(query.c_str(), query.size()) || !valid_utf8(replacement.c_str(), replacement.size()))
+        return set_error(error, "查找或替换文字无效");
+    if (match && match->slide >= deck.slides.size()) {
+        error.clear();
+        return true;
+    }
+    const size_t first = match ? match->slide : 0;
+    const size_t end = match ? first + 1 : deck.slides.size();
+    const bool changes_text = query != replacement;
+    size_t found = 0;
+    Deck candidate;
+    char buffer[MaxTextBytes];
+    for (size_t page = first; page < end; ++page) {
+        const Array<Object> &objects = deck.slides[page].objects;
+        for (size_t i = 0; i < objects.size(); ++i) {
+            const Object &object = objects[i];
+            if (object.kind != Kind::Text || (match && object.id != match->object)) continue;
+            const char *cursor = object.text.c_str();
+            const char *end_text = cursor + object.text.size();
+            const size_t offset = match ? match->offset : 0;
+            if (offset > object.text.size() || query.size() > object.text.size() - offset) continue;
+            const char *hit = strstr(cursor + offset, query.c_str());
+            if (!hit || (match && hit != cursor + offset)) continue;
+            size_t used = 0;
+            do {
+                if (changes_text) {
+                    const size_t prefix = size_t(hit - cursor);
+                    if (prefix > MaxTextBytes - used || replacement.size() > MaxTextBytes - used - prefix)
+                        return set_error(error, "替换结果超过文本框长度限制");
+                    memcpy(buffer + used, cursor, prefix);
+                    memcpy(buffer + used + prefix, replacement.c_str(), replacement.size());
+                    used += prefix + replacement.size();
+                }
+                ++found;
+                cursor = hit + query.size();
+                hit = match ? nullptr : strstr(cursor, query.c_str());
+            } while (hit);
+            if (!changes_text) continue;
+            const size_t tail = size_t(end_text - cursor);
+            if (tail > MaxTextBytes - used) return set_error(error, "替换结果超过文本框长度限制");
+            memcpy(buffer + used, cursor, tail);
+            if ((candidate.slides.empty() && !candidate.clone_from(deck)) ||
+                !candidate.slides[page].objects[i].text.set(buffer, used + tail))
+                return set_error(error, "内存不足");
+        }
+    }
+    if (!candidate.slides.empty() && !commit_with_state(static_cast<Deck &&>(candidate), current, selected))
+        return false;
+    error.clear();
+    count = found;
+    return true;
+}
+
 bool Editor::set_notes(const char *bytes, size_t length) {
     if (current >= deck.slides.size()) return set_error(error, "当前幻灯片无效");
     if ((!bytes && length) || length > MaxNotesBytes || !valid_utf8(bytes, length))
@@ -931,7 +1230,15 @@ bool Editor::set_background(uint32_t rgb) {
     Deck candidate;
     if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
     candidate.slides[current].background = rgb;
+    candidate.slides[current].override_background = candidate.slides[current].inherits_master;
     return commit_with_state(static_cast<Deck &&>(candidate), current, selected);
+}
+
+bool Editor::set_numbering(SlideNumbering numbering) {
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    candidate.numbering = numbering;
+    return commit(static_cast<Deck &&>(candidate));
 }
 
 bool Editor::resize_page(bool wide) {
@@ -952,7 +1259,7 @@ bool Editor::resize_page(bool wide) {
     return commit_with_state(static_cast<Deck &&>(candidate), current, selected);
 }
 
-bool Editor::align_selected(Align alignment) {
+bool Editor::align_selected(Align alignment, bool to_slide) {
     if (static_cast<unsigned>(alignment) > static_cast<unsigned>(Align::Bottom))
         return set_error(error, "对齐方式无效");
     if (current >= deck.slides.size()) return set_error(error, "当前幻灯片无效");
@@ -973,7 +1280,12 @@ bool Editor::align_selected(Align alignment) {
         }
         ++count;
     }
-    if (count < 2) { error.clear(); return true; }
+    if (!count || (count < 2 && !to_slide)) { error.clear(); return true; }
+    if (to_slide) {
+        min_x = min_y = 0;
+        max_x = deck.width;
+        max_y = deck.height;
+    }
     Deck candidate;
     if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
     Slide &slide = candidate.slides[current];
@@ -988,6 +1300,39 @@ bool Editor::align_selected(Align alignment) {
             case Align::CenterY: object.rect.y = (min_y + max_y - object.rect.h) * 0.5f; break;
             case Align::Bottom: object.rect.y = max_y - object.rect.h; break;
         }
+    }
+    return commit_with_state(static_cast<Deck &&>(candidate), current, selected);
+}
+
+bool Editor::distribute_selected(bool horizontal) {
+    if (current >= deck.slides.size()) return set_error(error, "当前幻灯片无效");
+    const Slide &source = deck.slides[current];
+    const auto start = horizontal ? &Rect::x : &Rect::y;
+    const auto extent = horizontal ? &Rect::w : &Rect::h;
+    size_t order[MaxObjectsPerSlide], count = 0;
+    double total = 0, farthest = 0;
+    for (size_t i = 0; i < source.objects.size(); ++i) {
+        const Object &object = source.objects[i];
+        if (!selected_id(selected, object.id)) continue;
+        order[count++] = i;
+        total += object.rect.*extent;
+        farthest = std::max(farthest, double(object.rect.*start) + object.rect.*extent);
+    }
+    if (count < 3) { error.clear(); return true; }
+    std::sort(order, order + count, [&](size_t a, size_t b) {
+        const float left = source.objects[a].rect.*start, right = source.objects[b].rect.*start;
+        return left == right ? a < b : left < right;
+    });
+    double position = source.objects[order[0]].rect.*start;
+    const double gap = (farthest - position - total) / (count - 1);
+    if (gap < -BoundsEpsilon)
+        return set_error(error, "所选对象的跨度不足，无法均匀分布");
+    Deck candidate;
+    if (!candidate.clone_from(deck)) return set_error(error, "内存不足");
+    for (size_t i = 0; i < count; ++i) {
+        Rect &rect = candidate.slides[current].objects[order[i]].rect;
+        rect.*start = float(position);
+        position += rect.*extent + gap;
     }
     return commit_with_state(static_cast<Deck &&>(candidate), current, selected);
 }

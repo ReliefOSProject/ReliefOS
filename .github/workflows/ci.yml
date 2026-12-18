@@ -164,7 +164,7 @@ jobs:
           test -s out/ci-arch-root/kernel-install/install.bundle.json
           # arch-build validates the archive and its consumer before publishing it here.
           shopt -s nullglob
-          for package in paru reliefos-filesystem reliefos-st reliefos-desktop; do
+          for package in paru reliefos-filesystem reliefos-st reliefos-desktop xf86-video-fbdev xf86-input-evdev xf86-input-libinput; do
             archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
             [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
           done

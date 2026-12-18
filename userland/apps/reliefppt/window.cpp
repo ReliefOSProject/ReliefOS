@@ -13,6 +13,7 @@
 namespace rp {
 namespace {
 const int Zooms[] = {25, 50, 75, 100, 125, 150, 175, 200};
+constexpr int SelectionPaneWidth = 216;
 unsigned long selection_owner() {
     using AtomFn = Atom (*)(Display *, const char *, Bool);
     using OwnerFn = Window (*)(Display *, Atom);
@@ -48,8 +49,10 @@ PptWindow::PptWindow() : Fl_Double_Window(1180, 760, "ReliefPPT") {
     item(T("Open..."), Command::Open, FL_CTRL + 'o');
     item(T("Save"), Command::Save, FL_CTRL + 's');
     item(T("Save as..."), Command::SaveAs, FL_CTRL + FL_SHIFT + 's');
+    item(T("Print..."), Command::Print, FL_CTRL + 'p');
     item(T("Export current slide as PNG..."), Command::ExportPng);
     item(T("Export presentation as HTML..."), Command::ExportHtml);
+    item(T("Export slides or handouts as PDF..."), Command::ExportPdf);
     item(T("Example presentation"), Command::Example);
     item(T("About ReliefPPT"), Command::About);
     item(T("Exit"), Command::Quit);
@@ -59,7 +62,10 @@ PptWindow::PptWindow() : Fl_Double_Window(1180, 760, "ReliefPPT") {
         tabs_[i]->callback(tab_cb, reinterpret_cast<void *>(intptr_t(i)));
         tabs_[i]->clear_visible_focus();
     }
-    auto *stretch = new Fl_Box(434, 0, w() - 638, 34);
+    auto *find = new Fl_Button(434, 4, 88, 26, T("Find..."));
+    find->clear_visible_focus();
+    find->callback(dispatch, reinterpret_cast<void *>(intptr_t(Command::FindText) + 1));
+    auto *stretch = new Fl_Box(526, 0, w() - 730, 34);
     const char *quick[] = {T("Save"), T("Undo"), T("Redo")};
     Command cmds[] = {Command::Save, Command::Undo, Command::Redo};
     for (int i = 0; i < 3; ++i) {
@@ -88,6 +94,14 @@ PptWindow::PptWindow() : Fl_Double_Window(1180, 760, "ReliefPPT") {
     notes_group_->resizable(notes_);
     notes_group_->end();
     notes_group_->hide();
+    object_list_ = new Fl_Multi_Browser(w() - SelectionPaneWidth, 136, SelectionPaneWidth, h() - 164);
+    object_list_->format_char(0);
+    object_list_->tooltip(T("Topmost objects are listed first. Use Ctrl or Shift to select several objects."));
+    object_list_->when(FL_WHEN_RELEASE);
+    object_list_->callback([](Fl_Widget *, void *context) {
+        static_cast<PptWindow *>(context)->read_object_list_selection();
+    }, this);
+    object_list_->hide();
     status_ = new Fl_Box(8, h() - 27, w() / 2 - 16, 26, T("Ready"));
     status_->labelsize(13);
     status_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
@@ -192,11 +206,19 @@ void PptWindow::build_ribbon() {
     button(536, 72, 84, T("Center Y"), Command::AlignMiddle);
     button(626, 72, 84, T("Align bottom"), Command::AlignBottom);
     group_label(446, 100, 264, T("Align selected objects"));
-    button(732, 42, 88, T("To front"), Command::Top);
-    button(826, 42, 88, T("Raise"), Command::Raise);
-    button(732, 72, 88, T("To back"), Command::Bottom);
-    button(826, 72, 88, T("Lower"), Command::Lower);
-    group_label(732, 100, 182, T("Order"));
+    auto *arrange = new Fl_Menu_Button(732, 42, 158, 26, T("Arrange"));
+    auto arrange_item = [arrange](const char *label, Command c) {
+        arrange->add(label, 0, dispatch, reinterpret_cast<void *>(intptr_t(c) + 1));
+    };
+    arrange_item(T("To front"), Command::Top);
+    arrange_item(T("Raise"), Command::Raise);
+    arrange_item(T("To back"), Command::Bottom);
+    arrange_item(T("Lower"), Command::Lower);
+    arrange_item(T("Distribute horizontally"), Command::DistributeHorizontally);
+    arrange_item(T("Distribute vertically"), Command::DistributeVertically);
+    arrange_item(T("Selection pane"), Command::SelectionPane);
+    arrange_item(T("Animation order..."), Command::AnimationOrder);
+    align_to_slide_ = new Fl_Check_Button(732, 72, 158, 26, T("Align to slide"));
     button(936, 42, 142, T("Position and size..."), Command::Properties, 54);
     group_label(936, 100, 142, T("Object"));
     panes_[1]->end();
@@ -218,11 +240,14 @@ void PptWindow::build_ribbon() {
     button(842, 42, 108, T("Move slide up"), Command::SlideUp);
     button(842, 72, 108, T("Move slide down"), Command::SlideDown);
     group_label(842, 100, 108, T("Slide order"));
+    button(970, 42, 118, T("Slide numbers..."), Command::SlideNumbers);
+    button(970, 72, 118, T("Slide master..."), Command::Master);
     panes_[2]->end();
-    panes_[3] = new Fl_Group(0, 34, 1100, 88);
+    panes_[3] = new Fl_Group(0, 34, 1180, 88);
     button(10, 42, 138, T("From beginning"), Command::Start, 54, T("Start slide show (F5)"));
-    button(156, 42, 138, T("From current slide"), Command::StartCurrent, 54,
+    button(156, 42, 138, T("From current slide"), Command::StartCurrent, 26,
            T("Start from current slide (Shift+F5)"));
+    button(156, 72, 138, T("Presenter view"), Command::Presenter);
     group_label(10, 100, 284, T("Present"));
     zoom_ = new Fl_Choice(320, 42, 100, 26);
     for (int n : Zooms) {
@@ -238,9 +263,15 @@ void PptWindow::build_ribbon() {
     button(590, 42, 158, T("Export PNG..."), Command::ExportPng);
     button(590, 72, 158, T("Export HTML..."), Command::ExportHtml);
     group_label(590, 100, 158, T("Share"));
-    auto *hint = new Fl_Box(774, 42, 306, 54, T("Arrow keys: change slide\nB: black screen   Esc: return"));
-    hint->labelsize(13);
-    hint->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+    hide_slide_ = new Fl_Check_Button(774, 42, 142, 26, T("Hide current slide"));
+    hide_slide_->callback(dispatch, reinterpret_cast<void *>(intptr_t(Command::HideSlide) + 1));
+    sorter_toggle_ = new Fl_Check_Button(774, 72, 142, 26, T("Slide sorter"));
+    sorter_toggle_->callback(dispatch, reinterpret_cast<void *>(intptr_t(Command::SlideSorter) + 1));
+    group_label(774, 100, 142, T("Slides"));
+    button(924, 42, 136, T("Timing and loop..."), Command::ShowTiming);
+    button(924, 72, 136, T("Rehearse slide show"), Command::Rehearse);
+    button(1066, 42, 105, T("Animations..."), Command::Animation);
+    button(1066, 72, 105, T("Transitions..."), Command::Transition);
     panes_[3]->end();
 }
 void PptWindow::dispatch(Fl_Widget *w, void *data) {
@@ -264,6 +295,24 @@ void PptWindow::show_tab(int index) {
     }
     ribbon_scroll_->scroll_to(0, 0);
     ribbon_scroll_->redraw();
+}
+void PptWindow::show_sorter(bool value) {
+    if (sorter_ == value) return;
+    sorter_ = value;
+    editor.clear_selection();
+    if (value) {
+        canvas->hide();
+        notes_group_->hide();
+        object_list_->hide();
+    } else {
+        canvas->show();
+        if (notes_visible_) notes_group_->show();
+        if (selection_pane_) object_list_->show();
+    }
+    resize(x(), y(), w(), h());
+    changed();
+    if (value) thumbs->take_focus();
+    else canvas->take_focus();
 }
 void PptWindow::message(const char *t) {
     if (status_)
@@ -306,6 +355,62 @@ void PptWindow::changed() {
     title();
     selected();
 }
+void PptWindow::refresh_object_list() {
+    if (!selection_pane_ || sorter_) return;
+    const Array<Object> &objects = editor.deck.slides[editor.current].objects;
+    if (object_list_page_ != editor.current || object_list_revision_ != editor.deck.revision) {
+        const int top_row = object_list_page_ == editor.current ? object_list_->topline() : 0;
+        object_list_->clear();
+        const char *names[] = {T("Text box"), T("Rectangle"), T("Ellipse"), T("Line"), T("Arrow"), T("Picture")};
+        for (size_t i = objects.size(); i > 0; --i) {
+            const Object &object = objects[i - 1];
+            const char *type = names[static_cast<size_t>(object.kind)];
+            char preview[81];
+            size_t length = object.text.size() < sizeof(preview) ? object.text.size() : sizeof(preview) - 1;
+            const char *source = object.text.c_str();
+            while (length && (static_cast<unsigned char>(source[length]) & 0xc0) == 0x80) --length;
+            for (size_t at = 0; at < length; ++at)
+                preview[at] = (source[at] == '\n' || source[at] == '\t') ? ' ' : source[at];
+            preview[length] = '\0';
+            char row[212];
+            snprintf(row, sizeof(row), "%s %u%s%s", type, object.id, length ? "  ·  " : "", preview);
+            object_list_->add(row);
+        }
+        if (top_row > 0 && !objects.empty())
+            object_list_->topline(top_row < int(objects.size()) ? top_row : int(objects.size()));
+        object_list_page_ = editor.current;
+        object_list_revision_ = editor.deck.revision;
+    }
+    for (size_t i = objects.size(); i > 0; --i) {
+        const int row = int(objects.size() - i + 1);
+        object_list_->select(row, selected_id(editor.selected, objects[i - 1].id));
+    }
+}
+void PptWindow::read_object_list_selection() {
+    if (updating_ || busy_) return;
+    const Array<Object> &objects = editor.deck.slides[editor.current].objects;
+    Array<uint32_t> selection;
+    for (size_t i = objects.size(); i > 0; --i) {
+        const int row = int(objects.size() - i + 1);
+        if (object_list_->selected(row) && !selection.push(objects[i - 1].id)) {
+            refresh_object_list();
+            message(T("Not enough memory"));
+            return;
+        }
+    }
+    if (!commit_inputs()) {
+        refresh_object_list();
+        return;
+    }
+    canvas->cancel_drag();
+    editor.selected.swap(selection);
+    changed();
+    if (editor.selected.size() == 1) {
+        if (const Object *object = editor.deck.object(editor.current, editor.selected[0]))
+            canvas->reveal(object->rect);
+    }
+    object_list_->take_focus();
+}
 void PptWindow::selected() {
     if (updating_ || !canvas)
         return;
@@ -345,9 +450,15 @@ void PptWindow::selected() {
         notes_->value(editor.deck.slides[editor.current].notes.c_str());
         notes_page_ = editor.current;
     }
+    hide_slide_->value(editor.deck.slides[editor.current].hidden);
+    sorter_toggle_->value(sorter_);
+    refresh_object_list();
     char summary[200];
-    snprintf(summary, sizeof(summary), T("Slide %zu / %zu  ·  %zu selected  ·  %d%%"), editor.current + 1,
-             editor.deck.slides.size(), editor.selected.size(), canvas->zoom());
+    if (sorter_)
+        snprintf(summary, sizeof(summary), T("Slide %zu / %zu"), editor.current + 1, editor.deck.slides.size());
+    else
+        snprintf(summary, sizeof(summary), T("Slide %zu / %zu  ·  %zu selected  ·  %d%%"), editor.current + 1,
+                 editor.deck.slides.size(), editor.selected.size(), canvas->zoom());
     summary_->copy_label(summary);
     int z = -1;
     for (unsigned i = 0; i < sizeof(Zooms) / sizeof(Zooms[0]); ++i)
@@ -365,7 +476,8 @@ void PptWindow::change_slide(size_t index) {
     editor.clear_selection();
     notes_page_ = SIZE_MAX;
     changed();
-    canvas->take_focus();
+    if (sorter_) thumbs->take_focus();
+    else canvas->take_focus();
 }
 void PptWindow::copy_selection(bool cut) {
     if (editor.selected.empty())
@@ -435,6 +547,7 @@ void PptWindow::receive_text(const char *bytes, size_t length) {
         changed();
 }
 void PptWindow::insert(Kind kind) {
+    show_sorter(false);
     if (kind == Kind::Image) {
         Text path;
         if (!choose_path(path, false, "image"))
@@ -554,6 +667,7 @@ void PptWindow::theme(unsigned index) {
                    accent[] = {0x3478b8, 0x32835c, 0x687789};
     Slide &s = next.slides[editor.current];
     s.background = backgrounds[index];
+    s.override_background = s.inherits_master;
     for (size_t i = 0; i < s.objects.size(); ++i) {
         Object &o = s.objects[i];
         o.style.text = text[index];
@@ -571,8 +685,10 @@ void PptWindow::act(Command c) {
     updating_ = true;
     bool committed = commit_inputs();
     updating_ = false;
-    if (!committed)
+    if (!committed) {
+        selected();
         return;
+    }
     canvas->cancel_drag();
     Fl::compose_reset();
     bool ok = true;
@@ -603,11 +719,13 @@ void PptWindow::act(Command c) {
     case Command::SaveAs:
         save(true);
         return;
-    case Command::ExportPng:
-        export_file(false);
+    case Command::Print:
+        print_file();
         return;
+    case Command::ExportPng:
     case Command::ExportHtml:
-        export_file(true);
+    case Command::ExportPdf:
+        export_file(c);
         return;
     case Command::Quit:
         if (confirm_discard()) {
@@ -729,7 +847,15 @@ void PptWindow::act(Command c) {
     case Command::AlignTop:
     case Command::AlignMiddle:
     case Command::AlignBottom:
-        ok = editor.align_selected(Align(int(c) - int(Command::AlignLeft)));
+        ok = editor.align_selected(Align(int(c) - int(Command::AlignLeft)), align_to_slide_->value());
+        break;
+    case Command::DistributeHorizontally:
+    case Command::DistributeVertically:
+        if (editor.selected.size() < 3) {
+            message(T("Select at least three objects to distribute"));
+            return;
+        }
+        ok = editor.distribute_selected(c == Command::DistributeHorizontally);
         break;
     case Command::Top:
         ok = editor.layer_selected(Layer::Top);
@@ -766,7 +892,7 @@ void PptWindow::act(Command c) {
         return;
     case Command::Notes:
         notes_visible_ = notes_toggle_->value();
-        if (notes_visible_)
+        if (notes_visible_ && !sorter_)
             notes_group_->show();
         else
             notes_group_->hide();
@@ -785,10 +911,56 @@ void PptWindow::act(Command c) {
     case Command::StartCurrent:
         slideshow(true);
         return;
+    case Command::HideSlide:
+        ok = editor.set_slide_hidden(hide_slide_->value());
+        break;
+    case Command::SlideSorter:
+        show_sorter(sorter_toggle_->value());
+        return;
+    case Command::FindText:
+        find_text_dialog();
+        return;
+    case Command::SlideNumbers:
+        slide_number_dialog();
+        return;
+    case Command::ShowTiming:
+        show_timing_dialog();
+        return;
+    case Command::Rehearse:
+        slideshow(true, true);
+        return;
+    case Command::Master:
+        master_dialog();
+        return;
+    case Command::Animation:
+        animation_dialog();
+        return;
+    case Command::AnimationOrder:
+        animation_order_dialog();
+        return;
+    case Command::Transition:
+        transition_dialog();
+        return;
+    case Command::Presenter:
+        slideshow(true, true, true);
+        return;
+    case Command::SelectionPane:
+        selection_pane_ = !selection_pane_;
+        if (sorter_ && selection_pane_)
+            show_sorter(false);
+        if (selection_pane_)
+            object_list_->show();
+        else
+            object_list_->hide();
+        resize(x(), y(), w(), h());
+        if (selection_pane_) object_list_->take_focus();
+        else if (!sorter_) canvas->take_focus();
+        return;
     }
     if (ok) {
         changed();
-        canvas->take_focus();
+        if (sorter_) thumbs->take_focus();
+        else canvas->take_focus();
     } else if (!editor.error.empty())
         message(T(editor.error.c_str()));
     selected();
@@ -802,10 +974,12 @@ void PptWindow::resize(int X, int Y, int W, int H) {
         quick_[i]->resize(W - 200 + i * 65, 4, 61, 26);
     ribbon_->resize(0, 34, W, 100);
     ribbon_scroll_->resize(0, 34, W, 100);
-    thumbs->resize(0, 136, 190, H - 164);
-    canvas->resize(192, 136, W - 192, H - 164 - (notes_visible_ ? 80 : 0));
-    notes_group_->resize(192, H - 108, W - 192, 80);
-    notes_->resize(250, H - 101, W - 265, 65);
+    thumbs->resize(0, 136, sorter_ ? W : 190, H - 164);
+    const int pane_width = selection_pane_ && !sorter_ ? SelectionPaneWidth : 0;
+    canvas->resize(192, 136, W - 192 - pane_width, H - 164 - (notes_visible_ ? 80 : 0));
+    notes_group_->resize(192, H - 108, W - 192 - pane_width, 80);
+    notes_->resize(250, H - 101, W - 265 - pane_width, 65);
+    object_list_->resize(W - SelectionPaneWidth, 136, SelectionPaneWidth, H - 164);
     status_->resize(8, H - 27, W / 2 - 16, 26);
     summary_->resize(W / 2, H - 27, W / 2 - 8, 26);
     selected();
@@ -815,7 +989,9 @@ int PptWindow::handle(int e) {
         int key = Fl::event_key();
         bool ctrl = Fl::event_state(FL_CTRL), shift = Fl::event_state(FL_SHIFT);
         if (key == FL_Escape) {
-            if (canvas->editing())
+            if (sorter_)
+                show_sorter(false);
+            else if (canvas->editing())
                 canvas->finish_edit();
             else {
                 canvas->cancel_drag();
@@ -827,6 +1003,10 @@ int PptWindow::handle(int e) {
         }
         if (key == FL_F + 5) {
             act(shift ? Command::StartCurrent : Command::Start);
+            return 1;
+        }
+        if (key == FL_Delete && object_list_ && Fl::focus() == object_list_) {
+            act(Command::Delete);
             return 1;
         }
         if (ctrl && !Fl::event_state(FL_ALT) && !Fl::compose_state) {
@@ -860,13 +1040,18 @@ int PptWindow::handle(int e) {
                 c = Command::Paste;
                 break;
             case 'a':
+                if (sorter_) return 1;
                 c = Command::SelectAll;
                 break;
             case 'd':
-                c = Command::Duplicate;
+                c = sorter_ || shift ? Command::CopySlide : Command::Duplicate;
                 break;
             case 'm':
                 c = Command::NewSlide;
+                break;
+            case 'f':
+            case 'h':
+                c = Command::FindText;
                 break;
             case 'b':
                 c = Command::Bold;

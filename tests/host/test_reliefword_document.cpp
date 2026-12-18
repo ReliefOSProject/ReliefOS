@@ -558,6 +558,51 @@ static void test_atomic_save_conflict_cancel_symlink_and_progress() {
     free(large_readback);
 }
 
+static void test_docx_file_entry_points_preserve_state_on_failure() {
+    rw::Document source;
+    make_document(source);
+    rw::Text error, warning;
+    char target[1400];
+    path(target, sizeof(target), "entry.docx");
+    rw::FileStamp expected;
+    assert(rw::file_stamp(target, expected, error) && !expected.exists);
+    assert(rw::save_document(target, source, rw::FileFormat::Docx, error, &expected));
+    rw::Document restored;
+    assert(rw::load_document(target, rw::FileFormat::Docx, restored, error, &warning));
+    assert(!warning.empty());
+    assert(restored.title == source.title && restored.author == source.author);
+    assert(restored.chars.size() == source.chars.size());
+    for (size_t i = 0; i < source.chars.size(); ++i)
+        assert(restored.chars[i].codepoint == source.chars[i].codepoint);
+    unsigned char saved[65536], after[65536];
+    size_t length = read_bytes("entry.docx", saved, sizeof(saved));
+    assert(length > 4 && !memcmp(saved, "PK\003\004", 4));
+    assert(rw::file_stamp(target, expected, error));
+    assert(!rw::save_document(target, source, rw::FileFormat::Docx, error,
+                             &expected, cancel_progress));
+    assert(read_bytes("entry.docx", after, sizeof(after)) == length);
+    assert(!memcmp(saved, after, length));
+    ProgressResult partial{};
+    assert(!rw::save_document(target, source, rw::FileFormat::Docx, error,
+                             &expected, cancel_after_write_quantum, &partial));
+    assert(partial.calls > 0);
+    assert(read_bytes("entry.docx", after, sizeof(after)) == length);
+    assert(!memcmp(saved, after, length));
+    assert(!has_temp_file("entry.docx.tmp."));
+    source.track_changes = true;
+    assert(!rw::save_document(target, source, rw::FileFormat::Docx, error, &expected));
+    assert(read_bytes("entry.docx", after, sizeof(after)) == length);
+    assert(!memcmp(saved, after, length));
+    source.track_changes = false;
+    const char outside[] = "external edit";
+    write_bytes("entry.docx", outside, sizeof(outside) - 1);
+    assert(!rw::save_document(target, source, rw::FileFormat::Docx, error, &expected));
+    assert(same_file("entry.docx", outside, sizeof(outside) - 1));
+    const uint32_t first = restored.chars[0].codepoint;
+    assert(!rw::load_document(target, rw::FileFormat::Docx, restored, error));
+    assert(restored.title == source.title && restored.chars[0].codepoint == first);
+}
+
 static void test_load_file_round_trip_and_recovery_locks() {
     rw::Document source;
     make_document(source);
@@ -611,6 +656,44 @@ static void test_load_file_round_trip_and_recovery_locks() {
     rw::unlock_recovery_path(lock2);
 }
 
+static void test_extended_native_round_trip() {
+    rw::Editor editor;
+    assert(editor.insert_utf8("Heading\nTable\nContents",22));
+    editor.select(0,7);
+    assert(editor.apply_heading(editor.typing_style,2));
+    editor.select(14,14);
+    rw::ParagraphStyle entry;
+    entry.contents=true;
+    assert(editor.apply_paragraph(entry,rw::ParaHeading));
+    editor.select(13,13);
+    rw::Embedded table{0,rw::EmbeddedKind::Table,2,1,{}};
+    assert(table.contents.set("Amount\x1f" "200")&&editor.insert_object(table));
+    rw::Text comment;
+    assert(comment.set("Check amount")&&editor.set_comment(SIZE_MAX,comment));
+    assert(editor.set_tracking(true));
+    editor.select(13,14);
+    assert(editor.erase(false)&&editor.doc.embedded.empty());
+    rw::Text bytes,error;
+    assert(rw::encode_document(editor.doc,rw::FileFormat::Native,bytes,error));
+    assert(bytes.c_str()[4]==2);
+    rw::Document decoded;
+    assert(rw::decode_document(bytes.c_str(),bytes.size(),rw::FileFormat::Native,decoded,error));
+    assert(decoded.track_changes&&decoded.paragraphs[0].style.heading==2&&decoded.paragraphs[2].style.contents);
+    assert(decoded.comments.size()==1&&decoded.comments[0].body=="Check amount");
+    assert(decoded.changes.size()==1&&decoded.changes[0].original.get()->object_at(0));
+    assert(!rw::decode_document(bytes.c_str(),bytes.size()-1,rw::FileFormat::Native,decoded,error));
+    size_t fragment=16;
+    while(fragment+4<=bytes.size()&&memcmp(bytes.c_str()+fragment,"RWOR",4)) ++fragment;
+    assert(fragment+4<=bytes.size());
+    rw::Array<char> malformed;
+    assert(malformed.resize(bytes.size()));
+    memcpy(malformed.data(),bytes.c_str(),bytes.size());
+    malformed[fragment]='X';
+    assert(!rw::decode_document(malformed.data(),malformed.size(),rw::FileFormat::Native,decoded,error));
+    assert(editor.replace_document(static_cast<rw::Document &&>(decoded))&&editor.review_change(0,false));
+    assert(editor.doc.object_at(13)&&editor.doc.changes.empty());
+}
+
 int main(int argc, char **argv) {
     const char *tmp = getenv("TMPDIR");
     assert(tmp && *tmp);
@@ -642,6 +725,7 @@ int main(int argc, char **argv) {
     }
 
     test_native_round_trip_and_strict_validation();
+    test_extended_native_round_trip();
     test_text_bom_newline_normalization_and_export();
     test_html_formatted_text_self_round_trip_and_safe_subset();
     test_html_nested_transparent_block_has_no_phantom_paragraph();
@@ -654,6 +738,7 @@ int main(int argc, char **argv) {
     test_html_trailing_br_does_not_duplicate_boundary();
     test_html_multiple_br_and_empty_paragraph_boundaries();
     test_atomic_save_conflict_cancel_symlink_and_progress();
+    test_docx_file_entry_points_preserve_state_on_failure();
     test_load_file_round_trip_and_recovery_locks();
     return 0;
 }

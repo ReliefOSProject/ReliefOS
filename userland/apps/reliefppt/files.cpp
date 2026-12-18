@@ -1,5 +1,6 @@
 #include "../fltk_support.h"
 #include "canvas.h"
+#include "print.h"
 #include "render.h"
 #include "window.h"
 #include <FL/Fl_Progress.H>
@@ -64,15 +65,18 @@ bool PptWindow::confirm_discard() {
     return choice == 2 || save(false);
 }
 bool PptWindow::choose_path(Text &out, bool saving, const char *extension) {
-    const bool native = !strcmp(extension, "rppt"), image = !strcmp(extension, "image");
-    const char *filter = native                      ? "*.{rppt,RPPT}"
+    const bool native = !strcmp(extension, "rppt") || !strcmp(extension, "pptx"),
+               image = !strcmp(extension, "image");
+    const char *filter = native                      ? "*.{rppt,RPPT,pptx,PPTX}"
                          : image                     ? "*.{png,PNG,bmp,BMP}"
                          : !strcmp(extension, "png") ? "*.{png,PNG}"
+                         : !strcmp(extension, "pdf") ? "*.{pdf,PDF}"
                                                      : "*.{html,HTML,htm,HTM}";
     char initial[4096];
     if (saving) {
         const char *name = native                      ? "presentation.rppt"
                            : !strcmp(extension, "png") ? "slide.png"
+                           : !strcmp(extension, "pdf") ? "presentation.pdf"
                                                        : "presentation.html";
         snprintf(initial, sizeof(initial), "%s", name);
         if (!path_.empty()) {
@@ -104,7 +108,9 @@ bool PptWindow::choose_path(Text &out, bool saving, const char *extension) {
     snprintf(result, sizeof(result), "%s", value);
     if (saving) {
         const char *dot = strrchr(result, '.'), *slash = strrchr(result, '/');
-        if (!dot || (slash && dot < slash) || strcasecmp(dot + 1, extension)) {
+        bool matches=dot && (!slash || dot>slash) && !strcasecmp(dot+1,extension);
+        if(native&&dot&&(!slash||dot>slash)&&!strcasecmp(dot+1,"pptx")) matches=true;
+        if (!matches) {
             size_t n = strlen(result);
             snprintf(result + n, sizeof(result) - n, ".%s", extension);
         }
@@ -142,6 +148,11 @@ bool PptWindow::save(bool as_new) {
                                          nullptr, target.c_str()) != 1)
             return false;
     }
+    const char *extension = strrchr(target.c_str(), '.');
+    if (extension && !strcasecmp(extension, ".pptx") &&
+        fl_choice("%s", T("Cancel"), T("Save"), nullptr,
+                  T("Saving as PPTX preserves supported slide content. Complex objects, layouts and effects may be simplified or lost. Continue saving?")) != 1)
+        return false;
     busy_ = true;
     cursor(FL_CURSOR_WAIT);
     message(T("Saving presentation..."));
@@ -206,6 +217,9 @@ void PptWindow::open_file(const char *path) {
     }
     busy_ = false;
     cursor(FL_CURSOR_DEFAULT);
+    const char *extension=strrchr(path,'.');
+    if(ok&&extension&&!strcasecmp(extension,".pptx")&&fl_choice("%s",T("Cancel"),T("Open"),nullptr,
+        T("PPTX support covers common slide content and formatting. Advanced Office features may be omitted. Saving this presentation writes the content ReliefPPT can represent."))!=1) return;
     if (ok)
         ok = editor.replace_deck(static_cast<Deck &&>(candidate));
     if (!ok) {
@@ -228,9 +242,25 @@ void PptWindow::load_initial(const char *path) {
     if (path && *path && confirm_discard())
         open_file(path);
 }
-void PptWindow::export_file(bool html) {
+void PptWindow::print_file() {
+    PrintDocument document(editor.deck);
+    office_print::Choices choices;
+    choices.layouts = {T("Slides"), T("Speaker notes"), T("Handout with two slides per page"),
+                       T("Handout with four slides per page"), T("Handout with six slides per page")};
+    choices.toggles = {T("Include hidden slides")};
+    choices.landscape = true;
+    const char *base = strrchr(path_.c_str(), '/');
+    const char *title = path_.empty() ? T("Untitled presentation") : base ? base + 1 : path_.c_str();
+    busy_ = true;
+    office_print::show_dialog(this, title, document, choices);
+    busy_ = false;
+    canvas->take_focus();
+}
+void PptWindow::export_file(Command format) {
     Text target, error;
-    if (!choose_path(target, true, html ? "html" : "png"))
+    const bool pdf = format == Command::ExportPdf, html = format == Command::ExportHtml;
+    PdfLayout pdf_layout = PdfLayout::FullSlide;
+    if ((pdf && !choose_pdf_layout(pdf_layout)) || !choose_path(target, true, pdf ? "pdf" : html ? "html" : "png"))
         return;
     FileStamp expected, current;
     if (!file_stamp(target.c_str(), expected, error)) {
@@ -250,7 +280,7 @@ void PptWindow::export_file(bool html) {
     Fl::flush();
     Text bytes;
     bool ok;
-    if (html) {
+    if (html || pdf) {
         Fl_Window dialog(410, 140, T("Exporting presentation"));
         Fl_Progress bar(20, 25, 370, 26);
         bar.minimum(0);
@@ -266,7 +296,8 @@ void PptWindow::export_file(bool html) {
         dialog.set_modal();
         dialog.show();
         Fl::flush();
-        ok = render_html(editor.deck, bytes, error, progress, &state);
+        ok = pdf ? render_pdf(editor.deck, pdf_layout, bytes, error, progress, &state)
+                 : render_html(editor.deck, bytes, error, progress, &state);
         dialog.hide();
     } else
         ok = render_png(editor.deck, editor.current, bytes, error);

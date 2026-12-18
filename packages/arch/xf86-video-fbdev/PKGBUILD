@@ -1,0 +1,32 @@
+pkgname=xf86-video-fbdev
+pkgver=0.5.1
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:-1}
+pkgdesc='Xorg framebuffer video driver rebuilt for the ReliefOS Xorg SDK'
+arch=('x86_64')
+url='https://www.x.org/'
+license=('MIT')
+# The server package's virtual ABI provides can lag its installed SDK.
+_server_version=$(pacman -Q xorg-server-devel) || return 1
+_server_version=${_server_version#* }
+depends=('glibc' "xorg-server=$_server_version")
+makedepends=("xorg-server-devel=$_server_version" 'xorgproto' 'pkgconf')
+options=('!debug')
+source=("https://xorg.freedesktop.org/archive/individual/driver/$pkgname-$pkgver.tar.xz")
+sha256sums=('9c2bc0fb9af092804138e8d5cb5627cabf2919ef60f0d1544a95c4ac2047f387')
+
+build() {
+    cd "$srcdir/$pkgname-$pkgver"
+    # fbdev loads fbdevhw after dlopen. Keep those function imports lazy,
+    # as in Arch's recipe (https://bugs.archlinux.org/task/55102).
+    export CFLAGS="${CFLAGS/-fno-plt/}"
+    export CXXFLAGS="${CXXFLAGS/-fno-plt/}"
+    export LDFLAGS="${LDFLAGS/-Wl,-z,now/}"
+    ./configure --prefix=/usr --disable-static
+    make
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    make DESTDIR="$pkgdir" install
+    install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}

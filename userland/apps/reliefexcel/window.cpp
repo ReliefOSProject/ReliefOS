@@ -1,16 +1,24 @@
 #include "window.h"
+#include "chart.h"
 #include "grid.h"
 #include "formula.h"
+#include "pivot.h"
+#include "print.h"
 #include "../fltk_support.h"
 #include <FL/Fl.H>
 #include <FL/Fl_File_Chooser.H>
 #include <FL/Fl_Multiline_Output.H>
+#include <FL/Fl_Multiline_Input.H>
+#include <FL/Fl_Check_Browser.H>
 #include <FL/Fl_Check_Button.H>
+#include <FL/Fl_Hold_Browser.H>
+#include <FL/Fl_Return_Button.H>
 #include <FL/fl_draw.H>
 #include <FL/fl_ask.H>
 #include <FL/fl_show_colormap.H>
 #include <FL/Fl_Color_Chooser.H>
 #include <FL/x.H>
+#include <ctype.h>
 #include <dlfcn.h>
 #include <dirent.h>
 #include <errno.h>
@@ -67,7 +75,184 @@ void modal_button(Fl_Widget *widget,void *context) {
 void modal_cancel(Fl_Widget *widget,void *context) {
     ModalResult *result=static_cast<ModalResult *>(context); result->result=0; widget->hide();
 }
-void wait_modal(Fl_Window &window) { reliefos_fltk::style(&window); window.set_modal(); window.show(); while (window.shown()) Fl::wait(); }
+void wait_modal(Fl_Window &window,Fl_Widget *focus=nullptr) {
+    reliefos_fltk::style(&window);
+    window.set_modal();
+    window.show();
+    if (focus) focus->take_focus();
+    while (window.shown()) Fl::wait();
+}
+
+const char *condition_label(Condition condition) {
+    const char *labels[]={T("Greater than"),T("Less than"),T("Equal to"),T("Not equal to"),T("Between"),
+        T("Text contains"),T("Blank"),T("Not blank"),T("Has an error")};
+    static_assert(sizeof(labels)/sizeof(labels[0])==size_t(Condition::Error)+1,"Conditional rule labels");
+    return labels[static_cast<unsigned>(condition)];
+}
+
+void format_range(char *label,size_t length,Range range) {
+    char first[12],last[12];
+    column_label(range.c1,first,sizeof(first));
+    column_label(range.c2,last,sizeof(last));
+    if (range.r1==range.r2 && range.c1==range.c2) snprintf(label,length,"%s%d",first,range.r1+1);
+    else snprintf(label,length,"%s%d:%s%d",first,range.r1+1,last,range.r2+1);
+}
+
+bool conditional_number(const char *text,double &number) {
+    char *end;
+    errno=0;
+    double value=strtod(text,&end);
+    if (end==text || errno==ERANGE || !isfinite(value)) return false;
+    while (isspace(static_cast<unsigned char>(*end))) ++end;
+    if (*end=='%') {
+        value/=100.0;
+        ++end;
+        while (isspace(static_cast<unsigned char>(*end))) ++end;
+    }
+    if (*end) return false;
+    number=value;
+    return true;
+}
+
+bool edit_conditional_rule(ConditionalRule &rule) {
+    Fl_Double_Window dialog(554,264,T("Conditional formatting rule"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel,&result);
+    Fl_Input address(154,16,378,28,T("Apply to:"));
+    char range[48]; format_range(range,sizeof(range),rule.range);
+    address.maximum_size(31); address.value(range);
+    Fl_Choice type(154,54,378,28,T("Condition:"));
+    for (unsigned i=0;i<=static_cast<unsigned>(Condition::Error);++i)
+        type.add(condition_label(static_cast<Condition>(i)));
+    type.value(static_cast<int>(rule.condition));
+    Fl_Input first(154,92,378,28,T("Value:"));
+    Fl_Input upper(154,130,378,28,T("Upper value:"));
+    first.maximum_size(MaxConditionTextBytes); upper.maximum_size(63);
+    char lower_text[40],upper_text[40];
+    snprintf(lower_text,sizeof(lower_text),"%.17g",rule.number);
+    snprintf(upper_text,sizeof(upper_text),"%.17g",rule.upper);
+    first.value(rule.condition==Condition::TextContains?rule.text.c_str():lower_text);
+    upper.value(upper_text);
+    struct Fields { Fl_Input &first,&upper; } fields{first,upper};
+    auto refresh=[](Fl_Widget *widget,void *context) {
+        auto which=static_cast<Condition>(static_cast<Fl_Choice *>(widget)->value());
+        auto &f=*static_cast<Fields *>(context);
+        f.first.label(which==Condition::TextContains?T("Text to find:"):which==Condition::Between?T("Lower value:"):T("Value:"));
+        if (which<=Condition::TextContains) f.first.show(); else f.first.hide();
+        if (which==Condition::Between) f.upper.show(); else f.upper.hide();
+        widget->window()->redraw();
+    };
+    type.callback(refresh,&fields);
+    refresh(&type,&fields);
+    Fl_Button fill(154,169,190,28,T("Choose fill color..."));
+    uint32_t rgb=rule.fill;
+    fill.color(fl_rgb_color(static_cast<uchar>(rgb>>16),static_cast<uchar>(rgb>>8),static_cast<uchar>(rgb)));
+    fill.labelcolor(fl_contrast(FL_BLACK,fill.color()));
+    fill.callback([](Fl_Widget *widget,void *context) {
+        auto &color=*static_cast<uint32_t *>(context);
+        double red=(color>>16)/255.,green=((color>>8)&255)/255.,blue=(color&255)/255.;
+        if (!fl_color_chooser(T("Fill color"),red,green,blue)) return;
+        const uchar r=static_cast<uchar>(red*255+0.5),g=static_cast<uchar>(green*255+0.5),b=static_cast<uchar>(blue*255+0.5);
+        color=(uint32_t(r)<<16)|(uint32_t(g)<<8)|b;
+        widget->color(fl_rgb_color(r,g,b));
+        widget->labelcolor(fl_contrast(FL_BLACK,widget->color()));
+        widget->redraw();
+    },&rgb);
+    Fl_Button cancel(326,216,98,30,T("Cancel"));
+    Fl_Return_Button ok(434,216,98,30,T("OK"));
+    ModalAction actions[]={{&result,0},{&result,1}};
+    cancel.callback(modal_button,&actions[0]); ok.callback(modal_button,&actions[1]);
+    dialog.end();
+    for (;;) {
+        wait_modal(dialog,&address);
+        if (!result.result) return false;
+        ConditionalRule next;
+        next.condition=static_cast<Condition>(type.value());
+        next.fill=rgb;
+        if (!parse_cell_range(address.value(),next.range)) {
+            fl_alert("%s",T("Enter a cell or range between A1 and XFD1048576"));
+            continue;
+        }
+        if (next.condition==Condition::TextContains && !next.text.set(first.value())) {
+            fl_alert("%s",T("内存不足，操作未执行"));
+            continue;
+        }
+        if ((next.condition<=Condition::Between && !conditional_number(first.value(),next.number)) ||
+            (next.condition==Condition::Between && !conditional_number(upper.value(),next.upper)) || !next.valid()) {
+            fl_alert("%s",T("Enter valid numbers or text for the selected condition"));
+            continue;
+        }
+        rule=static_cast<ConditionalRule &&>(next);
+        return true;
+    }
+}
+
+struct ConditionalManager {
+    Array<ConditionalRule> &rules;
+    Range selection;
+    Fl_Hold_Browser &list;
+    Fl_Button &add,&edit,&remove,&up,&down;
+
+    void activate() const {
+        const int row=list.value();
+        if (rules.size()<MaxConditionalRules) add.activate(); else add.deactivate();
+        if (row>0) { edit.activate(); remove.activate(); } else { edit.deactivate(); remove.deactivate(); }
+        if (row>1) up.activate(); else up.deactivate();
+        if (row>0 && static_cast<size_t>(row)<rules.size()) down.activate(); else down.deactivate();
+    }
+
+    void refresh(int row) const {
+        list.clear();
+        for (size_t i=0;i<rules.size();++i) {
+            const ConditionalRule &rule=rules[i];
+            char range[32],argument[MaxConditionTextBytes+1]={},label[448];
+            format_range(range,sizeof(range),rule.range);
+            if (rule.condition==Condition::TextContains) snprintf(argument,sizeof(argument),"%s",rule.text.c_str());
+            else if (rule.condition==Condition::Between) snprintf(argument,sizeof(argument),"%.15g – %.15g",rule.number,rule.upper);
+            else if (rule.condition<Condition::Between) snprintf(argument,sizeof(argument),"%.15g",rule.number);
+            for (char *p=argument;*p;++p) if (*p=='\r' || *p=='\n' || *p=='\t') *p=' ';
+            snprintf(label,sizeof(label),"%s     %s %s     #%06x",range,condition_label(rule.condition),argument,rule.fill);
+            list.add(label);
+        }
+        list.value(row);
+        if (row>0) list.display(row);
+        activate();
+    }
+
+    static void action(Fl_Widget *widget,void *context) {
+        auto &manager=*static_cast<ConditionalManager *>(context);
+        if (widget==&manager.list) { manager.activate(); return; }
+        int row=manager.list.value();
+        if (widget==&manager.add) {
+            if (manager.rules.size()>=MaxConditionalRules) return;
+            ConditionalRule rule;
+            rule.range=manager.selection;
+            if (!edit_conditional_rule(rule)) return;
+            if (!manager.rules.push(static_cast<ConditionalRule &&>(rule))) {
+                fl_alert("%s",T("内存不足，操作未执行"));
+                return;
+            }
+            row=static_cast<int>(manager.rules.size());
+        } else {
+            if (row<=0 || static_cast<size_t>(row)>manager.rules.size()) return;
+            ConditionalRule &rule=manager.rules[row-1];
+            if (widget==&manager.edit) {
+                if (!edit_conditional_rule(rule)) return;
+            } else if (widget==&manager.remove) {
+                manager.rules.erase(row-1);
+                if (static_cast<size_t>(row)>manager.rules.size()) --row;
+            } else {
+                const int target=row+(widget==&manager.up?-1:1);
+                if (target<1 || static_cast<size_t>(target)>manager.rules.size()) return;
+                ConditionalRule swap=static_cast<ConditionalRule &&>(manager.rules[target-1]);
+                manager.rules[target-1]=static_cast<ConditionalRule &&>(rule);
+                rule=static_cast<ConditionalRule &&>(swap);
+                row=target;
+            }
+        }
+        manager.refresh(row);
+    }
+};
 }
 ExcelWindow::ExcelWindow() : Fl_Double_Window(1120,720,"ReliefExcel") {
     size_range(840,540); callback(close_cb,this);
@@ -82,6 +267,7 @@ ExcelWindow::ExcelWindow() : Fl_Double_Window(1120,720,"ReliefExcel") {
     addfile(T("New"),Command::New,FL_CTRL+'n'); addfile(T("Open..."),Command::Open,FL_CTRL+'o');
     addfile(T("Save"),Command::Save,FL_CTRL+'s'); addfile(T("Save as..."),Command::SaveAs,FL_CTRL+FL_SHIFT+'s');
     addfile(T("Import CSV..."),Command::Import); addfile(T("Export CSV..."),Command::Export);
+    addfile(T("Print..."),Command::Print,FL_CTRL+'p');
     addfile(T("Budget template"),Command::Template); addfile(T("Exit"),Command::Quit);
     const char *labels[]={T("Home tab"),T("Insert"),T("Formulas"),T("Data"),T("View")};
     for (int i=0;i<5;++i) {
@@ -100,7 +286,7 @@ ExcelWindow::ExcelWindow() : Fl_Double_Window(1120,720,"ReliefExcel") {
     ribbon_scroll_=new Fl_Scroll(0,34,w(),100); ribbon_scroll_->type(Fl_Scroll::HORIZONTAL); ribbon_scroll_->scrollbar_size(12);
     build_ribbon(); ribbon_scroll_->end(); ribbon_->resizable(ribbon_scroll_); ribbon_->end();
     formula_group_=new Fl_Group(0,136,w(),34);
-    name_=new Fl_Input(8,139,106,28); name_->tooltip(T("Cell address, for example A1 or C25")); name_->when(FL_WHEN_ENTER_KEY_ALWAYS); name_->callback(name_cb,this);
+    name_=new Fl_Input(8,139,106,28); name_->tooltip(T("Cell or range, for example A1 or B2:D12")); name_->when(FL_WHEN_ENTER_KEY_ALWAYS); name_->callback(name_cb,this);
     Fl_Button *fx=new Fl_Button(120,139,38,28,"fx"); fx->callback(dispatch,reinterpret_cast<void *>(intptr_t(Command::Function)+1)); fx->tooltip(T("Insert function"));
     formula_=new Fl_Input(164,139,w()-172,28); formula_->maximum_size(MaxTextBytes); formula_->when(FL_WHEN_ENTER_KEY_ALWAYS); formula_->callback(formula_cb,this); formula_->tooltip(T("Edit cell content or formula; Enter applies the change"));
     formula_group_->resizable(formula_); formula_group_->end();
@@ -143,15 +329,29 @@ void ExcelWindow::build_ribbon() {
     button(214,1,80,T("Text color"),Command::TextColor); button(300,1,80,T("Fill color"),Command::FillColor); button(386,1,76,T("No borders"),Command::NoBorders); group(210,260,T("Font"));
     button(476,0,58,T("Left"),Command::AlignLeft); button(540,0,58,T("Center"),Command::AlignCenter); button(604,0,58,T("Right"),Command::AlignRight);
     button(476,1,90,T("Wrap text"),Command::Wrap); button(572,1,90,T("Merge"),Command::Merge); group(472,198,T("Alignment"));
-    button(676,0,82,T("General"),Command::General); button(764,0,82,T("Number"),Command::Number);
-    button(676,1,82,T("Percent"),Command::Percent); button(764,1,82,T("Currency"),Command::Currency); group(672,182,T("Number format"));
-    button(860,0,100,T("Unmerge"),Command::Unmerge); button(860,1,100,T("Fill right"),Command::FillRight,T("Ctrl+R")); group(856,112,T("Cells"));
+    button(676,0,60,T("General"),Command::General); button(739,0,60,T("Number"),Command::Number); button(802,0,44,T("Date"),Command::Date);
+    button(676,1,60,T("Percent"),Command::Percent); button(739,1,60,T("Currency"),Command::Currency); button(802,1,44,T("Time"),Command::Time);
+    group(672,182,T("Number format"));
+    button(860,0,100,T("Unmerge"),Command::Unmerge); button(860,1,100,T("Fill right"),Command::FillRight,T("Ctrl+R"));
+    Fl_Menu_Button *clear = new Fl_Menu_Button(966,Y+8,118,26,T("Clear"));
+    clear->add(T("Clear contents"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::ClearContents)+1));
+    clear->add(T("Clear formats"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::ClearFormats)+1));
+    clear->add(T("Clear all"),0,dispatch,reinterpret_cast<void *>(intptr_t(Command::ClearAll)+1));
+    button(966,1,118,T("Conditional..."),Command::ConditionalFormatting,T("Conditional formatting"));
+    group(856,238,T("Cells"));
     panes_[0]->end();
     pane(1);
     button(12,0,120,T("Insert row"),Command::InsertRow); button(12,1,120,T("Delete row"),Command::DeleteRow); group(6,136,T("Rows"));
     button(150,0,132,T("Insert column"),Command::InsertColumn); button(150,1,132,T("Delete column"),Command::DeleteColumn); group(144,146,T("Columns"));
     button(298,0,124,T("New sheet"),Command::AddSheet); button(298,1,124,T("Delete sheet"),Command::DeleteSheet);
-    button(430,0,124,T("Rename sheet"),Command::RenameSheet); button(430,1,124,T("Move sheet left"),Command::MoveLeft); button(562,1,124,T("Move sheet right"),Command::MoveRight); group(292,402,T("Worksheets"));
+    button(430,0,124,T("Rename sheet"),Command::RenameSheet); button(430,1,124,T("Move sheet left"),Command::MoveLeft);
+    button(562,0,124,T("Duplicate sheet"),Command::DuplicateSheet);
+    button(562,1,124,T("Move sheet right"),Command::MoveRight); group(292,402,T("Worksheets"));
+    button(702,0,132,T("Chart..."),Command::Chart);
+    button(702,1,132,T("Saved charts..."),Command::SavedCharts); group(696,146,T("Charts"));
+    button(848,0,132,T("Pivot table"),Command::PivotTable);
+    button(848,1,132,T("Refresh pivot"),Command::RefreshPivot);
+    button(986,1,108,T("Edit pivot..."),Command::EditPivot);
     panes_[1]->end();
     pane(2);
     button(12,0,132,T("AutoSum"),Command::AutoSum); button(12,1,132,T("Insert function"),Command::Function); group(6,146,T("Functions"));
@@ -161,7 +361,13 @@ void ExcelWindow::build_ribbon() {
     button(12,0,126,T("Sort ascending"),Command::SortAscending); button(12,1,126,T("Sort descending"),Command::SortDescending); group(6,140,T("Sort"));
     button(154,0,126,T("Filter"),Command::Filter); button(154,1,126,T("Clear filters"),Command::ClearFilter); group(148,140,T("Filter"));
     button(296,0,126,T("Find"),Command::Find,T("Ctrl+F")); button(296,1,126,T("Replace"),Command::Replace,T("Ctrl+H")); group(290,140,T("Find and replace"));
-    button(438,0,132,T("Import CSV"),Command::Import); button(438,1,132,T("Export CSV"),Command::Export); group(432,146,T("Data exchange")); panes_[3]->end();
+    button(438,0,132,T("Import CSV"),Command::Import); button(438,1,132,T("Export CSV"),Command::Export); group(432,146,T("Data exchange"));
+    button(584,0,126,T("Go To..."),Command::GoTo,T("Ctrl+G"));
+    button(584,1,126,T("Validation..."),Command::DataValidation); group(578,140,T("Cells"));
+    button(726,0,166,T("Remove Duplicates..."),Command::RemoveDuplicates);
+    button(726,1,166,T("Text to Columns..."),Command::SplitText);
+    button(898,0,148,T("Fill Series..."),Command::FillSeries); group(720,334,T("Data tools"));
+    panes_[3]->end();
     pane(4);
     button(12,0,132,T("Freeze first row"),Command::FreezeRow); button(150,0,140,T("Freeze first column"),Command::FreezeColumn);
     button(12,1,132,T("Freeze both"),Command::FreezeBoth); button(150,1,140,T("Unfreeze"),Command::Unfreeze); group(6,292,T("Freeze panes"));
@@ -196,9 +402,22 @@ void ExcelWindow::sheet_cb(Fl_Widget *widget,void *data) {
     w->editor.book.active_id=uint32_t(uintptr_t(data)); w->build_sheet_tabs(); w->grid->refresh(true); w->selected(); w->grid->take_focus();
 }
 void ExcelWindow::name_cb(Fl_Widget *,void *context) {
-    ExcelWindow *w=static_cast<ExcelWindow *>(context); int row=0,col=0;
-    if (!w->busy_ && parse_address(w->name_->value(),row,col)) { if (w->commit_formula()) { w->grid->select(row,col); w->grid->take_focus(); } }
-    else w->message(T("Enter an address between A1 and IV10000"));
+    ExcelWindow *window=static_cast<ExcelWindow *>(context);
+    if (!window->busy_) window->go_to_range(window->name_->value());
+}
+bool ExcelWindow::go_to_range(const char *address)
+{
+    Range range;
+    if (!parse_cell_range(address,range)) {
+        message(T("Enter a cell or range between A1 and XFD1048576"));
+        return false;
+    }
+    if (!grid->finish_edit(true) || !commit_formula()) return false;
+    if (range.r1 == range.r2 && range.c1 == range.c2) grid->select(range.r1,range.c1);
+    else grid->select_range(range);
+    message(T("Ready"));
+    grid->take_focus();
+    return true;
 }
 void ExcelWindow::formula_cb(Fl_Widget *,void *context) {
     ExcelWindow *w=static_cast<ExcelWindow *>(context);
@@ -235,7 +454,7 @@ bool ExcelWindow::progress(void *context,unsigned done,unsigned total) {
 bool ExcelWindow::commit_cell(int row,int col,const char *text,bool literal) {
     if (busy_) return false;
     const Cell *cell=editor.book.get(editor.book.active_id,row,col);
-    if ((!cell && !*text) || (cell && cell->input==text)) return true;
+    if ((!cell && !*text) || (cell && cell->input==text && (!literal || cell->literal))) return true;
     set_busy(true); bool ok=editor.set_cell(editor.book.active_id,row,col,text,literal); set_busy(false);
     if (ok) changed(); else { message(editor.error.c_str()); fl_alert("%s",T(editor.error.c_str())); }
     return ok;
@@ -254,10 +473,20 @@ void ExcelWindow::selected() {
     Sheet *s=sheet(); if (!s || !grid || !formula_ || busy_) return;
     updating_=true;
     const Cell *cell=s->get(s->cursor_row,s->cursor_col);
-    char column[12],address[32]; column_label(s->cursor_col,column,sizeof(column)); snprintf(address,sizeof(address),"%s%d",column,s->cursor_row+1);
+    Range range=grid->selection();
+    char column[12],address[64];
+    if (range.r1 != range.r2 || range.c1 != range.c2) {
+        char last_column[12];
+        column_label(range.c1,column,sizeof(column));
+        column_label(range.c2,last_column,sizeof(last_column));
+        snprintf(address,sizeof(address),"%s%d:%s%d",column,range.r1+1,last_column,range.r2+1);
+    } else {
+        column_label(s->cursor_col,column,sizeof(column));
+        snprintf(address,sizeof(address),"%s%d",column,s->cursor_row+1);
+    }
     name_->value(address); name_->clear_changed();
     formula_->value(cell?cell->input.c_str():""); formula_->clear_changed();
-    Range range=grid->selection(); double sum=0; unsigned count=0,numeric=0;
+    double sum=0; unsigned count=0,numeric=0;
     for (size_t i=0;i<s->cells.size();++i) {
         Cell &c=s->cells[i]; if (!range.contains(c.row,c.col) || c.input.empty()) continue;
         ++count; Value value=evaluate(editor.book,s->id,c.row,c.col);
@@ -281,6 +510,9 @@ void ExcelWindow::selected() {
             }
             if (command==Command::Undo) { if (editor.can_undo()) child->activate(); else child->deactivate(); }
             if (command==Command::Redo) { if (editor.can_redo()) child->activate(); else child->deactivate(); }
+            if (command==Command::RefreshPivot || command==Command::EditPivot) {
+                if (s->pivot.source_sheet) child->activate(); else child->deactivate();
+            }
         }
     };
     sync_buttons(sync_buttons,ribbon_); sync_buttons(sync_buttons,ribbon_tabs_);
@@ -308,11 +540,13 @@ void ExcelWindow::discard_recovery() {
     clipboard.cut=false; clipboard_owner=0;
 }
 bool ExcelWindow::choose_path(Text &output,bool saving,bool csv) {
-    Fl_File_Chooser chooser(path_.empty()?".":path_.c_str(),csv?"*.{csv,CSV}":(saving?"*.{rexl,REXL}":"*.{rexl,csv,REXL,CSV}"),saving?Fl_File_Chooser::CREATE:Fl_File_Chooser::SINGLE,saving?T("Save workbook"):T("Open workbook"));
+    Fl_File_Chooser chooser(path_.empty()?".":path_.c_str(),csv?"*.{csv,CSV}":(saving?"*.{rexl,xlsx,REXL,XLSX}":"*.{rexl,xlsx,csv,REXL,XLSX,CSV}"),saving?Fl_File_Chooser::CREATE:Fl_File_Chooser::SINGLE,saving?T("Save workbook"):T("Open workbook"));
     chooser.preview(0); chooser.show(); while (chooser.shown()) Fl::wait();
     const char *chosen=chooser.value(); if (!chosen || !*chosen) return false;
     if (!output.set(chosen)) return false;
-    if (saving && !has_suffix(chosen,csv?".csv":".rexl")) {
+    bool accepted=csv?has_suffix(chosen,".csv"):
+        (has_suffix(chosen,".rexl")||has_suffix(chosen,".xlsx"));
+    if (saving && !accepted) {
         size_t n=strlen(chosen); char *bytes=static_cast<char *>(malloc(n+6)); if (!bytes) return false;
         snprintf(bytes,n+6,"%s%s",chosen,csv?".csv":".rexl"); bool ok=output.set(bytes); free(bytes); return ok;
     }
@@ -325,6 +559,10 @@ bool ExcelWindow::save(bool as_new) {
         if (!file_stamp(target.c_str(),expected,error)) { fl_alert("%s",T(error.c_str())); return false; }
         if (expected.exists && fl_choice("%s",T("Cancel"),T("Replace"),nullptr,T("This file already exists. Replace it?"))!=1) return false;
     } else expected=stamp_;
+    if (has_suffix(target.c_str(), ".xlsx") &&
+        fl_choice("%s", T("Cancel"), T("Save"), nullptr,
+                  T("Saving as XLSX preserves supported cells and formatting. Charts, pivot definitions, validation, conditional formatting and other advanced features may be lost. Continue saving?")) != 1)
+        return false;
     set_busy(true); bool ok=save_workbook(target.c_str(),editor.book,error,&expected,progress,this); set_busy(false);
     if (!ok) {
         FileStamp current; Text stamp_error;
@@ -345,12 +583,27 @@ bool ExcelWindow::save(bool as_new) {
 void ExcelWindow::open(const char *filename,bool csv) {
     if (!confirm_discard()) return;
     Workbook replacement; Text error; bool ok=false; char delimiter=',';
+    FileStamp before, after;
+    if (!csv && !file_stamp(filename, before, error)) {
+        fl_alert("%s", T(error.c_str()));
+        return;
+    }
     for (;;) {
         set_busy(true);
         ok=csv?import_csv(filename,replacement,error,delimiter,progress,this):load_workbook(filename,replacement,error,progress,this);
         set_busy(false);
         if (!ok) { fl_alert("%s",T(error.c_str())); return; }
-        if (!csv) break;
+        if (!csv) {
+            if (!file_stamp(filename, after, error)) {
+                fl_alert("%s", T(error.c_str()));
+                return;
+            }
+            if (!same_stamp(before, after)) {
+                fl_alert("%s", T("The workbook changed while it was being opened"));
+                return;
+            }
+            break;
+        }
         Fl_Double_Window dialog(720,420,T("Import CSV")); ModalResult result{&dialog};
         dialog.callback(modal_cancel,&result);
         Fl_Choice separators(120,16,190,28,T("Separator:")); separators.add(T("Comma|Semicolon|Tab")); separators.value(delimiter==','?0:delimiter==';'?1:2);
@@ -378,10 +631,12 @@ void ExcelWindow::open(const char *filename,bool csv) {
         if (result.result==1 && delimiter==next) break;
         delimiter=next;
     }
+    if(has_suffix(filename,".xlsx")&&fl_choice("%s",T("Cancel"),T("Open"),nullptr,
+        T("XLSX support covers common worksheet content and formatting. Advanced Office features may be omitted. Saving this workbook writes the content ReliefExcel can represent."))!=1) return;
     if (!editor.replace_book(static_cast<Workbook &&>(replacement))) { fl_alert("%s",T(editor.error.c_str())); return; }
     discard_recovery();
     if (csv) { path_.clear(); stamp_=FileStamp{}; saved_revision_=0; }
-    else { path_.set(filename); saved_revision_=editor.book.revision; file_stamp(filename,stamp_,error); }
+    else { path_.set(filename); saved_revision_=editor.book.revision; stamp_=after; }
     changed(true); grid->take_focus(); message(csv?T("CSV imported; save as a native workbook to keep formulas and formatting"):T("Workbook opened"));
 }
 void ExcelWindow::load_initial(const char *filename) { open(filename,has_suffix(filename,".csv")); }
@@ -405,26 +660,61 @@ void ExcelWindow::paste_text(const char *bytes,size_t length) {
     set_busy(false); paste_values_=false;
     if (ok) changed(); else { message(editor.error.c_str()); fl_alert("%s",T(editor.error.c_str())); }
 }
-void ExcelWindow::function_dialog() {
-    static const char *functions[]={"SUM","AVERAGE","MIN","MAX","COUNT","COUNTA","IF","ROUND","ABS","COUNTIF","SUMIF"};
-    const char *help[]={T("Adds numeric cells in a range."),T("Returns the mean of numeric cells."),T("Returns the smallest number."),T("Returns the largest number."),T("Counts numeric cells."),T("Counts nonempty cells."),T("IF(condition, value_if_true, value_if_false)"),T("ROUND(number, decimal_places)"),T("ABS(number) returns its absolute value."),T("COUNTIF(range, criteria)"),T("SUMIF(range, criteria, sum_range)")};
-    Fl_Double_Window dialog(620,210,T("Insert function")); ModalResult result{&dialog}; dialog.callback(modal_cancel,&result);
-    Fl_Choice choice(124,20,460,30,T("Function:")); for (const char *name:functions) choice.add(name); choice.value(0);
-    Fl_Box description(24,66,560,60,help[0]); description.align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE|FL_ALIGN_WRAP);
-    struct Help { const char **texts; Fl_Box *box; } state{help,&description};
-    choice.callback([](Fl_Widget *widget,void *context){ Help *h=static_cast<Help *>(context); h->box->copy_label(h->texts[static_cast<Fl_Choice *>(widget)->value()]); },&state);
-    Fl_Button cancel(380,162,98,30,T("Cancel")),insert(486,162,98,30,T("Insert")); ModalAction actions[]={{&result,0},{&result,1}};
-    cancel.callback(modal_button,&actions[0]); insert.callback(modal_button,&actions[1]); dialog.end(); wait_modal(dialog);
-    if (result.result) {
-        char input[160]; const char *name=functions[choice.value()];
-        if (!strcmp(name,"IF")) snprintf(input,sizeof(input),"=IF(A1>0,A1,0)");
-        else if (!strcmp(name,"ROUND")) snprintf(input,sizeof(input),"=ROUND(A1,2)");
-        else if (!strcmp(name,"ABS")) snprintf(input,sizeof(input),"=ABS(A1)");
-        else if (!strcmp(name,"COUNTIF")) snprintf(input,sizeof(input),"=COUNTIF(A1:A10,\">0\")");
-        else if (!strcmp(name,"SUMIF")) snprintf(input,sizeof(input),"=SUMIF(A1:A10,\">0\",B1:B10)");
-        else snprintf(input,sizeof(input),"=%s(A1:A10)",name);
-        grid->begin_edit(input);
-    }
+void ExcelWindow::function_dialog()
+{
+    Fl_Double_Window dialog(620,378,T("Insert function"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel,&result);
+    Fl_Input filter(134,15,466,28,T("Find function:"));
+    Fl_Hold_Browser list(20,53,580,208);
+    Fl_Box description(20,267,580,61);
+    description.align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE|FL_ALIGN_WRAP);
+    Fl_Button cancel(396,334,98,30,T("Cancel"));
+    Fl_Return_Button insert(502,334,98,30,T("Insert"));
+    ModalAction actions[]={{&result,0},{&result,1}};
+    cancel.callback(modal_button,&actions[0]);
+    insert.callback(modal_button,&actions[1]);
+    struct Catalog {
+        Fl_Input &filter;
+        Fl_Hold_Browser &list;
+        Fl_Box &description;
+        Fl_Button &insert;
+
+        const FunctionInfo *selected() const {
+            int line=list.value();
+            return line>0 ? static_cast<const FunctionInfo *>(list.data(line)) : nullptr;
+        }
+        void show_selection() {
+            const FunctionInfo *function=selected();
+            if (function) {
+                char label[256];
+                snprintf(label,sizeof(label),"%s\n%s",function->signature,function->example);
+                description.copy_label(label);
+                insert.activate();
+            } else {
+                description.copy_label(T("No matching functions"));
+                insert.deactivate();
+            }
+        }
+        void update() {
+            list.clear();
+            for (size_t index=0;index<function_count();++index) {
+                const FunctionInfo &function=function_info(index);
+                if (text_contains(function.name,filter.value(),false))
+                    list.add(function.name,const_cast<FunctionInfo *>(&function));
+            }
+            list.value(list.size()?1:0);
+            show_selection();
+        }
+    } catalog{filter,list,description,insert};
+    filter.when(FL_WHEN_CHANGED);
+    filter.callback([](Fl_Widget *,void *state){ static_cast<Catalog *>(state)->update(); },&catalog);
+    list.callback([](Fl_Widget *,void *state){ static_cast<Catalog *>(state)->show_selection(); },&catalog);
+    catalog.update();
+    dialog.end();
+    wait_modal(dialog,&filter);
+    const FunctionInfo *function=catalog.selected();
+    if (result.result && function) grid->begin_edit(function->example);
 }
 void ExcelWindow::data_dialog(bool filter,bool descending) {
     Sheet *s=sheet(); if (!s) return;
@@ -450,6 +740,254 @@ void ExcelWindow::data_dialog(bool filter,bool descending) {
     bool ok=filter?editor.set_filter(s->id,range,range.c1+column.value(),query.value(),condition.value(),header.value()):editor.sort(s->id,range,range.c1+column.value(),descending,header.value());
     set_busy(false); if (ok) changed(); else fl_alert("%s",T(editor.error.c_str()));
 }
+
+void ExcelWindow::validation_dialog(uint32_t sheet_id, Range selection) {
+    const Sheet *worksheet = editor.book.sheet(sheet_id);
+    if (!worksheet) return;
+    int existing = -1;
+    // An existing rule is edited from any single cell it covers or from its exact range.
+    for (size_t i = worksheet->validation_rules.size(); i > 0; --i) {
+        const Range &rule = worksheet->validation_rules[i - 1].range;
+        if (rule == selection || (selection.area() == 1 && rule.contains(selection.r1, selection.c1))) {
+            existing = static_cast<int>(i - 1);
+            break;
+        }
+    }
+    ValidationRule rule;
+    rule.range = selection;
+    if (existing >= 0) rule = worksheet->validation_rules[existing];
+    Fl_Double_Window dialog(536, 344, T("List validation"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel, &result);
+    Fl_Input address(134, 16, 382, 28, T("Apply to:"));
+    char range[48];
+    format_range(range, sizeof(range), rule.range);
+    address.value(range);
+    address.maximum_size(31);
+    Fl_Box instructions(20, 54, 496, 34, T("Enter one allowed value per line (up to 64)."));
+    instructions.align(FL_ALIGN_INSIDE | FL_ALIGN_LEFT | FL_ALIGN_WRAP);
+    Fl_Multiline_Input options(20, 90, 496, 195);
+    options.value(rule.options.c_str());
+    options.maximum_size(MaxValidationOptions * (MaxValidationOptionBytes + 1));
+    Fl_Button remove(20, 301, 110, 28, T("Delete rule"));
+    if (existing < 0) remove.hide();
+    Fl_Button cancel(310, 301, 97, 28, T("Cancel"));
+    Fl_Return_Button apply(419, 301, 97, 28, T("Apply"));
+    ModalAction actions[] = {{&result, -1}, {&result, 0}, {&result, 1}};
+    remove.callback(modal_button, &actions[0]);
+    cancel.callback(modal_button, &actions[1]);
+    apply.callback(modal_button, &actions[2]);
+    dialog.end();
+
+    for (;;) {
+        wait_modal(dialog, &options);
+        if (!result.result) return;
+        if (result.result > 0) {
+            if (!parse_cell_range(address.value(), rule.range)) {
+                fl_alert("%s", T("Enter a cell or range between A1 and XFD1048576"));
+                continue;
+            }
+            const char *value = options.value();
+            size_t length = strlen(value);
+            if (length && value[length - 1] == '\n') --length;
+            if (!rule.options.set(value, length) || !rule.valid()) {
+                fl_alert("%s", T("Enter at least one value, with up to 256 UTF-8 bytes per line"));
+                continue;
+            }
+        }
+        Array<ValidationRule> rules;
+        if (!rules.clone_from(worksheet->validation_rules)) {
+            fl_alert("%s", T("Not enough memory"));
+            return;
+        }
+        if (result.result < 0) rules.erase(static_cast<size_t>(existing));
+        else if (existing >= 0) rules[existing] = static_cast<ValidationRule &&>(rule);
+        else if (!rules.push(static_cast<ValidationRule &&>(rule))) {
+            fl_alert("%s", T("Not enough memory"));
+            return;
+        }
+        if (editor.set_validation_rules(sheet_id, rules)) changed();
+        else fl_alert("%s", T(editor.error.c_str()));
+        return;
+    }
+}
+
+void ExcelWindow::conditional_formatting_dialog(uint32_t sheet_id,Range selection) {
+    Array<ConditionalRule> draft;
+    const Sheet *active=editor.book.sheet(sheet_id);
+    if (!active || !draft.clone_from(active->conditional_rules)) {
+        fl_alert("%s",T("内存不足，操作未执行"));
+        return;
+    }
+    Fl_Double_Window dialog(662,374,T("Conditional formatting"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel,&result);
+    Fl_Box notice(20,14,622,32,T("The first matching rule sets the fill color."));
+    notice.align(FL_ALIGN_INSIDE|FL_ALIGN_LEFT|FL_ALIGN_CLIP);
+    Fl_Hold_Browser list(20,54,622,200);
+    list.format_char(0); list.column_char(0);
+    list.when(FL_WHEN_CHANGED|FL_WHEN_RELEASE);
+    Fl_Button add(20,267,108,30,T("New rule...")),edit(136,267,108,30,T("Edit rule..."));
+    Fl_Button remove(252,267,108,30,T("Remove rule")),up(384,267,125,30,T("Move up")),down(517,267,125,30,T("Move down"));
+    ConditionalManager manager{draft,selection,list,add,edit,remove,up,down};
+    Fl_Widget *controls[]={&list,&add,&edit,&remove,&up,&down};
+    for (Fl_Widget *widget : controls)
+        widget->callback(ConditionalManager::action,&manager);
+    manager.refresh(draft.empty()?0:1);
+    Fl_Button cancel(436,324,98,30,T("Cancel"));
+    Fl_Return_Button apply(544,324,98,30,T("Apply"));
+    ModalAction actions[]={{&result,0},{&result,1}};
+    cancel.callback(modal_button,&actions[0]); apply.callback(modal_button,&actions[1]);
+    dialog.end();
+    wait_modal(dialog,draft.empty()?static_cast<Fl_Widget *>(&add):&list);
+    if (!result.result) return;
+    const uint64_t revision=editor.book.revision;
+    if (!editor.set_conditional_rules(sheet_id,draft)) fl_alert("%s",T(editor.error.c_str()));
+    else if (editor.book.revision!=revision) changed();
+}
+
+void ExcelWindow::fill_series_dialog() {
+    const Range range = grid->selection();
+    Fl_Double_Window dialog(570,218,T("Fill Series"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel,&result);
+    Fl_Choice direction(134,18,412,28,T("Direction:"));
+    direction.add(T("Down")); direction.add(T("Right"));
+    direction.value(0);
+    Fl_Choice type(134,54,412,28,T("Type:"));
+    type.add(T("Linear")); type.add(T("Growth"));
+    type.value(0);
+    Fl_Input step(134,90,412,28,T("Step:"));
+    step.maximum_size(64);
+    step.value("1");
+    Fl_Box notice(20,128,526,26,T("Use the first cell in each row or column as the starting value."));
+    notice.align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE|FL_ALIGN_CLIP);
+    notice.labelsize(12);
+    Fl_Button cancel(338,168,98,30,T("Cancel"));
+    Fl_Return_Button apply(448,168,98,30,T("Apply"));
+    ModalAction actions[]={{&result,0},{&result,1}};
+    cancel.callback(modal_button,&actions[0]);
+    apply.callback(modal_button,&actions[1]);
+    dialog.end();
+    wait_modal(dialog,&step);
+    if (!result.result) return;
+    char *end = nullptr;
+    errno = 0;
+    const double amount = strtod(step.value(),&end);
+    if (end == step.value() || errno == ERANGE || !isfinite(amount)) {
+        fl_alert("%s",T("Enter a finite number for the step."));
+        return;
+    }
+    while (isspace(static_cast<unsigned char>(*end))) ++end;
+    if (*end) {
+        fl_alert("%s",T("Enter a finite number for the step."));
+        return;
+    }
+    set_busy(true);
+    const bool ok = editor.fill_series(editor.book.active_id,range,direction.value()==0,
+                                       type.value()==1,amount);
+    set_busy(false);
+    if (ok) changed();
+    else fl_alert("%s",T(editor.error.c_str()));
+}
+
+void ExcelWindow::remove_duplicates_dialog() {
+    const Range range = data_range(sheet(),grid->selection());
+    Fl_Double_Window dialog(540,355,T("Remove Duplicates"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel,&result);
+    Fl_Box notice(20,14,500,24,T("Select the columns to compare. The first matching row is kept."));
+    notice.align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE|FL_ALIGN_CLIP);
+    notice.labelsize(12);
+    Fl_Check_Browser columns(20,44,500,190);
+    for (int col=range.c1;col<=range.c2;++col) {
+        char label[16];
+        column_label(col,label,sizeof(label));
+        columns.add(label,1);
+    }
+    Fl_Check_Button header(20,243,500,26,T("First row is a header"));
+    header.value(1);
+    Fl_Button select_all(20,277,116,27,T("Select all"));
+    Fl_Button clear(144,277,116,27,T("Clear selection"));
+    select_all.callback([](Fl_Widget *,void *data) {
+        static_cast<Fl_Check_Browser *>(data)->check_all();
+    },&columns);
+    clear.callback([](Fl_Widget *,void *data) {
+        static_cast<Fl_Check_Browser *>(data)->check_none();
+    },&columns);
+    Fl_Button cancel(312,308,98,30,T("Cancel"));
+    Fl_Return_Button apply(422,308,98,30,T("Apply"));
+    ModalAction actions[]={{&result,0},{&result,1}};
+    cancel.callback(modal_button,&actions[0]);
+    apply.callback(modal_button,&actions[1]);
+    dialog.end();
+    wait_modal(dialog,&columns);
+    if (!result.result) return;
+    Array<int> selected_columns;
+    for (int item=1;item<=columns.nitems();++item) {
+        if (columns.checked(item) && !selected_columns.push(range.c1+item-1)) {
+            fl_alert("%s",T("内存不足，操作未执行"));
+            return;
+        }
+    }
+    unsigned removed = 0;
+    set_busy(true);
+    const bool ok = editor.remove_duplicates(editor.book.active_id,range,selected_columns,
+                                             header.value(),removed);
+    set_busy(false);
+    if (!ok) {
+        fl_alert("%s",T(editor.error.c_str()));
+        return;
+    }
+    if (removed) changed();
+    char detail[160];
+    snprintf(detail,sizeof(detail),T("Duplicate rows removed: %u"),removed);
+    message(detail);
+}
+
+void ExcelWindow::split_text_dialog() {
+    const Range range = grid->selection();
+    if (range.c1 != range.c2) {
+        fl_alert("%s",T("Select cells in a single column to split"));
+        return;
+    }
+    Fl_Double_Window dialog(570,162,T("Text to Columns"));
+    ModalResult result{&dialog};
+    dialog.callback(modal_cancel,&result);
+    Fl_Choice delimiter(134,18,412,28,T("Delimiter:"));
+    delimiter.add(T("Comma")); delimiter.add(T("Semicolon")); delimiter.add(T("Tab"));
+    delimiter.add(T("Space")); delimiter.add(T("Vertical bar"));
+    delimiter.value(0);
+    Fl_Box notice(20,59,526,24,T("The resulting fields fill columns to the right."));
+    notice.align(FL_ALIGN_LEFT|FL_ALIGN_INSIDE|FL_ALIGN_CLIP);
+    notice.labelsize(12);
+    Fl_Button cancel(338,110,98,30,T("Cancel"));
+    Fl_Return_Button apply(448,110,98,30,T("Apply"));
+    ModalAction actions[]={{&result,0},{&result,1}};
+    cancel.callback(modal_button,&actions[0]);
+    apply.callback(modal_button,&actions[1]);
+    dialog.end();
+    wait_modal(dialog,&delimiter);
+    if (!result.result) return;
+    const char separators[] = {',',';','\t',' ','|'};
+    const char separator = separators[clamp(delimiter.value(),0,4)];
+    const uint32_t id = editor.book.active_id;
+    const uint64_t revision = editor.book.revision;
+    set_busy(true);
+    SplitResult split = editor.split_text(id,range,separator,false);
+    set_busy(false);
+    if (split == SplitResult::OverwriteRequired) {
+        if (fl_choice("%s",T("Cancel"),T("Replace"),nullptr,
+                      T("Some destination cells contain data. Replace it?")) != 1) return;
+        set_busy(true);
+        split = editor.split_text(id,range,separator,true);
+        set_busy(false);
+    }
+    if (split == SplitResult::Failed) fl_alert("%s",T(editor.error.c_str()));
+    else if (editor.book.revision != revision) changed();
+    else message(T("No changes to the selected cells"));
+}
+
 bool ExcelWindow::find_next(const char *find,bool match_case) {
     Sheet *s=sheet(); if (!s || !find || !*find) return false;
     size_t start=0;
@@ -558,6 +1096,22 @@ void ExcelWindow::act(Command command) {
     }
     case Command::Save: save(false); return;
     case Command::SaveAs: save(true); return;
+    case Command::Print: {
+        SheetPrintDocument document(editor.book, id, selected_range);
+        office_print::Choices options;
+        options.layouts = {T("Current sheet"), T("Selected cells"), T("Entire workbook")};
+        options.toggles = {T("Fit all columns on one page"), T("Repeat first row on every page"),
+                           T("Print gridlines"), T("Print worksheet name")};
+        options.default_flags = SheetPrintDocument::SheetName |
+            (s->gridlines ? static_cast<unsigned>(SheetPrintDocument::Gridlines) : 0u);
+        const char *name = strrchr(path_.c_str(), '/');
+        name = path_.empty() ? T("Untitled") : name ? name + 1 : path_.c_str();
+        busy_ = true;
+        office_print::show_dialog(this, name, document, options);
+        busy_ = false;
+        grid->take_focus();
+        return;
+    }
     case Command::Export: {
         if (fl_choice("%s",T("Cancel"),T("Export"),nullptr,T("CSV exports only this sheet's values. Formulas, styles and other sheets remain in the native workbook."))!=1) return;
         Text target,error; if (!choose_path(target,true,true)) return;
@@ -579,6 +1133,15 @@ void ExcelWindow::act(Command command) {
     case Command::Paste: case Command::PasteValues:
         paste_values_=command==Command::PasteValues; grid->take_focus(); Fl::paste(*grid,1); return;
     case Command::SelectAll: grid->select_range(data_range(s,Range{})); grid->take_focus(); return;
+    case Command::ConditionalFormatting: conditional_formatting_dialog(id,selected_range); grid->take_focus(); return;
+    case Command::DataValidation: validation_dialog(id,selected_range); grid->take_focus(); return;
+    case Command::ClearContents: case Command::ClearFormats: case Command::ClearAll:
+        ok=edit([&] {
+            if (command==Command::ClearFormats) return editor.style_range(id,selected_range,Style{});
+            return editor.clear_range(id,selected_range,command==Command::ClearAll);
+        });
+        mutated=ok;
+        break;
     case Command::FillDown: case Command::FillRight: {
         Range source=selected_range;
         if (command==Command::FillDown) { if (source.r1==source.r2) { message(T("Select at least two rows to fill down")); return; } source.r2=source.r1; }
@@ -587,7 +1150,8 @@ void ExcelWindow::act(Command command) {
     }
     case Command::Bold: case Command::Italic: case Command::Size: case Command::TextColor: case Command::FillColor:
     case Command::Borders: case Command::NoBorders: case Command::AlignLeft: case Command::AlignCenter: case Command::AlignRight:
-    case Command::Wrap: case Command::General: case Command::Number: case Command::Percent: case Command::Currency: {
+    case Command::Wrap: case Command::General: case Command::Number: case Command::Percent: case Command::Currency:
+    case Command::Date: case Command::Time: {
         const Cell *cell=s->get(s->cursor_row,s->cursor_col); Style style=cell?cell->style:Style{}; uint32_t mask=0;
         if (command==Command::Bold) { style.bold=!style.bold; mask=8; }
         else if (command==Command::Italic) { style.italic=!style.italic; mask=16; }
@@ -601,7 +1165,17 @@ void ExcelWindow::act(Command command) {
             if (!fl_color_chooser(command==Command::TextColor?T("Text color"):T("Fill color"),red,green,blue)) return;
             rgb=(uint32_t(red*255+0.5)<<16)|(uint32_t(green*255+0.5)<<8)|uint32_t(blue*255+0.5);
             if (command==Command::TextColor) { style.foreground=rgb; mask=1; } else { style.background=rgb; mask=2; }
-        } else { style.format=command==Command::General?NumberFormat::General:command==Command::Number?NumberFormat::Number:command==Command::Percent?NumberFormat::Percent:NumberFormat::Currency; mask=256; }
+        } else {
+            switch (command) {
+            case Command::Number: style.format = NumberFormat::Number; break;
+            case Command::Percent: style.format = NumberFormat::Percent; break;
+            case Command::Currency: style.format = NumberFormat::Currency; break;
+            case Command::Date: style.format = NumberFormat::Date; break;
+            case Command::Time: style.format = NumberFormat::Time; break;
+            default: style.format = NumberFormat::General; break;
+            }
+            mask=256;
+        }
         set_busy(true); ok=editor.patch_style(id,selected_range,style,mask); set_busy(false); mutated=ok; break;
     }
     case Command::InsertRow: case Command::DeleteRow: case Command::InsertColumn: case Command::DeleteColumn: {
@@ -623,6 +1197,8 @@ void ExcelWindow::act(Command command) {
         do { snprintf(name,sizeof(name),T("Sheet%u"),index++); } while (editor.book.find_sheet(name));
         ok=edit([&]{ return editor.add_sheet(name); }); mutated=lists=ok; break;
     }
+    case Command::DuplicateSheet:
+        ok=edit([&]{ return editor.duplicate_sheet(id); }); mutated=lists=ok; break;
     case Command::DeleteSheet:
         if (fl_choice("%s",T("Cancel"),T("Delete sheet"),nullptr,T("Delete this worksheet? You can undo this operation."))!=1) return;
         ok=edit([&]{ return editor.delete_sheet(id); }); mutated=lists=ok; break;
@@ -632,6 +1208,19 @@ void ExcelWindow::act(Command command) {
     }
     case Command::MoveLeft: case Command::MoveRight:
         ok=edit([&]{ return editor.move_sheet(id,command==Command::MoveLeft?-1:1); }); mutated=lists=ok; break;
+    case Command::Chart: case Command::SavedCharts:
+        if (show_chart(editor, id, data_range(s, selected_range), command==Command::SavedCharts)) changed();
+        grid->take_focus(); return;
+    case Command::PivotTable:
+        if (edit([&]{ return pivot_table_dialog(editor, id, data_range(s, selected_range)); })) changed(true);
+        else if (!editor.error.empty()) fl_alert("%s", T(editor.error.c_str()));
+        grid->take_focus(); return;
+    case Command::RefreshPivot: case Command::EditPivot:
+        ok=edit([&]{ return command==Command::RefreshPivot
+            ? editor.update_pivot(id, s->pivot) : edit_pivot_dialog(editor, id); });
+        if (ok) changed();
+        else if (!editor.error.empty()) fl_alert("%s", T(editor.error.c_str()));
+        grid->take_focus(); return;
     case Command::AutoSum: {
         Range range=selected_range; int row=s->cursor_row,col=s->cursor_col;
         if (range.r2>range.r1 || range.c2>range.c1) { row=range.r2+1; col=range.c1; }
@@ -652,6 +1241,14 @@ void ExcelWindow::act(Command command) {
     case Command::SortDescending: data_dialog(false,true); return;
     case Command::Filter: data_dialog(true,false); return;
     case Command::ClearFilter: ok=edit([&]{ return editor.clear_filter(id); }); mutated=ok; break;
+    case Command::FillSeries: fill_series_dialog(); grid->take_focus(); return;
+    case Command::RemoveDuplicates: remove_duplicates_dialog(); grid->take_focus(); return;
+    case Command::SplitText: split_text_dialog(); grid->take_focus(); return;
+    case Command::GoTo: {
+        const char *address=fl_input("%s",name_->value(),T("Cell or range:"));
+        if (address) go_to_range(address);
+        return;
+    }
     case Command::Find: search_dialog(false); return;
     case Command::Replace: search_dialog(true); return;
     case Command::FreezeRow: case Command::FreezeColumn: case Command::FreezeBoth: case Command::Unfreeze: case Command::Gridlines: case Command::Zoom: {
@@ -743,7 +1340,9 @@ int ExcelWindow::handle(int event) {
         if (key=='s') { act(shift?Command::SaveAs:Command::Save); return 1; }
         if (key=='o') { act(Command::Open); return 1; }
         if (key=='n') { act(Command::New); return 1; }
+        if (key=='p' && !shift) { act(Command::Print); return 1; }
         if (key=='f') { act(Command::Find); return 1; }
+        if (key=='g') { act(Command::GoTo); return 1; }
         if (key=='h') { act(Command::Replace); return 1; }
         if (key=='z' && !grid->editing() && Fl::focus()!=formula_) { act(shift?Command::Redo:Command::Undo); return 1; }
         if (key=='y' && !grid->editing() && Fl::focus()!=formula_) { act(Command::Redo); return 1; }

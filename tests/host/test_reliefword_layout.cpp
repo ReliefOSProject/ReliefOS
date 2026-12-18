@@ -492,6 +492,29 @@ static void test_page_limit_and_many_paragraph_indexes() {
     assert(layout.line_for(100) > 0);
 }
 
+static void test_reject_all_preserves_trailing_empty_paragraph_height() {
+    Editor editor;
+    editor.doc.styles[0].size = 11;
+    assert(editor.insert_utf8("Ab\n", 3));
+    editor.select(0, 1);
+    TextStyle heading = editor.typing_style;
+    heading.size = 96;
+    assert(editor.apply_style(heading, Size));
+
+    Layout before;
+    assert(before.build(editor.doc, deterministic_measure) && before.lines.size() == 2);
+    assert(editor.set_tracking(true));
+    editor.select(1, 2);
+    assert(editor.insert_utf8("temporary", 9));
+    assert(editor.review_all(false));
+
+    Layout after;
+    assert(after.build(editor.doc, deterministic_measure) && after.lines.size() == 2);
+    assert(editor.doc.style_at(0).size == 96);
+    assert(editor.doc.styles[0].size == 11);
+    assert(after.lines[1].height == before.lines[1].height);
+}
+
 int main(int argc, char **argv) {
     if (argc == 2) {
         if (!strcmp(argv[1], "empty")) test_builds_empty_document_with_page_relative_caret();
@@ -504,6 +527,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[1], "paragraphs")) test_paragraph_spacing_lists_and_trailing_empty_paragraph();
         else if (!strcmp(argv[1], "pages")) test_page_overflow_manual_breaks_and_atomic_rejection();
         else if (!strcmp(argv[1], "page-limit")) test_page_limit_and_many_paragraph_indexes();
+        else if (!strcmp(argv[1], "review-empty-paragraph")) test_reject_all_preserves_trailing_empty_paragraph_height();
         else assert(!"unknown test name");
         return 0;
     }
@@ -517,5 +541,6 @@ int main(int argc, char **argv) {
     test_paragraph_spacing_lists_and_trailing_empty_paragraph();
     test_page_overflow_manual_breaks_and_atomic_rejection();
     test_page_limit_and_many_paragraph_indexes();
+    test_reject_all_preserves_trailing_empty_paragraph_height();
     return 0;
 }
