@@ -108,12 +108,16 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         build, = [call for call in calls if call[0] == "build"]
         self.assertNotIn("--build-arg", build)
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 7)
-        kernel_fetch, tools_fetch, grub_fetch, source_fetch, xj380_fetch, paru_fetch, desktop_fetch = runs
+        self.assertEqual(len(runs), 8)
+        (kernel_fetch, tools_fetch, grub_fetch, source_fetch, ntfs_fetch,
+         xj380_fetch, paru_fetch, desktop_fetch) = runs
         self.assertIn("/reliefos-build/host/bin/reliefos-deps", tools_fetch)
         self.assertIn(str(self.source / "configs/grub.lock.json"), grub_fetch)
         self.assertIn(str(self.source / "configs/application-sources.lock.json"), source_fetch)
         self.assertIn("reliefnt-fetch", kernel_fetch)
+        self.assertEqual(ntfs_fetch[-7:-4],
+                         ["bash", str(self.source / "tools/build/arch-ntfs.sh"), "fetch"])
+        self.assertEqual(ntfs_fetch[-4:-1], [str(self.source), "/reliefos-build", "release"])
         self.assertEqual(xj380_fetch[-6:], ["make", "--no-print-directory", "-C",
                                           str(self.source / "third_party/xj380layer"),
                                           "O=/reliefos-build/arch-package/xj380layer", "fetch"])
@@ -126,7 +130,7 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("build", [call[0] for call in calls])
         runs = [call for call in calls if call[0] == "run"]
-        self.assertEqual(len(runs), 10)
+        self.assertEqual(len(runs), 11)
         for run in runs:
             self.assertEqual(run[run.index("--user") + 1], f"{os.getuid()}:{os.getgid()}")
             self.assertEqual(run[run.index("--network") + 1], "none")
@@ -134,7 +138,8 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
             self.assertIn(f"type=bind,src={self.output},dst=/reliefos-build,bind-recursive=disabled", run)
             self.assertIn("--read-only", run)
             self.assertIn("--pull=never", run)
-        kernel, runtime, deps, apps, grub, paru, desktop, filesystem, kernel_package, boot_package = runs
+        (kernel, runtime, deps, ntfs, apps, grub, paru, desktop, filesystem,
+         kernel_package, boot_package) = runs
         self.assertIn("/reliefos-build/host/bin/reliefos-deps", deps)
         self.assertIn("grub-host", grub)
         self.assertIn("grub-efi", grub)
@@ -148,6 +153,8 @@ elif args[0] == 'run' and '/rootfs-install.sh' in args:
                                        str(self.source), "/reliefos-build", "2"])
         self.assertEqual(runtime[-6:], ["bash", str(self.source / "tools/build/arch-libreliefos.sh"),
                                         str(self.source), "/reliefos-build", "release", "2"])
+        self.assertEqual(ntfs[-7:], ["bash", str(self.source / "tools/build/arch-ntfs.sh"), "build",
+                                    str(self.source), "/reliefos-build", "release", "2"])
         self.assertEqual(apps[-6:], ["bash", str(self.source / "tools/build/arch-apps.sh"),
                                      str(self.source), "/reliefos-build", "release", "2"])
         self.assertEqual(filesystem[-4:], ["bash", str(self.source / "tools/build/arch-filesystem.sh"),

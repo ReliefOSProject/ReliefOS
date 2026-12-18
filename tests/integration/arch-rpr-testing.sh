@@ -222,9 +222,10 @@ history=$scratch/history
 source "$source_root/tools/build/arch-guest-packages.sh"
 declare -a application_packages=() glibc_only_packages=()
 reliefos_application_packages
-app_packages=("${application_packages[@]}")
+app_packages=("${application_packages[@]}" reliefos-ntfs)
 declare -A glibc_only
 for package in "${glibc_only_packages[@]}"; do glibc_only[$package]=1; done
+glibc_only[reliefos-ntfs]=1
 mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/previous" \
     "$fixture/history-boot" "$fixture/history-incompatible-boot" \
     "$fixture/history-unconstrained-boot" "$fixture/history-wrong-arch-boot" \
