@@ -9,7 +9,7 @@ downloads=$output/downloads/desktop
 builddir=$output/arch-desktop
 packages=$output/packages/arch
 recipes=$source_root/packages/arch
-source_packages=(reliefos-st xf86-video-fbdev xf86-input-evdev)
+source_packages=(reliefos-st xf86-video-fbdev xf86-input-evdev xf86-input-libinput)
 mkdir -p -- "$downloads" "$builddir"
 
 if [[ $operation == fetch ]]; then
@@ -37,7 +37,7 @@ done
 
 shopt -s nullglob
 archives=()
-for package in reliefos-st:x86_64 xf86-video-fbdev:x86_64 xf86-input-evdev:x86_64 reliefos-desktop:any; do
+for package in reliefos-st:x86_64 xf86-video-fbdev:x86_64 xf86-input-evdev:x86_64 xf86-input-libinput:x86_64 reliefos-desktop:any; do
     name=${package%:*}
     arch=${package#*:}
     candidates=("$pending/$name"-*-"$arch".pkg.tar.zst)
@@ -54,6 +54,7 @@ done
 for archive in "$packages"/reliefos-st-*-x86_64.pkg.tar.zst{,.sig} \
     "$packages"/xf86-video-fbdev-*-x86_64.pkg.tar.zst{,.sig} \
     "$packages"/xf86-input-evdev-*-x86_64.pkg.tar.zst{,.sig} \
+    "$packages"/xf86-input-libinput-*-x86_64.pkg.tar.zst{,.sig} \
     "$packages"/reliefos-desktop-*-any.pkg.tar.zst{,.sig}; do
     case " ${archives[*]} " in
         *" ${archive##*/} "*) ;;

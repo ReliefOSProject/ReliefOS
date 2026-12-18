@@ -31,13 +31,13 @@ reliefos_guest_packages() {
         icewm|xfce)
             local -a application_packages glibc_only_packages
             reliefos_application_packages desktop || return
-            local_packages+=(reliefos-desktop xf86-video-fbdev xf86-input-evdev "${application_packages[@]}")
+            local_packages+=(reliefos-desktop xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
             official_packages+=(ladybird/ladybird)
             ;;
         installer)
             local -a application_packages glibc_only_packages
             reliefos_application_packages installer || return
-            local_packages+=(reliefos-st xf86-video-fbdev xf86-input-evdev "${application_packages[@]}")
+            local_packages+=(reliefos-st xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
             official_packages+=(core/bash core/coreutils core/pacman core/less extra/busybox extra/strace)
             # FLTK creates core X11 cursors from the cursor font. TTF fonts
             # alone do not supply it, even when the WM's pointer is visible.

@@ -231,7 +231,7 @@ mkdir -p "$history/packages/arch" "$fixture/history-payload/usr/lib/modules/prev
     "$fixture/history-old-update" "$fixture/history-new-update" "$fixture/history-changed-update" \
     "$fixture/rebuilt"
 fixed_archives=()
-for package in paru reliefos-filesystem reliefos-st reliefos-desktop xf86-video-fbdev xf86-input-evdev; do
+for package in paru reliefos-filesystem reliefos-st reliefos-desktop xf86-video-fbdev xf86-input-evdev xf86-input-libinput; do
     packages=("$output"/packages/arch/"$package"-*.pkg.tar.zst)
     [[ ${#packages[@]} == 1 ]]
     cp -- "${packages[0]}" "$history/packages/arch/"

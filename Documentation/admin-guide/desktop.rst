@@ -20,10 +20,12 @@ XDM 使用官方包的 ``/etc/pam.d/xdm`` 完成 PAM 登录，再以已认证用
 ``/usr/lib/reliefos/xdm-session``。服务覆盖配置位于
 ``/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf``。
 
-安装介质和桌面使用 RPR 的 ``xf86-video-fbdev`` 与 ``xf86-input-evdev``。
+安装介质和桌面使用 RPR 的 ``xf86-video-fbdev``、``xf86-input-evdev`` 和
+``xf86-input-libinput``。
 构建时从固定版本和校验和的上游源码编译，使用构建根中的 ``xorg-server-devel``，
-并将运行依赖锁定到同版本的 ``xorg-server``。更新 Xorg 时同步重建两款驱动，
+并将运行依赖锁定到同版本的 ``xorg-server``。更新 Xorg 时同步重建三款驱动，
 软件包的发布序号随主仓提交递增。
+构建根安装服务器 SDK 和驱动开发库，图形运行根通过 RPR 安装重建后的驱动。
 ``fbdev`` 在加载后继续载入 ``fbdevhw`` 子模块，构建采用 Arch 官方包的延迟符号绑定配置，
 移除该驱动的 ``-fno-plt`` 和 ``-Wl,-z,now`` 编译及链接选项。
 

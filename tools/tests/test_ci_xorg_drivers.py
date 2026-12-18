@@ -7,10 +7,19 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-DRIVERS = ("xf86-video-fbdev", "xf86-input-evdev")
+DRIVERS = ("xf86-video-fbdev", "xf86-input-evdev", "xf86-input-libinput")
 
 
 class XorgDriverTests(unittest.TestCase):
+    def test_build_root_installs_the_sdk_and_driver_libraries(self):
+        recipe = (ROOT / "tools/build/arch-root.Dockerfile").read_text()
+        commands = recipe.replace("\\\n", " ").splitlines()
+        sdk_install, = [command.split("&&", 1)[0].split() for command in commands
+                        if command.startswith("RUN pacman ") and "xorg-server-devel" in command]
+        for package in ("xorg-server-devel", "libinput", "libevdev", "mtdev"):
+            self.assertIn(package, sdk_install)
+        self.assertNotIn("xorg-server", sdk_install)
+
     def test_driver_packages_require_the_server_used_by_the_sdk(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-xorg-sdk-") as directory:
             pacman = Path(directory) / "pacman"

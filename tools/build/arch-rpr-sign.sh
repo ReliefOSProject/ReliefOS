@@ -30,7 +30,7 @@ shopt -s nullglob
 inputs=()
 fixed_archives=()
 for package in paru:x86_64 reliefos-filesystem:any reliefos-st:x86_64 reliefos-desktop:any \
-    xf86-video-fbdev:x86_64 xf86-input-evdev:x86_64; do
+    xf86-video-fbdev:x86_64 xf86-input-evdev:x86_64 xf86-input-libinput:x86_64; do
     name=${package%:*}
     arch=${package#*:}
     candidates=("$output"/packages/arch/"$name"-*-"$arch".pkg.tar.zst)

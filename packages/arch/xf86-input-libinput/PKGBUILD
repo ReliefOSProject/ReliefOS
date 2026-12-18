@@ -1,0 +1,26 @@
+pkgname=xf86-input-libinput
+pkgver=1.5.0
+pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:-1}
+pkgdesc='Xorg libinput driver rebuilt for the ReliefOS Xorg SDK'
+arch=('x86_64')
+url='https://www.x.org/'
+license=('MIT')
+_server_version=$(pacman -Q xorg-server-devel) || return 1
+_server_version=${_server_version#* }
+depends=('glibc' 'libinput' "xorg-server=$_server_version")
+makedepends=("xorg-server-devel=$_server_version" 'xorgproto' 'libxi' 'libx11' 'pkgconf')
+options=('!debug')
+source=("https://www.x.org/releases/individual/driver/$pkgname-$pkgver.tar.xz")
+sha256sums=('2524c35f196554ea11aef3bba1cf324759454e1d49f98ac026ace2f6003580e6')
+
+build() {
+    cd "$srcdir/$pkgname-$pkgver"
+    ./configure --prefix=/usr --disable-static
+    make
+}
+
+package() {
+    cd "$srcdir/$pkgname-$pkgver"
+    make DESTDIR="$pkgdir" install
+    install -Dm644 COPYING "$pkgdir/usr/share/licenses/$pkgname/COPYING"
+}
