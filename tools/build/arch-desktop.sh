@@ -9,7 +9,8 @@ downloads=$output/downloads/desktop
 builddir=$output/arch-desktop
 packages=$output/packages/arch
 recipes=$source_root/packages/arch
-source_packages=(reliefos-st xf86-video-fbdev xf86-input-evdev xf86-input-libinput)
+driver_packages=(xf86-video-fbdev xf86-input-evdev xf86-input-libinput)
+source_packages=(reliefos-st "${driver_packages[@]}")
 mkdir -p -- "$downloads" "$builddir"
 
 if [[ $operation == fetch ]]; then
@@ -28,8 +29,11 @@ export RELIEFOS_SOURCE_ROOT=$source_root
 export MAKEFLAGS="-j$jobs"
 makepkg=(makepkg --nocolor --nosign --cleanbuild
     BUILDDIR="$builddir" SRCDEST="$downloads" PKGDEST="$pending")
-for package in "${source_packages[@]}"; do
-    "${makepkg[@]}" --dir "$recipes/$package"
+"${makepkg[@]}" --dir "$recipes/reliefos-st"
+# The SDK image supplies build dependencies. pacman checks the matching runtime
+# server dependency when installing these packages into the guest.
+for package in "${driver_packages[@]}"; do
+    "${makepkg[@]}" --nodeps --dir "$recipes/$package"
 done
 # Only package() runs for the policy package. Its dependencies are installed
 # by pacman in the guest, not in the offline build environment.

@@ -16,9 +16,40 @@ class XorgDriverTests(unittest.TestCase):
         commands = recipe.replace("\\\n", " ").splitlines()
         sdk_install, = [command.split("&&", 1)[0].split() for command in commands
                         if command.startswith("RUN pacman ") and "xorg-server-devel" in command]
-        for package in ("xorg-server-devel", "libinput", "libevdev", "mtdev"):
+        for package in ("xorg-server-devel", "libinput", "libevdev", "libxi", "mtdev"):
             self.assertIn(package, sdk_install)
         self.assertNotIn("xorg-server", sdk_install)
+
+    def test_desktop_drivers_build_without_the_runtime_server_in_the_sdk(self):
+        with tempfile.TemporaryDirectory(prefix="reliefos-xorg-build-") as directory:
+            work = Path(directory)
+            makepkg = work / "makepkg"
+            makepkg.write_text(
+                '#!/usr/bin/env python3\n'
+                'import os\n'
+                'from pathlib import Path\n'
+                'import sys\n'
+                'args = sys.argv[1:]\n'
+                'name = Path(args[args.index("--dir") + 1]).name\n'
+                'dest = Path(next(arg[8:] for arg in args if arg.startswith("PKGDEST=")))\n'
+                'arch = "any" if name == "reliefos-desktop" else "x86_64"\n'
+                '(dest / f"{name}-1-1-{arch}.pkg.tar.zst").touch()\n'
+                'nodeps = "--nodeps" in args\n'
+                'with open(os.environ["XORG_TEST_BUILD_LOG"], "a") as log:\n'
+                '    log.write(f"{name} {nodeps}\\n")\n'
+            )
+            makepkg.chmod(0o755)
+            log = work / "build.log"
+            subprocess.run([
+                "bash", str(ROOT / "tools/build/arch-desktop.sh"), "build",
+                str(ROOT), str(work / "output"), "2",
+            ], env={**os.environ, "PATH": f"{work}:{os.environ['PATH']}",
+                    "XORG_TEST_BUILD_LOG": str(log)},
+                text=True, capture_output=True, check=True)
+            self.assertEqual(log.read_text().splitlines(), [
+                "reliefos-st False", *(f"{driver} True" for driver in DRIVERS),
+                "reliefos-desktop True",
+            ])
 
     def test_driver_packages_require_the_server_used_by_the_sdk(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-xorg-sdk-") as directory:

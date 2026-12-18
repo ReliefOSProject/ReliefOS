@@ -18,4 +18,4 @@ RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux
 # Driver builds need the SDK. Installing the server here would also select the
 # distribution's libinput driver, which can lag a new server ABI.
 RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg libcups libarchive libxml2 \
-    xorg-server-devel libinput libevdev mtdev && pacman -Scc --noconfirm
+    xorg-server-devel libinput libevdev libxi mtdev && pacman -Scc --noconfirm
