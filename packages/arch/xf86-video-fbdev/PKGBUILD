@@ -16,6 +16,11 @@ sha256sums=('9c2bc0fb9af092804138e8d5cb5627cabf2919ef60f0d1544a95c4ac2047f387')
 
 build() {
     cd "$srcdir/$pkgname-$pkgver"
+    # fbdev loads fbdevhw after dlopen. Keep those function imports lazy,
+    # as in Arch's recipe (https://bugs.archlinux.org/task/55102).
+    export CFLAGS="${CFLAGS/-fno-plt/}"
+    export CXXFLAGS="${CXXFLAGS/-fno-plt/}"
+    export LDFLAGS="${LDFLAGS/-Wl,-z,now/}"
     ./configure --prefix=/usr --disable-static
     make
 }

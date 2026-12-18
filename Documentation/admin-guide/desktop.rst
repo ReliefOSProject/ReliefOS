@@ -24,6 +24,8 @@ XDM 使用官方包的 ``/etc/pam.d/xdm`` 完成 PAM 登录，再以已认证用
 构建时从固定版本和校验和的上游源码编译，使用构建根中的 ``xorg-server-devel``，
 并将运行依赖锁定到同版本的 ``xorg-server``。更新 Xorg 时同步重建两款驱动，
 软件包的发布序号随主仓提交递增。
+``fbdev`` 在加载后继续载入 ``fbdevhw`` 子模块，构建采用 Arch 官方包的延迟符号绑定配置，
+移除该驱动的 ``-fno-plt`` 和 ``-Wl,-z,now`` 编译及链接选项。
 
 ``/etc/reliefos/desktop-session`` 保存一行 ``icewm`` 或 ``xfce``，默认是 ``icewm``。
 会话脚本分别调用 ``icewm-session`` 或 ``startxfce4``，也接受用户可执行的

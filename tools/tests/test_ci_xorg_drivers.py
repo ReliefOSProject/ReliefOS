@@ -51,6 +51,31 @@ class XorgDriverTests(unittest.TestCase):
                         text=True, capture_output=True)
                     self.assertNotEqual(result.returncode, 0)
 
+    def test_fbdev_build_keeps_submodule_function_imports_lazy(self):
+        with tempfile.TemporaryDirectory(prefix="reliefos-fbdev-flags-") as directory:
+            source = Path(directory) / "xf86-video-fbdev-0.5.1"
+            source.mkdir()
+            configure = source / "configure"
+            configure.write_text(
+                '#!/bin/sh\n'
+                'printf "%s\\n" "$CFLAGS" "$CXXFLAGS" "$LDFLAGS"\n'
+            )
+            configure.chmod(0o755)
+            result = subprocess.run([
+                "bash", "-eu", "-c",
+                'pacman() { printf "xorg-server-devel 26.1.0-1\\n"; }; '
+                'make() { :; }; source "$1"; srcdir=$2; build', "bash",
+                str(ROOT / "packages/arch/xf86-video-fbdev/PKGBUILD"), directory,
+            ], env={**os.environ,
+                    "CFLAGS": "-O2 -fno-plt -fstack-protector-strong",
+                    "CXXFLAGS": "-O2 -fno-plt -fstack-protector-strong",
+                    "LDFLAGS": "-Wl,-z,relro -Wl,-z,now -Wl,--as-needed"},
+                text=True, capture_output=True, check=True)
+            flags = result.stdout.splitlines()
+            self.assertEqual(flags[0].split(), ["-O2", "-fstack-protector-strong"])
+            self.assertEqual(flags[1].split(), ["-O2", "-fstack-protector-strong"])
+            self.assertEqual(flags[2].split(), ["-Wl,-z,relro", "-Wl,--as-needed"])
+
     def test_graphical_profiles_install_the_rebuilt_drivers(self):
         for profile in ("icewm", "xfce", "installer", "console"):
             with self.subTest(profile=profile):
