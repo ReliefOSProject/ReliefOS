@@ -1,6 +1,31 @@
 #!/bin/bash
 set -eu
 
+media_diagnostics() {
+    local kernel_messages
+    printf '\nSystem version\n'
+    uname -a || :
+    printf '\nBlock devices (sizes in bytes)\n'
+    lsblk --paths --bytes --output NAME,SIZE,TYPE,FSTYPE,LABEL,MODEL,TRAN 2>&1 || :
+    printf '\nRecent USB and storage kernel messages\n'
+    if kernel_messages=$(dmesg --color=never 2>&1); then
+        printf '%s\n' "$kernel_messages" |
+            grep -Ei 'usb|xhci|ehci|uhci|ohci|scsi|storage|nvme|ahci|block|iso9660|fat|ventoy' |
+            tail -n 60 || :
+    else
+        printf '%s\n' "$kernel_messages"
+    fi
+    printf '\nFor a root terminal, select "Install ReliefOS (diagnostics and root shell)" in GRUB.\n'
+    printf 'Press Alt+F2 for the root terminal, or Alt+F1 to return to the installer.\n'
+    printf 'From the graphical desktop, use Ctrl+Alt+F2.\n'
+    printf 'Run /usr/libexec/reliefos/installer-session --diagnose to collect diagnostics again.\n'
+}
+
+if [[ ${1-} == --diagnose ]]; then
+    media_diagnostics
+    exit 0
+fi
+
 if [[ ${1-} == --desktop ]]; then
     # Keep the live desktop separate from installed-user autostart programs.
     export ICEWM_PRIVCFG=/etc/reliefos/installer/icewm
@@ -20,11 +45,13 @@ fi
 
 if [[ ${1-} == --mount-media ]]; then
     media=/run/reliefosmedia
+    diagnostic_log=/var/log/installer-media.log
     mkdir -p -- "$media"
     deadline=$((SECONDS + 60))
     if [[ -f /sys/firmware/acpi/tables/VTOY ]]; then
         while :; do
-            if /usr/libexec/reliefos/ventoy-media "$media"; then
+            if ventoy_probe=$(/usr/libexec/reliefos/ventoy-media "$media" 2>&1); then
+                printf '%s\n' "$ventoy_probe" >&2
                 exit 0
             elif [[ $? != 2 ]]; then
                 break
@@ -32,34 +59,62 @@ if [[ ${1-} == --mount-media ]]; then
             (( SECONDS < deadline )) || break
             sleep 0.25
         done
-        printf 'Could not find the ReliefOS installation medium from Ventoy\n' >&2
+        {
+            printf 'Could not find the ReliefOS installation medium from Ventoy\n'
+            printf '%s\n' "$ventoy_probe"
+            media_diagnostics
+            printf '\nDiagnostics saved to %s\n' "$diagnostic_log"
+        } 2>&1 | tee "$diagnostic_log" >&2
         exit 1
     fi
     device_root=/dev
+    declare -A probe_failures=()
     while :; do
         for device in "$device_root"/sr* "$device_root"/sd* "$device_root"/vd* \
                       "$device_root"/nvme*n* "$device_root"/mmcblk*; do
             [[ -b $device ]] || continue
-            filesystem=$(blkid --probe --match-tag TYPE --output value -- "$device" 2>/dev/null) || continue
+            filesystem=$(blkid --probe --match-tag TYPE --output value -- "$device" 2>&1) || {
+                probe_failures["$device"]="filesystem probe failed (blkid exit $?, $filesystem)"
+                continue
+            }
             # Directly written images and file-copied USB media use different filesystems.
             case $filesystem in
                 iso9660|vfat|exfat) ;;
-                *) continue ;;
+                '') probe_failures["$device"]="no filesystem signature"; continue ;;
+                *) probe_failures["$device"]="unsupported filesystem $filesystem"; continue ;;
             esac
-            if mount -t "$filesystem" -o ro,nosuid,nodev,noexec -- "$device" "$media"; then
-                if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS offline installer v1' &&
-                      -s $media/install/packages/packages.lst ]]; then
-                    printf 'Mounted ReliefOS installation medium on %s from %s (%s)\n' "$media" "$device" "$filesystem" >&2
-                    exit 0
-                fi
-                umount -q -- "$media"
+            if ! mount_error=$(mount -t "$filesystem" -o ro,nosuid,nodev,noexec -- "$device" "$media" 2>&1); then
+                probe_failures["$device"]="could not mount $filesystem ($mount_error)"
+                continue
+            fi
+            if [[ ! -f $media/reliefos.id || $(< "$media/reliefos.id") != 'ReliefOS offline installer v1' ]]; then
+                probe_failures["$device"]="missing or invalid reliefos.id ($filesystem)"
+            elif [[ ! -s $media/install/packages/packages.lst ]]; then
+                probe_failures["$device"]="missing or empty install/packages/packages.lst ($filesystem)"
+            else
+                printf 'Mounted ReliefOS installation medium on %s from %s (%s)\n' "$media" "$device" "$filesystem" >&2
+                exit 0
+            fi
+            if ! unmount_error=$(umount -q -- "$media" 2>&1); then
+                probe_failures["$device"]+=", could not unmount installation media ($unmount_error)"
+                break 2
             fi
         done
         # The block driver publishes USB media after asynchronous discovery.
         (( SECONDS < deadline )) || break
         sleep 0.25
     done
-    printf 'Could not find the ReliefOS installation medium\n' >&2
+    {
+        printf 'Could not find the ReliefOS installation medium\n'
+        if [[ ${#probe_failures[@]} == 0 ]]; then
+            printf 'No candidate block device nodes appeared under %s\n' "$device_root"
+        fi
+        for device in "${!probe_failures[@]}"; do
+            printf 'Installation medium probe %s  %s\n' "$device" "${probe_failures[$device]}"
+        done
+        media_diagnostics
+        printf '\nDiagnostics saved to %s\n' "$diagnostic_log"
+    } 2>&1 | tee "$diagnostic_log" >&2
     exit 1
 fi
 

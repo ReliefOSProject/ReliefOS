@@ -81,6 +81,15 @@ ReliefNT 当前未提供 Landlock。生成的系统配置使用 pacman 标准选
 BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令和查询已装包。
 需要 BusyBox 的命令时，可以显式调用，例如 ``busybox df``。
 
+默认 CI 安装镜像在找不到安装介质时，自动显示各磁盘的探测结果、容量、文件系统及
+最近的 USB 和存储内核日志，并保存到安装环境的 ``/var/log/installer-media.log``。
+此日志保存在本次启动的内存文件系统中。
+
+需要命令行排查时，在 GRUB 中选择 ``Install ReliefOS (diagnostics and root shell)``，
+按 Alt+F2 进入由 systemd 启动的免密码 root 调试终端，按 Alt+F1 返回控制台安装器。
+此终端在介质检测失败时仍可使用。可运行
+``/usr/libexec/reliefos/installer-session --diagnose`` 重新显示诊断信息。
+
 安装前可以用“上一步”返回，图形侧栏也可回到已经经过的配置步骤。
 修改磁盘、引导方式、分区或系统选项后，摘要根据当前选择重新生成；
 账户密码不会出现在摘要或日志中。图形许可证页面需明确勾选确认，
@@ -205,7 +214,7 @@ GRUB 在启动时枚举其他 ReliefOS 实例；UEFI 菜单识别常见的 Windo
 shim/GRUB 和 systemd-boot 文件，BIOS 菜单支持 Windows 分区引导及其他
 系统的 GRUB 配置。其他系统的配置只在用户选择相应条目后执行。
 BIOS 安装会替换所选整盘的主引导代码；只需 UEFI 共存时可取消 BIOS。
-安装介质保留图形和控制台两个安装入口。磁盘保留普通启动及高级选项中的
+安装介质提供图形、控制台和 root 调试入口。磁盘保留普通启动及高级选项中的
 日志暂停、关闭内核日志颜色和有效旧内核回退。
 
 升级与迁移
