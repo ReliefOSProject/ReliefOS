@@ -21,6 +21,14 @@ def run(command, **kwargs):
     subprocess.run([str(value) for value in command], check=True, cwd=ROOT, **kwargs)
 
 
+def compile_reference(output, arguments, compiler, read_only=()):
+    """Use an explicitly selected native compiler or the product build root."""
+    if compiler:
+        run([compiler, *arguments, "-o", output])
+    else:
+        compile_guest(output, arguments, read_only=read_only)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--proxy", help="override the proxy from the environment (optional)")
@@ -28,6 +36,7 @@ def main():
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--probe-source", type=Path, default=ROOT / "kernel/reliefnt/tools/tests/glibc_runtime_probe.c")
     parser.add_argument("--probe-binary", type=Path)
+    parser.add_argument("--native-compiler", help="explicit native compiler for static reference programs")
     parser.add_argument("--file", nargs=2, action="append", default=[], metavar=("SOURCE", "GUEST_PATH"))
     parser.add_argument("--case", default="glibc", help="probe case passed to the guest")
     parser.add_argument("--log", type=Path, default=ROOT / "out/linux-reference/serial.log")
@@ -57,6 +66,8 @@ def main():
                    "DEVTMPFS TMPFS SHMEM PROC_FS SYSFS NET UNIX UNIX98_PTYS EPOLL EVENTFD "
                    "SIGNALFD TIMERFD FILE_LOCKING ADVISE_SYSCALLS MEMBARRIER X86_LOCAL_APIC SMP "
                    "HYPERVISOR_GUEST PARAVIRT KVM_GUEST CROSS_MEMORY_ATTACH ACPI").split()
+        if args.case == "splice":
+            options.extend(("INET", "SPLICE", "INOTIFY_USER"))
         run([source / "scripts/config", "--file", output / ".config",
              *(argument for name in options for argument in ("-e", name)), "-d", "WERROR"],
             stdout=log, stderr=subprocess.STDOUT)
@@ -65,14 +76,14 @@ def main():
             stdout=log, stderr=subprocess.STDOUT)
     if not re.fullmatch(r"[A-Za-z0-9_-]+", args.case):
         parser.error("invalid reference case")
-    compile_guest(output / "reference-init", ["-static", "-no-pie", "-O2",
+    compile_reference(output / "reference-init", ["-static", "-no-pie", "-O2",
                   f'-DREFERENCE_CASE="{args.case}"',
-                  ROOT / "kernel/reliefnt/tools/tests/linux_reference_init.c"])
+                  ROOT / "kernel/reliefnt/tools/tests/linux_reference_init.c"], args.native_compiler)
     if args.probe_binary:
         shutil.copy2(args.probe_binary.resolve(), output / "probe")
     else:
-        compile_guest(output / "probe", ["-static", "-no-pie", "-O2", "-pthread",
-                      args.probe_source.resolve(strict=True)],
+        compile_reference(output / "probe", ["-static", "-no-pie", "-O2", "-pthread",
+                      args.probe_source.resolve(strict=True)], args.native_compiler,
                       read_only=(args.probe_source.resolve().parent,))
     archive_list = (
         "dir /dev 0755 0 0\nnod /dev/console 0600 0 0 c 5 1\n"
