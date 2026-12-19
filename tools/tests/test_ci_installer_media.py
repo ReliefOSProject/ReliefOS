@@ -115,8 +115,26 @@ class InstallerMediaTests(unittest.TestCase):
             "  printf 'fixture kernel log unavailable\\n' >&2\n"
             "  exit 1\n"
             "fi\n"
+            "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then exit 0; fi\n"
             "printf '[usb] xHCI root_port=1 attach error=-110 stage=address\\n'\n"
+            "if [[ $INSTALLER_TEST_FAULT == helper-noise ]]; then\n"
+            "  for ((i=0; i<80; ++i)); do\n"
+            "    printf '[reliefnt] exec pid=%s path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n' \"$i\"\n"
+            "    printf '[reliefnt] scheduler task exited pid=%s name=ventoy-media code=2\\n' \"$i\"\n"
+            "  done\n"
+            "fi\n"
             "printf 'unrelated fixture message\\n'\n"
+        )
+        journalctl = commands / "journalctl"
+        journalctl.write_text(
+            "#!/bin/bash\n"
+            "[[ $* == '-k -b --no-pager --quiet -o cat' ]] || exit 2\n"
+            "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then\n"
+            "  printf '[usb] storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
+            "  printf '[reliefnt] exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
+            "elif [[ $INSTALLER_TEST_FAULT == diagnostics ]]; then\n"
+            "  exit 1\n"
+            "fi\n"
         )
         ventoy = commands / "ventoy-media"
         ventoy.write_text(
@@ -124,7 +142,7 @@ class InstallerMediaTests(unittest.TestCase):
             "printf 'fixture Ventoy handoff result\\n' >&2\n"
             "exit \"$INSTALLER_TEST_VENTOY_STATUS\"\n"
         )
-        for command in (blkid, mount, umount, lsblk, dmesg, ventoy):
+        for command in (blkid, mount, umount, lsblk, dmesg, journalctl, ventoy):
             command.chmod(0o755)
 
         environment = {
@@ -226,6 +244,21 @@ class InstallerMediaTests(unittest.TestCase):
             self.assertIn("fixture lsblk unavailable", result.stdout)
             self.assertIn("fixture kernel log unavailable", result.stdout)
             self.assertIn("Alt+F2", result.stdout)
+
+    def test_diagnostics_keep_driver_errors_when_helpers_fill_the_log(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, _ = self.run_session(directory, fault="helper-noise", argument="--diagnose")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("[usb] xHCI root_port=1 attach error=-110", result.stdout)
+            self.assertNotIn("name=ventoy-media", result.stdout)
+            self.assertNotIn("path=/usr/libexec/reliefos/ventoy-media", result.stdout)
+
+    def test_diagnostics_include_kernel_history_from_the_boot_journal(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result, _ = self.run_session(directory, fault="journal-history", argument="--diagnose")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("page=3f rc=-71 bytes=68", result.stdout)
+            self.assertNotIn("path=/usr/libexec/reliefos/ventoy-media", result.stdout)
 
     def test_ventoy_failure_is_reported_without_falling_back_to_other_disks(self):
         for status in (1, 2):

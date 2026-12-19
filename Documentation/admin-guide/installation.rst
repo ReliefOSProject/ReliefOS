@@ -83,6 +83,7 @@ BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令�
 
 默认 CI 安装镜像在找不到安装介质时，自动显示各磁盘的探测结果、容量、文件系统及
 最近的 USB 和存储内核日志，并保存到安装环境的 ``/var/log/installer-media.log``。
+诊断同时读取 dmesg 和本次启动的内核 journal，并按驱动组件筛选。
 此日志保存在本次启动的内存文件系统中。
 
 需要命令行排查时，在 GRUB 中选择 ``Install ReliefOS (diagnostics and root shell)``，
