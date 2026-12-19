@@ -175,7 +175,7 @@ pacman_fixture() {
                           "#DisableSandboxFilesystem\n#DisableSandboxSyscalls\n"
                           "SigLevel = Required DatabaseOptional\n[core]\n")
                 output = subprocess.check_output(["sed", "-E", expression], input=config, text=True)
-                self.assertEqual(output, "[options]\nColor\nILoveCandy\nDisableSandboxFilesystem\n"
+                self.assertEqual(output, "[options]\nColor\nILoveCandy\n"
                                  "ParallelDownloads = 10\n"
                                  "DownloadUser = alpm\n#DisableSandboxSyscalls\n"
                                  "SigLevel = Required DatabaseOptional\n[core]\n")

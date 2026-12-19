@@ -1,0 +1,8 @@
+# Product sandbox probes use the same native Kbuild host toolchain as build tools.
+ifneq ($(filter sandbox-probes,$(MAKECMDGOALS)),)
+hostprogs += host/bin/reliefos-sandbox-probe host/bin/reliefos-sandbox-alpm-probe
+host/bin/reliefos-sandbox-probe-objs := tests/integration/sandbox-probe.o
+host/bin/reliefos-sandbox-alpm-probe-objs := tests/integration/sandbox-alpm-probe.o
+HOSTLDLIBS_host/bin/reliefos-sandbox-probe := -pthread
+HOSTLDLIBS_host/bin/reliefos-sandbox-alpm-probe := -lalpm
+endif

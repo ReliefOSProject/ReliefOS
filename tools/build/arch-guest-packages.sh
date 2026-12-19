@@ -11,7 +11,7 @@ reliefos_application_packages() {
     while read -r app package profile runtime origin extra; do
         case $app in ""|\#*) continue ;; esac
         [[ $app =~ ^[a-z][a-z0-9-]*$ && $package =~ ^reliefos-[a-z][a-z0-9-]*$ && -z $extra ]] || return 2
-        case $profile in desktop|installer|optional) ;; *) return 2 ;; esac
+        case $profile in base|desktop|installer|optional) ;; *) return 2 ;; esac
         case $runtime in ''|glibc) ;; *) return 2 ;; esac
         case $origin in ''|submodule) ;; *) return 2 ;; esac
         if [[ $selected == all || $selected == "$profile" ]]; then
@@ -24,18 +24,18 @@ reliefos_application_packages() {
 
 reliefos_guest_packages() {
     local desktop=$1 xj380layer=${2-0} name
+    local -a application_packages glibc_only_packages
     case $xj380layer in 0|1) ;; *) return 2 ;; esac
-    local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot reliefos-ntfs)
+    reliefos_application_packages base || return
+    local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot reliefos-ntfs "${application_packages[@]}")
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units extra/dracut extra/ntfs-3g)
     case $desktop in
         icewm|xfce)
-            local -a application_packages glibc_only_packages
             reliefos_application_packages desktop || return
             local_packages+=(reliefos-desktop xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
             official_packages+=(ladybird/ladybird)
             ;;
         installer)
-            local -a application_packages glibc_only_packages
             reliefos_application_packages installer || return
             local_packages+=(reliefos-st xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
             official_packages+=(core/bash core/coreutils core/pacman core/less extra/busybox extra/strace)

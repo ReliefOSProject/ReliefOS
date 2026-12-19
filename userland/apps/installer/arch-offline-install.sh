@@ -274,12 +274,11 @@ DEVICES
             ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
             install -m644 -- /etc/pacman.d/reliefos-rpr.conf "$root/etc/pacman.d/reliefos-rpr.conf"
             install -m644 -- "$root/usr/share/reliefos/pacman/mirrorlist" "$root/etc/pacman.d/mirrorlist"
-            # ReliefNT supports the download user and seccomp. Landlock is
-            # optional and currently unavailable, so use pacman's native knob.
+            # Keep filesystem confinement, download-user isolation and seccomp enabled.
             sed -i -E 's/^[[:space:]]*#?[[:space:]]*ParallelDownloads[[:space:]]*=.*/ParallelDownloads = 10/
                 /^[[:space:]]*#?[[:space:]]*DisableSandboxFilesystem[[:space:]]*$/d
                 /^[[:space:]]*#?[[:space:]]*(Color|ILoveCandy)[[:space:]]*$/d
-                /^[[:space:]]*\[options\][[:space:]]*$/a Color\nILoveCandy\nDisableSandboxFilesystem' \
+                /^[[:space:]]*\[options\][[:space:]]*$/a Color\nILoveCandy' \
                 "$root/etc/pacman.conf"
             if ! grep -Fxq 'Include = /etc/pacman.d/reliefos-rpr.conf' "$root/etc/pacman.conf"; then
                 grep -Eq '^\[core\][[:space:]]*$' "$root/etc/pacman.conf" ||

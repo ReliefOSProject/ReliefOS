@@ -21,5 +21,6 @@
    usb
    service-controller
    accounts
+   application-sandbox
    console
    limitations
