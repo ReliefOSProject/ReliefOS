@@ -1,5 +1,5 @@
 pkgname=reliefos-desktop
-pkgver=5.4.0
+pkgver=5.4.1
 pkgrel=7
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
