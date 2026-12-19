@@ -44,13 +44,15 @@ class Page(HTMLParser):
             self.in_language_navigation = True
             if not attributes.get("aria-label"):
                 self.errors.append("language navigation has no accessible label")
-        if tag == "a" and self.in_language_navigation:
+        if tag == "a" and self.in_language_navigation and attributes.get("hreflang"):
             self.current_language_link = dict(attributes, label="")
             self.language_links.append(self.current_language_link)
         if tag == "link" and "alternate" in attributes.get("rel", "").split():
             self.alternates.append(attributes)
-        if tag == "script":
-            self.errors.append("script element")
+        if tag == "script" and attributes.get("src"):
+            script = urlsplit(attributes["src"])
+            if script.scheme or script.netloc:
+                self.errors.append("script must be a locally published asset")
         for name, value in attrs:
             if name.startswith("on"):
                 self.errors.append(f"event handler {name}")
@@ -112,6 +114,10 @@ def check_tree(directory, manuals, portal=False):
                 output = destination / language / document.relative_to(source).with_suffix(".html")
                 if not output.is_file():
                     errors.append(f"missing rendered document: {output.relative_to(site)}")
+        for language in LANGUAGES:
+            for asset in ("search.html", "searchindex.js", "_static/interface.js", "_static/interface.css"):
+                if not (destination / language / asset).is_file():
+                    errors.append(f"missing search or interaction asset: {destination / language / asset}")
     if portal:
         for language in LANGUAGES:
             if not (site / language / "index.html").is_file():
@@ -121,8 +127,8 @@ def check_tree(directory, manuals, portal=False):
     for path in sorted(site.rglob("*")):
         if not path.is_file():
             continue
-        if path.suffix in {".js", ".mjs", ".cjs", ".md", ".rst", ".pickle", ".po", ".pot", ".mo"} or path.name.endswith(".rst.txt"):
-            errors.append(f"source, doctree or JavaScript leaked: {path.relative_to(site)}")
+        if path.suffix in {".md", ".rst", ".pickle", ".po", ".pot", ".mo"} or path.name.endswith(".rst.txt"):
+            errors.append(f"source or doctree leaked: {path.relative_to(site)}")
         if path.suffix == ".html":
             pages[path] = Page(path.read_text(encoding="utf-8"))
 
@@ -132,6 +138,9 @@ def check_tree(directory, manuals, portal=False):
         errors.extend(f"{name}: {error}" for error in page.errors)
         if not any(urlsplit(href).path.endswith("_static/manual.css") for href in page.links):
             errors.append(f"{name}: missing static manual navigation stylesheet")
+        for asset in ("_static/interface.css", "_static/interface.js"):
+            if not any(urlsplit(href).path.endswith(asset) for href in page.links):
+                errors.append(f"{name}: missing shared interaction asset {asset}")
         family = next((destination for destination, source in manuals.values()
                        if path.is_relative_to(destination)), site)
         check_languages(path, page, family, errors)
@@ -166,7 +175,7 @@ def check_tree(directory, manuals, portal=False):
     if errors:
         raise RuntimeError("\n".join(errors))
     print(f"documentation: {len(pages)} HTML pages, {links} links/assets checked; "
-          "three languages complete, no JavaScript or source leaks")
+          "three languages complete, local search and interaction assets verified")
 
 
 def check_site(directory):

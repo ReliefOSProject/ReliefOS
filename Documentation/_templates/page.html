@@ -1,0 +1,10 @@
+{% extends "layout.html" %}
+{% block body %}
+{% if display_toc %}
+<details class="page-toc">
+<summary>{{ manual_toc_label }}</summary>
+{{ toc }}
+</details>
+{% endif %}
+{{ body }}
+{% endblock %}

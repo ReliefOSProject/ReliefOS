@@ -1,10 +1,9 @@
 # shellcheck shell=sh
 # Shared helpers for the ReliefOS static GitHub Pages generators.
 #
-# Everything here is plain POSIX sh and produces static HTML/CSS only. There is
-# deliberately no JavaScript, no client-side rendering and no runtime API use:
-# all page content is fixed at build time from real build artifacts (plan §12,
-# §22). Generators source this file; they must not re-implement these pieces.
+# POSIX sh fixes page content at build time from real artifacts. Self-hosted
+# JavaScript enhances navigation, appearance and copying. Generators source
+# this file to share the same routes, language links and page structure.
 
 # site_html_escape: HTML-escape text on stdin so it is safe to place inside an
 # HTML text node or a quoted attribute. Package names, versions, filenames and
@@ -106,6 +105,8 @@ site_page_begin() {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$(printf '%s' "$2" | site_html_escape)</title>
 <link rel="stylesheet" href="$(site_href css/reliefos.css)">
+<link rel="stylesheet" href="$(site_href css/interface.css)">
+<script src="$(site_href js/interface.js)"></script>
 HEAD
     for site_alternate in zh-CN en ja; do
         printf '<link rel="alternate" hreflang="%s" href="%s">\n' \
@@ -134,7 +135,12 @@ HEAD
         else site_nav_href=$(site_ui_href "$site_nav"); fi
         printf '<a href="%s"%s>%s</a>\n' "$site_nav_href" "$site_nav_current" "$site_nav_label"
     done
-    printf '</nav>\n<nav class="languages" aria-label="%s">\n' "$(site_text language)"
+    site_language_entry=false
+    if [ "$site_page" = index.html ] && [ "$site_language" = zh-CN ]; then
+        site_language_entry=true
+    fi
+    printf '</nav>\n<nav class="languages" aria-label="%s" data-language-entry="%s">\n' \
+        "$(site_text language)" "$site_language_entry"
     for site_alternate in zh-CN en ja; do
         site_language_current=
         [ "$site_alternate" != "$site_language" ] || site_language_current=' aria-current="page"'

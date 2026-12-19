@@ -1,0 +1,137 @@
+:root {
+    --page-bg: #ffffff;
+    --text: #1a1a1a;
+    --muted: #4c5768;
+    --link: #1a5fa8;
+    --accent: #1a4f8a;
+    --border: #cfd7e0;
+    --surface: #f2f5f9;
+    --surface-alt: #f6f8fb;
+    --table-head: #e8eef6;
+    --code: #16304a;
+    --button-bg: #1a4f8a;
+}
+
+:root[data-theme="dark"] {
+    --page-bg: #151b23;
+    --text: #d8e1ed;
+    --muted: #adb9ca;
+    --link: #8fc2ff;
+    --accent: #9cc8ff;
+    --border: #344256;
+    --surface: #202a38;
+    --surface-alt: #1c2531;
+    --table-head: #263447;
+    --code: #e0eaf7;
+    --button-bg: #2364a8;
+}
+
+.interface-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 20px;
+}
+
+.interface-toolbar > a[hidden] {
+    display: none;
+}
+
+.interface-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.interface-control select, .copy-button {
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--page-bg);
+    color: var(--text);
+    font: inherit;
+}
+
+.interface-control select {
+    min-height: 36px;
+    max-width: 100%;
+    padding: 5px 24px 5px 8px;
+}
+
+.copy-button {
+    min-height: 30px;
+    padding: 4px 8px;
+    font-family: sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
+    cursor: pointer;
+}
+
+.copy-button:hover {
+    background: var(--table-head);
+}
+
+.interface-control select:focus-visible, .copy-button:focus-visible {
+    outline: 2px solid var(--link);
+    outline-offset: 2px;
+}
+
+.copy-block {
+    position: relative;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.copy-block > .copy-button {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+}
+
+.copy-block > pre {
+    margin: 0;
+    border: 0;
+    padding: 12px 90px 12px 12px;
+    background: transparent;
+}
+
+.copy-inline-button {
+    margin-left: 8px;
+    vertical-align: middle;
+}
+
+.interface-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.page-toc {
+    display: none;
+}
+
+@media (max-width: 875px) {
+    .page-toc {
+        display: block;
+        margin-bottom: 20px;
+        padding: 10px 14px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+    }
+
+    .page-toc summary {
+        color: var(--accent);
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    .page-toc ul {
+        padding-left: 20px;
+    }
+}

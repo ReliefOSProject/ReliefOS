@@ -20,3 +20,105 @@
     text-decoration: underline;
     text-underline-offset: 4px;
 }
+
+body, div.document, div.documentwrapper, div.body, div.sphinxsidebar {
+    background: var(--page-bg);
+    color: var(--text);
+}
+
+div.body h1, div.body h2, div.body h3, div.body h4,
+div.sphinxsidebar h1, div.sphinxsidebar h3, div.sphinxsidebar h4 {
+    color: var(--accent);
+}
+
+a, div.sphinxsidebar a, div.sphinxsidebar h3 a {
+    color: var(--link);
+    border-color: var(--border);
+}
+
+div.footer, div.sphinxsidebar p {
+    color: var(--muted);
+}
+
+div.body pre, div.body code, div.highlight, div.admonition,
+table.docutils th, div.topic {
+    background: var(--surface);
+    color: var(--code);
+    border-color: var(--border);
+}
+
+table.docutils td, table.docutils th {
+    border-color: var(--border);
+}
+
+input[type="text"], input[type="submit"] {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    background: var(--page-bg);
+    color: var(--text);
+}
+
+div.body, div.body section {
+    min-width: 0;
+}
+
+:root[data-theme="dark"] .highlight span {
+    color: var(--code);
+    background: transparent;
+}
+
+:root[data-theme="dark"] .highlight :is(.c, .c1, .cm, .cp) {
+    color: #9facbd;
+}
+
+:root[data-theme="dark"] .highlight :is(.k, .kd, .kn, .kr, .kt, .o) {
+    color: #c4a7ff;
+}
+
+:root[data-theme="dark"] .highlight :is(.s, .s1, .s2, .sb, .sc, .sd, .se, .sh, .si) {
+    color: #a6d5ac;
+}
+
+:root[data-theme="dark"] .highlight :is(.m, .mi, .mf, .mh, .mo) {
+    color: #f0bd83;
+}
+
+:root[data-theme="dark"] .highlight :is(.nf, .nb, .nc, .nn) {
+    color: #8fc2ff;
+}
+
+@media (max-width: 875px) {
+    body {
+        padding: 16px 0;
+    }
+
+    div.document {
+        width: auto;
+        margin: 0;
+    }
+
+    div.body {
+        min-width: 0;
+        padding: 0 16px 20px;
+        overflow-wrap: anywhere;
+    }
+
+    div.body code.literal, div.body code.literal .pre {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    div.body table.docutils {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    div.sphinxsidebar {
+        box-sizing: border-box;
+        width: 100%;
+        margin: 0;
+    }
+}

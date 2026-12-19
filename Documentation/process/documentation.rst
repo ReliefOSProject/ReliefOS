@@ -30,8 +30,9 @@ ReliefNT 的内核手册只在 ReliefNT 仓库维护；主仓手册记录用户�
     make O=out/docs htmldocs
     make -C kernel/reliefnt O="$PWD/out/nt-docs" htmldocs
 
-输出分别在所选 O/Documentation/html/。默认采用 Alabaster 导航；页面可离线
-阅读并放在任意 URL 前缀下，不加载 JavaScript，不提供依赖 JS 的搜索框。
+输出分别在所选 O/Documentation/html/。默认采用 Alabaster 导航，正文与目录可离线
+阅读并放在任意 URL 前缀下。自托管 JavaScript 提供语言选择、明暗主题、代码复制
+和基于本地索引的全文搜索。手机页面提供可折叠的本页目录。
 简体中文是源语言及默认入口，英文位于 en/，日文位于 ja/；各页的语言导航
 切换到另一语言的同名页面。网站文档中心同样提供中文、英文和日文入口，
 两套手册的链接保持所选语言。既有中文页面地址保持不变。
@@ -91,8 +92,8 @@ Babel；可用 ``DOCS_PYTHON=/path/to/python`` 显式覆盖。直接运行 Pytho
     python3 tools/test_documentation.py
 
 此检查通过两仓的 ``make htmldocs`` 入口和实际 Pages 文档入口构建全部页面，
-核对每个 RST 页面、站内链接、HTML 锚点和资源，拒绝依赖网站根路径的链接、
-JavaScript 及源文档泄漏。只检查现有文档入口可传 ``--site 路径``。
+核对每个 RST 页面、站内链接、HTML 锚点、搜索索引和本地交互资源，并检查
+源文档泄漏及依赖网站根路径的链接。只检查现有文档入口可传 ``--site 路径``。
 外部网站链接不在此离线检查范围内。
 
 ``ReliefOS CI`` 根据 PR 变更范围调用 ``Check documentation``，覆盖 Sphinx 5.3、

@@ -24,6 +24,7 @@ sh "$(dirname "$os_docs")/scripts/build-docs.sh" "$os_docs" "$work/portal/relief
 sh "$(dirname "$nt_docs")/scripts/build-docs.sh" "$nt_docs" "$work/portal/reliefnt"
 for language in zh-CN en ja; do
     back= directory= locale_dir= zh_current= en_current= ja_current=
+    language_entry=false
     case "$language" in
         zh-CN)
             title='文档中心'
@@ -31,6 +32,7 @@ for language in zh-CN en ja; do
             os_label='ReliefOS：安装、桌面、应用和系统构建'
             nt_label='ReliefNT：内核启动、部件、驱动与 UAPI'
             language_label='语言'
+            language_entry=true
             zh_current=' aria-current="page"'
             chinese=index.html english=en/index.html japanese=ja/index.html ;;
         en)
@@ -64,11 +66,13 @@ for language in zh-CN en ja; do
 <link rel="stylesheet" href="${os_manual}_static/basic.css">
 <link rel="stylesheet" href="${os_manual}_static/alabaster.css">
 <link rel="stylesheet" href="${os_manual}_static/manual.css">
+<link rel="stylesheet" href="${os_manual}_static/interface.css">
+<script src="${os_manual}_static/interface.js"></script>
 <link rel="alternate" hreflang="zh-CN" href="$chinese">
 <link rel="alternate" hreflang="en" href="$english">
 <link rel="alternate" hreflang="ja" href="$japanese">
 </head><body>
-<nav class="language-switcher" aria-label="$language_label">
+<nav class="language-switcher" aria-label="$language_label" data-language-entry="$language_entry">
 <a href="$chinese" lang="zh-CN" hreflang="zh-CN"$zh_current>简体中文</a>
 <a href="$english" lang="en" hreflang="en"$en_current>English</a>
 <a href="$japanese" lang="ja" hreflang="ja"$ja_current>日本語</a>
