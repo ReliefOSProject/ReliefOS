@@ -51,11 +51,48 @@ for language in zh-CN en ja; do
 <dt>$(site_text file)</dt><dd>$(printf '%s' "$name" | site_html_escape)</dd>
 <dt>$(site_text architecture)</dt><dd>x86_64</dd>
 <dt>$(site_text size)</dt><dd>$(site_bytes_human "$size")</dd>
-<dt>SHA256</dt><dd class="hash">$(printf '%s' "$iso_hash" | site_html_escape)</dd>
+<dt>SHA256</dt><dd class="hash"><span data-copy="SHA256">$(printf '%s' "$iso_hash" | site_html_escape)</span></dd>
 </dl>
 <p><a class="button" href="$download_href">$(site_text download)</a></p>
 <p><a href="$(site_href download/SHA256SUMS)">SHA256SUMS</a> &mdash; $(site_text checksum_help)</p>
 <pre>sha256sum -c SHA256SUMS</pre>
+</section>
+<section aria-labelledby="system-requirements">
+<h2 id="system-requirements">$(site_text system_requirements)</h2>
+<p>$(site_text requirements_reference)</p>
+HTML
+    # The reference minimum follows tools/test_installer_accounts_qemu.py.
+    for configuration in minimum recommended; do
+        cat <<HTML
+<table class="requirements">
+<caption>$(site_text "${configuration}_configuration")</caption>
+<thead><tr><th scope="col">$(site_text hardware_component)</th><th scope="col">$(site_text hardware_requirement)</th></tr></thead>
+<tbody>
+HTML
+        for component in cpu memory storage graphics display firmware; do
+            printf '<tr><th scope="row">%s</th><td>%s</td></tr>\n' \
+                "$(site_text "hardware_$component")" "$(site_text "${configuration}_$component")"
+        done
+        printf '</tbody>\n</table>\n'
+    done
+    cat <<HTML
+</section>
+<section aria-labelledby="before-installing">
+<h2 id="before-installing">$(site_text before_installing)</h2>
+<ul>
+<li>$(site_text installation_profiles)</li>
+<li>$(site_text installation_media)</li>
+<li>$(site_text installation_backup)</li>
+<li>$(site_text installation_storage)</li>
+<li>$(site_text installation_secure_boot)</li>
+<li>$(site_text installation_network)</li>
+</ul>
+<p>$(site_text system_updates)</p>
+<pre>sudo pacman -Syu</pre>
+<p>$(site_text hardware_compatibility)</p>
+<p><a href="$(site_docs_href reliefos admin-guide/installation.html)">$(site_text installation_guide)</a> &middot;
+<a href="$(site_docs_href reliefos admin-guide/limitations.html)">$(site_text support_limits)</a> &middot;
+<a href="$(site_docs_href reliefos admin-guide/network-controller.html)">$(site_text network_guide)</a></p>
 </section>
 HTML
     site_page_end

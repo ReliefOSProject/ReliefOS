@@ -5,7 +5,7 @@
 # Download, RPR/packages, Source and Documentation. It is not a README and it
 # carries no commit history, badges or marketing. Version comes from the real
 # build artifact; every link is relative so the page works under any Pages base
-# path (plan §25). No JavaScript, single shared stylesheet.
+# path (plan §25). Shared controls enhance the generated HTML.
 set -eu
 [ "$#" = 2 ] || exit 2
 build=$1 output=$2

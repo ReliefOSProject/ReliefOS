@@ -43,6 +43,7 @@ class Page(HTMLParser):
         self.nav = ""
         self.anchors = []
         self.alternates = {}
+        self.assets = []
         self.text = []
         self.feed(path.read_text())
 
@@ -59,6 +60,10 @@ class Page(HTMLParser):
             if language in self.alternates:
                 raise AssertionError(f"duplicate alternate for {language}")
             self.alternates[language] = attrs.get("href")
+        elif tag == "script":
+            self.assets.append(attrs.get("src"))
+        elif tag == "link" and attrs.get("rel") == "stylesheet":
+            self.assets.append(attrs.get("href"))
 
     def handle_endtag(self, tag):
         if tag == "nav":
@@ -74,13 +79,15 @@ class SiteI18n(unittest.TestCase):
         cls.temporary = tempfile.TemporaryDirectory(prefix="reliefos site i18n ")
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.site = Path(cls.temporary.name) / "nested mount/ReliefOS"
-        for directory in ("rpr", "download", "css"):
+        for directory in ("rpr", "download", "css", "js"):
             (cls.site / directory).mkdir(parents=True)
         for name in REPOSITORY_FILES:
             (cls.site / "rpr" / name).write_bytes((name + " fixture\n").encode())
         write_database(cls.site / "rpr/rpr.db")
         (cls.site / "rpr/source-commit").write_text(SOURCE_COMMIT + "\n")
         shutil.copyfile(ROOT / "resources/pages/css/reliefos.css", cls.site / "css/reliefos.css")
+        shutil.copyfile(ROOT / "Documentation/_static/interface.css", cls.site / "css/interface.css")
+        shutil.copyfile(ROOT / "Documentation/_static/interface.js", cls.site / "js/interface.js")
         cls.iso = cls.site / "download/reliefos-installer.iso"
         cls.iso.write_bytes(b"installer fixture\n")
         build = cls.site.parent / "build_info.h"
@@ -137,6 +144,44 @@ class SiteI18n(unittest.TestCase):
         checksum = hashlib.sha256(self.iso.read_bytes()).hexdigest()
         self.assertEqual((self.site / "download/SHA256SUMS").read_text(),
                          checksum + "  reliefos-installer.iso\n")
+
+    def test_interaction_assets_use_relative_routes_in_every_language(self):
+        for prefix in LANGUAGES.values():
+            for logical in PAGES:
+                current = prefix + logical
+                page = Page(self.site / current)
+                with self.subTest(page=current):
+                    self.assertEqual([self.resolve(current, item) for item in page.assets],
+                                     ["css/reliefos.css", "css/interface.css", "js/interface.js"])
+                    for asset in page.assets:
+                        self.assertTrue((self.site / self.resolve(current, asset)).is_file())
+
+    def test_download_configurations_and_installation_guidance(self):
+        captions = {
+            "zh-CN": ("电脑的最低配置", "电脑的推荐配置"),
+            "en": ("Minimum computer configuration", "Recommended computer configuration"),
+            "ja": ("コンピューターの最小構成", "コンピューターの推奨構成"),
+        }
+        for language, prefix in LANGUAGES.items():
+            current = prefix + "download/index.html"
+            path = self.site / current
+            html = path.read_text()
+            page = Page(path)
+            with self.subTest(language=language):
+                self.assertEqual(html.count('<table class="requirements">'), 2)
+                self.assertEqual(html.count('<th scope="col">'), 4)
+                self.assertEqual(html.count('<th scope="row">'), 12)
+                for caption in captions[language]:
+                    self.assertIn(f"<caption>{caption}</caption>", html)
+                for value in ("4 GiB", "8 GiB", "32 GiB", "800 × 600", "1280 × 720",
+                              "x86_64", "IceWM", "Secure Boot", "Ventoy", "512",
+                              "WPA2/WPA3", "sudo pacman -Syu"):
+                    self.assertIn(value, "".join(page.text))
+                links = [self.resolve(current, anchor["href"])
+                         for nav, anchor in page.anchors if nav == ""]
+                for document in ("installation", "limitations", "network-controller"):
+                    self.assertIn(f"docs/reliefos/{prefix}admin-guide/{document}.html", links)
+                    self.assertTrue((ROOT / f"Documentation/admin-guide/{document}.rst").is_file())
 
     def test_rpr_links_the_snapshot_commit_in_all_languages(self):
         for prefix in LANGUAGES.values():

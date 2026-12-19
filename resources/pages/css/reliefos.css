@@ -1,20 +1,10 @@
-/*
- * ReliefOS static site stylesheet.
- *
- * Constraints (plan §10, §11): simple, technical, kernel.org-inspired but not
- * copied. Blue accent on a white background, near-black text, square-ish
- * corners, no animation, no JavaScript, no client-side rendering. To stay
- * readable on old browsers this file uses only conservative CSS: block and
- * table layout, width/max-width, margin/padding, border, background, color and
- * basic font properties. It deliberately avoids CSS grid, flexbox, custom
- * variables, clamp(), transitions and animations.
- */
+/* ReliefOS website layout. Shared interface.css supplies theme colors and controls. */
 
 body {
     margin: 0;
     padding: 0;
-    background: #ffffff;
-    color: #1a1a1a;
+    background: var(--page-bg);
+    color: var(--text);
     font-family: "Segoe UI", Tahoma, Verdana, Arial, "Noto Sans CJK SC", "Noto Sans CJK JP", "Microsoft YaHei", "Meiryo", sans-serif;
     font-size: 15px;
     line-height: 1.5;
@@ -29,24 +19,24 @@ body {
 header.site {
     margin: 0;
     padding: 18px 0 12px 0;
-    border-bottom: 3px solid #1a4f8a;
+    border-bottom: 3px solid var(--accent);
 }
 
 header.site h1 {
     margin: 0;
-    color: #1a4f8a;
+    color: var(--accent);
     font-size: 26px;
     font-weight: bold;
 }
 
 nav.site {
     padding: 10px 0;
-    border-bottom: 1px solid #d7dde5;
+    border-bottom: 1px solid var(--border);
     font-size: 15px;
 }
 
 nav.site a {
-    color: #1a5fa8;
+    color: var(--link);
     text-decoration: none;
     font-weight: bold;
     display: inline-block;
@@ -55,7 +45,7 @@ nav.site a {
 
 nav.languages {
     padding: 8px 0;
-    border-bottom: 1px solid #d7dde5;
+    border-bottom: 1px solid var(--border);
 }
 
 nav.languages a {
@@ -83,15 +73,15 @@ section {
 }
 
 h2 {
-    color: #1a4f8a;
+    color: var(--accent);
     font-size: 19px;
     margin: 0 0 10px 0;
-    border-bottom: 1px solid #d7dde5;
+    border-bottom: 1px solid var(--border);
     padding-bottom: 4px;
 }
 
 h3 {
-    color: #24527f;
+    color: var(--accent);
     font-size: 16px;
     margin: 18px 0 8px 0;
 }
@@ -101,7 +91,7 @@ p, ul, ol, dl, table {
 }
 
 a {
-    color: #1a5fa8;
+    color: var(--link);
     text-decoration: underline;
 }
 
@@ -113,19 +103,20 @@ ul {
 code, pre, samp {
     font-family: "Consolas", "DejaVu Sans Mono", monospace;
     font-size: 13px;
-    background: #f2f5f9;
-    color: #16304a;
+    background: var(--surface);
+    color: var(--code);
 }
 
 code {
     padding: 1px 4px;
-    border: 1px solid #d7dde5;
+    border: 1px solid var(--border);
+    overflow-wrap: anywhere;
 }
 
 pre {
     margin: 0 0 14px 0;
     padding: 10px 12px;
-    border: 1px solid #d7dde5;
+    border: 1px solid var(--border);
     overflow: auto;
     white-space: pre-wrap;
 }
@@ -141,23 +132,28 @@ caption {
     text-align: left;
     font-weight: bold;
     padding: 0 0 6px 0;
-    color: #24527f;
+    color: var(--accent);
 }
 
 th, td {
-    border: 1px solid #cfd7e0;
+    border: 1px solid var(--border);
     padding: 6px 8px;
     text-align: left;
     vertical-align: top;
 }
 
 th {
-    background: #e8eef6;
-    color: #16304a;
+    background: var(--table-head);
+    color: var(--code);
 }
 
 tr:nth-child(even) td {
-    background: #f6f8fb;
+    background: var(--surface-alt);
+}
+
+.requirements th:first-child {
+    width: 20%;
+    min-width: 5em;
 }
 
 /* Definition list used on single-package and kernel pages. */
@@ -172,7 +168,7 @@ dl.meta dt {
     width: 160px;
     margin: 0;
     padding: 3px 0;
-    color: #24527f;
+    color: var(--accent);
     font-weight: bold;
 }
 
@@ -187,13 +183,13 @@ dl.meta dd {
 
 .rpr-package {
     padding: 8px 0;
-    border-bottom: 1px solid #d7dde5;
+    border-bottom: 1px solid var(--border);
     overflow-wrap: break-word;
 }
 
 .rpr-package summary {
     cursor: pointer;
-    color: #1a4f8a;
+    color: var(--accent);
 }
 
 .rpr-package[open] summary {
@@ -206,7 +202,7 @@ a.button {
     display: inline-block;
     margin: 4px 8px 4px 0;
     padding: 8px 14px;
-    background: #1a4f8a;
+    background: var(--button-bg);
     color: #ffffff;
     text-decoration: none;
     border: 1px solid #14406f;
@@ -221,8 +217,8 @@ a.button:hover {
 footer.site {
     margin-top: 28px;
     padding: 12px 0 0 0;
-    border-top: 1px solid #d7dde5;
-    color: #55606b;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
     font-size: 13px;
 }
 
@@ -230,11 +226,11 @@ footer.site {
     word-break: break-all;
     font-family: "Consolas", "DejaVu Sans Mono", monospace;
     font-size: 12px;
-    color: #33404d;
+    color: var(--muted);
 }
 
 p.subtitle {
-    color: #445;
+    color: var(--muted);
     margin: 4px 0 0 0;
     font-size: 15px;
 }
@@ -244,13 +240,13 @@ p.subtitle {
    table rules above), blockquotes and GitHub task lists. Conservative CSS
    only, matching the rest of the sheet. */
 main h1 {
-    color: #1a4f8a;
+    color: var(--accent);
     font-size: 24px;
     margin: 0 0 14px 0;
 }
 
 main h4 {
-    color: #24527f;
+    color: var(--accent);
     font-size: 15px;
     margin: 16px 0 6px 0;
 }
@@ -258,9 +254,9 @@ main h4 {
 blockquote {
     margin: 0 0 14px 0;
     padding: 4px 14px;
-    border-left: 4px solid #b9c7d8;
-    color: #33404d;
-    background: #f6f8fb;
+    border-left: 4px solid var(--border);
+    color: var(--muted);
+    background: var(--surface-alt);
 }
 
 ul.task {
@@ -274,7 +270,7 @@ ul.task li {
 
 /* Breadcrumb above a rendered document, reused from the package pages. */
 p.breadcrumb {
-    color: #55606b;
+    color: var(--muted);
     font-size: 13px;
     margin: 0 0 16px 0;
 }

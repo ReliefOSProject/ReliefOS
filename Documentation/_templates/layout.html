@@ -1,16 +1,17 @@
 {% extends "!layout.html" %}
-{% block scripts %}{% endblock %}
 {% block extrahead %}
 {{ super() }}
+<script src="{{ pathto('_static/interface.js', 1) }}"></script>
 {% for item in manual_languages %}
 <link rel="alternate" hreflang="{{ item.tag }}" href="{{ item.href|e }}">
 {% endfor %}
 {% endblock %}
 {% block header %}
 {{ super() }}
-<nav class="language-switcher" aria-label="{{ manual_language_label }}">
+<nav class="language-switcher" aria-label="{{ manual_language_label }}" data-language-entry="{{ 'true' if manual_language_entry else 'false' }}">
 {% for item in manual_languages %}
 <a href="{{ item.href|e }}" lang="{{ item.tag }}" hreflang="{{ item.tag }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.name }}</a>
 {% endfor %}
+<a class="manual-search" href="{{ pathto('search') }}">{{ manual_search_label }}</a>
 </nav>
 {% endblock %}

@@ -33,9 +33,11 @@ fi
 (cd "$snapshot" && sha256sum --strict --quiet -c SHA256SUMS)
 
 pages=$work/pages
-mkdir -p "$pages"/{rpr,css,download}
+mkdir -p "$pages"/{rpr,css,js,download}
 cp -a -- "$snapshot/." "$pages/rpr/"
 cp -- "$source_root/resources/pages/css/reliefos.css" "$pages/css/"
+cp -- "$source_root/Documentation/_static/interface.css" "$pages/css/"
+cp -- "$source_root/Documentation/_static/interface.js" "$pages/js/"
 if [[ -z ${PAGES_INSTALLER_URL:-} ]]; then
     cp --reflink=auto -- "$iso" "$pages/download/"
 fi
