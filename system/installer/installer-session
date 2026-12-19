@@ -8,13 +8,16 @@ media_diagnostics() {
     printf '\nBlock devices (sizes in bytes)\n'
     lsblk --paths --bytes --output NAME,SIZE,TYPE,FSTYPE,LABEL,MODEL,TRAN 2>&1 || :
     printf '\nRecent USB and storage kernel messages\n'
-    if kernel_messages=$(dmesg --color=never 2>&1); then
-        printf '%s\n' "$kernel_messages" |
-            grep -Ei 'usb|xhci|ehci|uhci|ohci|scsi|storage|nvme|ahci|block|iso9660|fat|ventoy' |
-            tail -n 60 || :
-    else
+    if ! kernel_messages=$(dmesg --color=never 2>&1); then
         printf '%s\n' "$kernel_messages"
+        kernel_messages=
     fi
+    {
+        printf '%s\n' "$kernel_messages"
+        journalctl -k -b --no-pager --quiet -o cat 2>/dev/null || :
+    } |
+        grep -Ei '\[(usb|xhci|ehci|uhci|ohci|scsi|storage|nvme|ahci|block|iso9660|fat|ventoy)[[:alnum:]_-]*\]' |
+        tail -n 60 || :
     printf '\nFor a root terminal, select "Install ReliefOS (diagnostics and root shell)" in GRUB.\n'
     printf 'Press Alt+F2 for the root terminal, or Alt+F1 to return to the installer.\n'
     printf 'From the graphical desktop, use Ctrl+Alt+F2.\n'
