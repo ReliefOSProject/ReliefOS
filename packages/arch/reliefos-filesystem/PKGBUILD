@@ -1,6 +1,6 @@
 # Arch's filesystem package retains ownership of the merged-usr layout.
 pkgname=reliefos-filesystem
-pkgver=5.4.0
+pkgver=5.4.1
 pkgrel=2
 pkgdesc='ReliefOS system identity, networking and package defaults'
 arch=('any')

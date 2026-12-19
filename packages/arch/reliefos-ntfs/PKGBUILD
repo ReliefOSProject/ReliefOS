@@ -1,5 +1,5 @@
 pkgname=reliefos-ntfs
-pkgver=5.4.0
+pkgver=5.4.1
 pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS userspace NTFS driver with metadata journal recovery'
 arch=('x86_64')
