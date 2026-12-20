@@ -22,10 +22,45 @@ KERNEL = ROOT / "kernel/reliefnt"
 INIT = """#!/bin/busybox sh
 export PATH=/bin:/usr/bin
 exec >/dev/ttyS0 2>&1
-iw list && iw dev && /wlan-probe wlan0
+busybox mkdir /run/wifi-auth-test && /wifi-auth-probe /run/wifi-auth-test &&
+iw list && iw dev && /wlan-probe wlan0 && /supplicant-check
 status=$?
 printf '[wlan-qa] DONE status=%d\n' "$status"
 busybox poweroff -f
+"""
+
+SUPPLICANT = """#!/bin/busybox sh
+set -eu
+cleanup() {
+    kill "$supplicant" 2>/dev/null || true
+    wait "$supplicant" || true
+}
+busybox ip link set wlan0 up
+wpa_supplicant -dd -Dnl80211 -i wlan0 -c /wpa.conf &
+supplicant=$!
+trap cleanup EXIT
+connected=0
+for attempt in $(busybox seq 1 20); do
+    kill -0 "$supplicant" || exit 1
+    if busybox timeout 1 wpa_cli -p /run/wpa_supplicant -i wlan0 status 2>/dev/null | busybox grep -q '^wpa_state=COMPLETED$'; then
+        connected=1
+        break
+    fi
+    busybox sleep .5
+done
+test "$connected" = 1
+busybox udhcpc -i wlan0 -s /dhcp -n -q -t 3 -T 2
+/wlan-probe wlan0 --tcp-only
+printf '[wlan-qa] supplicant DHCP and TCP echo passed\\n'
+"""
+
+WPA_CONFIG = """ctrl_interface=/run/wpa_supplicant
+network={
+    ssid="ReliefQA"
+    bssid=02:51:41:00:00:01
+    key_mgmt=NONE
+    scan_freq=2412
+}
 """
 
 DHCP = """#!/bin/busybox sh
@@ -44,24 +79,36 @@ def run(command, **kwargs):
     subprocess.run(command, check=True, cwd=kwargs.pop("cwd", ROOT), **kwargs)
 
 
-def boot_iso(kernel, output, compiler):
+def boot_iso(kernel, output, compiler, module, cxx):
     """Create a compact Multiboot2 ISO from the just-built kernel and guest probes."""
     root = output / "initramfs"
     for directory in ("usr/bin", "usr/lib", "dev", "proc", "sys", "run", "tmp"):
         (root / directory).mkdir(parents=True, exist_ok=True)
     for name, target in (("bin", "usr/bin"), ("lib", "usr/lib"), ("lib64", "usr/lib")):
         (root / name).symlink_to(target)
-    copy_runtime(root, [Path("/")], ["iw", "ld-linux-x86-64.so.2"])
+    copy_runtime(root, [Path("/")], ["iw", "wpa_supplicant", "wpa_cli", "ld-linux-x86-64.so.2"])
     busybox = shutil.which("busybox")
     if busybox is None:
         raise FileNotFoundError("a statically linked host busybox with udhcpc is required")
     shutil.copy2(busybox, root / "usr/bin/busybox")
-    for name, source in (("init", INIT), ("dhcp", DHCP)):
+    init = INIT
+    if module is not None:
+        shutil.copy2(module, root / "iwl9000.ko")
+        run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-static", "-no-pie",
+             KERNEL / "tools/tests/iwl9000_module_probe.c", "-o", root / "iwl9000-module-probe"])
+        init = init.replace("iw list &&", "/iwl9000-module-probe /iwl9000.ko && iw list &&", 1)
+    for name, source in (("init", init), ("dhcp", DHCP), ("supplicant-check", SUPPLICANT)):
         path = root / name
         path.write_text(source, encoding="ascii")
         path.chmod(0o755)
+    (root / "wpa.conf").write_text(WPA_CONFIG, encoding="ascii")
     run([compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-static", "-no-pie",
          KERNEL / "tools/tests/wlan_guest.c", "-o", root / "wlan-probe"])
+    controller = ROOT / "userland/apps/network-controller"
+    run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-O2", "-static", "-no-pie",
+         "-fno-exceptions", "-fno-rtti", "-I", controller,
+         ROOT / "tools/tests/network_controller_supplicant_test.cpp",
+         controller / "model.cpp", controller / "supplicant.cpp", "-o", root / "wifi-auth-probe"])
 
     boot = output / "iso/boot"
     (boot / "grub").mkdir(parents=True)
@@ -81,7 +128,7 @@ def boot_iso(kernel, output, compiler):
     return image
 
 
-def exercise(image, output, backend, accel, port):
+def exercise(image, output, backend, accel, port, module):
     """Exercise AP loss/restore through one isolated VM and one private Ethernet peer."""
     qmp = ROOT.parent / f".reliefos-qmp-wlan-{uuid.uuid4().hex[:10]}.sock"
     serial = output / "serial.log"
@@ -130,16 +177,26 @@ def exercise(image, output, backend, accel, port):
             if ap.returncode:
                 raise RuntimeError(f"virtual AP failed, see {ap_log}")
     result = serial.read_text(errors="replace")
-    if "Connected to 02:51:41:00:00:01" not in result or result.count("DHCP and TCP echo passed") != 2:
+    if "Connected to 02:51:41:00:00:01" not in result or result.count("DHCP and TCP echo passed") != 3:
         raise AssertionError(f"incomplete guest WLAN coverage in {serial}")
+    if "[wlan-qa] controlled port, EAPOL and SET_STATION authorization passed" not in result:
+        raise AssertionError(f"incomplete controlled-port coverage in {serial}")
+    if "PASS Wi-Fi authentication control, explicit WPA2/WPA3 policy, credentials, identity and rollback" not in result:
+        raise AssertionError(f"incomplete desktop authentication control coverage in {serial}")
+    if "PASS Wi-Fi concurrent selection and lock-file isolation" not in result:
+        raise AssertionError(f"incomplete concurrent authentication coverage in {serial}")
+    if module is not None and "[wlan-qa] iwl9000 module load/unload passed (8 cycles, hardware absent)" not in result:
+        raise AssertionError(f"incomplete AC 9462 module coverage in {serial}")
 
 
 def main():
     """Build the probe image, run the scenario and keep its logs."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kernel", required=True, type=Path, help="kernel.sys with CONFIG_QEMU_WLAN=y")
+    parser.add_argument("--module", type=Path, help="matching iwl9000.ko for no-hardware load/unload checks")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--compiler", default="cc")
+    parser.add_argument("--cxx", default="c++")
     parser.add_argument("--accel", choices=("kvm", "tcg"),
                         default="kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg")
     args = parser.parse_args()
@@ -148,11 +205,12 @@ def main():
     backend = output / "wlan-ap"
     run([args.compiler, "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", f"-I{KERNEL / 'include'}",
          KERNEL / "tools/tests/qemu_wlan_ap.c", "-o", backend])
-    image = boot_iso(args.kernel.resolve(), output, args.compiler)
+    module = args.module.resolve() if args.module is not None else None
+    image = boot_iso(args.kernel.resolve(), output, args.compiler, module, args.cxx)
     with echo_peers() as (port, counts):
-        exercise(image, output, backend, args.accel, port)
+        exercise(image, output, backend, args.accel, port, module)
         report = counts.copy()
-    if report["tcp4"] < 2 * len(b"ReliefNT wireless data round-trip\n\0") or any(
+    if report["tcp4"] < 3 * len(b"ReliefNT wireless data round-trip\n\0") or any(
         key.endswith("_errors") for key in report
     ):
         raise AssertionError(f"incomplete isolated TCP exchange {report}")

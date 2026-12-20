@@ -13,6 +13,53 @@ SESSION = ROOT / "system/installer/installer-session"
 
 
 class InstallerMediaTests(unittest.TestCase):
+    def test_desktop_runs_wifi_tray_through_installer_exit(self):
+        for installer_status in (0, 17):
+            with self.subTest(installer_status=installer_status), \
+                    tempfile.TemporaryDirectory(prefix="installer-wifi-session-") as directory:
+                work = Path(directory)
+                source = SESSION.read_text()
+                for executable in ("icewm-session", "network-controller", "installer"):
+                    source = source.replace("/usr/bin/" + executable, str(work / executable))
+                entry = work / "session"
+                entry.write_text(source)
+                background = """#!/bin/bash
+set -eu
+name=${0##*/}
+if [[ $name == network-controller ]]; then [[ $# == 1 && $1 == --tray ]]; fi
+printf '%s\\n' "$$" > "$INSTALLER_SESSION_STATE/$name.pid"
+trap 'printf "%s\\n" "$name" >> "$INSTALLER_SESSION_STATE/stopped"; exit 0' TERM
+while :; do sleep 0.02; done
+"""
+                for name in ("icewm-session", "network-controller"):
+                    executable = work / name
+                    executable.write_text(background)
+                    executable.chmod(0o755)
+                installer = work / "installer"
+                installer.write_text("""#!/bin/bash
+set -eu
+[[ $# == 1 && $1 == --graphical ]]
+for attempt in {1..100}; do
+    if [[ -s $INSTALLER_SESSION_STATE/icewm-session.pid &&
+          -s $INSTALLER_SESSION_STATE/network-controller.pid ]]; then
+        kill -0 "$(< "$INSTALLER_SESSION_STATE/icewm-session.pid")"
+        kill -0 "$(< "$INSTALLER_SESSION_STATE/network-controller.pid")"
+        exit "$INSTALLER_SESSION_STATUS"
+    fi
+    sleep 0.01
+done
+exit 98
+""")
+                installer.chmod(0o755)
+                result = subprocess.run(["bash", str(entry), "--desktop"], text=True,
+                                        capture_output=True, timeout=10, env={
+                                            **os.environ, "INSTALLER_SESSION_STATE": str(work),
+                                            "INSTALLER_SESSION_STATUS": str(installer_status),
+                                        })
+                self.assertEqual(result.returncode, installer_status, result.stderr)
+                self.assertCountEqual((work / "stopped").read_text().splitlines(),
+                                      ["icewm-session", "network-controller"])
+
     def run_session(self, directory, *, first_type="ext4", second_type=None,
                     valid_device="sdb", delay_second=False, fault="",
                     ventoy_status=None, argument="--mount-media"):

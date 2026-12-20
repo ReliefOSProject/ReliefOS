@@ -66,8 +66,11 @@ bool done(unsigned id, int code) {
 bool get_input(Text &input, bool &eof) {
   char b[8192];
   ssize_t n = read(STDIN_FILENO, b, sizeof(b));
-  if (n > 0)
-    return input.size() + n <= MaxPayload + 16 && append(input, b, n);
+  if (n > 0) {
+    bool ok = input.size() + n <= MaxPayload + 16 && append(input, b, n);
+    erase_bytes(b, n);
+    return ok;
+  }
   if (!n || (n < 0 && errno == EIO)) {
     eof = true;
     return true;
@@ -143,10 +146,13 @@ int run(const Request &r, unsigned id, Text &input, bool &quit,
   bool ended = false, eof = false, canceled = false, timed_out = false;
   int status = 0;
   double start = seconds(), killed = 0, exited = 0;
+  unsigned timeout = 20;
+  if (r.op == Op::WifiScan) timeout = 30;
+  if (r.op == Op::WifiConnect) timeout = 75;
+  if (r.op == Op::Apply || r.op == Op::Renew) timeout = 60;
   while (!ended || !eof) {
     if (stopping ||
-        seconds() - start >
-            ((r.op == Op::Apply || r.op == Op::Renew) ? 60 : 20) ||
+        seconds() - start > timeout ||
         quit) {
       timed_out = !stopping && !quit;
       canceled = true;

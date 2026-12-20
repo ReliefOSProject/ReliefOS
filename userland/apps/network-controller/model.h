@@ -50,9 +50,16 @@ enum class Op : unsigned {
   WifiDisconnect
 };
 enum class Kind : unsigned { Request = 1, Output, Done, Ready };
+/** @brief Supported personal RSN policies and scan-only security classifications. */
+enum class WirelessSecurity : unsigned {
+  Open = 0, Wpa2Psk = 1, Wpa3Sae = 2, Wpa2Wpa3 = 3, Unsupported = 4
+};
+constexpr size_t MaxWifiPassword = 255;
 struct Request {
   Op op = Op::Snapshot;
   Text a, b, c, d;
+  WirelessSecurity security = WirelessSecurity::Open;
+  Text password;
 };
 struct Packet {
   Kind kind = Kind::Request;
@@ -84,7 +91,17 @@ struct WirelessBss {
   unsigned frequency = 0, capability = 0;
   int signal_mbm = 0;
   bool associated = false;
+  WirelessSecurity security = WirelessSecurity::Open;
 };
+/** @brief Classify checked RSN advertisements without enabling legacy ciphers.
+ * @param ies Complete beacon or probe-response IEs. @param size Byte length.
+ * @param capability AP capability bits. @return Supported personal policy or scan-only status.
+ */
+WirelessSecurity wireless_security(const unsigned char *ies, size_t size, unsigned capability);
+/** @brief Name a scanned security policy for translation at the UI boundary.
+ * @param security Scanned policy. @return Static translatable label.
+ */
+const char *wireless_security_name(WirelessSecurity security);
 /** @brief Validate and decode an SSID hex string.
  * @param hex Even-length hex, or '-' for an empty SSID. @param out Binary result.
  * @return True for at most 32 decoded bytes.

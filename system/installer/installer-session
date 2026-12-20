@@ -36,8 +36,11 @@ if [[ ${1-} == --desktop ]]; then
     export XDG_SESSION_DESKTOP=icewm DESKTOP_SESSION=icewm
     /usr/bin/icewm-session &
     window_manager=$!
+    /usr/bin/network-controller --tray &
+    wifi_tray=$!
     trap '
-        kill "$window_manager" 2>/dev/null || :
+        kill "$wifi_tray" "$window_manager" 2>/dev/null || :
+        wait "$wifi_tray" 2>/dev/null || :
         wait "$window_manager" 2>/dev/null || :
     ' EXIT
     # The installer owns the session lifetime. A WM exit must not interrupt an

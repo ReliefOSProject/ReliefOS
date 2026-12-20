@@ -198,15 +198,23 @@ def debugfs_directory_names(image, path):
             if line.split() and not line.startswith("debugfs:")}
 
 
+## @brief Verify the installed profile against its ALPM records and session files.
+# @param image Read-only filesystem image copied from the test disk.
+# @param skip_xorg Whether the selected installation excludes the desktop.
+# @return Set of installed package names for dependency-aware checks.
 def assert_desktop_profile(image, skip_xorg):
     records = debugfs_directory_names(image, "/var/lib/pacman/local")
     package_names = {parts[0] for name in records
                      if len(parts := name.rsplit("-", 2)) == 3}
-    required_base = {"glibc", "systemd", "pacman"}
+    required_base = {
+        "glibc", "systemd", "pacman", "linux-firmware-intel", "iw", "wpa_supplicant",
+    }
     assert required_base <= package_names, f"Base pacman records missing: {sorted(required_base - package_names)}"
 
     session = debugfs_output(image, "cat /etc/reliefos/desktop-session").strip()
-    desktop_packages = {"reliefos-desktop", "xorg-server", "xorg-xdm", "icewm"}
+    desktop_packages = {
+        "reliefos-desktop", "reliefos-network-controller", "xorg-server", "xorg-xdm", "icewm",
+    }
     if skip_xorg:
         present = sorted(desktop_packages & package_names)
         assert not present, f"Console image includes desktop packages: {present}"
@@ -224,6 +232,7 @@ def assert_desktop_profile(image, skip_xorg):
         unexpected_apps = sorted(set(XORG_EXCLUDED_APPS) & apps)
         assert not unexpected, f"Console image includes Xorg commands: {unexpected}"
         assert not unexpected_apps, f"Console image includes Xorg applications: {unexpected_apps}"
+    return package_names
 
 
 def wait_install(probe, serial, process, *, start_offset, tty=False, timeout=2400):
@@ -253,16 +262,6 @@ def wait_install(probe, serial, process, *, start_offset, tty=False, timeout=240
             return
         time.sleep(5)
     raise AssertionError("Installation timed out")
-
-
-def wait_desktop(probe, timeout=30):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        frame = probe.frame("desktop")
-        if frame.getpixel((probe.width // 2, probe.height - 10)) != (0, 120, 212):
-            return frame
-        time.sleep(.5)
-    raise AssertionError("Login did not transition from the ReliefOS login screen to the desktop")
 
 
 def xorg_checkbox_crop(probe, name):
@@ -514,6 +513,30 @@ def install_tty(probe, serial, process, components="none", *, skip_xorg=False,
     wait_install(probe, serial, process, start_offset=start_offset, tty=True, timeout=install_timeout)
 
 
+## @brief Copy the scratch guest's root filesystem while QEMU is paused.
+# @param probe QMP controller with the test disk and output directory.
+# @return Path to the sparse read-only evidence copy, after resuming the guest.
+def capture_root_image(probe):
+    table = json.loads(subprocess.check_output(["sfdisk", "--json", str(probe.disk)], text=True))["partitiontable"]
+    partition = next(part for part in table["partitions"]
+                     if part["type"].lower() == "0fc63daf-8483-4772-8e79-3d69d8477de4")
+    image = probe.output / "evidence-root.ext2"
+    probe.command("stop")
+    try:
+        subprocess.run(["dd", f"if={probe.disk}", f"of={image}", "bs=4M", "iflag=skip_bytes,count_bytes",
+                        f"skip={partition['start'] * table['sectorsize']}",
+                        f"count={partition['size'] * table['sectorsize']}", "conv=sparse", "status=none"], check=True)
+    finally:
+        probe.command("cont")
+    return image
+
+
+## @brief Verify a real login, account permissions and packaged runtime tools.
+# @param probe QMP input and screenshot controller for the scratch guest.
+# @param serial Path to this guest's serial log.
+# @param process Running QEMU process owned by this test.
+# @param root Whether to authenticate as root instead of the ordinary user.
+# @param skip_xorg Whether to use the console-only installation profile.
 def login_tty(probe, serial, process, root, *, skip_xorg=False):
     # Console-profile installs expose tty1 directly. Xorg-profile installs
     # keep a text getty on tty2, even while a graphical greeter owns tty1.
@@ -573,22 +596,12 @@ def login_tty(probe, serial, process, root, *, skip_xorg=False):
     probe.text("cat " + evidence_path)
     probe.key("ret")
     wait_text(probe, process, "session-evidence", marker, timeout=60)
-    table = json.loads(subprocess.check_output(["sfdisk", "--json", str(probe.disk)], text=True))["partitiontable"]
-    partition = next(part for part in table["partitions"]
-                     if part["type"].lower() == "0fc63daf-8483-4772-8e79-3d69d8477de4")
-    image = probe.output / "evidence-root.ext2"
-    probe.command("stop")
-    try:
-        subprocess.run(["dd", f"if={probe.disk}", f"of={image}", "bs=4M", "iflag=skip_bytes,count_bytes",
-                        f"skip={partition['start'] * table['sectorsize']}",
-                        f"count={partition['size'] * table['sectorsize']}", "conv=sparse", "status=none"], check=True)
-    finally:
-        probe.command("cont")
+    image = capture_root_image(probe)
     log = subprocess.check_output(["debugfs", "-R", f"cat {evidence_path}", str(image)],
                                   stderr=subprocess.DEVNULL, text=True).replace("\r", "")
     (probe.output / "session-evidence.txt").write_text(log)
     assert marker in log.splitlines(), log
-    assert_desktop_profile(image, skip_xorg)
+    packages = assert_desktop_profile(image, skip_xorg)
     expected = ["0" if root else "1000"] * 4
     for field in ("Uid:", "Gid:"):
         identities = [line.split()[1:] for line in log.splitlines() if line.startswith(field)]
@@ -597,7 +610,10 @@ def login_tty(probe, serial, process, root, *, skip_xorg=False):
         for line in ("ROOT_DENIED", "PASSWD_DENIED", "ROOT_GROUP_DENIED", "HOME=/home/alice", "user-ok"):
             assert "\n" + line + "\n" in log, line
         assert "\nACCESS_FAILED\n" not in log
-        for tool in ("PYTHON", "GCC", "TCC"):
+        # Desktop autostart uses dex, whose packaged runtime depends on Python.
+        python_status = 0 if "python" in packages else 1
+        assert f"\nPYTHON_STATUS={python_status}\n" in log
+        for tool in ("GCC", "TCC"):
             assert f"\n{tool}_STATUS=1\n" in log
     else:
         assert "\nroot-ok\n" in log
@@ -633,34 +649,45 @@ def shutdown_after_login(probe, process, *, root):
     raise AssertionError("The installed system did not finish its normal shutdown")
 
 
+## @brief Authenticate through XDM and verify the installed desktop's user identity.
+# @param probe QMP controller for the installed scratch guest.
+# @param serial Path to the guest serial log, shared with other boot checks.
+# @param process Running QEMU process owned by this test.
 def login_desktop(probe, serial, process):
-    from test_xorg_vm_qemu import wait_greeter_stage
+    from test_vt_qemu import wait_text
+    from test_xorg_vm_qemu import session_st_bounds, wait_greeter_stage, wait_session
     wait_greeter_stage(probe, process, "login", "login-ready", timeout=90)
     probe.frame("login")
-    probe.key("down")
+    probe.text("alice")
+    probe.key("ret")
+    wait_greeter_stage(probe, process, "password", "login-password")
     probe.text(USER_PASSWORD)
     probe.key("ret")
-    wait_desktop(probe)
-    time.sleep(5)
-    probe.key("meta_l")
-    time.sleep(1)
-    probe.text("terminal")
-    probe.key("ret")
-    time.sleep(3)
-    probe.text("echo INSTALLER_ST_READY >/dev/ttyS0")
-    probe.key("ret")
-    wait_log(serial, "INSTALLER_ST_READY", process)
+    wait_session(probe, process, "desktop", timeout=60)
+    left, top, right, bottom = session_st_bounds(probe.frame("desktop"))
+    probe.click((left + right) // 2, (top + bottom) // 2)
     probe.text("fastfetch --format json --structure OS:Kernel")
     probe.key("ret")
     time.sleep(3)
     probe.frame("terminal-fastfetch")
-    time.sleep(2)
-    probe.text("cat /proc/self/status; echo HOME=$HOME")
+    evidence = "/home/alice/installer-desktop-evidence"
+    marker = "INSTALLER_ST_READY"
+    probe.text("( cat /proc/self/status; echo HOME=$HOME; "
+               f"echo {marker} ) > {evidence} 2>&1; sync")
     probe.key("ret")
     time.sleep(3)
-    probe.frame("terminal-identity")
-    log = serial.read_text(errors="replace")
-    assert "INSTALLER_ST_READY" in log, "X11 st shell did not become interactive"
+    probe.text("cat " + evidence)
+    probe.key("ret")
+    wait_text(probe, process, "terminal-identity", marker, timeout=60)
+    image = capture_root_image(probe)
+    log = debugfs_output(image, "cat " + evidence)
+    (probe.output / "session-evidence.txt").write_text(log)
+    assert marker in log.splitlines(), "X11 st shell did not become interactive"
+    for field in ("Uid:", "Gid:"):
+        identities = [line.split()[1:] for line in log.splitlines() if line.startswith(field)]
+        assert identities == [["1000"] * 4], (field, identities)
+    assert "\nHOME=/home/alice\n" in log
+    assert_desktop_profile(image, False)
 
 
 def main():

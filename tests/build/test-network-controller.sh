@@ -19,3 +19,10 @@ ${HOSTCXX:-c++} -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti \
     "$src/userland/apps/network-controller/config.cpp" -o "$work/config"
 mkdir "$work/etc"
 "$work/config" "$work/etc"
+${HOSTCXX:-c++} -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti \
+    -fsanitize=address,undefined -fno-sanitize-recover=all -g \
+    -I"$src/userland/apps/network-controller" \
+    "$src/tools/tests/network_controller_supplicant_test.cpp" \
+    "$src/userland/apps/network-controller/model.cpp" \
+    "$src/userland/apps/network-controller/supplicant.cpp" -o "$work/supplicant"
+"$work/supplicant" "$work"

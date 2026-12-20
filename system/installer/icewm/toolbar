@@ -1,1 +1,2 @@
 prog "Terminal" xterm /usr/bin/st -e /usr/bin/bash
+prog "Wi-Fi" reliefos-network-controller /usr/bin/network-controller --wifi

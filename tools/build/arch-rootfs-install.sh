@@ -122,9 +122,15 @@ fi
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
-"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units dracut ntfs-3g "${local_packages[@]}"
+"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units \
+    linux-firmware-intel iw wpa_supplicant dracut ntfs-3g "${local_packages[@]}"
 test -x "$root/usr/bin/lowntfs-3g"
 test -x "$root/usr/bin/reliefos-ntfs"
+for file in usr/bin/iw usr/bin/wpa_supplicant usr/bin/wpa_cli; do
+    [[ -x $root/$file ]] || fail "missing wireless executable: $file"
+done
+firmware=$root/usr/lib/firmware/iwlwifi-9000-pu-b0-jf-b0-46.ucode
+[[ -s $firmware || -s $firmware.zst ]] || fail 'missing Intel AC 9462 API-46 firmware'
 for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
     [[ $(readlink -- "$root/${entry%:*}") == "${entry#*:}" ]] || fail "unexpected merged-usr link: ${entry%:*}"
 done
@@ -160,6 +166,7 @@ if [[ $desktop == installer ]]; then
     "${pacman[@]}" -Q bash coreutils pacman less busybox strace
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
         usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
+        usr/bin/network-controller usr/libexec/reliefos/network-configuration \
         usr/libexec/reliefos/arch-offline-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
         [[ -x $root/$file ]] || fail "missing installer executable: $file"
     done
@@ -202,13 +209,13 @@ else
 fi
 systemctl --root="$root" enable reliefos-pacman-init.service
 if [[ $desktop != installer ]]; then
-    systemctl --root="$root" enable reliefos-boot-confirm.service \
-        systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
-    for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
-        [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
-            fail "network service is not enabled: $service"
-    done
+    systemctl --root="$root" enable reliefos-boot-confirm.service
 fi
+systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
+for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
+    [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
+        fail "network service is not enabled: $service"
+done
 # The new guest uses resolved's local stub. Arch filesystem retains ownership.
 ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 [[ $(readlink -- "$root/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]

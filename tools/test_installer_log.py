@@ -46,18 +46,26 @@ class InstallerLogTests(unittest.TestCase):
         for wm_fails in (False, True):
             with self.subTest(wm_fails=wm_fails), tempfile.TemporaryDirectory(prefix="installer-session-") as directory:
                 work = Path(directory)
-                wm, client = work / "icewm", work / "installer"
+                wm, tray, client = work / "icewm", work / "tray", work / "installer"
                 wm.write_text("#!/bin/bash\n"
                               "echo $$ >\"$SESSION_TEST/wm.pid\"\n"
                               "if [[ $WM_FAILS == 1 ]]; then exit 1; fi\n"
                               "trap 'exit 0' TERM\nwhile :; do sleep 0.05; done\n")
+                tray.write_text("#!/bin/bash\nset -eu\n"
+                                "[[ $# == 1 && $1 == --tray ]]\n"
+                                "echo $$ >\"$SESSION_TEST/tray.pid\"\n"
+                                "trap 'exit 0' TERM\nwhile :; do sleep 0.05; done\n")
                 client.write_text("#!/bin/bash\nset -eu\n"
                                   "[[ $1 == --graphical && $XDG_CURRENT_DESKTOP == ICEWM ]]\n"
                                   "[[ $ICEWM_PRIVCFG == /etc/reliefos/installer/icewm ]]\n"
                                   "sleep 0.15\necho completed >\"$SESSION_TEST/result\"\nexit 7\n")
-                wm.chmod(0o755); client.chmod(0o755)
+                for executable in (wm, tray, client):
+                    executable.chmod(0o755)
                 script = (ROOT / "system/installer/installer-session").read_text()
-                script = script.replace("/usr/bin/icewm-session", str(wm)).replace("/usr/bin/installer", str(client))
+                for executable, replacement in (("icewm-session", wm),
+                                                ("network-controller", tray),
+                                                ("installer", client)):
+                    script = script.replace("/usr/bin/" + executable, str(replacement))
                 entry = work / "session"
                 entry.write_text(script)
                 result = subprocess.run(["bash", entry, "--desktop"],
@@ -65,8 +73,9 @@ class InstallerLogTests(unittest.TestCase):
                                         timeout=5)
                 self.assertEqual(result.returncode, 7)
                 self.assertEqual((work / "result").read_text(), "completed\n")
-                with self.assertRaises(ProcessLookupError):
-                    os.kill(int((work / "wm.pid").read_text()), 0)
+                for name in ("wm", "tray"):
+                    with self.assertRaises(ProcessLookupError):
+                        os.kill(int((work / (name + ".pid")).read_text()), 0)
 
 
 if __name__ == "__main__":

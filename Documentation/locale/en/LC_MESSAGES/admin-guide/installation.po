@@ -521,3 +521,9 @@ msgstr ""
 
 msgid "运行验证和未覆盖范围见 :doc:`limitations`。"
 msgstr "For runtime verification and uncovered areas, see :doc:`limitations`."
+
+msgid "安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、Intel 无线固件和 Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的 ``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。 连接成功后，systemd-networkd 配置 DHCP 和 IPv6，systemd-resolved 提供 DNS。"
+msgstr "The installation environment includes ``iw``, ``wpa_supplicant``, ``wpa_cli``, Intel wireless firmware and Network Controller. The graphical session starts the Wi-Fi tray automatically. Click the wireless icon or the ``Wi-Fi`` taskbar entry to open the network selector, or run ``network-controller --wifi``. After association, systemd-networkd configures DHCP and IPv6, and systemd-resolved provides DNS."
+
+msgid "Wi-Fi 选择器支持开放网络、WPA2-Personal 和 WPA3-Personal。安装会话中的 认证凭据保存在内存中，重启后需重新输入。目标系统的无线配置在安装后独立设置。 操作步骤和驱动验收范围见 :doc:`network-controller`。"
+msgstr "The Wi-Fi selector supports open networks, WPA2-Personal and WPA3-Personal. Authentication credentials for the installation session remain in memory and must be entered again after reboot. Configure wireless networking for the target system separately after installation. See :doc:`network-controller` for instructions and the driver validation scope."

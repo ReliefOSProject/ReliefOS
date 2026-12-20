@@ -81,6 +81,15 @@ seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离�
 BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令和查询已装包。
 需要 BusyBox 的命令时，可以显式调用，例如 ``busybox df``。
 
+安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、Intel 无线固件和
+Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的
+``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。
+连接成功后，systemd-networkd 配置 DHCP 和 IPv6，systemd-resolved 提供 DNS。
+
+Wi-Fi 选择器支持开放网络、WPA2-Personal 和 WPA3-Personal。安装会话中的
+认证凭据保存在内存中，重启后需重新输入。目标系统的无线配置在安装后独立设置。
+操作步骤和驱动验收范围见 :doc:`network-controller`。
+
 默认 CI 安装镜像在找不到安装介质时，自动显示各磁盘的探测结果、容量、文件系统及
 最近的 USB 和存储内核日志，并保存到安装环境的 ``/var/log/installer-media.log``。
 诊断同时读取 dmesg 和本次启动的内核 journal，并按驱动组件筛选。

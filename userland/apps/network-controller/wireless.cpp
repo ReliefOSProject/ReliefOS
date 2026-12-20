@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "wireless.h"
+#include "supplicant.h"
 #include <errno.h>
 #include <linux/genetlink.h>
 #include <linux/nl80211.h>
@@ -159,6 +160,8 @@ class Radio {
     for (unsigned n = 0; n < ssid_length; ++n) snprintf(text + 2*n, 3, "%02x", ssid[n]);
     if (!ssid_length) strcpy(text, "-");
     if (!row.ssid_hex.set(text)) return false;
+    row.security = wireless_security(ies ? reinterpret_cast<const unsigned char *>(ies) + NLA_HDRLEN : nullptr,
+                                     ies ? ies->nla_len - NLA_HDRLEN : 0, capability);
     row.frequency = frequency;
     row.capability = capability;
     row.signal_mbm = signal;
@@ -294,7 +297,9 @@ public:
    * @return Success, or errno for rejection, abort or timeout.
    */
   bool wait(unsigned wanted, const char *bssid = nullptr) {
-    uint64_t deadline = milliseconds() + 8000;
+    unsigned timeout = wanted == NL80211_CMD_NEW_SCAN_RESULTS ? 22000 :
+                       wanted == NL80211_CMD_CONNECT ? 35000 : 8000;
+    uint64_t deadline = milliseconds() + timeout;
     for (;;) {
       alignas(8) char buffer[16384];
       int received = receive(events_, buffer, sizeof(buffer), deadline);
@@ -372,22 +377,48 @@ int wireless_run(const Request &request) {
     for (size_t n = 0; n < rows.size(); ++n) {
       if (!strcasecmp(rows[n].bssid.c_str(), request.c.c_str()) && !strcasecmp(rows[n].ssid_hex.c_str(), request.b.c_str()) &&
           rows[n].frequency == strtoul(request.d.c_str(), nullptr, 10)) {
-        if (rows[n].capability & 0x10) { errno = EOPNOTSUPP; goto failed; }
+        unsigned advertised = static_cast<unsigned>(rows[n].security);
+        unsigned wanted = static_cast<unsigned>(request.security);
+        if (rows[n].security == WirelessSecurity::Unsupported ||
+            (!wanted && advertised) || (wanted && !(advertised & wanted))) {
+          errno = EOPNOTSUPP;
+          goto failed;
+        }
         found = true;
       }
     }
     if (!found) { errno = ENOENT; goto failed; }
-    if (!radio.command(NL80211_CMD_CONNECT, &request) || !radio.wait(NL80211_CMD_CONNECT, request.c.c_str())) goto failed;
+    if (request.security != WirelessSecurity::Open || supplicant_present(request.a.c_str())) {
+      Text error;
+      if (!supplicant_prepare(request.a.c_str())) {
+        dprintf(1, "Cannot start the Wi-Fi authentication service.\n");
+        goto failed;
+      }
+      if (!supplicant_connect(request, error)) {
+        dprintf(1, "%s\n", error.c_str());
+        goto failed;
+      }
+    } else if (!radio.command(NL80211_CMD_CONNECT, &request) ||
+               !radio.wait(NL80211_CMD_CONNECT, request.c.c_str())) goto failed;
   }
-  if (request.op == Op::WifiDisconnect &&
-      (!radio.command(NL80211_CMD_DISCONNECT) || !radio.wait(NL80211_CMD_DISCONNECT))) goto failed;
+  if (request.op == Op::WifiDisconnect) {
+    if (supplicant_present(request.a.c_str())) {
+      Text error;
+      if (!supplicant_disconnect(request.a.c_str(), error)) {
+        dprintf(1, "%s\n", error.c_str());
+        goto failed;
+      }
+    } else if (!radio.command(NL80211_CMD_DISCONNECT)) goto failed;
+    if (!radio.wait(NL80211_CMD_DISCONNECT)) goto failed;
+  }
   {
     Array<WirelessBss> rows;
     if (!radio.command(NL80211_CMD_GET_SCAN, nullptr, &rows)) goto failed;
     for (size_t n = 0; n < rows.size(); ++n) {
       const auto &row = rows[n];
-      dprintf(1, "B\t%s\t%u\t%d\t%u\t%u\t%s\n", row.bssid.c_str(), row.frequency,
-              row.signal_mbm, row.capability, row.associated ? 1u : 0u, row.ssid_hex.c_str());
+      dprintf(1, "B\t%s\t%u\t%d\t%u\t%u\t%s\t%u\n", row.bssid.c_str(), row.frequency,
+              row.signal_mbm, row.capability, row.associated ? 1u : 0u, row.ssid_hex.c_str(),
+              static_cast<unsigned>(row.security));
     }
   }
   return 0;
