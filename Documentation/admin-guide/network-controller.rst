@@ -94,7 +94,8 @@ Installer ISO 的运行环境也包含这些工具、固件和 Network Controlle
 使用自管 wpa_supplicant 服务时，可准备权限为 ``0600`` 的接口配置文件。
 配置中的 SSID、安全策略及凭据应与接入点一致。WPA2 使用 ``key_mgmt=WPA-PSK``
 与 CCMP，WPA3 使用 ``key_mgmt=SAE`` 与 ``ieee80211w=2``。
-当前 AC 9462 实现使用 legacy 20 MHz 与固定基本速率，吞吐量和省电能力仍待完善。
+当前 AC 9462 实现使用 legacy 20 MHz，单播数据按最终协商速率逐级重试，
+管理帧和组播使用基本速率。吞吐量优化和省电能力仍待完善。
 
 QEMU 桌面验证
 =============
