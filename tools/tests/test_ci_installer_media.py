@@ -327,13 +327,14 @@ exit 98
 
     def test_root_shell_boot_entry_uses_an_available_vt(self):
         config = (ROOT / "boot/grub/arch-installer.cfg").read_text()
-        self.assertIn('systemd.show_status=yes "$@"', config)
+        self.assertIn('console=tty1 console=ttyS0 "$@"', config)
         entry = config.split('menuentry "Install ReliefOS (diagnostics and root shell)"', 1)[1]
         command = next(line.strip() for line in entry.splitlines()
                        if line.strip().startswith("reliefos_live_installer "))
         arguments = shlex.split(command)[1:]
         self.assertEqual(arguments, [
-            "reliefos.installer=tty", "systemd.debug_shell=/dev/tty2",
+            "reliefos.installer=tty", "plymouth.enable=0", "systemd.show_status=yes",
+            "systemd.debug_shell=/dev/tty2",
             "systemd.mask=getty@tty2.service",
         ])
 
@@ -357,6 +358,52 @@ exit 98
             ).read_text())
             self.assertTrue((early / "default.target.wants/debug-shell.service").is_symlink())
             self.assertEqual((early / "getty@tty2.service").readlink(), Path("/dev/null"))
+
+    def test_plymouth_is_selected_for_graphical_profiles(self):
+        manifest = ROOT / "tools/build/arch-guest-packages.sh"
+        for profile in ("icewm", "xfce", "installer", "console"):
+            with self.subTest(profile=profile):
+                result = subprocess.run(
+                    ["bash", "-c", 'source "$1" && reliefos_guest_packages "$2" && '
+                     'printf "%s\\n" "${guest_packages[@]}"', "bash", str(manifest), profile],
+                    check=True, capture_output=True, text=True,
+                )
+                self.assertEqual("extra/plymouth" in result.stdout.splitlines(), profile != "console")
+
+    def test_only_graphical_iso_entry_enables_the_splash(self):
+        config = (ROOT / "boot/grub/arch-installer.cfg").read_text()
+        graphical, console, diagnostic = [
+            shlex.split(line)[1:] for line in config.splitlines()
+            if line.strip().startswith("reliefos_live_installer ")
+        ]
+        self.assertIn("splash", graphical)
+        self.assertIn("plymouth.graphical", graphical)
+        self.assertNotIn("plymouth.enable=0", graphical)
+        for arguments in (console, diagnostic):
+            self.assertIn("plymouth.enable=0", arguments)
+            self.assertNotIn("splash", arguments)
+
+    def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            subprocess.run(
+                ["sh", str(ROOT / "tools/build/install-plymouth-theme.sh"), str(ROOT), str(root)],
+                check=True,
+            )
+            theme = root / "usr/share/plymouth/themes/reliefos"
+            self.assertEqual((theme / "logo.png").read_bytes(), (ROOT / "logo.png").read_bytes())
+            self.assertIn("ModuleName=script", (theme / "reliefos.plymouth").read_text())
+            units = root / "usr/lib/systemd/system"
+            for unit, mode in (("start", "boot"), ("halt", "shutdown"),
+                               ("poweroff", "shutdown"), ("kexec", "shutdown"),
+                               ("reboot", "reboot")):
+                config = (units / f"plymouth-{unit}.service.d/50-reliefos.conf").read_text()
+                self.assertIn("ConditionKernelCommandLine=plymouth.graphical", config)
+                self.assertIn(f"--mode={mode}", config)
+                self.assertIn("--no-boot-log", config)
+                self.assertNotIn("@MODE@", config)
+                if unit == "start":
+                    self.assertIn("--subsystem-match=graphics --subsystem-match=drm --settle", config)
 
     def test_default_iso_build_includes_root_shell_requirements(self):
         build = (ROOT / "tools/build/arch-installer-build.sh").read_text()

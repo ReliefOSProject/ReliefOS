@@ -302,7 +302,7 @@ DEVICES
                 initialize_target_keyring
             fi
             prepared=()
-            if copy_prepared_initramfs "$release"; then
+            if [[ $desktop == console ]] && copy_prepared_initramfs "$release"; then
                 printf '[installer] using the matching installation media initramfs\n'
                 prepared=(--from-archive /run/reliefos-installer-initramfs.cpio)
             fi

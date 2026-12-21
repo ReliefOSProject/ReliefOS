@@ -4,6 +4,14 @@ Operation = Upgrade
 Type = Package
 Target = reliefos-kernel
 
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = plymouth
+Target = reliefos-desktop
+
 [Action]
 Description = Preparing the ReliefOS kernel boot update
 When = PostTransaction

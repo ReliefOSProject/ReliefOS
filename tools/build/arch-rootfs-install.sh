@@ -163,7 +163,7 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
-    "${pacman[@]}" -Q bash coreutils pacman less busybox strace
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace plymouth
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
         usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/bin/network-controller usr/libexec/reliefos/network-configuration \
@@ -176,7 +176,7 @@ if [[ $desktop == installer ]]; then
 elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
-    "${pacman[@]}" -Q cups cups-filters ghostscript avahi ladybird
+    "${pacman[@]}" -Q cups cups-filters ghostscript avahi ladybird plymouth
     for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
         usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/lpadmin usr/bin/lpinfo usr/bin/gs \
         usr/lib/cups/backend/reliefnt-usblp opt/ladybird/bin/ladybird; do
@@ -235,7 +235,16 @@ releases=("$root"/usr/lib/modules/*)
 release=${releases[0]##*/}
 [[ $(<"$root/usr/lib/reliefos/kernel/current-release") == "$release" ]] || fail 'installed kernel release does not match the update package'
 [[ $("${pacman[@]}" -Qoq -- "$root/usr/lib/reliefos/kernel/current-release") == reliefos-kernel ]] || fail 'installed kernel release has an unexpected owner'
+# The live root already has Plymouth. Its reusable dracut archive is for
+# console targets, which do not install the desktop package or its theme.
+if [[ $desktop == installer ]]; then
+    install -d "$root/etc/dracut.conf.d"
+    printf 'omit_dracutmodules+=" plymouth "\n' > "$root/etc/dracut.conf.d/99-reliefos-installer-cache.conf"
+fi
 chroot "$root" /usr/bin/reliefos-mkbundle --persist "/usr/lib/modules/$release" /
+if [[ $desktop == installer ]]; then
+    rm -- "$root/etc/dracut.conf.d/99-reliefos-installer-cache.conf"
+fi
 bundles=("$root/.reliefos/kernel-bundles/$release/"*)
 [[ ${#bundles[@]} == 1 && -d ${bundles[0]} && ! -L ${bundles[0]} ]] || fail 'expected one persistent kernel bundle'
 digest=${bundles[0]##*/}
