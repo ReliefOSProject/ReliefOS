@@ -1,0 +1,4 @@
+[Daemon]
+Theme=reliefos
+ShowDelay=0
+DeviceTimeout=2

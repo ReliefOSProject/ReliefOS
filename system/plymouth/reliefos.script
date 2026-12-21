@@ -1,0 +1,144 @@
+Window.SetBackgroundTopColor(0.1255, 0.1294, 0.1412);
+Window.SetBackgroundBottomColor(0.1255, 0.1294, 0.1412);
+
+logo_image = Image("logo.png");
+bar_colors = Image("progress.png");
+track_pixel = bar_colors.Crop(0, 0, 1, 1);
+fill_pixel = bar_colors.Crop(1, 0, 1, 1);
+logo_sprite = Sprite();
+track_sprite = Sprite();
+fill_sprite = Sprite();
+phase_sprite = Sprite();
+message_sprite = Sprite();
+prompt_sprite = Sprite();
+
+screen_width = 0;
+screen_height = 0;
+fill_width = -1;
+progress = 0.02;
+phase_floor = 0.02;
+phase_limit = 0.50;
+phase_image = NULL;
+message_image = NULL;
+prompt_image = NULL;
+message_text = NULL;
+
+fun status_image(text)
+{
+    return Image.Text(text, 1, 1, 1, 1, "Monospace 14");
+}
+
+fun set_phase(text, floor, limit)
+{
+    global.phase_image = status_image(text);
+    global.phase_sprite.SetImage(global.phase_image);
+    global.phase_floor = floor;
+    global.phase_limit = limit;
+    global.progress = Math.Max(global.progress, floor);
+}
+
+fun draw_progress()
+{
+    local.width = Math.Int(global.screen_width * global.progress);
+    if (width == global.fill_width) return;
+    global.fill_width = width;
+    global.fill_sprite.SetOpacity(width > 0);
+    if (width > 0)
+        global.fill_sprite.SetImage(global.fill_pixel.Scale(width, 5));
+}
+
+fun refresh()
+{
+    local.width = Window.GetWidth();
+    local.height = Window.GetHeight();
+    if (width <= 0 || height <= 0) return;
+
+    local.x = Window.GetX();
+    local.y = Window.GetY();
+    if (width != global.screen_width || height != global.screen_height)
+    {
+        global.screen_width = width;
+        global.screen_height = height;
+        local.size = Math.Int(Math.Min(Math.Min(width, height) * 0.42, 440));
+        global.logo_sprite.SetImage(global.logo_image.Scale(size, size));
+        global.logo_sprite.SetPosition(x + (width - size) / 2, y + (height - size) / 2, 0);
+        global.track_sprite.SetImage(global.track_pixel.Scale(width, 5));
+        global.track_sprite.SetPosition(x, y, 1);
+        global.fill_sprite.SetPosition(x, y, 2);
+        global.fill_width = -1;
+    }
+
+    local.left = x + 24;
+    local.bottom = y + height - 24;
+    global.phase_sprite.SetPosition(left, bottom - global.phase_image.GetHeight(), 3);
+    if (global.message_image)
+        global.message_sprite.SetPosition(left, bottom - global.phase_image.GetHeight()
+                                           - 8 - global.message_image.GetHeight(), 3);
+    if (global.prompt_image)
+        global.prompt_sprite.SetPosition(left, y + height * 0.78, 4);
+    draw_progress();
+}
+
+fun boot_progress(duration, estimate)
+{
+    global.progress = Math.Max(global.progress, Math.Clamp(estimate, global.phase_floor,
+                                                          global.phase_limit));
+}
+
+fun update_status(status)
+{
+    if (status == "reliefos-switch-root" && global.phase_floor < 0.5)
+        set_phase("Switching to the installed system", 0.50, 0.68);
+    if (status == "reliefos-system-services" && global.phase_floor < 0.68)
+        set_phase("Starting system services", 0.68, 0.88);
+    if (status == "reliefos-graphical-session")
+        set_phase("Starting the graphical session", 1, 1);
+}
+
+fun display_message(text)
+{
+    global.message_text = text;
+    global.message_image = status_image(text);
+    global.message_sprite.SetImage(global.message_image);
+    global.message_sprite.SetOpacity(1);
+}
+
+fun hide_message(text)
+{
+    if (text != global.message_text) return;
+    global.message_sprite.SetOpacity(0);
+    global.message_text = NULL;
+    global.message_image = NULL;
+}
+
+fun display_question(prompt, answer)
+{
+    global.prompt_image = status_image(prompt + " " + answer);
+    global.prompt_sprite.SetImage(global.prompt_image);
+    global.prompt_sprite.SetOpacity(1);
+}
+
+fun display_password(prompt, count)
+{
+    local.mask = "";
+    for (local.i = 0; i < Math.Min(count, 32); i++)
+        mask += "*";
+    display_question(prompt, mask);
+}
+
+fun display_normal()
+{
+    global.prompt_sprite.SetOpacity(0);
+    global.prompt_image = NULL;
+}
+
+set_phase("Starting ReliefOS", 0.02, 0.50);
+Plymouth.SetRefreshRate(12);
+Plymouth.SetRefreshFunction(refresh);
+Plymouth.SetBootProgressFunction(boot_progress);
+Plymouth.SetUpdateStatusFunction(update_status);
+Plymouth.SetDisplayMessageFunction(display_message);
+Plymouth.SetHideMessageFunction(hide_message);
+Plymouth.SetDisplayQuestionFunction(display_question);
+Plymouth.SetDisplayPasswordFunction(display_password);
+Plymouth.SetDisplayNormalFunction(display_normal);

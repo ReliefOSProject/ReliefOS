@@ -1,6 +1,6 @@
 [Unit]
 Description=ReliefOS installer session
-After=systemd-udev-trigger.service systemd-user-sessions.service
+After=systemd-udev-trigger.service systemd-user-sessions.service plymouth-quit.service
 
 [Service]
 Type=exec
