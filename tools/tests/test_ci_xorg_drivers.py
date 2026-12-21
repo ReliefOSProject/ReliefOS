@@ -91,6 +91,33 @@ class XorgDriverTests(unittest.TestCase):
                         text=True, capture_output=True)
                     self.assertNotEqual(result.returncode, 0)
 
+    ## @brief Verify independent mirror URLs retain the reviewed source digests.
+    ## @return None after validating every Xorg driver source recipe.
+    def test_driver_sources_use_the_buildroot_mirror_and_locked_checksums(self):
+        expected = {
+            "xf86-video-fbdev": (
+                "0.5.1", "9c2bc0fb9af092804138e8d5cb5627cabf2919ef60f0d1544a95c4ac2047f387",
+            ),
+            "xf86-input-evdev": (
+                "2.11.0", "730022de934cc366bb12439daf202a7bfff52a028cf4573e457642e25a071315",
+            ),
+            "xf86-input-libinput": (
+                "1.5.0", "2524c35f196554ea11aef3bba1cf324759454e1d49f98ac026ace2f6003580e6",
+            ),
+        }
+        for driver, (version, digest) in expected.items():
+            with self.subTest(driver=driver):
+                result = subprocess.run([
+                    "bash", "-eu", "-c",
+                    'pacman() { printf "xorg-server-devel 26.1.0-1\\n"; }; '
+                    'source "$1"; printf "%s\\n" "${source[@]}" "${sha256sums[@]}"',
+                    "bash", str(ROOT / "packages/arch" / driver / "PKGBUILD"),
+                ], text=True, capture_output=True, check=True)
+                self.assertEqual(result.stdout.splitlines(), [
+                    f"https://sources.buildroot.net/xdriver_{driver}/{driver}-{version}.tar.xz",
+                    digest,
+                ])
+
     def test_fbdev_build_keeps_submodule_function_imports_lazy(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-fbdev-flags-") as directory:
             source = Path(directory) / "xf86-video-fbdev-0.5.1"
