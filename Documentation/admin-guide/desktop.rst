@@ -79,6 +79,25 @@ Xorg 从 ``/dev/input/event1`` 读取 PS/2 和 USB 鼠标的相对位移。VMwar
 在默认内建鼠标驱动下，可通过内核启动参数 ``mouse.vmmouse=0`` 关闭 VMware
 绝对指针集成并使用 PS/2 相对输入，游戏运行时由虚拟机捕获鼠标。
 
+Dell G3 3779 触摸板
+-------------------
+
+图形安装器和已安装桌面的 Xorg 通过 udev 发现 ``DELL0870`` 触摸板，由 libinput
+处理指针移动、按下点击和双指滚动。可先用 UEFI 进入安装介质的
+``Install ReliefOS``，在选择磁盘前测试光标、拖动窗口和列表滚动。
+在图形界面按 Ctrl+Alt+F2 切到控制台，再按 Alt+F1 返回确认触摸板继续响应。
+
+在 root 控制台检查设备名称、udev 分类和驱动日志::
+
+    cat /sys/class/input/event3/device/name
+    udevadm info -q property -n /dev/input/event3 | grep '^ID_INPUT_TOUCHPAD='
+    dmesg | grep -F '[i2c-hid]'
+
+安装介质的 ``Install ReliefOS (diagnostics and root shell)`` 提供 root
+调试终端，启动后按 Alt+F2。若升级保留了自定义 ``/etc/X11/xorg.conf``，
+将 ``.pacnew`` 中的 ``AutoAddDevices`` 设置和相关 ``InputClass``
+合并到本机配置。
+
 VirtIO-GPU 运行
 ==================
 
