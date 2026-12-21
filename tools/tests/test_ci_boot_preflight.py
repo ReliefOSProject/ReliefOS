@@ -12,7 +12,7 @@ SCRIPT = ROOT / "packages/arch/reliefos-boot/reliefos-boot-preflight"
 
 
 class BootHookPackageTests(unittest.TestCase):
-    def test_package_installs_aborting_pretransaction_hook_for_the_kernel_metapackage(self):
+    def test_package_installs_boot_hooks_for_kernel_and_splash_changes(self):
         with tempfile.TemporaryDirectory(prefix="reliefos-boot-package-") as directory:
             work = Path(directory)
             executable = work / "glibc/bin/kernel-bundle"
@@ -34,12 +34,16 @@ class BootHookPackageTests(unittest.TestCase):
             self.assertTrue(hook.is_file(), "boot package lacks the PreTransaction hook")
             trigger, action = hook.read_text().split("[Action]\n")
             self.assertEqual(trigger.splitlines(), ["[Trigger]", "Operation = Install",
-                             "Operation = Upgrade", "Type = Package", "Target = reliefos-kernel", ""])
+                             "Operation = Upgrade", "Type = Package", "Target = reliefos-kernel", "",
+                             "[Trigger]", "Operation = Install", "Operation = Upgrade",
+                             "Operation = Remove", "Type = Package", "Target = plymouth",
+                             "Target = reliefos-desktop", ""])
             for line in ("When = PreTransaction", "Depends = reliefos-boot", "AbortOnFail",
                          "Exec = /usr/bin/reliefos-boot-preflight /boot 134217728"):
                 self.assertIn(line, action.splitlines())
             self.assertEqual((hooks / "90-reliefos-boot-update.hook").read_bytes(),
                              (ROOT / "packages/arch/reliefos-boot/90-reliefos-boot-update.hook").read_bytes())
+            self.assertEqual(trigger, (hooks / "90-reliefos-boot-update.hook").read_text().split("[Action]\n")[0])
 
 
 class BootPreflightTests(unittest.TestCase):

@@ -114,6 +114,27 @@ ROOT 须含完整来宾运行库；宿主只提供 EGL/GLES2/GBM 头文件，链
 Linux VT 字体、键位配置接口，因此使用内建控制台设置。X11 键位与输入法
 由桌面会话配置。
 
+启动画面
+========
+
+IceWM 和 Xfce 使用 Arch 官方 ``extra/plymouth`` 软件包。启动画面显示深灰背景、
+居中的蓝色 ReliefOS 叶子标志、顶边进度条和左下角的启动阶段。Plymouth 根据启动耗时估算
+阶段内的进度，切换根目录、启动系统服务和交接图形会话时由 systemd 更新阶段。
+主题使用 Plymouth 的 script 插件，画面由用户态通过 DRM 或 fbdev 绘制。
+配套内核提供 framebuffer 的 sysfs 设备身份，并保持重复 ``KDSETMODE`` 调用的幂等性。
+服务使用官方 ``--no-boot-log`` 选项，启动日志保存在 journal 中。
+
+安装介质的图形入口启用启动画面。文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
+在启动画面中按 Esc 可切换到启动详情。也可在 GRUB 的启动项内添加
+``plymouth.enable=0``，或选择高级菜单的诊断入口。
+使用旧 GRUB 配置的桌面系统升级后，可在默认启动项的内核参数补上
+``splash plymouth.graphical``。
+主题文件安装在 ``/usr/share/plymouth/themes/reliefos/``，发行版默认配置位于
+``/usr/share/reliefos/plymouth/plymouthd.defaults``。管理员可在
+``/etc/plymouth/plymouthd.conf`` 选择其他主题，更新后运行 ``reliefos-boot-update / /boot``
+将配置写入下一次启动使用的 initramfs。
+通过 pacman 安装、升级或移除 Plymouth 和桌面配置包时，软件包钩子会自动更新 initramfs。
+
 主题与菜单
 ==========
 

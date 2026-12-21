@@ -1,15 +1,15 @@
 pkgname=reliefos-desktop
 pkgver=5.4.1
-pkgrel=7
+pkgrel=8
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
-depends=('systemd' 'dbus' 'polkit' 'polkit-gnome' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
+depends=('systemd' 'reliefos-boot' 'dbus' 'polkit' 'polkit-gnome' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
          'xorg-xrdb' 'xorg-fonts-misc' 'xf86-video-fbdev' 'xf86-input-evdev' 'xf86-input-libinput'
          'icewm' 'reliefos-st' 'dex' 'xdg-terminal-exec' 'xdg-user-dirs'
          'xdg-utils' 'desktop-file-utils' 'shared-mime-info' 'ttf-dejavu' 'noto-fonts-cjk'
-         'cups' 'cups-filters' 'ghostscript' 'avahi')
+         'cups' 'cups-filters' 'ghostscript' 'avahi' 'plymouth')
 optdepends=('ladybird: default web browser in graphical installation profiles'
             'xfce4-session: experimental Xfce session'
             'fcitx5-chinese-addons: Chinese input method'
@@ -34,6 +34,9 @@ package() {
     }
     install -Dm644 "$policy/xdm-systemd.conf" \
         "$pkgdir/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf"
+    sh "$root/tools/build/install-plymouth-theme.sh" "$root" "$pkgdir"
+    install -Dm644 "$root/system/plymouth/dracut.conf" \
+        "$pkgdir/usr/lib/dracut/dracut.conf.d/50-reliefos-plymouth.conf"
     install -Dm644 "$policy/xdm-config" "$config/xdm/xdm-config"
     install -d "$config/xdm"
     sed 's|/usr/lib/X11/xdm/pixmaps/|/usr/share/xdm/pixmaps/|' \

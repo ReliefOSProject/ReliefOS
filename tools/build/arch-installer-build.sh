@@ -46,7 +46,7 @@ if grep -Fxq CONFIG_RD_ZSTD=y "$bundle/usr/lib/modules/$release/config"; then
 elif grep -Fxq CONFIG_RD_GZIP=y "$bundle/usr/lib/modules/$release/config"; then
     live_compression=(gzip -n -c)
 fi
-# The already checked generic dracut archive can boot a fresh target with the
+# The checked generic dracut archive can boot a console target with the
 # same kernel and early userspace. Move it before removing bundle staging.
 cache=$root/usr/lib/reliefos/installer-initramfs
 mkdir -p -- "$cache"
@@ -79,6 +79,7 @@ printf '%s\n' no-auto-key-retrieve disable-dirmngr >> "$root/etc/pacman.d/gnupg/
 install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
 install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
+sh "$source_root/tools/build/install-plymouth-theme.sh" "$source_root" "$root"
 install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
 install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"
 install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme,toolbar}
