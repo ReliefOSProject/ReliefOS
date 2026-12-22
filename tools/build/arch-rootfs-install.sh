@@ -161,7 +161,7 @@ if [[ $desktop == installer ]]; then
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
         usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/bin/dbus-run-session usr/bin/fileman usr/libexec/reliefos/fileman-volume-helper \
-        usr/bin/ladybird opt/ladybird/bin/ladybird \
+        opt/ladybird/bin/ladybird \
         usr/libexec/reliefos/arch-offline-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
         [[ -x $root/$file ]] || fail "missing installer executable: $file"
     done
