@@ -4,6 +4,7 @@
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -322,6 +323,100 @@ class InstallerMediaTests(unittest.TestCase):
                     check=True, capture_output=True, text=True,
                 )
                 self.assertEqual("extra/plymouth" in result.stdout.splitlines(), profile != "console")
+
+    def test_file_manager_and_browser_are_installed_in_the_live_environment(self):
+        manifest = ROOT / "tools/build/arch-guest-packages.sh"
+        for profile in ("icewm", "xfce", "installer", "console"):
+            with self.subTest(profile=profile):
+                result = subprocess.run(
+                    ["bash", "-c", 'source "$1" && reliefos_guest_packages "$2" && '
+                     'printf "%s\\n" "${guest_packages[@]}"', "bash", str(manifest), profile],
+                    check=True, capture_output=True, text=True,
+                )
+                packages = result.stdout.splitlines()
+                for package in ("rpr/reliefos-fileman", "ladybird/ladybird"):
+                    self.assertEqual(package in packages, profile != "console")
+                    self.assertLessEqual(packages.count(package), 1)
+                if profile == "installer":
+                    self.assertIn("extra/shared-mime-info", packages)
+
+    def test_installer_stages_application_shortcuts_and_browser_defaults(self):
+        builder = (ROOT / "tools/build/arch-installer-build.sh").read_text()
+        commands = [line for line in builder.splitlines()
+                    if line.startswith("install ") and
+                    ("/system/installer/icewm/" in line or "/mimeapps.list" in line)]
+        self.assertEqual(len(commands), 2)
+        with tempfile.TemporaryDirectory(prefix="installer-shortcuts-") as temporary:
+            root = Path(temporary)
+            subprocess.run(
+                ["bash", "-eu", "-c", 'source_root=$1 root=$2\n' + "\n".join(commands),
+                 "bash", str(ROOT), str(root)], check=True,
+            )
+            configuration = root / "etc/reliefos/installer/icewm"
+            for name in ("preferences", "theme", "toolbar", "menu"):
+                self.assertEqual((configuration / name).read_bytes(),
+                                 (ROOT / "system/installer/icewm" / name).read_bytes())
+            for name in ("toolbar", "menu"):
+                launchers = [shlex.split(line) for line in (configuration / name).read_text().splitlines()]
+                self.assertIn(["prog", "File Manager", "reliefos-fileman", "/usr/bin/fileman"], launchers)
+                self.assertIn(["prog", "Ladybird", "org.ladybird.Ladybird", "/usr/bin/ladybird"], launchers)
+            self.assertEqual((root / "etc/xdg/mimeapps.list").read_bytes(),
+                             (ROOT / "packages/arch/reliefos-desktop/mimeapps.list").read_bytes())
+
+    def test_live_desktop_shares_a_bus_and_preserves_installer_exit_status(self):
+        if not shutil.which("dbus-run-session"):
+            self.skipTest("dbus-run-session is unavailable on this test host")
+        with tempfile.TemporaryDirectory(prefix="installer-session-") as temporary:
+            work = Path(temporary)
+            installer = work / "installer"
+            installer.write_text(
+                '#!/bin/sh\n'
+                'test -n "$DBUS_SESSION_BUS_ADDRESS" || exit 99\n'
+                'printf "%s\\n" "$XDG_CURRENT_DESKTOP" "$XDG_SESSION_TYPE"\n'
+                'exit "$INSTALLER_TEST_STATUS"\n'
+            )
+            installer.chmod(0o755)
+            session = work / "installer-session"
+            session.write_text(SESSION.read_text().replace(
+                "/usr/bin/icewm-session &", "sleep 30 &"
+            ).replace("/usr/bin/installer --graphical", shlex.quote(str(installer))))
+            session.chmod(0o755)
+            environment = dict(os.environ)
+            environment.pop("DBUS_SESSION_BUS_ADDRESS", None)
+            for status in (0, 7):
+                with self.subTest(status=status):
+                    result = subprocess.run(
+                        [str(session), "--desktop"],
+                        env={**environment, "INSTALLER_TEST_STATUS": str(status)},
+                        capture_output=True, text=True, timeout=5,
+                    )
+                    self.assertEqual(result.returncode, status, result.stderr)
+                    self.assertEqual(result.stdout.splitlines(), ["ICEWM", "x11"])
+
+    def test_live_environment_enables_network_services(self):
+        assembler = (ROOT / "tools/build/arch-rootfs-install.sh").read_text()
+        commands = assembler.split(
+            'systemctl --root="$root" enable reliefos-pacman-init.service', 1
+        )[1].split("# The new guest", 1)[0]
+        commands = 'systemctl --root="$root" enable reliefos-pacman-init.service' + commands
+        fixture = r'''
+root=/fixture
+desktop=$1
+systemctl() {
+    if [[ $2 == is-enabled ]]; then printf 'enabled\n'; else printf '%s\n' "$*"; fi
+}
+'''
+        for profile in ("installer", "console", "icewm", "xfce"):
+            with self.subTest(profile=profile):
+                result = subprocess.run(
+                    ["bash", "-eu", "-c", fixture + commands, "bash", profile],
+                    check=True, capture_output=True, text=True,
+                )
+                for service in ("systemd-networkd.service", "systemd-resolved.service",
+                                "systemd-timesyncd.service"):
+                    self.assertIn(service, result.stdout)
+                self.assertEqual("reliefos-boot-confirm.service" in result.stdout,
+                                 profile != "installer")
 
     def test_only_graphical_iso_entry_enables_the_splash(self):
         config = (ROOT / "boot/grub/arch-installer.cfg").read_text()
