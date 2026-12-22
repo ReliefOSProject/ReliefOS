@@ -84,11 +84,18 @@ BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令�
 安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、Intel 无线固件和
 Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的
 ``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。
-连接成功后，systemd-networkd 配置 DHCP 和 IPv6，systemd-resolved 提供 DNS。
+已识别的有线网卡和成功关联的无线网卡由 systemd-networkd 配置 DHCP 和 IPv6，
+systemd-resolved 提供 DNS，systemd-timesyncd 同步网络时间。
 
 Wi-Fi 选择器支持开放网络、WPA2-Personal 和 WPA3-Personal。安装会话中的
 认证凭据保存在内存中，重启后需重新输入。目标系统的无线配置在安装后独立设置。
 操作步骤和驱动验收范围见 :doc:`network-controller`。
+
+任务栏和开始菜单提供 ``File Manager`` 和 ``Ladybird``，分别打开 ReliefOS 文件管理器和
+Ladybird 浏览器。文件管理器可浏览安装环境、安装介质以及已挂载分区，HTML 文件默认由
+Ladybird 打开。两款应用及其依赖已安装在 ISO 的运行环境中。
+浏览在线网页需要可用网络，离线安装使用介质上的软件包。
+浏览器下载和安装环境中的临时文件保存在内存中，需要保留时请保存到可写的磁盘或 U 盘。
 
 默认 CI 安装镜像在找不到安装介质时，自动显示各磁盘的探测结果、容量、文件系统及
 最近的 USB 和存储内核日志，并保存到安装环境的 ``/var/log/installer-media.log``。

@@ -606,6 +606,19 @@ DEFAULTS
     docker run --rm --pull=never --log-driver=none --read-only --network none \
         --cap-drop=ALL --security-opt=no-new-privileges \
         --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
+        "$image" tar --zstd -tf /rootfs.tar.zst > "$scratch/installer-members"
+    for member in ./usr/bin/fileman ./usr/libexec/reliefos/fileman-volume-helper \
+        ./usr/bin/ladybird ./opt/ladybird/bin/ladybird ./usr/bin/dbus-run-session \
+        ./usr/share/applications/fileman.desktop ./usr/share/applications/org.ladybird.Ladybird.desktop \
+        ./usr/share/mime/mime.cache; do
+        grep -Fxq "$member" "$scratch/installer-members" || {
+            printf 'installer runtime is missing %s\n' "$member" >&2
+            exit 1
+        }
+    done
+    docker run --rm --pull=never --log-driver=none --read-only --network none \
+        --cap-drop=ALL --security-opt=no-new-privileges \
+        --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
         "$image" tar --zstd -xOf /rootfs.tar.zst ./install/packages/packages.lst > "$scratch/installer-packages"
     xj380layer_archive=$(<"$output/packages/arch/reliefos-xj380layer-current")
     awk -v package="$xj380layer_archive" '$2 == package { found = 1 } END { exit !found }' \

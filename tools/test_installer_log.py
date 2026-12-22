@@ -68,6 +68,7 @@ class InstallerLogTests(unittest.TestCase):
                     script = script.replace("/usr/bin/" + executable, str(replacement))
                 entry = work / "session"
                 entry.write_text(script)
+                entry.chmod(0o755)
                 result = subprocess.run(["bash", entry, "--desktop"],
                                         env={**os.environ, "SESSION_TEST": directory, "WM_FAILS": str(int(wm_fails))},
                                         timeout=5)

@@ -34,6 +34,9 @@ if [[ ${1-} == --desktop ]]; then
     export ICEWM_PRIVCFG=/etc/reliefos/installer/icewm
     export XDG_CURRENT_DESKTOP=ICEWM XDG_SESSION_TYPE=x11
     export XDG_SESSION_DESKTOP=icewm DESKTOP_SESSION=icewm
+    if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+        exec /usr/bin/dbus-run-session -- "$0" --desktop
+    fi
     /usr/bin/icewm-session &
     window_manager=$!
     /usr/bin/network-controller --tray &
