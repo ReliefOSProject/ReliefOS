@@ -81,6 +81,13 @@ seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离�
 BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令和查询已装包。
 需要 BusyBox 的命令时，可以显式调用，例如 ``busybox df``。
 
+任务栏和开始菜单提供 ``File Manager`` 和 ``Ladybird``，分别打开 ReliefOS 文件管理器和
+Ladybird 浏览器。文件管理器可浏览安装环境、安装介质以及已挂载分区，HTML 文件默认由
+Ladybird 打开。两款应用及其依赖已安装在 ISO 的运行环境中。
+安装环境启用 systemd-networkd、systemd-resolved 和 systemd-timesyncd，支持已识别的
+有线网卡自动获取地址、DNS 和网络时间。浏览在线网页需要可用网络，离线安装使用介质上的软件包。
+浏览器下载和安装环境中的临时文件保存在内存中，需要保留时请保存到可写的磁盘或 U 盘。
+
 默认 CI 安装镜像在找不到安装介质时，自动显示各磁盘的探测结果、容量、文件系统及
 最近的 USB 和存储内核日志，并保存到安装环境的 ``/var/log/installer-media.log``。
 诊断同时读取 dmesg 和本次启动的内核 journal，并按驱动组件筛选。
