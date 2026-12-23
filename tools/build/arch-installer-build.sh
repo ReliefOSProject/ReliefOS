@@ -110,14 +110,18 @@ mkdir -p "$root/etc/reliefos"
     pacman --root "$root" -Q
 } | sha256sum | cut -d ' ' -f1 > "$root/etc/reliefos/live-image"
 install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
-# The live mounts back programs throughout service shutdown. Let the final
-# systemd-shutdown process unmount them after the remaining programs exit.
+# Keep the read-only backing files available while system services are active.
+# Regular mount units can detach them in order before systemd-shutdown begins.
 units=$root/usr/lib/systemd/system
 for mount in run-reliefoslive run-reliefosmedia; do
     mkdir -p "$units/$mount.mount.d"
-    printf '[Unit]\nDefaultDependencies=no\n' > "$units/$mount.mount.d/live.conf"
+    printf '[Unit]\nDefaultDependencies=no\nBefore=sysinit.target shutdown.target\nConflicts=shutdown.target\n' \
+        > "$units/$mount.mount.d/live.conf"
 done
 printf 'Requires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' >> "$units/run-reliefoslive.mount.d/live.conf"
+for mount in run-reliefoslive run-reliefosmedia; do
+    printf '\n[Mount]\nLazyUnmount=yes\n' >> "$units/$mount.mount.d/live.conf"
+done
 bash "$source_root/tools/build/arch-live-initramfs.sh" "$source_root" "$root" "$work/early"
 bash "$source_root/tools/build/arch-live-startup.sh" "$root" "$work/startup"
 tar --sort=name --mtime="@$epoch" --format=posix --pax-option=delete=atime,delete=ctime \

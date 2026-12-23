@@ -25,8 +25,10 @@ fi
 /usr/libexec/reliefos/installer-session --mount-media
 
 # The @ prefix identifies an initramfs storage daemon to systemd-shutdown.
+# Load unwind support before switch_root removes the initramfs files.
 (
-    exec -a @squashfuse_ll /usr/bin/squashfuse_ll -f -o ro,allow_other,default_permissions,subtype=squashfuse_ll \
+    LD_PRELOAD=/usr/lib/libgcc_s.so.1 exec -a @squashfuse_ll /usr/bin/squashfuse_ll \
+        -f -o ro,allow_other,default_permissions,subtype=squashfuse_ll \
         /run/reliefosmedia/install/root.sfs /run/reliefoslive
 ) &
 server=$!
