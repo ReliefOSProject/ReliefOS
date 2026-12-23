@@ -26,7 +26,7 @@ fi
 
 # The @ prefix identifies an initramfs storage daemon to systemd-shutdown.
 (
-    exec -a @squashfuse_ll /usr/bin/squashfuse_ll -f -o ro,allow_other,default_permissions \
+    exec -a @squashfuse_ll /usr/bin/squashfuse_ll -f -o ro,allow_other,default_permissions,subtype=squashfuse_ll \
         /run/reliefosmedia/install/root.sfs /run/reliefoslive
 ) &
 server=$!
