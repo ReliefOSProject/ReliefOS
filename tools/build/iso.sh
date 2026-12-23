@@ -3,7 +3,7 @@
 set -eu
 . "$(CDPATH= cd -- "$(dirname "$0")/../../scripts" && pwd)/logging.sh"
 [ "$#" = 9 ] || {
-    echo 'usage: iso SRC EFI_MODULES TREE ROOT_IMAGE CONFIG OUTPUT EPOCH BIOS_MODULES GRUB_MKIMAGE' >&2
+    echo 'usage: iso SRC EFI_MODULES TREE INITRAMFS CONFIG OUTPUT EPOCH BIOS_MODULES GRUB_MKIMAGE' >&2
     exit 2
 }
 src=$1 modules=$2 tree=$3 root=$4 config=$5 output=$6 epoch=$7
@@ -16,7 +16,6 @@ mkdir -p "$(dirname "$output")"
 work=$(mktemp -d "$output.work.XXXXXX")
 trap 'rm -rf "$work"' EXIT HUP INT TERM
 mkdir -p "$tree/install" "$tree/boot/grub" "$tree/grub" "$work/efi/EFI/BOOT"
-[ -s "$root" ] || { echo 'live root image is missing or empty' >&2; exit 1; }
 marker=reliefos-$volume.marker
 sed "s/@RELIEFOS_ISO_MARKER@/$marker/g" "$src/boot/grub/installer_embedded.cfg" > "$work/embedded.cfg"
 "${GRUB_MKSTANDALONE:-grub-mkstandalone}" -d "$modules" -O x86_64-efi -o "$work/efi/EFI/BOOT/BOOTX64.EFI" \
@@ -26,10 +25,7 @@ sed "s/@RELIEFOS_ISO_MARKER@/$marker/g" "$src/boot/grub/installer_embedded.cfg" 
     -c "$work/embedded.cfg" -o "$tree/boot/grub/bios.img" \
     $(cat "$src/boot/grub/bios-modules.list")
 cp "$work/efi/EFI/BOOT/BOOTX64.EFI" "$tree/EFI/BOOT/BOOTX64.EFI"
-root_target=$tree/install/root.squashfs
-if [ "$root" != "$root_target" ]; then
-    ln "$root" "$root_target" || cp "$root" "$root_target"
-fi
+ln "$root" "$tree/install/initramfs.cpio" || cp "$root" "$tree/install/initramfs.cpio"
 cp "$config" "$tree/grub/grub.cfg"
 cp -R "$src/boot/grub/theme" "$tree/grub/"
 chmod -R a+rX "$tree/grub/theme"

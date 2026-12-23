@@ -410,19 +410,6 @@ exit 98
             self.assertEqual((root / "etc/xdg/mimeapps.list").read_bytes(),
                              (ROOT / "packages/arch/reliefos-desktop/mimeapps.list").read_bytes())
 
-    def test_live_root_image_is_separate_from_boot_loader(self):
-        builder = (ROOT / "tools/build/arch-installer-build.sh").read_text()
-        grub = (ROOT / "boot/grub/arch-installer.cfg").read_text()
-        iso_builder = (ROOT / "tools/build/iso.sh").read_text()
-        service = (ROOT / "system/installer/reliefos-installer.service").read_text()
-        self.assertIn('root_image=$work/root.squashfs', builder)
-        self.assertIn('mksquashfs "$root" "$root_image"', builder)
-        self.assertIn('root_target=$tree/install/root.squashfs', iso_builder)
-        self.assertIn('root.squashfs reliefos-installer-root', grub)
-        self.assertNotIn('initramfs.cpio', grub)
-        self.assertNotIn('reliefos-live-payload.service', service)
-        self.assertNotIn('live-payload-mount', builder)
-
     def test_live_desktop_shares_a_bus_and_preserves_installer_exit_status(self):
         if not shutil.which("dbus-run-session"):
             self.skipTest("dbus-run-session is unavailable on this test host")

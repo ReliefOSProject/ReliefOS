@@ -1,8 +1,5 @@
 #!/bin/bash
-# Build a small boot loader tree and one complete read-only live root image.
-# GRUB loads the SquashFS as a Multiboot module, so the kernel can mount the
-# whole userspace directly from reserved memory without expanding it into an
-# initramfs archive during the firmware boot handoff.
+# Boot a merged-usr systemd initramfs with packages on the read-only medium.
 set -euo pipefail
 source_root=$1 output=$2 uid=$3 gid=$4
 export LC_ALL=C TZ=UTC
@@ -43,6 +40,12 @@ mv -- "$root/install/packages" "$work/tree/install/"
 install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
 install -m644 -- "$root/install/esp/grub/fonts/unicode.pf2" "$work/tree/grub/fonts/"
 printf 'ReliefOS offline installer v1\n' > "$work/tree/reliefos.id"
+live_compression=(cat)
+if grep -Fxq CONFIG_RD_ZSTD=y "$bundle/usr/lib/modules/$release/config"; then
+    live_compression=(zstd --quiet --check -T1 -10 -c)
+elif grep -Fxq CONFIG_RD_GZIP=y "$bundle/usr/lib/modules/$release/config"; then
+    live_compression=(gzip -n -c)
+fi
 # The checked generic dracut archive can boot a console target with the
 # same kernel and early userspace. Move it before removing bundle staging.
 cache=$root/usr/lib/reliefos/installer-initramfs
@@ -99,18 +102,12 @@ systemctl --root="$root" enable reliefos-installer.service
 for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
     install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
 done
-# Seal the complete live userspace as one read-only image. The image includes
-# the desktop, installer, browser and all runtime libraries, while the ISO
-# itself contains only this compressed root plus the kernel and GRUB files.
-root_image=$work/root.squashfs
 find "$root" -exec touch -h -d "@$epoch" {} +
-mksquashfs "$root" "$root_image" \
-    -noappend -comp zstd -b 131072 -no-fragments -no-exports \
-    -no-progress -processors 1
-[[ -s $root_image ]]
+(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
+    "${live_compression[@]}" > "$work/initramfs.cpio"
 rm -rf -- "$root"
 
 sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \
-    "$root_image" "$source_root/boot/grub/arch-installer.cfg" \
+    "$work/initramfs.cpio" "$source_root/boot/grub/arch-installer.cfg" \
     "$artifacts/reliefos-installer.iso" "$epoch" "$bios" "$output/grub-host/bin/grub-mkimage"
 chown -- "$uid:$gid" "$artifacts/reliefos-installer.iso" "$artifacts/reliefos-installer.xorriso.log"
