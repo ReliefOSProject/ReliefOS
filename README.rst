@@ -19,7 +19,7 @@ HTML 手册同时生成简体中文、英文和日文；默认中文入口保留
 
 编译、镜像和实际运行分别验证；已知问题见
 `支持范围 <Documentation/admin-guide/limitations.rst>`_。VMware 验证未完成。
-贡献前阅读 AGENT.md；开源许可见 LICENSE，上游许可与归属保留各自原文。
+贡献前阅读 AGENTS.md；开源许可见 LICENSE，上游许可与归属保留各自原文。
 感谢 VasilyZa 对 Linux ABI、musl 等方面的贡献。
 
 ReliefNT 内核手册独立维护在 kernel/reliefnt/Documentation/；完整 Pages/RPR 网站
