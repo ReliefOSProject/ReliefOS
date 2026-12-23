@@ -24,10 +24,9 @@ if [[ -d /usr/lib/modules/$(uname -r) ]]; then
 fi
 /usr/libexec/reliefos/installer-session --mount-media
 
-# An @ argv[0] keeps systemd-shutdown from killing the filesystem server
-# before it has unmounted /usr and /opt. libfuse exits after the last unmount.
-(exec -a @reliefos-live-squashfs /usr/bin/squashfuse_ll -f -o ro,allow_other \
-    /run/reliefosmedia/install/root.sfs /run/initramfs/live) &
+# Keep the server in the initramfs environment after changing the root.
+/usr/bin/squashfuse_ll -f -o ro,allow_other,default_permissions \
+    /run/reliefosmedia/install/root.sfs /run/initramfs/live &
 server=$!
 for ((attempt=0; attempt<100; ++attempt)); do
     mountpoint -q /run/initramfs/live && break
@@ -35,22 +34,15 @@ for ((attempt=0; attempt<100; ++attempt)); do
     sleep 0.1
 done
 mountpoint -q /run/initramfs/live
-lower=/run/initramfs/live
-[[ -x $lower/usr/lib/systemd/systemd ]]
-cmp /etc/reliefos/live-image "$lower/etc/reliefos/live-image"
+cmp /etc/reliefos/live-image /run/initramfs/live/etc/reliefos/live-image
 
-# Keep only mutable configuration and state in RAM. Large programs, firmware,
-# libraries and browser resources are read from SquashFS on demand.
+# Read the boot files sequentially. Accessing all of systemd's dependencies
+# and small configuration files through a userspace server delays startup.
 mount -t tmpfs -o mode=755 tmpfs /sysroot
-shopt -s dotglob nullglob
-for entry in "$lower"/*; do
-    case ${entry##*/} in usr|opt|dev|proc|sys|run|tmp) continue ;; esac
-    cp -a -- "$entry" /sysroot/
-done
-mkdir -p /sysroot/{usr,opt,dev,proc,sys,run,tmp}
-chmod 1777 /sysroot/tmp
-mount --bind "$lower/usr" /sysroot/usr
-if [[ -d $lower/opt ]]; then mount --bind "$lower/opt" /sysroot/opt; fi
+tar --zstd --numeric-owner --xattrs --xattrs-include='*' --no-acls \
+    -xpf /run/reliefosmedia/install/live.tzst -C /sysroot
+cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
+[[ -x /sysroot/usr/lib/systemd/systemd ]]
 # Preserve the medium and FUSE mount across util-linux switch_root's cleanup.
 for directory in dev sys proc run; do
     mount --move "/$directory" "/sysroot/$directory"

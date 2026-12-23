@@ -510,7 +510,7 @@ systemctl() {
         self.assertIn('"$root/etc/systemd/system/debug-shell.service.d/terminal.conf"', build)
         self.assertIn("[Service]\nEnvironment=TERM=xterm\n", build)
 
-    def test_live_payload_requires_matching_identity_and_nonempty_squashfs(self):
+    def test_live_payload_requires_matching_identity_and_both_runtime_archives(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             expected = work / "expected"
@@ -533,8 +533,13 @@ systemctl() {
             self.assertFalse(valid())
             (medium / "install/live.id").write_text("image-b\n")
             self.assertFalse(valid())
+            (medium / "install/live.tzst").write_bytes(b"startup fixture")
+            self.assertFalse(valid())
             (medium / "install/live.id").write_text("image-a\n")
             self.assertTrue(valid())
+            (medium / "install/live.tzst").write_bytes(b"")
+            self.assertFalse(valid())
+            (medium / "install/live.tzst").write_bytes(b"startup fixture")
             (medium / "install/root.sfs").write_bytes(b"")
             self.assertFalse(valid())
 

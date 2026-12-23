@@ -54,12 +54,12 @@ fi
 
 valid_live_payload() {
     [[ ! -f /etc/reliefos/live-image ]] ||
-        [[ -s $1/install/root.sfs && -f $1/install/live.id &&
+        [[ -s $1/install/root.sfs && -s $1/install/live.tzst && -f $1/install/live.id &&
            $(< "$1/install/live.id") == $(< /etc/reliefos/live-image) ]]
 }
 
 if [[ ${1-} == --unmount-media ]]; then
-    # The SquashFS backing /usr and /opt needs the medium until shutdown.
+    # The live SquashFS needs the medium until shutdown.
     if mountpoint -q /run/initramfs/live; then exit 0; fi
     exec umount -q -- /run/reliefosmedia
 fi

@@ -9,7 +9,7 @@ for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin usr
 done
 chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a \
     /usr/bin/bash /usr/bin/mount /usr/bin/umount /usr/bin/mountpoint /usr/bin/blkid \
-    /usr/bin/cp /usr/bin/mkdir /usr/bin/chmod /usr/bin/sleep /usr/bin/cmp \
+    /usr/bin/tar /usr/bin/zstd /usr/bin/mkdir /usr/bin/sleep /usr/bin/cmp \
     /usr/bin/tee /usr/bin/lsblk /usr/bin/dmesg /usr/bin/grep /usr/bin/tail \
     /usr/bin/uname /usr/bin/switch_root /usr/bin/squashfuse_ll \
     /usr/libexec/reliefos/ventoy-media /usr/bin/modprobe

@@ -42,12 +42,12 @@ ext4 分区；这不等同于安装器支持在 4Kn 磁盘上全新安装，也�
 安装介质布局
 ============
 
-安装器 ISO 由 GRUB 只加载小型 CPIO initramfs。早期用户态识别并只读挂载安装介质，
-通过官方 squashfuse 按需读取 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
-``/usr`` 和 ``/opt`` 为只读挂载，其余配置、运行状态和临时文件位于可写的 tmpfs。
-随后使用 util-linux 的 ``switch_root`` 启动 systemd。完整 SquashFS 不作为 Multiboot2
-module 装入内存，也不在启动时整体解压到内存。小型 CPIO 根据镜像内核配置优先使用
-Zstandard，其次使用 gzip 或原始 CPIO。安装器重启后，内存中的修改会消失。
+GRUB 为安装器 ISO 加载小型 CPIO initramfs。早期用户态识别并只读挂载安装介质，
+用官方 squashfuse 挂载 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
+``/install/live.tzst`` 将启动 systemd 和安装器所需的文件与可写配置解包到 tmpfs。
+其余文件随用随读，比如浏览器和固件。util-linux 的 ``switch_root`` 切换到这个运行环境并启动 systemd。
+小型 CPIO 根据内核配置优先使用 Zstandard，其次使用 gzip 或原始 CPIO。
+安装器重启后，内存中的修改会消失。
 
 ``/install/live.id`` 将启动包与介质中的运行环境配对。安装介质需要保持连接，直至关机或
 重启完成；关闭安装器不会卸载承载运行环境的介质。早期挂载或切根失败时会显示错误并

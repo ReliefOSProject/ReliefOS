@@ -110,24 +110,23 @@ mkdir -p "$root/etc/reliefos"
     pacman --root "$root" -Q
 } | sha256sum | cut -d ' ' -f1 > "$root/etc/reliefos/live-image"
 install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
-# Explicit dependencies keep the filesystem server and medium alive until the
-# read-only runtime mounts have been unmounted during normal shutdown.
-for target in usr opt; do
-    directory=$root/usr/lib/systemd/system/$target.mount.d
-    mkdir -p "$directory"
-    printf '[Unit]\nRequires=run-initramfs-live.mount\nAfter=run-initramfs-live.mount\n' > "$directory/live.conf"
-done
+# Release the image mount before releasing its backing installation medium.
 directory=$root/usr/lib/systemd/system/run-initramfs-live.mount.d
 mkdir -p "$directory"
 printf '[Unit]\nRequires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' > "$directory/live.conf"
 bash "$source_root/tools/build/arch-live-initramfs.sh" "$source_root" "$root" "$work/early"
+bash "$source_root/tools/build/arch-live-startup.sh" "$root" "$work/startup"
+tar --sort=name --mtime="@$epoch" --format=posix --pax-option=delete=atime,delete=ctime \
+    --numeric-owner --xattrs --no-acls -C "$work/startup" -cf - . |
+    zstd --quiet --check -T1 -6 -c > "$work/tree/install/live.tzst"
 find "$root" "$work/early" -exec touch -h -d "@$epoch" {} +
-mksquashfs "$root" "$work/tree/install/root.sfs" -noappend -comp zstd -b 131072 \
+env -u SOURCE_DATE_EPOCH mksquashfs "$root" "$work/tree/install/root.sfs" -noappend -comp zstd -b 131072 \
     -no-progress -processors 1 -mkfs-time "$epoch" -all-time "$epoch"
 (cd -- "$work/early" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
     "${live_compression[@]}" > "$work/initramfs.cpio"
-printf 'Installer boot archive %s bytes; SquashFS %s bytes\n' \
-    "$(stat -c %s "$work/initramfs.cpio")" "$(stat -c %s "$work/tree/install/root.sfs")"
+printf 'Installer boot archive %s bytes; startup archive %s bytes; SquashFS %s bytes\n' \
+    "$(stat -c %s "$work/initramfs.cpio")" "$(stat -c %s "$work/tree/install/live.tzst")" \
+    "$(stat -c %s "$work/tree/install/root.sfs")"
 rm -rf -- "$root"
 
 sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \

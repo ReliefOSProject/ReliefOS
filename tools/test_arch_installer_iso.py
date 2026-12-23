@@ -24,7 +24,7 @@ def boot_installer(args, firmware, media):
     serial.unlink(missing_ok=True)
     command = [
         os.environ.get("QEMU", "qemu-system-x86_64"), *qemu_acceleration(args.accel),
-        "-machine", "q35", "-m", "4096", "-smp", "2",
+        "-machine", "q35", "-m", str(args.memory_mib), "-smp", "2",
         *firmware_arguments(firmware, args.firmware_image),
         "-display", "none", "-serial", f"file:{serial}",
         "-nic", "none",
@@ -63,6 +63,7 @@ def main():
     parser.add_argument("--media", choices=("optical", "usb", "both"), default="optical")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
+    parser.add_argument("--memory-mib", type=int, default=4096)
     parser.add_argument("--timeout", type=int, default=240)
     args = parser.parse_args()
     firmwares = ("bios", "uefi") if args.firmware == "both" else (args.firmware,)
