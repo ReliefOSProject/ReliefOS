@@ -40,10 +40,12 @@ done
 mkdir -p "$startup"/{dev,proc,sys,run,tmp}
 chmod 1777 "$startup/tmp"
 
+# The installer opens each available time zone when building its selector.
+# Stage the zone database to serve those reads from tmpfs.
 for directory in \
     usr/lib/{environment.d,locale,modprobe.d,modules,plymouth,security,sysusers.d,systemd,tmpfiles.d,udev,xorg} \
     usr/libexec \
-    usr/share/{ca-certificates,dbus-1,fontconfig,hwdata,icewm,plymouth,reliefos,systemd,terminfo,X11,xkeyboard-config-2} \
+    usr/share/{ca-certificates,dbus-1,fontconfig,hwdata,icewm,plymouth,reliefos,systemd,terminfo,X11,xkeyboard-config-2,zoneinfo} \
     usr/share/fonts/{encodings,misc,TTF}; do
     [[ -d $root/$directory ]] || continue
     mkdir -p "$startup/$directory"

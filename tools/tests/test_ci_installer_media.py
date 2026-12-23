@@ -510,7 +510,7 @@ systemctl() {
         self.assertIn('"$root/etc/systemd/system/debug-shell.service.d/terminal.conf"', build)
         self.assertIn("[Service]\nEnvironment=TERM=xterm\n", build)
 
-    def test_live_startup_keeps_the_targets_initramfs_on_the_medium(self):
+    def test_live_startup_stages_time_zones_and_leaves_target_initramfs_on_media(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             root = work / "root"
@@ -519,6 +519,9 @@ systemctl() {
             (root / relative / "installer-initramfs").mkdir(parents=True)
             (root / relative / "installer-initramfs/initramfs.cpio").write_bytes(b"target archive")
             (root / relative / "xorg-tty-wrapper").write_text("wrapper\n")
+            timezone = Path("usr/share/zoneinfo/Etc/UTC")
+            (root / timezone).parent.mkdir(parents=True)
+            (root / timezone).write_bytes(b"TZif fixture")
             commands = work / "commands"
             commands.mkdir()
             mock_chroot = commands / "chroot"
@@ -532,6 +535,8 @@ systemctl() {
             cache = startup / relative / "installer-initramfs"
             self.assertEqual(cache.readlink(), Path("/run/reliefoslive") / relative / cache.name)
             self.assertEqual((startup / relative / "xorg-tty-wrapper").read_text(), "wrapper\n")
+            self.assertFalse((startup / timezone).is_symlink())
+            self.assertEqual((startup / timezone).read_bytes(), b"TZif fixture")
 
     def test_live_payload_requires_matching_identity_and_both_runtime_archives(self):
         with tempfile.TemporaryDirectory() as directory:
