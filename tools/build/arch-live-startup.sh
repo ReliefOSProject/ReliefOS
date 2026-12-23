@@ -25,7 +25,7 @@ chroot "$root" /usr/bin/bash -e -c '
         /usr/bin/{awk,find,grep,sed,agetty,login,sulogin,udevadm,systemctl,journalctl,systemd-tmpfiles,systemd-sysusers} \
         /usr/bin/{dbus-broker-launch,dbus-broker,dbus-run-session,dbus-daemon} \
         /usr/bin/{st,xinit,xauth,xkbcomp,icewm,icewm-session,icewmbg,icewmhint,plymouth,plymouthd} \
-        /usr/bin/{installer,fileman,network-controller,wpa_supplicant,wpa_cli,ip,iw,pacman,pacman-key} \
+        /usr/bin/{installer,network-controller,wpa_supplicant,wpa_cli,ip,iw,pacman,pacman-key} \
         /usr/bin/{gpg,gpg-agent,gpgconf,gpgv}
 ' bash "$stage"
 mv -- "$root$stage" "$startup"
@@ -41,13 +41,20 @@ mkdir -p "$startup"/{dev,proc,sys,run,tmp}
 chmod 1777 "$startup/tmp"
 
 for directory in \
-    usr/lib/{environment.d,locale,modprobe.d,modules,plymouth,reliefos,security,sysusers.d,systemd,tmpfiles.d,udev,xorg} \
+    usr/lib/{environment.d,locale,modprobe.d,modules,plymouth,security,sysusers.d,systemd,tmpfiles.d,udev,xorg} \
     usr/libexec \
-    usr/share/{ca-certificates,dbus-1,grub,hwdata,icewm,mime,plymouth,reliefos,systemd,terminfo,X11,xkeyboard-config-2} \
+    usr/share/{ca-certificates,dbus-1,fontconfig,hwdata,icewm,plymouth,reliefos,systemd,terminfo,X11,xkeyboard-config-2} \
     usr/share/fonts/{encodings,misc,TTF}; do
     [[ -d $root/$directory ]] || continue
     mkdir -p "$startup/$directory"
     cp -a -- "$root/$directory/." "$startup/$directory/"
+done
+
+# The target's cached initramfs is needed only during installation.
+mkdir -p "$startup/usr/lib/reliefos"
+for entry in "$root/usr/lib/reliefos/"*; do
+    [[ ${entry##*/} == installer-initramfs ]] && continue
+    cp -a -- "$entry" "$startup/usr/lib/reliefos/"
 done
 
 # Keep original aliases and point each remaining subtree or file at the

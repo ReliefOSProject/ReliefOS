@@ -48,4 +48,5 @@ for directory in dev sys proc run; do
     mount --move "/$directory" "/sysroot/$directory"
 done
 printf 'ReliefOS live root ready; switching to systemd\n'
+unset LC_ALL
 exec switch_root /sysroot /usr/lib/systemd/systemd
