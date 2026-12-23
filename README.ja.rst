@@ -25,7 +25,7 @@ HTML マニュアルは次のコマンドで生成します::
 
 コンパイル、イメージ生成、実際の動作は別々に検証します。既知の制限は
 `対応範囲 <Documentation/admin-guide/limitations.rst>`_ を参照してください。
-VMware での検証は未完了です。貢献する前に AGENT.md をお読みください。
+VMware での検証は未完了です。貢献する前に AGENTS.md をお読みください。
 ライセンスは LICENSE を参照してください。上流のライセンスと帰属情報は原文を保持します。
 Linux ABI、musl などへの VasilyZa の貢献に感謝します。
 
