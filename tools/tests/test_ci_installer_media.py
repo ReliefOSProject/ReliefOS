@@ -24,6 +24,7 @@ class InstallerMediaTests(unittest.TestCase):
                     source = source.replace("/usr/bin/" + executable, str(work / executable))
                 entry = work / "session"
                 entry.write_text(source)
+                entry.chmod(0o755)
                 background = """#!/bin/bash
 set -eu
 name=${0##*/}
@@ -56,6 +57,7 @@ exit 98
                                         capture_output=True, timeout=10, env={
                                             **os.environ, "INSTALLER_SESSION_STATE": str(work),
                                             "INSTALLER_SESSION_STATUS": str(installer_status),
+                                            "DBUS_SESSION_BUS_ADDRESS": "",
                                         })
                 self.assertEqual(result.returncode, installer_status, result.stderr)
                 self.assertCountEqual((work / "stopped").read_text().splitlines(),
@@ -508,10 +510,62 @@ systemctl() {
         self.assertIn('"$root/etc/systemd/system/debug-shell.service.d/terminal.conf"', build)
         self.assertIn("[Service]\nEnvironment=TERM=xterm\n", build)
 
+    def test_live_payload_requires_matching_identity_and_nonempty_squashfs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            expected = work / "expected"
+            medium = work / "media"
+            (medium / "install").mkdir(parents=True)
+            function = SESSION.read_text().split("valid_live_payload() {", 1)[1].split(
+                "\n}\n", 1)[0]
+            function = "valid_live_payload() {" + function.replace(
+                "/etc/reliefos/live-image", str(expected)) + "\n}\n"
+
+            def valid():
+                return subprocess.run(["bash", "-eu", "-c", function +
+                                       'valid_live_payload "$1"', "fixture", str(medium)],
+                                      capture_output=True).returncode == 0
+
+            self.assertTrue(valid())
+            expected.write_text("image-a\n")
+            self.assertFalse(valid())
+            (medium / "install/root.sfs").write_bytes(b"squashfs fixture")
+            self.assertFalse(valid())
+            (medium / "install/live.id").write_text("image-b\n")
+            self.assertFalse(valid())
+            (medium / "install/live.id").write_text("image-a\n")
+            self.assertTrue(valid())
+            (medium / "install/root.sfs").write_bytes(b"")
+            self.assertFalse(valid())
+
+    def test_live_medium_cleanup_waits_for_runtime_unmount(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            for name, content in {
+                "mountpoint": '#!/bin/bash\nexit "$LIVE_TEST_MOUNTED"\n',
+                "umount": '#!/bin/bash\nprintf "%s\\n" "$*" > "$LIVE_TEST_LOG"\n',
+            }.items():
+                command = work / name
+                command.write_text(content)
+                command.chmod(0o755)
+            log = work / "unmount.log"
+            for mounted in (0, 1):
+                with self.subTest(mounted=mounted):
+                    log.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", str(SESSION), "--unmount-media"],
+                                            env={**os.environ, "PATH": f"{work}:{os.environ['PATH']}",
+                                                 "LIVE_TEST_MOUNTED": str(mounted),
+                                                 "LIVE_TEST_LOG": str(log)},
+                                            capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(log.exists(), bool(mounted))
+                    if mounted:
+                        self.assertEqual(log.read_text(), "-q -- /run/reliefosmedia\n")
+
     def test_service_suppresses_unmounted_cleanup_noise(self):
         service = (ROOT / "system/installer/reliefos-installer.service").read_text()
         self.assertIn(
-            "ExecStopPost=-/usr/bin/umount -q -- /run/reliefosmedia",
+            "ExecStopPost=-/usr/libexec/reliefos/installer-session --unmount-media",
             service,
         )
 

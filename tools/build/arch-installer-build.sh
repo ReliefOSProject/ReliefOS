@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boot a merged-usr systemd initramfs with packages on the read-only medium.
+# Boot a small initramfs with the live system and packages on the medium.
 set -euo pipefail
 source_root=$1 output=$2 uid=$3 gid=$4
 export LC_ALL=C TZ=UTC
@@ -102,9 +102,32 @@ systemctl --root="$root" enable reliefos-installer.service
 for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
     install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
 done
-find "$root" -exec touch -h -d "@$epoch" {} +
-(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
+# Identify the live payload before selecting a medium when several are attached.
+mkdir -p "$root/etc/reliefos"
+{
+    git -c safe.directory="$source_root" -C "$source_root" rev-parse HEAD
+    printf '%s\n' "$epoch" "$release"
+    pacman --root "$root" -Q
+} | sha256sum | cut -d ' ' -f1 > "$root/etc/reliefos/live-image"
+install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
+# Explicit dependencies keep the filesystem server and medium alive until the
+# read-only runtime mounts have been unmounted during normal shutdown.
+for target in usr opt; do
+    directory=$root/usr/lib/systemd/system/$target.mount.d
+    mkdir -p "$directory"
+    printf '[Unit]\nRequires=run-initramfs-live.mount\nAfter=run-initramfs-live.mount\n' > "$directory/live.conf"
+done
+directory=$root/usr/lib/systemd/system/run-initramfs-live.mount.d
+mkdir -p "$directory"
+printf '[Unit]\nRequires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' > "$directory/live.conf"
+bash "$source_root/tools/build/arch-live-initramfs.sh" "$source_root" "$root" "$work/early"
+find "$root" "$work/early" -exec touch -h -d "@$epoch" {} +
+mksquashfs "$root" "$work/tree/install/root.sfs" -noappend -comp zstd -b 131072 \
+    -no-progress -processors 1 -mkfs-time "$epoch" -all-time "$epoch"
+(cd -- "$work/early" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
     "${live_compression[@]}" > "$work/initramfs.cpio"
+printf 'Installer boot archive %s bytes; SquashFS %s bytes\n' \
+    "$(stat -c %s "$work/initramfs.cpio")" "$(stat -c %s "$work/tree/install/root.sfs")"
 rm -rf -- "$root"
 
 sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \

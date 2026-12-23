@@ -1,7 +1,7 @@
 # Arch's filesystem package retains ownership of the merged-usr layout.
 pkgname=reliefos-filesystem
 pkgver=5.4.1
-pkgrel=2
+pkgrel=3
 pkgdesc='ReliefOS system identity, networking and package defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
@@ -28,6 +28,7 @@ ID=reliefos
 ID_LIKE=arch
 PRETTY_NAME="ReliefOS"
 VERSION_ID=$pkgver
+DEFAULT_HOSTNAME=reliefos
 RELEASE
     ln -s ../usr/lib/reliefos/os-release "$pkgdir/etc/os-release"
     install -Dm644 "$srcdir/89-reliefos-wired.network" \

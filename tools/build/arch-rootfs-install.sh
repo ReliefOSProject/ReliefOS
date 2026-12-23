@@ -136,6 +136,7 @@ for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
 done
 [[ $(readlink -- "$root/etc/os-release") == ../usr/lib/reliefos/os-release ]]
 grep -Fxq ID=reliefos "$root/etc/os-release"
+grep -Fxq DEFAULT_HOSTNAME=reliefos "$root/etc/os-release"
 [[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved,timesyncd} \
     usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
@@ -163,9 +164,9 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
-    "${pacman[@]}" -Q bash coreutils pacman less busybox strace plymouth reliefos-fileman ladybird shared-mime-info
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse plymouth reliefos-fileman ladybird shared-mime-info
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
-        usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
+        usr/bin/squashfuse_ll usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/bin/network-controller usr/libexec/reliefos/network-configuration \
         usr/bin/dbus-run-session usr/bin/fileman usr/libexec/reliefos/fileman-volume-helper \
         opt/ladybird/bin/ladybird \

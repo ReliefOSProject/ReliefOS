@@ -42,8 +42,17 @@ ext4 分区；这不等同于安装器支持在 4Kn 磁盘上全新安装，也�
 安装介质布局
 ============
 
-安装器 ISO 通过 ReliefNT 加载 CPIO initramfs，由 systemd 启动可写的安装环境。
-构建时根据镜像内核配置优先选择 Zstandard，其次选择 gzip 或原始 CPIO。
+安装器 ISO 由 GRUB 只加载小型 CPIO initramfs。早期用户态识别并只读挂载安装介质，
+通过官方 squashfuse 按需读取 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
+``/usr`` 和 ``/opt`` 为只读挂载，其余配置、运行状态和临时文件位于可写的 tmpfs。
+随后使用 util-linux 的 ``switch_root`` 启动 systemd。完整 SquashFS 不作为 Multiboot2
+module 装入内存，也不在启动时整体解压到内存。小型 CPIO 根据镜像内核配置优先使用
+Zstandard，其次使用 gzip 或原始 CPIO。安装器重启后，内存中的修改会消失。
+
+``/install/live.id`` 将启动包与介质中的运行环境配对。安装介质需要保持连接，直至关机或
+重启完成；关闭安装器不会卸载承载运行环境的介质。早期挂载或切根失败时会显示错误并
+进入 Bash 救援终端，可检查 ``/proc/mounts`` 和 ``/var/log/installer-media.log``。
+
 ISO 只读挂载，包含引导资源、软件包索引以及三个安装配置所需的全部软件包和签名。
 安装期间可以断开网络。安装器在格式化前验证 RPR 数据库签名，解析所选配置的依赖，
 并让 pacman 检查所需软件包的完整性和签名。pacman 从介质读取软件包并安装到目标磁盘。
@@ -56,6 +65,9 @@ Normal Mode 或 GRUB2 Mode。引导程序在 ACPI 表中交接 ISO 区段，安�
 校验区段和源磁盘，再通过内核的只读块映射读取软件包。介质挂载期间，承载 ISO
 的磁盘受只读保护。安装完成前请保持该磁盘连接。
 只读介质不会出现在可选安装目标中。
+
+发行版通过 ``os-release`` 的 ``DEFAULT_HOSTNAME=reliefos`` 提供默认主机名。
+安装环境与未设置静态主机名的系统使用 ``reliefos``；已有 ``/etc/hostname`` 的设置优先。
 
 新系统使用自己的 pacman 信任数据库和在线软件源。联网后运行 ``sudo pacman -Syu``
 可完成全量更新。并行下载数可以通过 ``/etc/pacman.conf`` 中的
