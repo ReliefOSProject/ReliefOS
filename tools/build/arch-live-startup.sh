@@ -4,7 +4,7 @@ set -euo pipefail
 umask 022
 root=$1 startup=$2
 stage=/run/reliefos-live-startup
-lower=/run/initramfs/live
+lower=/run/reliefoslive
 epoch=${SOURCE_DATE_EPOCH:?missing reproducible build epoch}
 mkdir -p "$root$stage"/{usr/bin,usr/lib}
 chmod --reference="$root" "$root$stage"

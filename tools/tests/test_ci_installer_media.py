@@ -530,7 +530,7 @@ systemctl() {
                 check=True,
             )
             cache = startup / relative / "installer-initramfs"
-            self.assertEqual(cache.readlink(), Path("/run/initramfs/live") / relative / cache.name)
+            self.assertEqual(cache.readlink(), Path("/run/reliefoslive") / relative / cache.name)
             self.assertEqual((startup / relative / "xorg-tty-wrapper").read_text(), "wrapper\n")
 
     def test_live_payload_requires_matching_identity_and_both_runtime_archives(self):

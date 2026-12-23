@@ -11,7 +11,7 @@ chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a \
     /usr/bin/bash /usr/bin/mount /usr/bin/umount /usr/bin/mountpoint /usr/bin/blkid \
     /usr/bin/tar /usr/bin/zstd /usr/bin/mkdir /usr/bin/sleep /usr/bin/cmp \
     /usr/bin/tee /usr/bin/lsblk /usr/bin/dmesg /usr/bin/grep /usr/bin/tail \
-    /usr/bin/uname /usr/bin/switch_root /usr/bin/squashfuse_ll \
+    /usr/bin/uname /usr/bin/switch_root /usr/bin/squashfuse_ll /usr/lib/libgcc_s.so.1 \
     /usr/libexec/reliefos/ventoy-media /usr/bin/modprobe
 # Preserve modular storage/FUSE configurations without copying kernel binaries,
 # debug symbols or firmware that is unnecessary for finding the live medium.

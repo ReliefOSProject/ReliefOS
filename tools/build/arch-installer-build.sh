@@ -110,10 +110,14 @@ mkdir -p "$root/etc/reliefos"
     pacman --root "$root" -Q
 } | sha256sum | cut -d ' ' -f1 > "$root/etc/reliefos/live-image"
 install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
-# Release the image mount before releasing its backing installation medium.
-directory=$root/usr/lib/systemd/system/run-initramfs-live.mount.d
-mkdir -p "$directory"
-printf '[Unit]\nRequires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' > "$directory/live.conf"
+# The live mounts back programs throughout service shutdown. Let the final
+# systemd-shutdown process unmount them after the remaining programs exit.
+units=$root/usr/lib/systemd/system
+for mount in run-reliefoslive run-reliefosmedia; do
+    mkdir -p "$units/$mount.mount.d"
+    printf '[Unit]\nDefaultDependencies=no\n' > "$units/$mount.mount.d/live.conf"
+done
+printf 'Requires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' >> "$units/run-reliefoslive.mount.d/live.conf"
 bash "$source_root/tools/build/arch-live-initramfs.sh" "$source_root" "$root" "$work/early"
 bash "$source_root/tools/build/arch-live-startup.sh" "$root" "$work/startup"
 tar --sort=name --mtime="@$epoch" --format=posix --pax-option=delete=atime,delete=ctime \

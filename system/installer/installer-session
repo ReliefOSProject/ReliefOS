@@ -60,7 +60,7 @@ valid_live_payload() {
 
 if [[ ${1-} == --unmount-media ]]; then
     # The live SquashFS needs the medium until shutdown.
-    if mountpoint -q /run/initramfs/live; then exit 0; fi
+    if mountpoint -q /run/reliefoslive; then exit 0; fi
     exec umount -q -- /run/reliefosmedia
 fi
 
