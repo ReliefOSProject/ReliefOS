@@ -69,9 +69,9 @@ if [[ ${1-} == --mount-media ]]; then
             sleep 0.25
         done
         {
-            printf 'Could not find the ReliefOS installation medium from Ventoy\n'
-            printf '%s\n' "$ventoy_probe"
             media_diagnostics
+            printf '\nCould not find the ReliefOS installation medium from Ventoy\n'
+            printf '%s\n' "$ventoy_probe"
             printf '\nDiagnostics saved to %s\n' "$diagnostic_log"
         } 2>&1 | tee "$diagnostic_log" >&2
         exit 1

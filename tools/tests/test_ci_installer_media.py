@@ -316,6 +316,8 @@ exit 98
                 self.assertIn("installation medium from Ventoy", result.stderr)
                 self.assertEqual(result.stderr.count("fixture Ventoy handoff result"), 1)
                 self.assertIn("[usb] xHCI", result.stderr)
+                self.assertGreater(result.stderr.index("fixture Ventoy handoff result"),
+                                   result.stderr.rindex("[usb] xHCI"))
                 self.assertFalse((work / "mount.log").exists())
                 self.assertEqual((work / "diagnostics.log").read_text(), result.stderr)
 
