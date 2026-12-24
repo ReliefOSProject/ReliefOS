@@ -13,10 +13,22 @@ chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a \
     /usr/bin/tee /usr/bin/lsblk /usr/bin/dmesg /usr/bin/grep /usr/bin/tail \
     /usr/bin/uname /usr/bin/switch_root /usr/bin/squashfuse_ll /usr/lib/libgcc_s.so.1 \
     /usr/libexec/reliefos/ventoy-media /usr/bin/modprobe
-# Preserve modular storage/FUSE configurations without copying kernel binaries,
-# debug symbols or firmware that is unnecessary for finding the live medium.
+# Preserve modular storage/FUSE configurations without copying kernel binaries
+# or debug symbols. Built-in device drivers also run before early userspace,
+# so they need the same firmware as the installed system's dracut archive.
 release=$(< "$root/usr/lib/reliefos/kernel/current-release")
 modules=$root/usr/lib/modules/$release
+install_optional_items=
+source "$root/usr/lib/dracut/dracut.conf.d/40-reliefos-early-firmware.conf"
+read -r -a firmware_files <<< "$install_optional_items"
+chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a -o "${firmware_files[@]}"
+if grep -Fxq CONFIG_IWL9000=y "$modules/config"; then
+    firmware=$root$stage/usr/lib/firmware/iwlwifi-9000-pu-b0-jf-b0-46.ucode
+    [[ -s $firmware || -s $firmware.zst ]] || {
+        printf 'arch-live-initramfs: missing early Intel AC 9462 firmware\n' >&2
+        exit 1
+    }
+fi
 while IFS= read -r -d '' file; do
     relative=${file#"$root/"}
     install -Dm644 "$file" "$root$stage/$relative"

@@ -1,0 +1,81 @@
+# ReliefOS release documentation. Distributed under the same license as
+# ReliefOS.
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 13:40+0000\n"
+"PO-Revision-Date: 2026-12-24 13:42+0000\n"
+"Last-Translator: ReliefOS translation contributors\n"
+"Language: ja\n"
+"Language-Team: ja <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "ReliefOS 5.4.1 QA r18"
+msgstr "ReliefOS 5.4.1 QA r18"
+
+msgid "更新内容"
+msgstr "変更内容"
+
+msgid ""
+"将 Intel AC 9462 使用的 API-46 固件默认加入安装介质的小型 initramfs， 修复内置驱动在切换到 SquashFS "
+"前请求固件时报 ``firmware-request result=-2`` 的问题。"
+msgstr ""
+"Intel AC 9462 用 API-46 ファームウェアをインストーラーメディアの小型 initramfs に既定で含めます。SquashFS "
+"への切り替え前に組み込みドライバーがファームウェアを要求した際の ``firmware-request result=-2`` を修正します。"
+
+msgid "安装后的系统通过发行版提供的 dracut 配置，将相同固件加入启动归档。 安装器缓存的控制台启动归档也包含该固件。"
+msgstr ""
+"インストール後のシステムは、ディストリビューションの dracut "
+"設定により同じファームウェアを起動アーカイブに含めます。インストーラーがキャッシュするコンソール用起動アーカイブにも含めます。"
+
+msgid ""
+"使用官方 dracut-install 复制固件和符号链接目标，支持原始文件与 Zstandard 压缩文件。 内置 AC 9462 "
+"驱动所需固件缺失时，安装介质构建会报告错误。"
+msgstr ""
+"公式の dracut-install でファームウェアとシンボリックリンク先をコピーし、非圧縮ファイルと Zstandard "
+"圧縮ファイルに対応します。組み込み AC 9462 ドライバーに必要なファームウェアが欠けている場合、メディアの構築時にエラーを報告します。"
+
+msgid "破坏性更新"
+msgstr "互換性に影響する変更"
+
+msgid "现有安装流程可继续使用，固件随系统软件包和启动归档一起部署。"
+msgstr "従来のインストール手順を引き続き使用でき、ファームウェアはシステムパッケージと起動アーカイブとともに配置されます。"
+
+msgid "更新与迁移注意事项"
+msgstr "更新と移行の注意事項"
+
+msgid ""
+"本次为 x86_64 安装器 QA 预发布。请使用 r18 ISO 重新启动并测试，下载后可通过 随附的 ``.iso.sha256`` 文件运行 "
+"``sha256sum -c`` 校验。"
+msgstr ""
+"今回は x86_64 インストーラーの QA プレリリースです。r18 ISO から再起動してテストしてください。ダウンロード後、付属の "
+"``.iso.sha256`` ファイルを指定して ``sha256sum -c`` で検証できます。"
+
+msgid "安装完成后，目标系统默认保留 Intel 固件包和早期固件配置，后续生成启动归档时继续包含固件。"
+msgstr ""
+"インストール先には Intel "
+"ファームウェアパッケージと初期ファームウェア設定が既定で保存され、以後の起動アーカイブ生成時にもファームウェアが含まれます。"
+
+msgid ""
+"Dell G3 3779 的扫描、认证和联网需要实体机复测。可用 ``iw dev`` 查看无线接口， 使用 ``dmesg | grep -i "
+"iwl`` 查看固件初始化结果，再从 Wi-Fi 窗口扫描并连接。"
+msgstr ""
+"Dell G3 3779 のスキャン、認証、接続は実機での再確認が必要です。``iw dev`` で無線インターフェイスを、``dmesg | "
+"grep -i iwl`` でファームウェア初期化を確認し、Wi-Fi ウィンドウからスキャンして接続できます。"
+
+msgid "开发者提示"
+msgstr "開発者向け情報"
+
+msgid ""
+"``40-reliefos-early-firmware.conf`` 为安装介质和安装后系统提供共享文件清单。 此修复位于 ReliefOS "
+"的打包层，使用 dracut 的标准安装配置。"
+msgstr ""
+"``40-reliefos-early-firmware.conf`` "
+"はインストーラーメディアとインストール後のシステムで共有するファイル一覧です。この修正は ReliefOS のパッケージ層で行い、dracut "
+"の標準インストール設定を使用します。"
+

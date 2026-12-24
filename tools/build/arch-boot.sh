@@ -55,6 +55,8 @@ for entry in reliefos-mkinitramfs reliefos-mkbundle reliefos-boot-preflight reli
     bsdtar -xOf "$archive" "usr/bin/$entry" > "$pending/entry"
     cmp -- "$source_root/packages/arch/reliefos-boot/$entry" "$pending/entry"
 done
+bsdtar -xOf "$archive" usr/lib/dracut/dracut.conf.d/40-reliefos-early-firmware.conf > "$pending/firmware.conf"
+cmp -- "$source_root/packages/arch/reliefos-boot/40-reliefos-early-firmware.conf" "$pending/firmware.conf"
 bsdtar -xOf "$archive" usr/share/libalpm/hooks/90-reliefos-boot-update.hook > "$pending/hook"
 cmp -- "$source_root/packages/arch/reliefos-boot/90-reliefos-boot-update.hook" "$pending/hook"
 bsdtar -xOf "$archive" usr/lib/systemd/system/reliefos-boot-confirm.service > "$pending/service"

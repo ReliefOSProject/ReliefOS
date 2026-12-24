@@ -72,6 +72,12 @@ Installer ISO 的运行环境也包含这些工具、固件和 Network Controlle
 专用 IceWM 会话自动启动 Wi-Fi 托盘，任务栏提供 ``Wi-Fi`` 入口。
 关闭安装器时会回收该会话启动的托盘进程。安装期间连接的临时网络随运行环境重启清除。
 
+内置 AC 9462 驱动在早期用户态启动前请求固件，因此安装介质的小型 initramfs
+和安装系统的 dracut 归档都需要包含 API-46 固件，以及发行版固件符号链接的目标。
+``40-reliefos-early-firmware.conf`` 为两种归档提供相同的文件清单。
+若日志出现 ``firmware-request result=-2``，说明此时固件路径无法访问。
+内置驱动随内核初始化，可直接通过 ``dmesg | grep -i iwl`` 查看结果。
+
 无线关联成功后，systemd-networkd 根据
 ``89-reliefos-wireless.network`` 的 ``Type=wlan`` 匹配接口，自动获取 DHCP
 地址并接受 IPv6 路由器通告。窗口持续刷新实际关联和 IPv4 地址。
