@@ -16,6 +16,7 @@ import uuid
 from PIL import Image
 
 from qmp_terminal_smoke import text_keys
+from kernel_log import component
 from test_installer_accounts_qemu import Probe as AccountProbe
 from test_installer_window_qemu import firmware_arguments, qemu_acceleration
 
@@ -195,7 +196,7 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
 def open_grub_prompt(probe, serial, process, timeout):
     """Cancel GRUB's autoboot while the host recognizes the VGA menu."""
     def require_grub():
-        if "[reliefnt] GRUB handoff ok" in serial_text(serial):
+        if re.search(component("reliefnt") + "GRUB handoff ok", serial_text(serial)):
             raise AssertionError(f"GRUB started the default boot before the test could take control; see {serial}")
 
     probe.command("cont")
@@ -253,8 +254,8 @@ def launch_system(args, firmware, probe, serial, process):
                  "systemd PID 1", args.timeout)
     expected = "UEFI" if firmware == "uefi" else "legacy"
     text = serial_text(serial)
-    assert f"[boot] firmware={expected}" in text, "Unexpected firmware entry"
-    assert re.search(r"\[boot\] selecting root source=initramfs(?:\s|$)", text), "Unexpected initial root"
+    assert re.search(component("boot") + f"firmware={expected}", text), "Unexpected firmware entry"
+    assert re.search(component("boot") + r"selecting root source=initramfs(?:\s|$)", text), "Unexpected initial root"
     failure = r"Failed to mount [^\r\n]*(?:/sysroot|/boot|/run/archcheck)|Timed out waiting for device"
     wait_for(process, lambda: re.search(
             r"\[arch-test\] (?:target=(?:graphical|multi-user)\.target active|failed\b)|" + failure,

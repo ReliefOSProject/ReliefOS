@@ -15,6 +15,7 @@ import time
 
 from PIL import Image, ImageChops, ImageDraw
 
+from kernel_log import component
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
 from test_vt_qemu import ocr, wait_text
@@ -581,7 +582,8 @@ def main() -> int:
         qmp.unlink(missing_ok=True)
 
     serial_text = serial.read_text(errors="replace") if serial.exists() else ""
-    handoff = [line for line in serial_text.splitlines() if "[reliefnt] VT " in line]
+    vt = re.compile(component("reliefnt") + "VT ")
+    handoff = [line for line in serial_text.splitlines() if vt.search(line)]
     (OUTPUT / "vt-handoff.log").write_text("\n".join(handoff) + "\n")
     try:
         require_vt_handshake(serial_text)

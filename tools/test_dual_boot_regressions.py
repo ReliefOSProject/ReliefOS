@@ -6,6 +6,7 @@ import re
 import subprocess
 import time
 
+from kernel_log import PID_ONE, component
 from test_dual_boot_qemu import boot, boot_evidence, wait_for, source_disk, wait_xdm, copy_disk
 from test_installer_accounts_qemu import login_tty
 from test_vt_qemu import wait_text
@@ -65,7 +66,7 @@ def duplicate_identity(args, output, console):
         text = wait_for(serial, process, lambda value: "explicit root selection failed" in value,
                         "duplicate root refusal", args.timeout)
         assert "status=-76; refusing automatic fallback" in text, text[-5000:]
-        assert "[reliefnt] PID 1 path=" not in text
+        assert not PID_ONE.search(text)
         probe.frame("duplicate-refused")
 
 
@@ -93,7 +94,7 @@ def console_and_reboot(args, output, console):
         time.sleep(1)
         probe.text("sync; reboot")
         probe.key("ret")
-        wait_for(serial, process, lambda value: "[reliefnt] reboot requested" in value,
+        wait_for(serial, process, re.compile(component("reliefnt") + "reboot requested").search,
                  "guest reset request", 30)
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline:

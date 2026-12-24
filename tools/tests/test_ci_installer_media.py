@@ -167,6 +167,7 @@ exit 98
             "fi\n"
             "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then exit 0; fi\n"
             "printf '[usb] xHCI root_port=1 attach error=-110 stage=address\\n'\n"
+            "printf '[    2.543210] xhci_hcd: port reset failed rc=-110\\n'\n"
             "if [[ $INSTALLER_TEST_FAULT == helper-noise ]]; then\n"
             "  for ((i=0; i<80; ++i)); do\n"
             "    printf '[reliefnt] exec pid=%s path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n' \"$i\"\n"
@@ -180,8 +181,8 @@ exit 98
             "#!/bin/bash\n"
             "[[ $* == '-k -b --no-pager --quiet -o cat' ]] || exit 2\n"
             "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then\n"
-            "  printf '[usb] storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
-            "  printf '[reliefnt] exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
+            "  printf 'usb: storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
+            "  printf 'reliefnt: exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
             "elif [[ $INSTALLER_TEST_FAULT == diagnostics ]]; then\n"
             "  exit 1\n"
             "fi\n"
@@ -285,6 +286,7 @@ exit 98
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Block devices", result.stdout)
             self.assertIn("[usb] xHCI", result.stdout)
+            self.assertIn("xhci_hcd: port reset failed", result.stdout)
             self.assertFalse((work / "mount.log").exists())
 
     def test_diagnostic_command_reports_unavailable_tools(self):

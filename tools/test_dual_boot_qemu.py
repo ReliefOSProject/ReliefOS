@@ -12,6 +12,7 @@ import subprocess
 import time
 import uuid
 
+from kernel_log import BOOT_COMPLETE, PID_ONE, component
 from test_installer_accounts_qemu import (Probe, install_gui, install_tty,
                                         USER_PASSWORD, ROOT_PASSWORD, login_tty)
 from test_vt_qemu import wait_text
@@ -40,10 +41,10 @@ def boot_evidence(text, firmware, release=None, *, cpus=None):
     """Require this firmware's kernel completion and actual PID 1 handoff."""
     expected = "UEFI" if firmware == "uefi" else "legacy"
     online = cpus is None or re.search(
-        r"\[reliefnt\] boot complete:[^\r\n]*\bonline_cpus=" + str(cpus) + "/" + str(cpus) + r"(?:\s|$)", text)
-    return bool(online) and (release is None or "version=" + release + " " in text) and all(marker in text for marker in (
-        f"[boot] firmware={expected}", "[reliefnt] boot complete:",
-        "[reliefnt] PID 1 path="))
+        BOOT_COMPLETE.pattern + rf"[^\r\n]*\bonline_cpus={cpus}/{cpus}(?:\s|$)", text)
+    return (bool(online) and (release is None or "version=" + release + " " in text)
+            and bool(re.search(component("boot") + f"firmware={expected}", text))
+            and bool(BOOT_COMPLETE.search(text)) and bool(PID_ONE.search(text)))
 
 
 def wait_for(serial, process, predicate, description, timeout):
@@ -372,7 +373,7 @@ def install_matrix(args, output):
                                 login_tty(probe, serial, process, True, skip_xorg=True)
                     else:
                         try:
-                            wait_for(serial, process, lambda text: "[reliefnt] boot complete:" in text,
+                            wait_for(serial, process, BOOT_COMPLETE.search,
                                      "expected absent loader", args.negative_timeout)
                         except AssertionError as error:
                             if not str(error).startswith("Timed out"):
@@ -396,6 +397,9 @@ def self_test():
     """Prove banners, missing completion and wrong firmware cannot pass."""
     complete = "[boot] firmware=legacy\n[reliefnt] boot complete:\n[reliefnt] PID 1 path=/init\n"
     assert boot_evidence(complete, "bios")
+    printk = complete.replace("[boot] ", "[    0.000000] boot: ").replace(
+        "[reliefnt] ", "[    0.894173] reliefnt: ")
+    assert boot_evidence(printk, "bios")
     assert not boot_evidence(complete, "uefi")
     assert not boot_evidence(complete.replace("[reliefnt] boot complete:", ""), "bios")
     assert not boot_evidence("GNU GRUB 2.12\n", "bios")
