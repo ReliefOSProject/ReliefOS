@@ -1,0 +1,87 @@
+# English translations for ReliefOS.
+# Copyright (C) 2026 ReliefOS contributors
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-24 12:20+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "ReliefOS 5.4.1 QA r17"
+msgstr "ReliefOS 5.4.1 QA r17"
+
+msgid "更新内容"
+msgstr "Changes"
+
+msgid ""
+"默认内置当前已有的实体网卡驱动，包括 Intel AC 9462、Intel/Realtek 有线网卡， 同时保留 VMware "
+"虚拟有线网卡。QEMU 虚拟 Wi-Fi 测试驱动默认关闭，发布镜像不包含它。"
+msgstr ""
+"The default kernel includes the existing physical network drivers, "
+"including Intel AC 9462 and Intel/Realtek wired adapters, along with "
+"VMware virtual wired networking. The QEMU virtual Wi-Fi test driver is "
+"disabled by default and omitted from the release image."
+
+msgid "修复旧 syslog 接口读取大缓冲区时误报 ``EFAULT`` 的问题，支持 ``dmesg -S``。"
+msgstr ""
+"Fixed spurious ``EFAULT`` errors when the legacy syslog interface reads a"
+" large buffer, enabling ``dmesg -S``."
+
+msgid "安装器的磁盘和 USB 诊断可识别日志中的 ``usb:`` 等子系统前缀，也可读取旧版日志。"
+msgstr ""
+"Installer disk and USB diagnostics recognize subsystem prefixes such as "
+"``usb:`` and also read legacy logs."
+
+msgid "镜像启动及设备回归工具可读取带时间戳和数字优先级的控制台记录。"
+msgstr ""
+"Boot and device regression tools read console records containing "
+"timestamps and numeric priorities."
+
+msgid "破坏性更新"
+msgstr "Breaking changes"
+
+msgid "控制台日志的文本格式有变化。解析旧 ``[INFO] [usb]`` 等前缀的外部脚本需要适配。"
+msgstr ""
+"The console log text format has changed. External scripts parsing legacy "
+"prefixes such as ``[INFO] [usb]`` need updates."
+
+msgid "更新与迁移注意事项"
+msgstr "Upgrade and migration notes"
+
+msgid ""
+"本次是 x86_64 安装器 QA 预发布，沿用 5.4.1 版本号。下载 ISO 和校验文件后， 在同一目录运行 ``sha256sum "
+"-c`` 并指定随附的 ``.iso.sha256`` 文件。"
+msgstr ""
+"This x86_64 installer QA prerelease retains version 5.4.1. Download the "
+"ISO and checksum file into the same directory, then run ``sha256sum -c`` "
+"with the accompanying ``.iso.sha256`` file."
+
+msgid ""
+"在安装器中选择诊断启动项，按 Alt+F2 进入终端后，可运行 ``dmesg`` 或 ``journalctl -k -b`` "
+"查看本次内核启动日志。"
+msgstr ""
+"Select the diagnostic boot entry in the installer and press Alt+F2 to "
+"enter the terminal. Run ``dmesg`` or ``journalctl -k -b`` to view kernel "
+"logs from this boot."
+
+msgid "开发者提示"
+msgstr "Developer notes"
+
+msgid ""
+"镜像源自 ``qa-ac9462-exfat-installer-wifi-r16`` 之后的 QA 分支。自动化如果需根据 "
+"控制台日志判断严重级别，可添加 ``console_msg_format=syslog`` 启动参数。"
+msgstr ""
+"The image comes from the QA branch following ``qa-ac9462-exfat-installer-"
+"wifi-r16``. Automation that reads severity from console logs can add the "
+"``console_msg_format=syslog`` boot option."
