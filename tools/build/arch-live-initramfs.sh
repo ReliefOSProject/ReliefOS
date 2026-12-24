@@ -19,6 +19,7 @@ chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a \
 release=$(< "$root/usr/lib/reliefos/kernel/current-release")
 modules=$root/usr/lib/modules/$release
 install_optional_items=
+# shellcheck source=/dev/null
 source "$root/usr/lib/dracut/dracut.conf.d/40-reliefos-early-firmware.conf"
 read -r -a firmware_files <<< "$install_optional_items"
 chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a -o "${firmware_files[@]}"
