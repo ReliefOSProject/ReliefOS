@@ -1,0 +1,96 @@
+# Japanese translations for ReliefOS.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-24 15:05+0000\n"
+"PO-Revision-Date: 2026-12-24 15:06+0000\n"
+"Last-Translator: ReliefOS translation contributors\n"
+"Language: ja\n"
+"Language-Team: ja <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "ReliefOS 5.4.1 QA r19"
+msgstr "ReliefOS 5.4.1 QA r19"
+
+msgid "更新内容"
+msgstr "変更内容"
+
+msgid "更新内核载荷，修复 Intel AC 9462 完成固件启动和校准后， 在扫描配置阶段触发固件错误、无线接口初始化返回 ``-5`` 的问题。"
+msgstr ""
+"カーネルペイロードを更新し、Intel AC 9462 "
+"のファームウェア起動とキャリブレーション完了後、スキャン設定中にファームウェアエラーが発生して無線インターフェースの初期化が ``-5`` "
+"を返す問題を修正します。"
+
+msgid ""
+"ReliefNT 按 Linux 的 9000 系列硬件路径发送 36 字节扫描配置头， 正确放置扫描停留时间、MAC "
+"地址和频道列表，并设置对应频道标志。"
+msgstr ""
+"ReliefNT は Linux の 9000 シリーズ用処理に従い、36 バイトのスキャン設定ヘッダーを送信します。滞留時間、MAC "
+"アドレス、チャネル一覧を正しい位置に配置し、対応するチャネルフラグを設定します。"
+
+msgid ""
+"安装介质的小型 initramfs、SquashFS 与安装后系统的启动归档均包含 API-46 固件。 默认内核内置实体网卡驱动，QEMU 虚拟"
+" Wi-Fi 通过内核配置关闭。"
+msgstr ""
+"インストーラーの小型 initramfs、SquashFS、インストール後の起動アーカイブに API-46 "
+"ファームウェアを含めます。既定のカーネルには実機用ネットワークドライバーが組み込まれ、QEMU 仮想 Wi-Fi はカーネル設定で無効です。"
+
+msgid "破坏性更新"
+msgstr "互換性に影響する変更"
+
+msgid "本次修复通过版本化内核软件包部署。安装介质使用与该载荷配套的启动归档和离线软件包。"
+msgstr "この修正はバージョン付きカーネルパッケージで配布されます。インストールメディアには、このペイロードと対応する起動アーカイブとオフラインパッケージが含まれます。"
+
+msgid "更新与迁移注意事项"
+msgstr "更新と移行の注意事項"
+
+msgid "使用 r19 ISO 重新写入启动盘并启动。下载后可通过随附的 ``.iso.sha256`` 文件 运行 ``sha256sum -c`` 校验。"
+msgstr ""
+"r19 ISO を起動ドライブに書き込み、再起動してください。付属の ``.iso.sha256`` ファイルを使い、``sha256sum "
+"-c`` でダウンロードを検証できます。"
+
+msgid ""
+"在 root 终端执行 ``iw dev`` 查看无线接口，然后从 Wi-Fi 窗口扫描并连接热点。 如初始化仍失败，执行 ``dmesg | "
+"grep -i iwl`` 收集驱动日志。"
+msgstr ""
+"root 端末で ``iw dev`` を実行して無線インターフェースを確認し、Wi-Fi "
+"ウィンドウでスキャンして接続してください。初期化が引き続き失敗する場合は ``dmesg | grep -i iwl`` "
+"でドライバーログを収集してください。"
+
+msgid "Dell G3 3779 的实体扫描、认证、DHCP 和联网仍需硬件复测。"
+msgstr "Dell G3 3779 でのスキャン、認証、DHCP、通信は実機での再検証が必要です。"
+
+msgid "开发者提示"
+msgstr "開発者向け情報"
+
+msgid ""
+"实际 API-46 固件同时公布扫描配置命令版本 2 和扫描请求版本 8。 Linux 按硬件系列选择扫描配置布局，9000 系列使用 v1 的 "
+"36 字节布局。 宿主传输夹具独立检查命令长度、字段偏移及频道标志，覆盖扫描请求版本 1、6、7、8。 固件解析、ASan/UBSan "
+"传输回归和平台资源回收与栈帧编译检查通过。"
+msgstr ""
+"実際の API-46 ファームウェアは、スキャン設定コマンドのバージョン 2 とスキャン要求のバージョン 8 を同時に通知します。Linux "
+"はハードウェア系列で設定形式を選び、9000 シリーズには 36 バイトの v1 "
+"形式を使用します。ホスト側の転送テストはコマンド長、フィールド位置、チャネルフラグを独立して確認し、スキャン要求のバージョン 1、6、7、8 "
+"を網羅します。ファームウェア解析、ASan/UBSan 転送回帰、プラットフォームのリソース解放とスタックフレームのコンパイル検査に合格しました。"
+
+msgid ""
+"参考 Linux v6.12 的 `硬件系列选择 "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/mvm.h#L1652>`_"
+" 和 `扫描配置实现 "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/scan.c#L1157>`_。"
+msgstr ""
+"Linux v6.12 の `ハードウェア系列による選択 "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/mvm.h#L1652>`_"
+" と `スキャン設定の実装 "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/scan.c#L1157>`_"
+" を参照してください。"
+

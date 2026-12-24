@@ -12,6 +12,7 @@
 .. toctree::
    :maxdepth: 2
 
+   5.4.1-qa-r19
    5.4.1-qa-r18
    5.4.1-qa-r17
    5.4.1
