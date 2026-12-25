@@ -122,6 +122,10 @@ printf 'Requires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' >> "$
 for mount in run-reliefoslive run-reliefosmedia; do
     printf '\n[Mount]\nLazyUnmount=yes\n' >> "$units/$mount.mount.d/live.conf"
 done
+# Fontconfig validates caches against font directory timestamps. Generate them
+# with the final archive timestamps so Plymouth can use them on the first boot.
+find "$root/usr/share/fonts" -exec touch -h -d "@$epoch" {} +
+chroot "$root" /usr/bin/fc-cache --force --system-only
 bash "$source_root/tools/build/arch-live-initramfs.sh" "$source_root" "$root" "$work/early"
 bash "$source_root/tools/build/arch-live-startup.sh" "$root" "$work/startup"
 tar --sort=name --mtime="@$epoch" --format=posix --pax-option=delete=atime,delete=ctime \

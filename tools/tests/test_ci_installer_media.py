@@ -540,6 +540,16 @@ systemctl() {
             self.assertFalse((startup / timezone).is_symlink())
             self.assertEqual((startup / timezone).read_bytes(), b"TZif fixture")
 
+    def test_installer_font_cache_uses_final_font_directory_timestamps(self):
+        build = (ROOT / "tools/build/arch-installer-build.sh").read_text()
+        timestamps = build.index('find "$root/usr/share/fonts" -exec touch -h -d "@$epoch" {} +')
+        cache = build.index('chroot "$root" /usr/bin/fc-cache --force --system-only')
+        startup = build.index('bash "$source_root/tools/build/arch-live-startup.sh"')
+        archive = build.index('tar --sort=name --mtime="@$epoch"')
+        self.assertLess(timestamps, cache)
+        self.assertLess(cache, startup)
+        self.assertLess(startup, archive)
+
     def test_live_payload_requires_matching_identity_and_both_runtime_archives(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
