@@ -26,6 +26,7 @@ chroot "$root" /usr/bin/bash -e -c '
         /usr/bin/{dbus-broker-launch,dbus-broker,dbus-run-session,dbus-daemon} \
         /usr/bin/{st,xinit,xauth,xkbcomp,icewm,icewm-session,icewmbg,icewmhint,plymouth,plymouthd} \
         /usr/bin/{installer,network-controller,wpa_supplicant,wpa_cli,ip,iw,pacman,pacman-key} \
+        /usr/bin/{reliefdriver,sudo,modprobe,modinfo,rmmod} \
         /usr/bin/{gpg,gpg-agent,gpgconf,gpgv}
 ' bash "$stage"
 mv -- "$root$stage" "$startup"

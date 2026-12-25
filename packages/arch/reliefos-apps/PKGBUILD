@@ -203,6 +203,14 @@ package_reliefos-service-controller() {
     install_app service-controller
 }
 
+package_reliefos-reliefdriver() {
+    pkgdesc='ReliefOS hardware inventory and kernel driver manager'
+    depends+=('sudo' 'kmod' 'hwdata' 'systemd')
+    install_app reliefdriver
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefdriver/reliefdriver-askpass" \
+        "$pkgdir/usr/libexec/reliefos/reliefdriver-askpass"
+}
+
 package_reliefos-diskmgr() {
     pkgdesc='ReliefOS disk and partition manager'
     depends+=('polkit' 'polkit-gnome' 'e2fsprogs' 'reliefos-ntfs')

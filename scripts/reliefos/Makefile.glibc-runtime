@@ -155,6 +155,7 @@ GLIBC_CONSOLE_APPS := reliefos-sandbox driverinfo fileman-volume-helper linuxuna
 GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
+GLIBC_APP_LIBS_reliefdriver := -pthread
 GLIBC_APP_LIBS_soundctl := -lasound -lm
 GLIBC_APP_LIBS_installer := -lncursesw
 GLIBC_APP_LIBS_reliefpackages := -lalpm

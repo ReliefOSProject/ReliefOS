@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefDriver
+GenericName=Device Manager
+GenericName[zh_CN]=设备管理器
+GenericName[ja_JP]=デバイスマネージャー
+Comment=Inspect hardware and manage kernel drivers
+Comment[zh_CN]=查看硬件并管理内核驱动
+Comment[ja_JP]=ハードウェアの確認とカーネルドライバーの管理
+Exec=/usr/bin/reliefdriver
+TryExec=/usr/bin/reliefdriver
+Icon=reliefos-reliefdriver
+Terminal=false
+Categories=System;Settings;HardwareSettings;
+Keywords=hardware;driver;device;PCI;USB;module;
+Keywords[zh_CN]=硬件;驱动;设备;模块;
+Keywords[ja_JP]=ハードウェア;ドライバー;デバイス;モジュール;
+StartupWMClass=reliefos-reliefdriver
