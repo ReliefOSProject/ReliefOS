@@ -71,7 +71,7 @@ AC 9462 使用 ``iwlwifi-9000-pu-b0-jf-b0-46.ucode`` 或其 ``.zst`` 文件。
 
 ``iwctl`` 通过 iwd 的 D-Bus 服务管理无线连接。上游 iwd 在启动时检查
 Linux ``AF_ALG`` 加密接口，当前 ReliefNT 缺少该接口，iwd 会在自检时退出。
-运行 ``iwctl --version`` 可核对工具安装。
+运行 ``iwctl --help`` 可核对工具安装，``pacman -Q iwd`` 可查看软件包版本。
 
 Installer ISO 的运行环境也包含这些工具、固件和 Network Controller，
 专用 IceWM 会话自动启动 Wi-Fi 托盘，任务栏提供 ``Wi-Fi`` 入口。
