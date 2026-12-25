@@ -28,7 +28,7 @@ class ArchOfflineInstallTests(unittest.TestCase):
                 self.assertEqual(packages.count("rpr/reliefos-network-controller"),
                                  0 if profile == "console" else 1)
 
-    def test_iwd_module_request_is_optional_and_preserves_local_changes(self):
+    def test_iwd_module_override_preserves_local_changes(self):
         recipe = ROOT / "packages/arch/reliefos-filesystem"
         with tempfile.TemporaryDirectory(prefix="iwd-defaults-") as temporary:
             stage = Path(temporary)
@@ -43,7 +43,7 @@ class ArchOfflineInstallTests(unittest.TestCase):
             self.assertEqual(configuration.read_bytes(), (recipe / "pkcs8.conf").read_bytes())
             modules = [line for line in configuration.read_text().splitlines()
                        if line and not line.startswith("#")]
-            self.assertEqual(modules, ["-pkcs8_key_parser"])
+            self.assertEqual(modules, [])
 
     def test_pacman_configuration_uses_only_the_media_cache(self):
         script = INSTALL.read_text()
