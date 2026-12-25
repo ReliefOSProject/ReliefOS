@@ -1,0 +1,91 @@
+# Japanese translation of the ReliefOS ReliefDriver manual.
+# Distributed under the same license as ReliefOS.
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"PO-Revision-Date: 2026-12-25 00:00+0000\n"
+"Last-Translator: ReliefOS translation contributors\n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "ReliefDriver"
+msgstr "ReliefDriver"
+
+msgid "ReliefDriver 使用 C++17 和 FLTK 编写，通过 Linux 的 sysfs、kmod 和 systemd journal 接口查看硬件、驱动及运行状态。设备发现和驱动匹配由内核负责。 程序默认包含在 installer ISO 以及所有安装配置的软件包集中。"
+msgstr "ReliefDriver は C++17 と FLTK で実装され、Linux の sysfs、kmod、systemd journal インターフェースを通じてハードウェア、ドライバー、動作状態を表示します。デバイスの検出とドライバーの照合はカーネルが担当します。インストーラー ISO とすべてのインストール構成のパッケージ群に標準で含まれます。"
+
+msgid "启动与语言"
+msgstr "起動と言語の選択"
+
+msgid "从应用菜单的系统分类启动 ReliefDriver，或运行 ``reliefdriver``。 右上角可切换 English、简体中文和日本語，首次启动跟随会话语言。 控制台环境可以运行 ``reliefdriver --report > hardware.txt`` 导出报告。 也可使用 ``--language=en``、``--language=zh_CN`` 或 ``--language=ja_JP`` 为本次运行选择语言。"
+msgstr "アプリケーションメニューのシステム分類から ReliefDriver を起動するか、``reliefdriver`` を実行します。右上で English、简体中文、日本語を切り替えられます。初回起動時はセッションの言語に従います。コンソールでは ``reliefdriver --report > hardware.txt`` でレポートを出力できます。``--language=en``、``--language=zh_CN``、``--language=ja_JP`` で今回の実行に使う言語も指定できます。"
+
+msgid "查看设备和驱动"
+msgstr "デバイスとドライバーの表示"
+
+msgid "设备视图按处理器、显示、网络、存储、USB、输入、音频、蓝牙、摄像头、 电源、打印机和系统设备分类。支持名称、硬件 ID、总线、驱动和 modalias 搜索， 按列排序，以及驱动绑定状态筛选。"
+msgstr "デバイス表示はプロセッサー、画面、ネットワーク、ストレージ、USB、入力、音声、Bluetooth、カメラ、電源、プリンター、システムデバイスに分類されます。名前、ハードウェア ID、バス、ドライバー、modalias による検索、列の並べ替え、ドライバーのバインド状態による絞り込みに対応します。"
+
+msgid "驱动视图展示总线已注册的驱动和 ``/sys/module`` 公开的模块， 包括已加载模块及驱动所绑定的设备数量。"
+msgstr "ドライバー表示には、各バスに登録されたドライバーと ``/sys/module`` が公開するモジュールが表示されます。読み込み済みモジュールや、各ドライバーにバインドされたデバイス数も確認できます。"
+
+msgid "概览展示设备身份、绑定状态、驱动、模块和 sysfs 路径。属性页展示 硬件 ID、USB 描述字段、网卡状态、电池状态、输入信息等可用字段。 资源页展示内核公开的 IRQ、地址资源、NUMA、PCIe 链路和 DMA 信息。"
+msgstr "概要にはデバイスの識別情報、バインド状態、ドライバー、モジュール、sysfs パスが表示されます。プロパティにはハードウェア ID、USB 記述子、ネットワークやバッテリーの状態、入力情報など、取得可能な項目が表示されます。リソースにはカーネルが公開する IRQ、アドレス資源、NUMA、PCIe リンク、DMA の情報が表示されます。"
+
+msgid "模块页显示版本、引用计数、依赖者和参数。模块操作菜单支持读取 ``modinfo`` 元数据，以及通过 ``modprobe --resolve-alias`` 查找匹配模块。"
+msgstr "モジュール画面にはバージョン、参照数、依存元、パラメーターが表示されます。操作メニューから ``modinfo`` のメタデータを読み取り、``modprobe --resolve-alias`` で対応するモジュールを検索できます。"
+
+msgid "刷新按钮重新读取清单，自动刷新每五秒检查一次。设备的多个 sysfs 别名 合并显示，虚拟设备可单独隐藏。报告包含完整设备清单，复制详情操作 将当前项目的信息放入桌面剪贴板。"
+msgstr "更新ボタンは一覧を再取得し、自動更新は 5 秒ごとに確認します。同じデバイスの複数の sysfs 別名は統合して表示され、仮想デバイスを非表示にすることもできます。レポートには全デバイスの一覧が含まれます。詳細のコピーは選択中の項目の情報をデスクトップのクリップボードに格納します。"
+
+msgid "状态含义"
+msgstr "状態の意味"
+
+msgid "“已绑定驱动”表示设备的标准 driver 链接或 uevent DRIVER 字段公开了驱动名称。 “未绑定驱动”表示该总线公开了驱动注册目录，但设备没有绑定记录。 部分系统设备无需专用驱动即可正常工作，应结合设备类型判断。 “内核接口”表示类设备或处理器接口。“绑定信息不可用”表示当前内核的 驱动绑定接口不足以确定该设备的状态。"
+msgstr "「バインド済み」は標準の driver リンクまたは uevent の DRIVER フィールドがドライバー名を公開している状態です。「未バインド」はバスのドライバー登録ディレクトリが公開され、対象デバイスのバインド記録がない状態です。一部のシステムデバイスはカーネルの共通機能で動作するため、種類に応じて判断します。「カーネルインターフェース」はクラスデバイスまたはプロセッサーのインターフェースを示します。「バインド情報取得不可」は実行中のカーネルが公開する情報だけでは状態を判断できないことを示します。"
+
+msgid "清单覆盖运行中内核通过 sysfs 公开的总线设备、类设备和处理器。 缺少总线目录时，概览显示具体路径。ReliefNT 当前的部分 PCI 绑定信息 和 USB 总线清单公开能力有限，相应设备和操作以实际内核接口为准。"
+msgstr "一覧には、実行中のカーネルが sysfs で公開するバスデバイス、クラスデバイス、プロセッサーが含まれます。バスのディレクトリが見つからない場合、概要にそのパスが表示されます。現在の ReliefNT では一部の PCI バインド情報と USB バス一覧の公開範囲が限られており、利用できるデバイスと操作は実際のカーネルインターフェースに従います。"
+
+msgid "管理员操作"
+msgstr "管理者による操作"
+
+msgid "界面以当前用户身份运行。管理员操作使用 ``sudo -A`` 调用同一程序中的 固定管理入口，密码由独立的图形 askpass 对话框交给 sudo 验证。 普通用户需要具备系统 sudo 策略授予的权限，installer 的 root 会话直接执行。 授权取消或失败会显示系统输出。"
+msgstr "画面は現在のユーザー権限で動作します。管理操作は ``sudo -A`` を使って同じプログラムの固定された管理用エントリーポイントを呼び出します。独立したグラフィカル askpass ダイアログから sudo にパスワードを渡して検証します。一般ユーザーにはシステムの sudo ポリシーによる許可が必要です。インストーラーの root セッションでは直接実行します。認証のキャンセルや失敗時にはシステムの出力を表示します。"
+
+msgid "设备操作菜单支持标准的 ``drivers_probe``、驱动 ``bind`` 和 ``unbind``， 以及 ``power/control`` 的 ``auto`` 和 ``on`` 策略。PCI 重新扫描使用 ``/sys/bus/pci/rescan``。内核公开相应控制文件时，菜单才启用对应操作。 解绑后的原驱动名称在当前窗口中保留，重新绑定时可使用。"
+msgstr "デバイスの操作メニューは標準の ``drivers_probe``、ドライバーの ``bind`` と ``unbind``、``power/control`` の ``auto`` と ``on`` に対応します。PCI の再走査には ``/sys/bus/pci/rescan`` を使います。カーネルが対応する制御ファイルを公開しているときに各操作を有効にします。バインド解除後も現在のウィンドウには元のドライバー名が保持され、再バインドに利用できます。"
+
+msgid "解绑可能中断关联的存储、网络或输入，执行前会确认目标设备。 操作入口核对设备标识、规范路径和设备身份，串行执行管理操作， 将不支持的控制和内核拒绝的请求作为失败显示。完成变更后自动刷新。"
+msgstr "バインドの解除は関連するストレージ、ネットワーク、入力を中断する可能性があるため、実行前に対象デバイスを確認します。管理用エントリーポイントはデバイス識別子、正規化されたパス、デバイスの同一性を検証し、管理操作を順番に実行します。未対応の制御やカーネルによる拒否は失敗として表示します。変更後は自動で更新します。"
+
+msgid "加载模块使用系统 ``modprobe --use-blacklist`` 配置及依赖解析。 卸载使用 ``rmmod``，由内核检查引用和使用状态。内核日志按钮通过 sudo 读取本次启动最近 400 条内核 journal 记录。原始 sysfs 属性名称、 硬件厂商提供的名称和系统命令输出保留上游内容。"
+msgstr "モジュールの読み込みにはシステムの ``modprobe --use-blacklist`` 設定と依存関係の解決を利用します。取り外しには ``rmmod`` を使い、カーネルが参照数と使用状態を確認します。カーネルログボタンは sudo を通じて今回の起動の最新 400 件のカーネル journal 記録を読み取ります。sysfs 属性名、ハードウェアメーカーの名称、システムコマンドの出力は上流の内容を保持します。"
+
+msgid "验证"
+msgstr "検証方法"
+
+msgid "运行 ``bash tests/build/test-reliefdriver.sh`` 检查分类、四种绑定状态、 别名去重、热拔插、模块清单、参数校验、UTF-8 报告和默认软件包集。 该测试使用隔离的 sysfs 文件夹。实体机可在插拔 USB 设备前后刷新， 检查清单、设备详情、三种语言和导出报告。管理操作可先选择非系统盘、 非当前输入设备的测试硬件，确认授权、日志和绑定恢复。"
+msgstr "``bash tests/build/test-reliefdriver.sh`` で分類、4 種類のバインド状態、別名の重複排除、ホットプラグ、モジュール一覧、引数の検証、UTF-8 レポート、標準パッケージ群を確認します。このテストは隔離された sysfs ディレクトリを使用します。実機では USB 機器の接続前後に更新し、一覧、デバイスの詳細、3 言語の表示、レポートの出力を確認します。管理操作のテストにはシステムディスクや使用中の入力機器から独立した予備の機器を選び、認証、ログ、バインドの復旧を確認します。"
+
+msgid "参考接口"
+msgstr "関連インターフェース"
+
+msgid "`Linux sysfs <https://docs.kernel.org/filesystems/sysfs.html>`_"
+msgstr "`Linux sysfs <https://docs.kernel.org/filesystems/sysfs.html>`_"
+
+msgid "`Linux 驱动绑定 <https://docs.kernel.org/driver-api/driver-model/binding.html>`_"
+msgstr "`Linux ドライバーのバインド <https://docs.kernel.org/driver-api/driver-model/binding.html>`_"
+
+msgid "`PCI sysfs ABI <https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-bus-pci>`_"
+msgstr "`PCI sysfs ABI <https://www.kernel.org/doc/Documentation/ABI/testing/sysfs-bus-pci>`_"
+
+msgid "`运行时电源管理 <https://docs.kernel.org/power/runtime_pm.html>`_"
+msgstr "`ランタイム電源管理 <https://docs.kernel.org/power/runtime_pm.html>`_"
+
+msgid "`sudo 手册 <https://www.sudo.ws/docs/man/sudo.man/>`_"
+msgstr "`sudo マニュアル <https://www.sudo.ws/docs/man/sudo.man/>`_"

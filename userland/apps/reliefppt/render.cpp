@@ -273,7 +273,7 @@ bool draw_slide(const Deck &deck, size_t index, int x, int y, float scale, const
     }
     if (ok && deck.numbering != SlideNumbering::Disabled &&
         (deck.numbering != SlideNumbering::AfterFirst || index != 0)) {
-        char label[20];
+        char label[32];
         snprintf(label, sizeof(label), "%zu", index + 1);
         fl_font(FL_HELVETICA, int(fmax(6, round(19 * scale))));
         const int inset = int(fmax(2, round(12 * scale)));

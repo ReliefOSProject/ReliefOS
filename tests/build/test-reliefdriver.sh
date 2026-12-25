@@ -1,4 +1,10 @@
 #!/bin/bash
+# The native contract runner invokes every suite through /bin/sh.
+if [ -z "${BASH_VERSION:-}" ]; then
+    exec bash "$0" "$@"
+fi
+# Bash invoked as sh enables POSIX mode, which rejects PKGBUILD function names.
+set +o posix
 set -euo pipefail
 src=$(CDPATH='' cd -- "$(dirname "$0")/../.." && pwd)
 mkdir -p "$src/out/tmp"
