@@ -207,7 +207,7 @@ def assert_desktop_profile(image, skip_xorg):
     package_names = {parts[0] for name in records
                      if len(parts := name.rsplit("-", 2)) == 3}
     required_base = {
-        "glibc", "systemd", "pacman", "linux-firmware-intel", "iw", "wpa_supplicant",
+        "glibc", "systemd", "pacman", "linux-firmware-intel", "iw", "wpa_supplicant", "iwd",
     }
     assert required_base <= package_names, f"Base pacman records missing: {sorted(required_base - package_names)}"
 

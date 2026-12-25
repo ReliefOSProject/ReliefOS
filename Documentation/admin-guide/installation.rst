@@ -93,7 +93,7 @@ seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离�
 BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令和查询已装包。
 需要 BusyBox 的命令时，可以显式调用，例如 ``busybox df``。
 
-安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、Intel 无线固件和
+安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、``iwctl``、Intel 无线固件和
 Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的
 ``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。
 已识别的有线网卡和成功关联的无线网卡由 systemd-networkd 配置 DHCP 和 IPv6，

@@ -123,11 +123,14 @@ fi
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
 "${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units \
-    linux-firmware-intel iw wpa_supplicant dracut ntfs-3g "${local_packages[@]}"
+    linux-firmware-intel iw wpa_supplicant iwd dracut ntfs-3g "${local_packages[@]}"
 test -x "$root/usr/bin/lowntfs-3g"
 test -x "$root/usr/bin/reliefos-ntfs"
-for file in usr/bin/iw usr/bin/wpa_supplicant usr/bin/wpa_cli; do
+for file in usr/bin/iw usr/bin/wpa_supplicant usr/bin/wpa_cli usr/bin/iwctl usr/lib/iwd/iwd; do
     [[ -x $root/$file ]] || fail "missing wireless executable: $file"
+done
+for file in usr/lib/systemd/system/iwd.service usr/share/dbus-1/system-services/net.connman.iwd.service; do
+    [[ -s $root/$file ]] || fail "missing iwd service integration: $file"
 done
 firmware=$root/usr/lib/firmware/iwlwifi-9000-pu-b0-jf-b0-46.ucode
 [[ -s $firmware || -s $firmware.zst ]] || fail 'missing Intel AC 9462 API-46 firmware'

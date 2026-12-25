@@ -29,7 +29,7 @@ reliefos_guest_packages() {
     reliefos_application_packages base || return
     local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot reliefos-ntfs "${application_packages[@]}")
     official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units
-        core/linux-firmware-intel core/iw core/wpa_supplicant extra/dracut extra/ntfs-3g)
+        core/linux-firmware-intel core/iw core/wpa_supplicant extra/iwd extra/dracut extra/ntfs-3g)
     case $desktop in
         icewm|xfce)
             reliefos_application_packages desktop || return

@@ -65,8 +65,13 @@ AC 9462 开发驱动已提供 WPA2-PSK/CCMP、WPA3-SAE 外部认证、PMF 和密
 真实 AC 9462 的射频互通仍待验收。系统挂起恢复依赖平台电源生命周期，仍待实现。
 
 系统软件包清单包含 ``linux-firmware-intel``、``iw``、``wpa_supplicant``
-和 ``wpa_cli``，根文件系统组装检查 API-46 固件与工具的安装情况。
+和提供 ``iwctl`` 的官方 ``iwd`` 软件包，根文件系统组装检查 API-46 固件、
+``wpa_cli``、``iwctl``、iwd 守护进程和服务文件的安装情况。
 AC 9462 使用 ``iwlwifi-9000-pu-b0-jf-b0-46.ucode`` 或其 ``.zst`` 文件。
+
+``iwctl`` 通过 iwd 的 D-Bus 服务管理无线连接。上游 iwd 在启动时检查
+Linux ``AF_ALG`` 加密接口，当前 ReliefNT 缺少该接口，iwd 会在自检时退出。
+运行 ``iwctl --version`` 可核对工具安装。
 
 Installer ISO 的运行环境也包含这些工具、固件和 Network Controller，
 专用 IceWM 会话自动启动 Wi-Fi 托盘，任务栏提供 ``Wi-Fi`` 入口。

@@ -23,7 +23,7 @@ class ArchOfflineInstallTests(unittest.TestCase):
                     "bash", "-eu", "-c", 'source "$1"; reliefos_guest_packages "$2"; '
                     'printf "%s\\n" "${guest_packages[@]}"', "test", str(manifest), profile,
                 ], text=True).splitlines()
-                for package in ("core/linux-firmware-intel", "core/iw", "core/wpa_supplicant"):
+                for package in ("core/linux-firmware-intel", "core/iw", "core/wpa_supplicant", "extra/iwd"):
                     self.assertEqual(packages.count(package), 1)
                 self.assertEqual(packages.count("rpr/reliefos-network-controller"),
                                  0 if profile == "console" else 1)
