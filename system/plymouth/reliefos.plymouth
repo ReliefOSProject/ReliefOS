@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=ReliefOS
-Description=ReliefOS boot progress and startup status
+Description=ReliefOS startup, shutdown and restart animation
 ModuleName=script
 
 [script]

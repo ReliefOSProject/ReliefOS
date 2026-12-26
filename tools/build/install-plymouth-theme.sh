@@ -10,6 +10,7 @@ install -d "$theme"
 install -m644 "$source_root/logo.png" "$source/reliefos.plymouth" \
     "$source/reliefos.script" "$source/progress.png" "$theme/"
 install -Dm644 "$source/plymouthd.defaults" "$root/usr/share/reliefos/plymouth/plymouthd.defaults"
+install -Dm755 "$source/plymouth-ready" "$root/usr/lib/reliefos/plymouth-ready"
 for dropin in "$source"/systemd/*.conf; do
     unit=${dropin##*/}
     install -Dm644 "$dropin" "$root/usr/lib/systemd/system/${unit%.conf}.service.d/50-reliefos.conf"

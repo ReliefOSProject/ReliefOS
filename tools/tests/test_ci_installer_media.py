@@ -22,6 +22,7 @@ class InstallerMediaTests(unittest.TestCase):
                 source = SESSION.read_text()
                 for executable in ("icewm-session", "network-controller", "installer"):
                     source = source.replace("/usr/bin/" + executable, str(work / executable))
+                source = source.replace("/usr/lib/reliefos/plymouth-ready", "/usr/bin/true")
                 entry = work / "session"
                 entry.write_text(source)
                 entry.chmod(0o755)
@@ -428,9 +429,11 @@ exit 98
             )
             installer.chmod(0o755)
             session = work / "installer-session"
-            session.write_text(SESSION.read_text().replace(
-                "/usr/bin/icewm-session &", "sleep 30 &"
-            ).replace("/usr/bin/installer --graphical", shlex.quote(str(installer))))
+            source = SESSION.read_text()
+            source = source.replace("/usr/bin/icewm-session &", "sleep 30 &")
+            source = source.replace("/usr/bin/installer --graphical", shlex.quote(str(installer)))
+            source = source.replace("/usr/lib/reliefos/plymouth-ready", "/usr/bin/true")
+            session.write_text(source)
             session.chmod(0o755)
             environment = dict(os.environ)
             environment.pop("DBUS_SESSION_BUS_ADDRESS", None)
@@ -492,12 +495,17 @@ systemctl() {
             theme = root / "usr/share/plymouth/themes/reliefos"
             self.assertEqual((theme / "logo.png").read_bytes(), (ROOT / "logo.png").read_bytes())
             self.assertIn("ModuleName=script", (theme / "reliefos.plymouth").read_text())
+            ready = root / "usr/lib/reliefos/plymouth-ready"
+            self.assertEqual(ready.read_bytes(), (ROOT / "system/plymouth/plymouth-ready").read_bytes())
+            self.assertTrue(os.access(ready, os.X_OK))
             units = root / "usr/lib/systemd/system"
             for unit, mode in (("start", "boot"), ("halt", "shutdown"),
                                ("poweroff", "shutdown"), ("kexec", "shutdown"),
                                ("reboot", "reboot")):
                 config = (units / f"plymouth-{unit}.service.d/50-reliefos.conf").read_text()
                 self.assertIn("ConditionKernelCommandLine=plymouth.graphical", config)
+                if unit != "start":
+                    self.assertIn("After=reliefos-installer.service", config)
                 self.assertIn(f"--mode={mode}", config)
                 self.assertIn("--no-boot-log", config)
                 self.assertNotIn("@MODE@", config)

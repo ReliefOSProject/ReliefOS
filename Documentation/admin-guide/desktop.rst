@@ -146,12 +146,22 @@ Linux VT 字体、键位配置接口，因此使用内建控制台设置。X11 �
 启动画面
 ========
 
-IceWM 和 Xfce 使用 Arch 官方 ``extra/plymouth`` 软件包。启动画面显示深灰背景、
-居中的蓝色 ReliefOS 叶子标志、顶边进度条和左下角的启动阶段。Plymouth 根据启动耗时估算
-阶段内的进度，切换根目录、启动系统服务和交接图形会话时由 systemd 更新阶段。
+IceWM 和 Xfce 使用 Arch 官方 ``extra/plymouth`` 软件包。启动画面采用深蓝背景、
+居中的 ReliefOS 蓝色叶子 Logo 和屏幕顶部的细进度条。Logo 下方的 ``Starting...``
+以每秒 30 帧显示从左到右的灰白文字扫光，约 1.6 秒循环一次。
+Plymouth 根据启动耗时估算阶段内的进度，切换根目录、启动系统服务和交接图形会话时更新阶段。
+关机和重启沿用相同排版，分别显示 ``Shutting down...`` 和 ``Restarting...``，
+顶部使用移动指示条表示正在处理退出工作。
 主题使用 Plymouth 的 script 插件，画面由用户态通过 DRM 或 fbdev 绘制。
 配套内核提供 framebuffer 的 sysfs 设备身份，并保持重复 ``KDSETMODE`` 调用的幂等性。
 服务使用官方 ``--no-boot-log`` 选项，启动日志保存在 journal 中。
+
+图形启动时，Xorg 启动器通过官方 ``plymouth deactivate`` 释放显示设备并保留最后一帧，
+通过 ``-background none`` 交接到 Xorg。XDM 的 setup 回调或安装器的 xinit 客户端
+在 Xorg 就绪后执行 ``plymouth quit --retain-splash``。Xorg 的标准输入保持连接 tty1，
+标准输出和错误写入 ``/var/log/reliefos-xorg-console.log``，服务器完整日志位于
+``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器退出 Plymouth 并恢复文本安装界面，
+XDM 停止时也会清理仍在运行的 Plymouth。
 
 安装介质的图形入口启用启动画面。文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
 在启动画面中按 Esc 可切换到启动详情。也可在 GRUB 的启动项内添加
