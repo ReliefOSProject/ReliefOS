@@ -37,6 +37,7 @@ if [[ ${1-} == --desktop ]]; then
     if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
         exec /usr/bin/dbus-run-session -- "$0" --desktop
     fi
+    /usr/lib/reliefos/plymouth-ready
     /usr/bin/icewm-session &
     window_manager=$!
     /usr/bin/network-controller --tray &
@@ -161,4 +162,8 @@ case " $(</proc/cmdline) " in
             :0 vt1 -keeptty -nolisten tcp; then exit 0; fi
         ;;
 esac
+# Restore the text console if Xorg failed before its first client could run.
+if command -v plymouth >/dev/null 2>&1 && plymouth --ping; then
+    plymouth quit || :
+fi
 exec /usr/bin/installer --text
