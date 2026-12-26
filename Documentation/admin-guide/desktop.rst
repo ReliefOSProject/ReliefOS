@@ -82,7 +82,7 @@ Xorg 从 ``/dev/input/event1`` 读取 PS/2 和 USB 鼠标的相对位移。VMwar
 Dell G3 3779 触摸板
 -------------------
 
-图形安装器和已安装桌面的 Xorg 通过 udev 发现 ``DELL0870`` 触摸板，由 libinput
+图形安装器和已安装桌面的 Xorg 通过 udev 发现 HID-over-I²C 触摸板，由 libinput
 处理指针移动、按下点击和双指滚动。可先用 UEFI 进入安装介质的
 ``Install ReliefOS``，在选择磁盘前测试光标、拖动窗口和列表滚动。
 在图形界面按 Ctrl+Alt+F2 切到控制台，再按 Alt+F1 返回确认触摸板继续响应。
@@ -91,7 +91,17 @@ Dell G3 3779 触摸板
 
     cat /sys/class/input/event3/device/name
     udevadm info -q property -n /dev/input/event3 | grep '^ID_INPUT_TOUCHPAD='
-    dmesg | grep -F '[i2c-hid]'
+    dmesg | grep -F 'i2c-hid'
+
+设备名称包含固件实际启用的型号，例如 ``DELL086F Touchpad``。
+若缺少 ``event3``，先检查输入设备列表和驱动日志::
+
+    cat /sys/class/input/input*/name
+    dmesg | grep -F 'i2c-hid'
+
+驱动通过 ACPI ``PNP0C50``、``ACPI0C50`` 兼容标识发现设备。
+固件 DSDT 可能同时包含多个 Dell 型号字符串，当前启用的型号由 ACPI 求值确定。
+初始化失败日志包含实际设备型号、阶段和错误码。
 
 安装介质的 ``Install ReliefOS (diagnostics and root shell)`` 提供 root
 调试终端，启动后按 Alt+F2。若升级保留了自定义 ``/etc/X11/xorg.conf``，
