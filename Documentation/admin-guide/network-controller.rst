@@ -45,8 +45,43 @@ FLTK 热点列表。Network Controller 的 Network 菜单也提供此入口。
 拒绝、超时和链路消失均按实际状态显示。SSID 按字节保留身份，显示时转义
 控制字符与非法 UTF-8，相同名称的多个接入点通过 BSSID 区分。
 
-当前连接功能支持开放热点。受保护热点与隐藏 SSID 显示在扫描结果中，
-连接按钮按支持范围禁用。WPA2/WPA3 密钥协商及真实无线网卡驱动仍待实现。
+连接窗口支持开放热点、WPA2-Personal（PSK/CCMP）和 WPA3-Personal（SAE）。
+WPA2/WPA3 过渡热点使用 SAE。隐藏 SSID 和企业认证热点可在扫描列表中查看。
+密码窗口使用遮罩输入，WPA2 接受 8–63 字节口令或 64 位十六进制密钥，
+WPA3 接受 1–255 字节口令。取消密码窗口会结束本次连接操作。
+
+受保护热点由 wpa_supplicant 完成认证。选择器按接口复用控制服务，或启动
+``reliefos-wifi@<接口>.service``，通过 ``/run/wpa_supplicant`` 配置内存中的
+临时网络。密码在当前运行期间保留于认证服务内存中，重启后需重新输入。
+连接失败时清理候选网络并恢复此前的选择。提交的 SSID、BSSID、频率和安全策略
+取自打开密码窗口时的热点，后台列表刷新期间保持该连接身份。
+
+同一接口的认证连接、断开和失败回滚使用进程间互斥。其他选择窗口同时操作时
+收到忙碌提示，可在当前操作结束后重试。运行目录内的空锁文件按接口保留，
+进程关闭后释放锁，文件权限为 ``0600``。
+
+AC 9462 开发驱动已提供 WPA2-PSK/CCMP、WPA3-SAE 外部认证、PMF 和密钥接口。
+这些安全路径已有宿主协议回归，图形界面的密码与状态处理已有 QEMU 夹具回归。
+真实 AC 9462 的射频互通仍待验收。系统挂起恢复依赖平台电源生命周期，仍待实现。
+
+系统软件包清单包含 ``linux-firmware-intel``、``iw``、``wpa_supplicant``
+和提供 ``iwctl`` 的官方 ``iwd`` 软件包，根文件系统组装检查 API-46 固件、
+``wpa_cli``、``iwctl``、iwd 守护进程和服务文件的安装情况。
+AC 9462 使用 ``iwlwifi-9000-pu-b0-jf-b0-46.ucode`` 或其 ``.zst`` 文件。
+
+``iwctl`` 通过 iwd 的 D-Bus 服务管理无线连接。上游 iwd 在启动时检查
+Linux ``AF_ALG`` 加密接口，当前 ReliefNT 缺少该接口，iwd 会在自检时退出。
+运行 ``iwctl --help`` 可核对工具安装，``pacman -Q iwd`` 可查看软件包版本。
+
+Installer ISO 的运行环境也包含这些工具、固件和 Network Controller，
+专用 IceWM 会话自动启动 Wi-Fi 托盘，任务栏提供 ``Wi-Fi`` 入口。
+关闭安装器时会回收该会话启动的托盘进程。安装期间连接的临时网络随运行环境重启清除。
+
+内置 AC 9462 驱动在早期用户态启动前请求固件，因此安装介质的小型 initramfs
+和安装系统的 dracut 归档都需要包含 API-46 固件，以及发行版固件符号链接的目标。
+``40-reliefos-early-firmware.conf`` 为两种归档提供相同的文件清单。
+若日志出现 ``firmware-request result=-2``，说明此时固件路径无法访问。
+内置驱动随内核初始化，可直接通过 ``dmesg | grep -i iwl`` 查看结果。
 
 无线关联成功后，systemd-networkd 根据
 ``89-reliefos-wireless.network`` 的 ``Type=wlan`` 匹配接口，自动获取 DHCP
@@ -58,6 +93,20 @@ FLTK 热点列表。Network Controller 的 Network 菜单也提供此入口。
     iw dev wlan0 scan dump
     iw dev wlan0 link
     networkctl status wlan0
+
+可在独立终端观察选择器启动的认证服务与地址配置。
+
+.. code-block:: sh
+
+    wpa_cli -i wlan0 status
+    journalctl -u reliefos-wifi@wlan0.service -b
+    networkctl status wlan0
+
+使用自管 wpa_supplicant 服务时，可准备权限为 ``0600`` 的接口配置文件。
+配置中的 SSID、安全策略及凭据应与接入点一致。WPA2 使用 ``key_mgmt=WPA-PSK``
+与 CCMP，WPA3 使用 ``key_mgmt=SAE`` 与 ``ieee80211w=2``。
+当前 AC 9462 实现使用 legacy 20 MHz，单播数据按最终协商速率逐级重试，
+管理帧和组播使用基本速率。吞吐量优化和省电能力仍待完善。
 
 QEMU 桌面验证
 =============
@@ -80,7 +129,17 @@ Arch 构建容器中安装 IceWM、Xorg、FLTK、iw、systemd、``xorg-xwininfo`
         --container reliefos-wlan-desktop-qa \
         --output out/wlan-desktop
 
+当同一次构建以 ``CONFIG_IWL9000=m`` 生成模块时，可为第一个命令增加
+``--module out/wlan/reliefnt/drivers/net/iwl9000/iwl9000.ko``。
+测试会先执行八轮真实模块加载、重复加载检查及卸载，再执行无线回归。
+该模块检查覆盖无匹配硬件时的符号解析、注册及回收。
+
 桌面测试使用独立的内存根文件系统与 QEMU 进程，验证托盘、扫描、拒绝、
 超时、关联、自动 DHCP、绑定无线接口的 TCP 回显、断开和窗口管理器重启，
 并在输出目录保存串口日志、真实屏幕截图与传输计数。
 QEMU 结果覆盖虚拟设备及桌面集成。VMware 与实机无线连接尚待验收。
+
+为桌面测试增加 ``--secure-ui`` 可运行真实 FLTK 密码窗口与 Session 协议，
+使用独立的用户态 worker 夹具验证密码遮罩、长度校验、取消、失败提示、
+连接期间的列表刷新和 WPA2/WPA3 过渡策略。夹具的连接状态使用确定性回复，
+验证范围为图形控件和用户态协议。射频认证与加密数据通信需要真实网卡验收。

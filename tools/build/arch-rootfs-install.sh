@@ -122,16 +122,27 @@ fi
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
-"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units dracut ntfs-3g "${local_packages[@]}"
+"${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units \
+    linux-firmware-intel iw wpa_supplicant iwd dracut ntfs-3g "${local_packages[@]}"
 test -x "$root/usr/bin/lowntfs-3g"
 test -x "$root/usr/bin/reliefos-ntfs"
+for file in usr/bin/iw usr/bin/wpa_supplicant usr/bin/wpa_cli usr/bin/iwctl usr/lib/iwd/iwd; do
+    [[ -x $root/$file ]] || fail "missing wireless executable: $file"
+done
+for file in usr/lib/systemd/system/iwd.service usr/share/dbus-1/system-services/net.connman.iwd.service; do
+    [[ -s $root/$file ]] || fail "missing iwd service integration: $file"
+done
+firmware=$root/usr/lib/firmware/iwlwifi-9000-pu-b0-jf-b0-46.ucode
+[[ -s $firmware || -s $firmware.zst ]] || fail 'missing Intel AC 9462 API-46 firmware'
 for entry in bin:usr/bin sbin:usr/bin lib:usr/lib lib64:usr/lib usr/sbin:bin; do
     [[ $(readlink -- "$root/${entry%:*}") == "${entry#*:}" ]] || fail "unexpected merged-usr link: ${entry%:*}"
 done
 [[ $(readlink -- "$root/etc/os-release") == ../usr/lib/reliefos/os-release ]]
 grep -Fxq ID=reliefos "$root/etc/os-release"
+grep -Fxq DEFAULT_HOSTNAME=reliefos "$root/etc/os-release"
 [[ $(readlink -- "$root/sbin/init") == ../lib/systemd/systemd ]]
 for file in usr/lib/systemd/systemd-{journald,udevd,logind,networkd,resolved,timesyncd} \
+    usr/bin/reliefdriver usr/bin/sudo usr/libexec/reliefos/reliefdriver-askpass \
     usr/bin/dbus-broker-launch usr/bin/dracut usr/bin/paru usr/bin/reliefos-mkinitramfs usr/bin/reliefos-mkbundle \
     usr/bin/reliefos-kernel-bundle usr/bin/reliefos-kernel-prune \
     usr/bin/reliefos-boot-preflight usr/bin/reliefos-boot-update usr/libexec/reliefos/kernel-bundle \
@@ -157,9 +168,11 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
-    "${pacman[@]}" -Q bash coreutils pacman less busybox strace plymouth reliefos-fileman ladybird shared-mime-info
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse plymouth reliefos-fileman reliefos-reliefdriver ladybird shared-mime-info
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
-        usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
+        usr/bin/squashfuse_ll usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
+        usr/bin/network-controller usr/libexec/reliefos/network-configuration \
+        usr/bin/reliefdriver usr/bin/sudo usr/libexec/reliefos/reliefdriver-askpass \
         usr/bin/dbus-run-session usr/bin/fileman usr/libexec/reliefos/fileman-volume-helper \
         opt/ladybird/bin/ladybird \
         usr/libexec/reliefos/arch-offline-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
@@ -167,7 +180,7 @@ if [[ $desktop == installer ]]; then
     done
     [[ $(readlink -- "$root/usr/bin/ladybird") == /opt/ladybird/bin/ladybird ]] ||
         fail 'unexpected installer Ladybird executable link'
-    for file in usr/share/applications/fileman.desktop usr/share/applications/org.ladybird.Ladybird.desktop \
+    for file in usr/share/applications/fileman.desktop usr/share/applications/reliefdriver.desktop usr/share/applications/org.ladybird.Ladybird.desktop \
         usr/share/mime/mime.cache; do
         [[ -s $root/$file ]] || fail "missing installer desktop integration: $file"
     done
@@ -179,7 +192,7 @@ elif [[ $desktop == console ]]; then
 else
     "${pacman[@]}" -Q cups cups-filters ghostscript avahi ladybird plymouth
     for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
-        usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/lpadmin usr/bin/lpinfo usr/bin/gs \
+        usr/bin/calc usr/bin/fileman usr/bin/osver usr/bin/reliefdriver usr/bin/lpadmin usr/bin/lpinfo usr/bin/gs \
         usr/lib/cups/backend/reliefnt-usblp opt/ladybird/bin/ladybird; do
         [[ -x $root/$file ]] || fail "missing desktop executable: $file"
     done
@@ -217,6 +230,11 @@ done
 if [[ $desktop != installer ]]; then
     systemctl --root="$root" enable reliefos-boot-confirm.service
 fi
+systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
+for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
+    [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
+        fail "network service is not enabled: $service"
+done
 # The new guest uses resolved's local stub. Arch filesystem retains ownership.
 ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 [[ $(readlink -- "$root/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]

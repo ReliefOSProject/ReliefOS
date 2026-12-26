@@ -1,0 +1,365 @@
+msgid ""
+msgstr "Project-Id-Version: ReliefOS ReliefDriver 5.4.1\nReport-Msgid-Bugs-To: https://github.com/ReliefOSProject/ReliefOS/issues\nPOT-Creation-Date: 2026-12-25 00:00+0000\nPO-Revision-Date: 2026-12-25 00:00+0000\nLast-Translator: ReliefOS NLS\nLanguage-Team: ReliefOS\nLanguage: ja_JP\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Add to Favorites"
+msgstr "お気に入りに追加"
+
+msgid "All Files (*)"
+msgstr "すべてのファイル (*)"
+
+msgid "All binding states"
+msgstr "すべての割り当て状態"
+
+msgid "All categories"
+msgstr "すべてのカテゴリ"
+
+msgid "Allow runtime power saving"
+msgstr "実行時の省電力を許可"
+
+msgid "An operation is active. Close the window after it finishes?"
+msgstr "操作を実行中です。完了後にウィンドウを閉じますか？"
+
+msgid "Apply this device operation?"
+msgstr "このデバイス操作を実行しますか？"
+
+msgid "Ask the PCI bus to discover additional hardware?"
+msgstr "PCI バスでハードウェアを再検出しますか？"
+
+msgid "Audio"
+msgstr "オーディオ"
+
+msgid "Authorize"
+msgstr "認証"
+
+msgid "Auto refresh"
+msgstr "自動更新"
+
+msgid "Available actions follow the kernel's exported sysfs controls."
+msgstr "利用できる操作はカーネルが公開する sysfs 制御機能に従います。"
+
+msgid "Bind registered driver…"
+msgstr "登録済みドライバーの割り当て…"
+
+msgid "Binding information unavailable"
+msgstr "割り当て情報を取得できません"
+
+msgid "Bluetooth"
+msgstr "ブルートゥース"
+
+msgid "Bound devices"
+msgstr "割り当てデバイス数"
+
+msgid "Bus"
+msgstr "バス"
+
+msgid "Cameras"
+msgstr "カメラ"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Category"
+msgstr "カテゴリ"
+
+msgid "Choose an existing driver with a bind control on this device bus."
+msgstr "このデバイスバス上で割り当て制御に対応する既存ドライバーを指定してください。"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Continue"
+msgstr "続行"
+
+msgid "Copy details"
+msgstr "詳細をコピー"
+
+msgid "Could not save the hardware report."
+msgstr "ハードウェアレポートを保存できませんでした。"
+
+msgid "Could not scan devices."
+msgstr "デバイスをスキャンできませんでした。"
+
+msgid "Could not start the command."
+msgstr "コマンドを起動できませんでした。"
+
+msgid "Create a new directory"
+msgstr "新しいフォルダーを作成"
+
+msgid "Custom Filter"
+msgstr "カスタムフィルター"
+
+msgid "Details copied."
+msgstr "詳細をコピーしました。"
+
+msgid "Device"
+msgstr "デバイス"
+
+msgid "Device actions"
+msgstr "デバイス操作"
+
+msgid "Device bus unavailable"
+msgstr "デバイスバスを利用できません"
+
+msgid "Devices"
+msgstr "デバイス"
+
+msgid "Devices and kernel drivers"
+msgstr "ハードウェアとカーネルドライバー"
+
+msgid "Display adapters"
+msgstr "ディスプレイアダプター"
+
+msgid "Driver"
+msgstr "ドライバー"
+
+msgid "Driver bound"
+msgstr "ドライバー割り当て済み"
+
+msgid "Drivers"
+msgstr "ドライバー"
+
+msgid "Enter your password to authorize this driver operation."
+msgstr "このドライバー操作を許可するにはパスワードを入力してください。"
+
+msgid "Export hardware report"
+msgstr "ハードウェアレポートのエクスポート"
+
+msgid "Export report…"
+msgstr "レポートの保存…"
+
+msgid "Favorites"
+msgstr "お気に入り"
+
+msgid "File Systems"
+msgstr "ファイルシステム"
+
+msgid "File name:"
+msgstr "ファイル名:"
+
+msgid "Find matching modules"
+msgstr "一致するモジュールを検索"
+
+msgid "Hardware report saved."
+msgstr "ハードウェアレポートを保存しました。"
+
+msgid "Identifier"
+msgstr "識別子"
+
+msgid "Input devices"
+msgstr "入力デバイス"
+
+msgid "Invalid module name."
+msgstr "モジュール名が無効です。"
+
+msgid "Keep runtime power on"
+msgstr "実行時の電源を維持"
+
+msgid "Kernel driver"
+msgstr "カーネルドライバー"
+
+msgid "Kernel interface"
+msgstr "カーネルインターフェース"
+
+msgid "Kernel log…"
+msgstr "カーネルログ…"
+
+msgid "Load module…"
+msgstr "モジュールのロード…"
+
+msgid "Load this module using the system modprobe configuration?"
+msgstr "システムの modprobe 設定を使用してこのモジュールをロードしますか？"
+
+msgid "Loaded module"
+msgstr "ロード済みモジュール"
+
+msgid "Manage Favorites"
+msgstr "お気に入りの管理"
+
+msgid "Modalias"
+msgstr "モジュールエイリアス"
+
+msgid "Module"
+msgstr "モジュール"
+
+msgid "Module actions"
+msgstr "モジュール操作"
+
+msgid "Module interface"
+msgstr "モジュールインターフェース"
+
+msgid "Module metadata"
+msgstr "モジュールのメタデータ"
+
+msgid "Module name"
+msgstr "モジュール名"
+
+msgid "Network adapters"
+msgstr "ネットワークアダプター"
+
+msgid "New Directory?"
+msgstr "新しいフォルダーを作成しますか?"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "No additional information is available."
+msgstr "追加情報はありません。"
+
+msgid "No bound driver"
+msgstr "ドライバー未割り当て"
+
+msgid "OK"
+msgstr "確認"
+
+msgid "Operation completed."
+msgstr "操作が完了しました。"
+
+msgid "Operation failed. See the system output below."
+msgstr "操作に失敗しました。以下のシステム出力を確認してください。"
+
+msgid "Operation output"
+msgstr "操作の出力"
+
+msgid "Other devices"
+msgstr "その他のデバイス"
+
+msgid "Output was truncated."
+msgstr "出力を省略しました。"
+
+msgid "Overview"
+msgstr "概要"
+
+msgid "Please choose an existing file!"
+msgstr "既存のファイルを選択してください。"
+
+msgid "Power and batteries"
+msgstr "電源とバッテリー"
+
+msgid "Preview"
+msgstr "プレビュー"
+
+msgid "Printers"
+msgstr "プリンター"
+
+msgid "Probe for a driver"
+msgstr "ドライバーの再検出"
+
+msgid "Processors"
+msgstr "プロセッサー"
+
+msgid "Properties"
+msgstr "プロパティ"
+
+msgid "Reading system information…"
+msgstr "システム情報を読み取り中…"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Registered driver name"
+msgstr "登録済みドライバー名"
+
+msgid "Replace the existing report file?"
+msgstr "既存のレポートを置き換えますか？"
+
+msgid "Rescan PCI…"
+msgstr "PCI の再スキャン…"
+
+msgid "Resource information is unavailable for this device."
+msgstr "このデバイスのリソース情報は取得できません。"
+
+msgid "Resources"
+msgstr "リソース"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Scanning hardware…"
+msgstr "ハードウェアをスキャン中…"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Select a device or driver to inspect its details."
+msgstr "デバイスまたはドライバーを選択すると詳細を表示します。"
+
+msgid "Select a loadable module to inspect its metadata. Built-in drivers are managed by the kernel."
+msgstr "ロード可能なモジュールを選択するとメタデータを表示します。組み込みドライバーはカーネルが管理します。"
+
+msgid "Show hidden files"
+msgstr "隠しファイルを表示"
+
+msgid "Show virtual devices"
+msgstr "仮想デバイスを表示"
+
+msgid "Show:"
+msgstr "表示:"
+
+msgid "Some hardware interfaces are unavailable. See Overview."
+msgstr "一部のハードウェア情報を取得できません。概要をご確認ください。"
+
+msgid "Status"
+msgstr "状態"
+
+msgid "Storage"
+msgstr "ストレージ"
+
+msgid "Sysfs path"
+msgstr "Sysfs パス"
+
+msgid "System devices"
+msgstr "システムデバイス"
+
+msgid "The inventory contains devices exposed by the running kernel through sysfs."
+msgstr "一覧には実行中のカーネルが sysfs を通じて公開するデバイスを表示します。"
+
+msgid "The kernel reports no bound driver. Some system devices operate without a dedicated driver."
+msgstr "カーネルによるとドライバーは未割り当てです。一部のシステムデバイスは専用ドライバーなしで動作します。"
+
+msgid "The kernel's binding information is unavailable for this device."
+msgstr "このデバイスのドライバー割り当て情報は取得できません。"
+
+msgid "The sysfs device inventory is unavailable."
+msgstr "Sysfs のデバイス一覧を取得できません。"
+
+msgid "Type"
+msgstr "種類"
+
+msgid "USB devices"
+msgstr "USB デバイス"
+
+msgid "Unavailable"
+msgstr "取得できません"
+
+msgid "Unbind driver…"
+msgstr "割り当ての解除…"
+
+msgid "Unbinding may interrupt storage, networking or input. Continue with this device?"
+msgstr "割り当てを解除するとストレージ、通信、入力が停止する場合があります。このデバイスの操作を続行しますか？"
+
+msgid "Unload module…"
+msgstr "モジュールのアンロード…"
+
+msgid "Unload this module? The kernel will reject removal while it is in use."
+msgstr "このモジュールをアンロードしますか？使用中のモジュールの削除はカーネルが拒否します。"
+
+msgid "Waiting for sudo authorization or the driver operation…"
+msgstr "sudo の認証またはドライバー操作の完了を待っています…"
+
+msgid "Waiting for the active operation to finish…"
+msgstr "実行中の操作の完了を待っています…"
+
+msgid "Working…"
+msgstr "処理中…"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "devices"
+msgstr "デバイス"
+
+msgid "drivers"
+msgstr "ドライバー"
+
+msgid "items shown"
+msgstr "件を表示"

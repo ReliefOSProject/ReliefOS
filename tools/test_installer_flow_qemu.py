@@ -23,6 +23,7 @@ import tempfile
 import time
 import uuid
 
+from kernel_log import BOOT_COMPLETE, PID_ONE, component
 from test_installer_accounts_qemu import (
     ROOT_PASSWORD, USER_PASSWORD, assert_desktop_profile, boot,
     debugfs_output, next_page, previous_page,
@@ -386,7 +387,7 @@ def wait_gui_startup(probe, serial, process, timeout):
         # Terminal boot logs contain thousands of glyphs and already have a
         # serial record. Limit OCR to firmware/GRUB screens and keep each
         # observation bounded, without consuming the VM's CPU with OpenMP.
-        if "[reliefnt] boot complete:" not in log:
+        if not BOOT_COMPLETE.search(log):
             source = probe.output / "startup-ocr-input.png"
             sample = frame.copy()
             sample.thumbnail((1280, 800))
@@ -593,9 +594,9 @@ def wait_terminal_prompt(probe, process, name, needle, timeout=30):
 def verify_boot(scratch, options, timeout):
     from test_dual_boot_qemu import wait_xdm
     with scratch.guest("installed-boot-" + options["firmware"], **options) as (probe, serial, process):
-        wait_log(serial, "[reliefnt] PID 1 path=", process, timeout=timeout)
+        wait_log(serial, PID_ONE, process, timeout=timeout)
         expected = "UEFI" if options["firmware"] == "uefi" else "legacy"
-        wait_log(serial, "[boot] firmware=" + expected, process, timeout=timeout)
+        wait_log(serial, re.compile(component("boot") + "firmware=" + expected), process, timeout=timeout)
         wait_xdm(probe, process, "installed-xdm", timeout)
         # Console login expires after 60 guest seconds. Enter keys promptly
         # and OCR only the current prompt before submitting the password.

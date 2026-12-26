@@ -142,7 +142,7 @@ class CohortIdentityContract(unittest.TestCase):
             root, esp, selected = cohort_fixture(tmp)
             frozen = runner.validate_cohort(root, esp, selected)
             runner.verify_cohort_pins(frozen)
-            for path in (selected, esp / "reliefos/state/kernel-A.sha256", root / "kernel-payload.json"):
+            for path in (selected, esp / "reliefos/state/kernel-A.sha256", selected.parent / "SHA256SUMS"):
                 frozen = runner.validate_cohort(root, esp, selected)
                 old = path.read_bytes(); path.write_bytes(old + b"changed")
                 with self.subTest(path=path), self.assertRaises(ValueError): runner.verify_cohort_pins(frozen)
@@ -198,14 +198,16 @@ class ConsoleInterleavingContract(unittest.TestCase):
         self.assertEqual(len(parsed["rows"]), 4)
         self.assertEqual(parsed["versions"]["gcc"]["lines"], ["gcc version 1.2"])
         self.assertEqual(next(row for row in parsed["rows"] if row["case"] == "idle")["telemetry"]["epoch"], 2)
-        plain_info = "[   69.851328] [INFO] [reliefnt] exec completed\n"
-        runner.parse_serial(self.valid_serial().replace(self.DEBUG, plain_info), original.NONCE,
-                            original.RELEASE, ["off"], 1)
+        for line in ("[   69.851328] [INFO] [reliefnt] exec completed\n",
+                     "<6>[   69.851328] reliefnt: exec completed\n"):
+            runner.parse_serial(self.valid_serial().replace(self.DEBUG, line), original.NONCE,
+                                original.RELEASE, ["off"], 1)
 
     def test_unknown_truncated_or_error_lines_and_fatal_are_not_hidden(self):
         text = self.valid_serial()
         cases = ["unexpected application output\n", "[   69.851328] [UNKNOWN] [reliefnt] noise\n",
                  "[   69.851328] [ERROR] [reliefnt] read failed\n",
+                 "<3>[   69.851328] reliefnt: read failed\n",
                  "[   69.851328] [DEBUG] [reliefnt] SMP_BROKEN\n", "SMP_STATS_BEG\n",
                  "[   69.851328] \x1b[38;2;128;144;160m[DEBU\n", "kernel panic\n"]
         for bad in cases:

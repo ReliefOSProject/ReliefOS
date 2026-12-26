@@ -13,6 +13,13 @@ inline void *operator new(size_t, void *p, nc::Placement) noexcept { return p; }
 inline void operator delete(void *, void *, nc::Placement) noexcept {}
 
 namespace nc {
+/** @brief Erase transient credentials before releasing or reusing their storage.
+ * @param memory Writable bytes. @param size Number of bytes to erase.
+ */
+inline void erase_bytes(void *memory, size_t size) {
+  auto *bytes = static_cast<volatile unsigned char *>(memory);
+  while (size--) *bytes++ = 0;
+}
 /* Immutable, reference-counted UTF-8 bytes. Copies cannot allocate or fail. */
 class Text {
   struct Block {
@@ -20,9 +27,12 @@ class Text {
     char bytes[1];
   };
   Block *block_ = nullptr;
+  /** @brief Erase the final copy of text, including worker credential packets. */
   void release() {
-    if (block_ && !--block_->refs)
+    if (block_ && !--block_->refs) {
+      erase_bytes(block_->bytes, block_->size + 1);
       free(block_);
+    }
   }
 
 public:
@@ -67,6 +77,25 @@ public:
     return true;
   }
   bool set(const char *bytes) { return bytes && set(bytes, strlen(bytes)); }
+  /** @brief Append immutable bytes with one allocation and erase replaced storage.
+   * @param bytes Borrowed bytes, which may alias this text. @param count Length.
+   * @return True after an atomic replacement, false on overflow or allocation failure.
+   */
+  bool append_bytes(const char *bytes, size_t count) {
+    if (!bytes || count > SIZE_MAX - sizeof(Block) - size()) return false;
+    if (!count) return true;
+    size_t length = size() + count;
+    auto *next = static_cast<Block *>(malloc(sizeof(Block) + length));
+    if (!next) return false;
+    next->refs = 1;
+    next->size = length;
+    memcpy(next->bytes, c_str(), size());
+    memcpy(next->bytes + size(), bytes, count);
+    next->bytes[length] = 0;
+    release();
+    block_ = next;
+    return true;
+  }
   void clear() {
     release();
     block_ = nullptr;

@@ -12,6 +12,7 @@ import argparse, array, hashlib, io, json, math, os, re, shutil, socket, struct,
 from pathlib import Path
 
 from arch_guest import systemd_oneshot, systemd_paths
+from kernel_log import BOOT_COMPLETE
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_UNIT, AUDIO_LINK = systemd_paths("reliefos-audio-qa")
@@ -307,7 +308,7 @@ def main() -> int:
             time.sleep(.25)
             text=serial.read_text(errors='replace') if serial.exists() else ''
             if done_marker in text:break
-            if a.boot_only and '[reliefnt] boot complete:' in text:break
+            if a.boot_only and BOOT_COMPLETE.search(text):break
     finally:
         if proc.poll() is None:qmp_quit(qmp,proc)
     text=serial.read_text(errors='replace') if serial.exists() else ''
@@ -326,7 +327,7 @@ def main() -> int:
         try:capture_metrics=verify_capture(extract_capture(boot_image,out));capture_verified=True
         except (OSError,ValueError,subprocess.SubprocessError) as exc:capture_error=str(exc)
     standard_pass = not a.standard_probe or '[u6-standard] DONE failures=0' in text
-    result={'boot_complete':'[reliefnt] boot complete:' in text,'hda_card_registered':ready,
+    result={'boot_complete':bool(BOOT_COMPLETE.search(text)),'hda_card_registered':ready,
             'expected_module_state':expected,'waveform_verified':waveform,'wave_error':wave_error,
             'wave_metrics':metrics,'capture_data_verified':capture_verified,
             'capture_metrics':capture_metrics,'capture_error':capture_error,'qemu_exit':proc.returncode,

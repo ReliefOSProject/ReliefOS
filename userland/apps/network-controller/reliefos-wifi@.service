@@ -1,0 +1,10 @@
+[Unit]
+Description=ReliefOS Wi-Fi authentication on %I
+After=systemd-udevd.service
+
+[Service]
+Type=simple
+RuntimeDirectory=wpa_supplicant
+RuntimeDirectoryMode=0750
+ExecStart=/usr/bin/wpa_supplicant -Dnl80211 -i%I -C/run/wpa_supplicant
+Restart=on-failure

@@ -14,6 +14,7 @@ import subprocess
 import time
 import uuid
 
+from kernel_log import component
 from test_installer_accounts_qemu import Probe
 from test_kernel_modules_qemu import digest
 from test_vt_qemu import wait_text
@@ -67,7 +68,7 @@ def evidence(usb, serial, *, after=None):
     guest = xhci_guest_devices(serial)
     topology = {}
     for line in serial.splitlines():
-        match = re.search(r'\[usb\] xHCI device slot=(\d+) .* route=([0-9a-f]{5}) parent=(\d+) port=(\d+)\s*$', line)
+        match = re.search(component('usb') + r'xHCI device slot=(\d+) .* route=([0-9a-f]{5}) parent=(\d+) port=(\d+)\s*$', line)
         if match:
             slot, route, parent, port = match.groups()
             topology[int(slot)] = (int(route, 16), int(parent), int(port))

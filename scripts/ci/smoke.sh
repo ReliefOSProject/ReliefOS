@@ -36,7 +36,7 @@ else
 fi
 if [[ $firmwares != bios ]]; then
     python3 tools/test_arch_installer_iso.py --iso "$root/images/reliefos-installer.iso" \
-        --firmware uefi --media usb --output out/ci-smoke/uefi/installer-usb --timeout 600
+        --firmware uefi --media usb --memory-mib 1024 --output out/ci-smoke/uefi/installer-usb --timeout 600
 fi
 python3 tools/ci.py verify --root "$root"
 exit "$status"

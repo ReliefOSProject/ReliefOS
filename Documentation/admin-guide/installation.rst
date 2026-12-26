@@ -42,8 +42,17 @@ ext4 分区；这不等同于安装器支持在 4Kn 磁盘上全新安装，也�
 安装介质布局
 ============
 
-安装器 ISO 通过 ReliefNT 加载 CPIO initramfs，由 systemd 启动可写的安装环境。
-构建时根据镜像内核配置优先选择 Zstandard，其次选择 gzip 或原始 CPIO。
+GRUB 为安装器 ISO 加载小型 CPIO initramfs。早期用户态识别并只读挂载安装介质，
+用官方 squashfuse 挂载 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
+``/install/live.tzst`` 将启动 systemd 和安装器所需的文件与可写配置解包到 tmpfs。
+其余文件随用随读，比如浏览器和固件。util-linux 的 ``switch_root`` 切换到这个运行环境并启动 systemd。
+小型 CPIO 根据内核配置优先使用 Zstandard，其次使用 gzip 或原始 CPIO。
+安装器重启后，内存中的修改会消失。
+
+``/install/live.id`` 将启动包与介质中的运行环境配对。安装介质需要保持连接，直至关机或
+重启完成；关闭安装器不会卸载承载运行环境的介质。早期挂载或切根失败时会显示错误并
+进入 Bash 救援终端，可检查 ``/proc/mounts`` 和 ``/var/log/installer-media.log``。
+
 ISO 只读挂载，包含引导资源、软件包索引以及三个安装配置所需的全部软件包和签名。
 安装期间可以断开网络。安装器在格式化前验证 RPR 数据库签名，解析所选配置的依赖，
 并让 pacman 检查所需软件包的完整性和签名。pacman 从介质读取软件包并安装到目标磁盘。
@@ -56,6 +65,9 @@ Normal Mode 或 GRUB2 Mode。引导程序在 ACPI 表中交接 ISO 区段，安�
 校验区段和源磁盘，再通过内核的只读块映射读取软件包。介质挂载期间，承载 ISO
 的磁盘受只读保护。安装完成前请保持该磁盘连接。
 只读介质不会出现在可选安装目标中。
+
+发行版通过 ``os-release`` 的 ``DEFAULT_HOSTNAME=reliefos`` 提供默认主机名。
+安装环境与未设置静态主机名的系统使用 ``reliefos``；已有 ``/etc/hostname`` 的设置优先。
 
 新系统使用自己的 pacman 信任数据库和在线软件源。联网后运行 ``sudo pacman -Syu``
 可完成全量更新。并行下载数可以通过 ``/etc/pacman.conf`` 中的
@@ -81,11 +93,20 @@ seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离�
 BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令和查询已装包。
 需要 BusyBox 的命令时，可以显式调用，例如 ``busybox df``。
 
+安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、``iwctl``、Intel 无线固件和
+Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的
+``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。
+已识别的有线网卡和成功关联的无线网卡由 systemd-networkd 配置 DHCP 和 IPv6，
+systemd-resolved 提供 DNS，systemd-timesyncd 同步网络时间。
+
+Wi-Fi 选择器支持开放网络、WPA2-Personal 和 WPA3-Personal。安装会话中的
+认证凭据保存在内存中，重启后需重新输入。目标系统的无线配置在安装后独立设置。
+操作步骤和驱动验收范围见 :doc:`network-controller`。
+
 任务栏和开始菜单提供 ``File Manager`` 和 ``Ladybird``，分别打开 ReliefOS 文件管理器和
 Ladybird 浏览器。文件管理器可浏览安装环境、安装介质以及已挂载分区，HTML 文件默认由
 Ladybird 打开。两款应用及其依赖已安装在 ISO 的运行环境中。
-安装环境启用 systemd-networkd、systemd-resolved 和 systemd-timesyncd，支持已识别的
-有线网卡自动获取地址、DNS 和网络时间。浏览在线网页需要可用网络，离线安装使用介质上的软件包。
+浏览在线网页需要可用网络，离线安装使用介质上的软件包。
 浏览器下载和安装环境中的临时文件保存在内存中，需要保留时请保存到可写的磁盘或 U 盘。
 
 默认 CI 安装镜像在找不到安装介质时，自动显示各磁盘的探测结果、容量、文件系统及

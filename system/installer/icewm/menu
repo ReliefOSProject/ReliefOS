@@ -1,3 +1,4 @@
 prog "File Manager" reliefos-fileman /usr/bin/fileman
+prog "ReliefDriver" reliefos-reliefdriver /usr/bin/reliefdriver
 prog "Ladybird" org.ladybird.Ladybird /usr/bin/ladybird
 prog "Terminal" xterm /usr/bin/st -e /usr/bin/bash

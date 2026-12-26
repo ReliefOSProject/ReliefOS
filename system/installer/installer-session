@@ -16,7 +16,7 @@ media_diagnostics() {
         printf '%s\n' "$kernel_messages"
         journalctl -k -b --no-pager --quiet -o cat 2>/dev/null || :
     } |
-        grep -Ei '\[(usb|xhci|ehci|uhci|ohci|scsi|storage|nvme|ahci|block|iso9660|fat|ventoy)[[:alnum:]_-]*\]' |
+        grep -Ei '(^|[[:space:]])\[?(usb|xhci|ehci|uhci|ohci|scsi|storage|nvme|ahci|block|iso9660|fat|ventoy)[[:alnum:]_-]*(\]|:)[[:space:]]' |
         tail -n 60 || :
     printf '\nFor a root terminal, select "Install ReliefOS (diagnostics and root shell)" in GRUB.\n'
     printf 'Press Alt+F2 for the root terminal, or Alt+F1 to return to the installer.\n'
@@ -39,8 +39,11 @@ if [[ ${1-} == --desktop ]]; then
     fi
     /usr/bin/icewm-session &
     window_manager=$!
+    /usr/bin/network-controller --tray &
+    wifi_tray=$!
     trap '
-        kill "$window_manager" 2>/dev/null || :
+        kill "$wifi_tray" "$window_manager" 2>/dev/null || :
+        wait "$wifi_tray" 2>/dev/null || :
         wait "$window_manager" 2>/dev/null || :
     ' EXIT
     # The installer owns the session lifetime. A WM exit must not interrupt an
@@ -49,16 +52,40 @@ if [[ ${1-} == --desktop ]]; then
     exit $?
 fi
 
+valid_live_payload() {
+    [[ ! -f /etc/reliefos/live-image ]] ||
+        [[ -s $1/install/root.sfs && -s $1/install/live.tzst && -f $1/install/live.id &&
+           $(< "$1/install/live.id") == $(< /etc/reliefos/live-image) ]]
+}
+
+if [[ ${1-} == --unmount-media ]]; then
+    # The live SquashFS needs the medium until shutdown.
+    if mountpoint -q /run/reliefoslive; then exit 0; fi
+    exec umount -q -- /run/reliefosmedia
+fi
+
 if [[ ${1-} == --mount-media ]]; then
     media=/run/reliefosmedia
     diagnostic_log=/var/log/installer-media.log
     mkdir -p -- "$media"
+    if mountpoint -q "$media"; then
+        if [[ -f $media/reliefos.id && $(< "$media/reliefos.id") == 'ReliefOS offline installer v1' &&
+              -s $media/install/packages/packages.lst ]] && valid_live_payload "$media"; then
+            printf 'Mounted ReliefOS installation medium on %s (retained from initramfs)\n' "$media" >&2
+            exit 0
+        fi
+        printf 'The existing installation medium does not match this live image\n' >&2
+        exit 1
+    fi
     deadline=$((SECONDS + 60))
     if [[ -f /sys/firmware/acpi/tables/VTOY ]]; then
         while :; do
             if ventoy_probe=$(/usr/libexec/reliefos/ventoy-media "$media" 2>&1); then
                 printf '%s\n' "$ventoy_probe" >&2
-                exit 0
+                if valid_live_payload "$media"; then exit 0; fi
+                printf 'Ventoy medium does not match this live image\n' >&2
+                umount -q -- "$media"
+                exit 1
             elif [[ $? != 2 ]]; then
                 break
             fi
@@ -97,6 +124,8 @@ if [[ ${1-} == --mount-media ]]; then
                 probe_failures["$device"]="missing or invalid reliefos.id ($filesystem)"
             elif [[ ! -s $media/install/packages/packages.lst ]]; then
                 probe_failures["$device"]="missing or empty install/packages/packages.lst ($filesystem)"
+            elif ! valid_live_payload "$media"; then
+                probe_failures["$device"]="missing or mismatched live SquashFS payload ($filesystem)"
             else
                 printf 'Mounted ReliefOS installation medium on %s from %s (%s)\n' "$media" "$device" "$filesystem" >&2
                 exit 0

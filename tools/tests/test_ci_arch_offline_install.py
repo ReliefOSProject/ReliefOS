@@ -15,6 +15,36 @@ INSTALL = ROOT / "userland/apps/installer/arch-offline-install.sh"
 
 
 class ArchOfflineInstallTests(unittest.TestCase):
+    def test_all_profiles_share_intel_firmware_and_wireless_tools(self):
+        manifest = ROOT / "tools/build/arch-guest-packages.sh"
+        for profile in ("console", "icewm", "xfce", "installer"):
+            with self.subTest(profile=profile):
+                packages = subprocess.check_output([
+                    "bash", "-eu", "-c", 'source "$1"; reliefos_guest_packages "$2"; '
+                    'printf "%s\\n" "${guest_packages[@]}"', "test", str(manifest), profile,
+                ], text=True).splitlines()
+                for package in ("core/linux-firmware-intel", "core/iw", "core/wpa_supplicant", "extra/iwd"):
+                    self.assertEqual(packages.count(package), 1)
+                self.assertEqual(packages.count("rpr/reliefos-network-controller"),
+                                 0 if profile == "console" else 1)
+
+    def test_iwd_module_override_preserves_local_changes(self):
+        recipe = ROOT / "packages/arch/reliefos-filesystem"
+        with tempfile.TemporaryDirectory(prefix="iwd-defaults-") as temporary:
+            stage = Path(temporary)
+            backups = subprocess.check_output([
+                "bash", "-eu", "-c", 'source "$1/PKGBUILD"; '
+                'export RELIEFOS_SOURCE_ROOT=$2; srcdir=$1; startdir=$1; pkgdir=$3; '
+                'package; printf "%s\\n" "${backup[@]}"',
+                "test", str(recipe), str(ROOT), str(stage),
+            ], text=True).splitlines()
+            self.assertIn("etc/modules-load.d/pkcs8.conf", backups)
+            configuration = stage / "etc/modules-load.d/pkcs8.conf"
+            self.assertEqual(configuration.read_bytes(), (recipe / "pkcs8.conf").read_bytes())
+            modules = [line for line in configuration.read_text().splitlines()
+                       if line and not line.startswith("#")]
+            self.assertEqual(modules, [])
+
     def test_pacman_configuration_uses_only_the_media_cache(self):
         script = INSTALL.read_text()
         config = script.split('cat > "$work/pacman.conf" <<CONF\n', 1)[1].split(

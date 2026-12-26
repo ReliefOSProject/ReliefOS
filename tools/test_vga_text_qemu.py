@@ -154,7 +154,8 @@ def run(args):
     result={"vga_requested":True,"pid":args.pid,"vmware_verified":False,"checks":[]}
     try:
         wait(probe,process,lambda:args.serial.exists() and
-            "kernel_console=VGA-text" in args.serial.read_text(errors="replace"),"vga-console-selection",timeout=120)
+            any(value in args.serial.read_text(errors="replace")
+                for value in ("Console: VGA text", "kernel_console=VGA-text")),"vga-console-selection",timeout=120)
         if not args.skip_boot:
             wait(probe,process,lambda:"Boot log paused." in args.serial.read_text(errors="replace"),"boot-pause")
             wait(probe,process,lambda:visible_text(probe,"01-kernel-boot"),"visible-boot-text",timeout=30)

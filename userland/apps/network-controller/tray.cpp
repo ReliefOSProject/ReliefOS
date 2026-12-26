@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "wifi.h"
+#include "wifi_icon.h"
+#include "wifi_status.h"
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <errno.h>
@@ -8,6 +10,7 @@
 #include <signal.h>
 #include <stdio.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 namespace nc {
@@ -30,6 +33,23 @@ class Tray {
   Window root_, window_ = None;
   Atom selection_, manager_, opcode_;
   pid_t child_ = -1;
+  WifiLinkState state_ = WifiLinkState::Unknown;
+  timespec next_state_check_{};
+
+  /** @brief Refresh the icon from standard Linux wireless carrier state. */
+  void refresh_state() {
+    timespec now{};
+    if (clock_gettime(CLOCK_MONOTONIC, &now) < 0) return;
+    if (now.tv_sec < next_state_check_.tv_sec ||
+        (now.tv_sec == next_state_check_.tv_sec && now.tv_nsec < next_state_check_.tv_nsec)) return;
+    next_state_check_ = now;
+    next_state_check_.tv_sec += 1;
+    WifiLinkState current = wifi_link_state();
+    if (current != state_) {
+      state_ = current;
+      draw();
+    }
+  }
 
   /** @brief Request docking from the current IceWM tray manager. */
   void dock() {
@@ -59,22 +79,9 @@ class Tray {
                     reinterpret_cast<unsigned char *>(embed), 2);
     dock();
   }
-  /** @brief Draw a neutral wireless selector icon inside its actual tray allocation. */
+  /** @brief Draw current wireless link state inside the actual tray allocation. */
   void draw() {
-    XWindowAttributes attributes{};
-    if (!XGetWindowAttributes(display_, window_, &attributes)) return;
-    GC gc = XCreateGC(display_, window_, 0, nullptr);
-    int x = attributes.width / 2, y = attributes.height / 2 + 7;
-    XSetForeground(display_, gc, 0xe8edf2);
-    XFillRectangle(display_, window_, gc, 0, 0, attributes.width, attributes.height);
-    XSetForeground(display_, gc, 0x24699a);
-    XSetLineAttributes(display_, gc, 2, LineSolid, CapRound, JoinRound);
-    const int radii[] = {6, 11, 16};
-    for (int radius : radii)
-      XDrawArc(display_, window_, gc, x - radius, y - radius, radius * 2, radius * 2, 45 * 64, 90 * 64);
-    XFillArc(display_, window_, gc, x - 2, y - 2, 4, 4, 0, 360 * 64);
-    XFreeGC(display_, gc);
-    XFlush(display_);
+    draw_wifi_icon(display_, window_, state_);
   }
 public:
   /** @brief Select the screen's standard tray manager. @param display Borrowed X11 connection. */
@@ -106,6 +113,7 @@ public:
   }
   /** @brief Drain X11 events and reap only the selector launched by this tray. */
   void events() {
+    refresh_state();
     if (child_ > 0 && waitpid(child_, nullptr, WNOHANG) == child_) child_ = -1;
     while (XPending(display_)) {
       XEvent event{};

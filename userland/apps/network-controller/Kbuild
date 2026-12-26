@@ -1,5 +1,5 @@
 RELIEFOS_APP_NAME := network-controller
-RELIEFOS_APP_OBJECTS := main.o model.o config.o session.o worker.o window.o dialogs.o wireless.o wifi.o tray.o
+RELIEFOS_APP_OBJECTS := main.o model.o config.o session.o worker.o window.o dialogs.o wireless.o supplicant.o wifi.o wifi_status.o wifi_icon.o tray.o
 RELIEFOS_APP_C_OBJECTS :=
 RELIEFOS_APP_CXX_OBJECTS := $(RELIEFOS_APP_OBJECTS)
 RELIEFOS_APP_ASM_OBJECTS :=

@@ -16,6 +16,7 @@ NLS_MO := $(foreach lang,$(RELIEFOS_NLS_LANGS),\
 RELIEFOS_NLS_SHARED_fileman := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_reliefsettings := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_service-controller := userland/apps/shared/process.cpp
+RELIEFOS_NLS_SHARED_reliefdriver := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_reliefpackages := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_reliefdiagram := userland/apps/relieftodo/file_io.cpp
 RELIEFOS_NLS_SHARED_reliefmathpp := userland/apps/relieftodo/file_io.cpp

@@ -18,6 +18,7 @@
    network-controller
    ipv6
    kernel-modules
+   reliefdriver
    usb
    service-controller
    accounts

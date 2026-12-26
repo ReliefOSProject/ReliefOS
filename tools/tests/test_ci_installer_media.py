@@ -14,6 +14,55 @@ SESSION = ROOT / "system/installer/installer-session"
 
 
 class InstallerMediaTests(unittest.TestCase):
+    def test_desktop_runs_wifi_tray_through_installer_exit(self):
+        for installer_status in (0, 17):
+            with self.subTest(installer_status=installer_status), \
+                    tempfile.TemporaryDirectory(prefix="installer-wifi-session-") as directory:
+                work = Path(directory)
+                source = SESSION.read_text()
+                for executable in ("icewm-session", "network-controller", "installer"):
+                    source = source.replace("/usr/bin/" + executable, str(work / executable))
+                entry = work / "session"
+                entry.write_text(source)
+                entry.chmod(0o755)
+                background = """#!/bin/bash
+set -eu
+name=${0##*/}
+if [[ $name == network-controller ]]; then [[ $# == 1 && $1 == --tray ]]; fi
+printf '%s\\n' "$$" > "$INSTALLER_SESSION_STATE/$name.pid"
+trap 'printf "%s\\n" "$name" >> "$INSTALLER_SESSION_STATE/stopped"; exit 0' TERM
+while :; do sleep 0.02; done
+"""
+                for name in ("icewm-session", "network-controller"):
+                    executable = work / name
+                    executable.write_text(background)
+                    executable.chmod(0o755)
+                installer = work / "installer"
+                installer.write_text("""#!/bin/bash
+set -eu
+[[ $# == 1 && $1 == --graphical ]]
+for attempt in {1..100}; do
+    if [[ -s $INSTALLER_SESSION_STATE/icewm-session.pid &&
+          -s $INSTALLER_SESSION_STATE/network-controller.pid ]]; then
+        kill -0 "$(< "$INSTALLER_SESSION_STATE/icewm-session.pid")"
+        kill -0 "$(< "$INSTALLER_SESSION_STATE/network-controller.pid")"
+        exit "$INSTALLER_SESSION_STATUS"
+    fi
+    sleep 0.01
+done
+exit 98
+""")
+                installer.chmod(0o755)
+                result = subprocess.run(["bash", str(entry), "--desktop"], text=True,
+                                        capture_output=True, timeout=10, env={
+                                            **os.environ, "INSTALLER_SESSION_STATE": str(work),
+                                            "INSTALLER_SESSION_STATUS": str(installer_status),
+                                            "DBUS_SESSION_BUS_ADDRESS": "",
+                                        })
+                self.assertEqual(result.returncode, installer_status, result.stderr)
+                self.assertCountEqual((work / "stopped").read_text().splitlines(),
+                                      ["icewm-session", "network-controller"])
+
     def run_session(self, directory, *, first_type="ext4", second_type=None,
                     valid_device="sdb", delay_second=False, fault="",
                     ventoy_status=None, argument="--mount-media"):
@@ -118,6 +167,7 @@ class InstallerMediaTests(unittest.TestCase):
             "fi\n"
             "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then exit 0; fi\n"
             "printf '[usb] xHCI root_port=1 attach error=-110 stage=address\\n'\n"
+            "printf '[    2.543210] xhci_hcd: port reset failed rc=-110\\n'\n"
             "if [[ $INSTALLER_TEST_FAULT == helper-noise ]]; then\n"
             "  for ((i=0; i<80; ++i)); do\n"
             "    printf '[reliefnt] exec pid=%s path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n' \"$i\"\n"
@@ -131,8 +181,8 @@ class InstallerMediaTests(unittest.TestCase):
             "#!/bin/bash\n"
             "[[ $* == '-k -b --no-pager --quiet -o cat' ]] || exit 2\n"
             "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then\n"
-            "  printf '[usb] storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
-            "  printf '[reliefnt] exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
+            "  printf 'usb: storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
+            "  printf 'reliefnt: exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
             "elif [[ $INSTALLER_TEST_FAULT == diagnostics ]]; then\n"
             "  exit 1\n"
             "fi\n"
@@ -236,6 +286,7 @@ class InstallerMediaTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Block devices", result.stdout)
             self.assertIn("[usb] xHCI", result.stdout)
+            self.assertIn("xhci_hcd: port reset failed", result.stdout)
             self.assertFalse((work / "mount.log").exists())
 
     def test_diagnostic_command_reports_unavailable_tools(self):
@@ -461,10 +512,105 @@ systemctl() {
         self.assertIn('"$root/etc/systemd/system/debug-shell.service.d/terminal.conf"', build)
         self.assertIn("[Service]\nEnvironment=TERM=xterm\n", build)
 
+    def test_live_startup_stages_time_zones_and_leaves_target_initramfs_on_media(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            root = work / "root"
+            startup = work / "startup"
+            relative = Path("usr/lib/reliefos")
+            (root / relative / "installer-initramfs").mkdir(parents=True)
+            (root / relative / "installer-initramfs/initramfs.cpio").write_bytes(b"target archive")
+            (root / relative / "xorg-tty-wrapper").write_text("wrapper\n")
+            timezone = Path("usr/share/zoneinfo/Etc/UTC")
+            (root / timezone).parent.mkdir(parents=True)
+            (root / timezone).write_bytes(b"TZif fixture")
+            commands = work / "commands"
+            commands.mkdir()
+            mock_chroot = commands / "chroot"
+            mock_chroot.write_text("#!/bin/sh\nexit 0\n")
+            mock_chroot.chmod(0o755)
+            subprocess.run(
+                ["bash", str(ROOT / "tools/build/arch-live-startup.sh"), str(root), str(startup)],
+                env={**os.environ, "PATH": f"{commands}:{os.environ['PATH']}", "SOURCE_DATE_EPOCH": "1"},
+                check=True,
+            )
+            cache = startup / relative / "installer-initramfs"
+            self.assertEqual(cache.readlink(), Path("/run/reliefoslive") / relative / cache.name)
+            self.assertEqual((startup / relative / "xorg-tty-wrapper").read_text(), "wrapper\n")
+            self.assertFalse((startup / timezone).is_symlink())
+            self.assertEqual((startup / timezone).read_bytes(), b"TZif fixture")
+
+    def test_installer_font_cache_uses_final_font_directory_timestamps(self):
+        build = (ROOT / "tools/build/arch-installer-build.sh").read_text()
+        timestamps = build.index('find "$root/usr/share/fonts" -exec touch -h -d "@$epoch" {} +')
+        cache = build.index('chroot "$root" /usr/bin/fc-cache --force --system-only')
+        startup = build.index('bash "$source_root/tools/build/arch-live-startup.sh"')
+        archive = build.index('tar --sort=name --mtime="@$epoch"')
+        self.assertLess(timestamps, cache)
+        self.assertLess(cache, startup)
+        self.assertLess(startup, archive)
+
+    def test_live_payload_requires_matching_identity_and_both_runtime_archives(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            expected = work / "expected"
+            medium = work / "media"
+            (medium / "install").mkdir(parents=True)
+            function = SESSION.read_text().split("valid_live_payload() {", 1)[1].split(
+                "\n}\n", 1)[0]
+            function = "valid_live_payload() {" + function.replace(
+                "/etc/reliefos/live-image", str(expected)) + "\n}\n"
+
+            def valid():
+                return subprocess.run(["bash", "-eu", "-c", function +
+                                       'valid_live_payload "$1"', "fixture", str(medium)],
+                                      capture_output=True).returncode == 0
+
+            self.assertTrue(valid())
+            expected.write_text("image-a\n")
+            self.assertFalse(valid())
+            (medium / "install/root.sfs").write_bytes(b"squashfs fixture")
+            self.assertFalse(valid())
+            (medium / "install/live.id").write_text("image-b\n")
+            self.assertFalse(valid())
+            (medium / "install/live.tzst").write_bytes(b"startup fixture")
+            self.assertFalse(valid())
+            (medium / "install/live.id").write_text("image-a\n")
+            self.assertTrue(valid())
+            (medium / "install/live.tzst").write_bytes(b"")
+            self.assertFalse(valid())
+            (medium / "install/live.tzst").write_bytes(b"startup fixture")
+            (medium / "install/root.sfs").write_bytes(b"")
+            self.assertFalse(valid())
+
+    def test_live_medium_cleanup_waits_for_runtime_unmount(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            for name, content in {
+                "mountpoint": '#!/bin/bash\nexit "$LIVE_TEST_MOUNTED"\n',
+                "umount": '#!/bin/bash\nprintf "%s\\n" "$*" > "$LIVE_TEST_LOG"\n',
+            }.items():
+                command = work / name
+                command.write_text(content)
+                command.chmod(0o755)
+            log = work / "unmount.log"
+            for mounted in (0, 1):
+                with self.subTest(mounted=mounted):
+                    log.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", str(SESSION), "--unmount-media"],
+                                            env={**os.environ, "PATH": f"{work}:{os.environ['PATH']}",
+                                                 "LIVE_TEST_MOUNTED": str(mounted),
+                                                 "LIVE_TEST_LOG": str(log)},
+                                            capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(log.exists(), bool(mounted))
+                    if mounted:
+                        self.assertEqual(log.read_text(), "-q -- /run/reliefosmedia\n")
+
     def test_service_suppresses_unmounted_cleanup_noise(self):
         service = (ROOT / "system/installer/reliefos-installer.service").read_text()
         self.assertIn(
-            "ExecStopPost=-/usr/bin/umount -q -- /run/reliefosmedia",
+            "ExecStopPost=-/usr/libexec/reliefos/installer-session --unmount-media",
             service,
         )
 

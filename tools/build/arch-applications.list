@@ -15,6 +15,7 @@ minesweeper             reliefos-minesweeper                 desktop
 osver                   reliefos-osver                       desktop
 paint                   reliefos-paint                       desktop
 reliefcapture           reliefos-reliefcapture               desktop
+reliefdriver            reliefos-reliefdriver                base
 reliefclipboard         reliefos-reliefclipboard             desktop
 reliefdiagram           reliefos-reliefdiagram               optional
 reliefexcel             reliefos-reliefexcel                 desktop

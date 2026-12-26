@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import socket
 import subprocess
@@ -91,13 +92,47 @@ while :; do
 done
 """
 
+SECURE_INIT = """#!/bin/bash
+export PATH=/usr/bin HOME=/root USER=root LOGNAME=root DISPLAY=:0 LANG=C.UTF-8
+export XDG_RUNTIME_DIR=/run/user/0
+exec </dev/ttyS0 >/dev/ttyS0 2>&1
+busybox --install -s /usr/bin
+mkdir -p /run/udev
+/usr/lib/systemd/systemd-udevd --daemon
+udevadm trigger --action=add
+udevadm settle --timeout=5
+/xorg-wrapper :0 vt1 -keeptty -ac -nolisten tcp -logfile /var/log/Xorg.0.log </dev/tty1 >/run/xorg.log 2>&1 &
+xorg=$!
+for attempt in $(seq 1 100); do
+ [ -S /tmp/.X11-unix/X0 ] && break
+ kill -0 $xorg || break
+ sleep .1
+done
+icewm >/run/icewm.log 2>&1 &
+icewmbg >/run/icewmbg.log 2>&1 &
+/wifi-ui-fixture >/run/wifi-fixture.log 2>&1 &
+fixture=$!
+echo '[wifi-ui-fixture] READY'
+while kill -0 "$fixture"; do
+ echo '[wifi-ui-sample]'
+ xwininfo -root -tree
+ cat /run/wifi-ui-state /run/wifi-fixture.events 2>/dev/null
+ echo '[wifi-ui-sample-end]'
+ sleep .2
+done
+wait "$fixture"
+echo "[wifi-ui-fixture] EXIT status=$?"
+cat /run/wifi-fixture.log /run/xorg.log /run/icewm.log
+while :; do sleep 1; done
+"""
+
 
 def run(command, **kwargs):
     """Run a checked command in its explicit source or output directory."""
     return subprocess.run(command, check=True, cwd=kwargs.pop("cwd", ROOT), **kwargs)
 
 
-def stage(root):
+def stage(root, secure_ui=False):
     """Copy the container's real desktop and networkd ELF closure into a small root."""
     root.mkdir(parents=True, exist_ok=False)
     for directory in ("usr/bin", "usr/lib", "dev", "proc", "sys", "tmp", "run/user/0",
@@ -148,22 +183,36 @@ def stage(root):
     (root / "etc/nsswitch.conf").write_text("passwd: files\ngroup: files\nhosts: files\n")
     (root / "etc/machine-id").write_text(uuid.uuid4().hex + "\n")
     (root / "etc/os-release").write_text('ID=reliefos\nNAME="ReliefOS"\nPRETTY_NAME="ReliefOS WLAN QA"\n')
+    if secure_ui:
+        flags = shlex.split(subprocess.check_output(
+            ["fltk-config", "--cxxflags", "--ldflags"], text=True))
+        app = ROOT / "userland/apps/network-controller"
+        run(["c++", "-std=c++17", "-Wall", "-Wextra", "-Werror", "-O2",
+             f"-I{ROOT / 'include'}", f"-I{app}",
+             ROOT / "tools/tests/network_controller_wifi_fixture.cpp",
+             app / "wifi.cpp", app / "session.cpp", app / "model.cpp",
+             *flags, "-o", root / "wifi-ui-fixture"])
+        dynamic = subprocess.check_output(["readelf", "-d", root / "wifi-ui-fixture"], text=True)
+        copy_runtime(root, [Path("/")], re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic))
 
 
-def image(kernel, output, container):
+def image(kernel, output, container, secure_ui=False):
     """Stage a signed-package runtime and assemble a disposable Multiboot2 ISO."""
     temporary = f"/wifi-stage-{uuid.uuid4().hex}"
     root = output / "root"
     root.mkdir()
     try:
-        run(["docker", "exec", "-w", "/src", container, "python3",
-             "/src/tools/test_wlan_desktop_qemu.py", "--stage-root", temporary])
+        command = ["docker", "exec", "-w", "/src", container, "python3",
+                   "/src/tools/test_wlan_desktop_qemu.py", "--stage-root", temporary]
+        if secure_ui:
+            command.append("--secure-ui")
+        run(command)
         run(["docker", "cp", f"{container}:{temporary}/.", str(root)])
     finally:
         run(["docker", "exec", "-w", "/src", container, "rm", "-rf", temporary])
     shutil.copy2(shutil.which("busybox"), root / "usr/bin/busybox")
     (root / "usr/bin/sh").symlink_to("bash")
-    (root / "init").write_text(INIT)
+    (root / "init").write_text(SECURE_INIT if secure_ui else INIT)
     (root / "init").chmod(0o755)
     run(["cc", "-std=c11", "-Wall", "-Wextra", "-Werror", "-O2", "-static", "-no-pie",
          KERNEL / "tools/tests/wlan_guest.c", "-o", root / "wlan-probe"])
@@ -347,6 +396,141 @@ class Desktop:
         (self.output / "desktop-logs.txt").write_text(logs)
 
 
+class SecureDesktop(Desktop):
+    """Drive production credential widgets using a deterministic UI-only worker."""
+
+    def snapshot(self, after=None):
+        """Wait for a complete widget and fixture observation after an action."""
+        if after is None:
+            after = self.mark()
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            log = self.serial.read_text(errors="replace")
+            assert "[wifi-ui-fixture] EXIT" not in log, log[-4000:]
+            samples = list(re.finditer(
+                r"(?ms)^\[wifi-ui-sample\]\r?\n(.*?)^\[wifi-ui-sample-end\]", log))
+            if samples and samples[-1].start() >= after:
+                sample = samples[-1].group(1)
+                if "[wifi-ui]" in sample and "[wifi-fixture]" in sample:
+                    return sample
+            if self.qemu.poll() is not None:
+                break
+            time.sleep(.1)
+        raise AssertionError("Missing secure Wi-Fi widget observation")
+
+    def expect(self, *needles):
+        """Require actual widget properties and the worker's credential-free state."""
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline:
+            sample = self.snapshot()
+            if all(needle in sample for needle in needles):
+                return sample
+        raise AssertionError(f"Missing expected UI state {needles}\n{sample}")
+
+    def prompt(self, row):
+        """Select a visible secure row and open its actual modal credential dialog."""
+        x, y, _, _ = self.window(True)
+        self.click(x + 120, y + 139 + row * 30)
+        self.click(x + 635, y + 419)
+        sample = self.expect("modal=1 secret=1 length=0")
+        match = re.search(
+            r'"Wi-Fi password"[^\n]*? 540x236\+-?\d+\+-?\d+ +\+(-?\d+)\+(-?\d+)', sample)
+        assert match, sample
+        return tuple(map(int, match.groups()))
+
+    def disconnect(self):
+        """Disconnect the fixture through the real production action callback."""
+        x, y, _, _ = self.window(True)
+        self.click(x + 490, y + 419)
+        self.expect("connected=0")
+
+    def exercise(self):
+        """Verify masking, validation, cancellation, refresh identity and RSN policies."""
+        self.window(True)
+        self.probe.frame("icewm-wifi-secure-networks")
+        x, y, _, _ = self.window(True)
+        for row in (3, 4):
+            self.click(x + 120, y + 139 + row * 30)
+            self.expect("connect=0", "attempts=0")
+        self.prompt(0)
+        self.probe.text("short")
+        self.probe.key("ret")
+        self.expect("modal=1 secret=1 length=5 validation=1", "attempts=0")
+        self.probe.frame("icewm-wifi-password-invalid")
+        self.probe.key("ctrl-a")
+        self.probe.text("reject-pass")
+        self.expect("secret=1 length=11")
+        self.probe.frame("icewm-wifi-password-masked")
+        self.probe.key("ret")
+        self.expect("modal=0", "rejected=1", "attempts=1", "connected=0")
+        self.probe.frame("icewm-wifi-secure-rejected")
+        px, py = self.prompt(0)
+        self.probe.text("cancel-pass")
+        self.click(px + 320, py + 205)
+        self.expect("modal=0", "attempts=1")
+        self.prompt(0)
+        self.probe.text("accept-pass")
+        self.expect("secret=1 length=11")
+        time.sleep(3.5)
+        self.expect("modal=1 secret=1", "reordered=1")
+        self.probe.key("ret")
+        self.expect("modal=0", "attempts=2", "connected=1 security=1")
+        self.probe.frame("icewm-wifi-wpa2-fixture-connected")
+        self.disconnect()
+        self.prompt(0)
+        self.probe.key("ret")
+        self.expect("modal=1 secret=1 length=0 validation=1", "attempts=2")
+        self.probe.text("x")
+        self.probe.key("ret")
+        self.expect("modal=0", "attempts=3", "connected=2 security=2")
+        self.probe.frame("icewm-wifi-wpa3-fixture-connected")
+        self.disconnect()
+        self.prompt(2)
+        self.probe.text("x")
+        self.probe.key("ret")
+        self.expect("modal=0", "attempts=4", "connected=3 security=2")
+        self.probe.frame("icewm-wifi-transition-fixture-connected")
+        log = self.serial.read_text(errors="replace")
+        assert all(value not in log for value in ("reject-pass", "cancel-pass", "accept-pass"))
+        (self.output / "results.json").write_text(json.dumps({
+            "scope": "production FLTK widgets and Session with a UI-only worker fixture",
+            "masked_input": True, "wpa2_validation": True, "wpa3_validation": True,
+            "cancel_no_request": True, "rejection_feedback": True,
+            "bssid_identity_across_modal_refresh": True, "transition_uses_sae": True,
+            "credentials_absent_from_serial": True,
+        }, indent=2) + "\n")
+
+
+def exercise_secure(iso, output, accel):
+    """Boot an isolated graphical guest for credential UI verification."""
+    from qemu_control import qmp_quit
+    from test_installer_window_qemu import wait_log
+    qmp = ROOT.parent / f".reliefos-qmp-wifi-ui-{uuid.uuid4().hex[:10]}.sock"
+    command = ["qemu-system-x86_64", "-machine", f"pc,accel={accel}",
+               "-cpu", "host" if accel == "kvm" else "max", "-m", "1024", "-smp", "2",
+               "-display", "none", "-monitor", "none", "-nic", "none", "-no-reboot",
+               "-vga", "none", "-device", "VGA,xres=1280,yres=720", "-device", "qemu-xhci",
+               "-device", "usb-tablet", "-serial", f"file:{output / 'serial.log'}",
+               "-qmp", f"unix:{qmp},server=on,wait=off", "-cdrom", iso, "-boot", "d"]
+    with (output / "qemu.log").open("w") as log:
+        with subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=log) as qemu:
+            desktop = None
+            try:
+                wait_log(output / "serial.log", "[wifi-ui-fixture] READY", qemu, timeout=90)
+                desktop = SecureDesktop(qemu, qmp, output)
+                desktop.exercise()
+            except Exception:
+                if desktop:
+                    desktop.probe.frame("failure")
+                raise
+            finally:
+                if qemu.poll() is None:
+                    qmp_quit(qmp, qemu)
+                if desktop:
+                    desktop.close()
+                qmp.unlink(missing_ok=True)
+
+
 def exercise(iso, output, accel):
     """Run an isolated AP, Slirp Ethernet peer and the real graphical guest."""
     from arch_guest_network import echo_peers
@@ -417,11 +601,13 @@ def main():
     parser.add_argument("--kernel", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--container", default="reliefos-wlan-desktop-qa")
+    parser.add_argument("--secure-ui", action="store_true",
+                        help="verify production credential widgets with a UI-only worker fixture")
     parser.add_argument("--accel", choices=("kvm", "tcg"),
                         default="kvm" if os.access("/dev/kvm", os.R_OK | os.W_OK) else "tcg")
     args = parser.parse_args()
     if args.stage_root:
-        stage(args.stage_root)
+        stage(args.stage_root, args.secure_ui)
         return
     if not args.kernel or not args.output:
         parser.error("--kernel and --output are required")
@@ -429,9 +615,13 @@ def main():
     if not output.is_relative_to(ROOT / "out"):
         parser.error("output must be a new directory inside out")
     output.mkdir(parents=True, exist_ok=False)
-    iso = image(args.kernel.resolve(), output, args.container)
-    exercise(iso, output, args.accel)
-    print(f"PASS IceWM Wi-Fi tray and FLTK selector, screenshots in {output}")
+    iso = image(args.kernel.resolve(), output, args.container, args.secure_ui)
+    if args.secure_ui:
+        exercise_secure(iso, output, args.accel)
+        print(f"PASS production Wi-Fi credential UI fixture, screenshots in {output}")
+    else:
+        exercise(iso, output, args.accel)
+        print(f"PASS IceWM Wi-Fi tray and FLTK selector, screenshots in {output}")
 
 
 if __name__ == "__main__":

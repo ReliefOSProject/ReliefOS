@@ -5,14 +5,7 @@ namespace nc {
 bool append(Text &t, const char *s, size_t n) {
   if (!s || n > MaxPayload || t.size() > MaxPayload - n)
     return false;
-  char *b = static_cast<char *>(malloc(t.size() + n + 1));
-  if (!b)
-    return false;
-  memcpy(b, t.c_str(), t.size());
-  memcpy(b + t.size(), s, n);
-  bool ok = t.set(b, t.size() + n);
-  free(b);
-  return ok;
+  return t.append_bytes(s, n);
 }
 static bool number(const char *s, unsigned max, unsigned &out) {
   if (!s || !*s)
@@ -279,6 +272,80 @@ bool decode_ssid(const char *hex, Text &out) {
   }
   return out.set(bytes, size / 2);
 }
+/** @brief Read a bounded little-endian RSN count.
+ * @param cursor Updated byte cursor. @param left Updated remaining bytes.
+ * @param value Decoded count. @return True when two bytes are available.
+ */
+static bool rsn_count(const unsigned char *&cursor, size_t &left, unsigned &value) {
+  if (left < 2) return false;
+  value = cursor[0] | unsigned(cursor[1]) << 8;
+  cursor += 2;
+  left -= 2;
+  return true;
+}
+/** @brief Classify a single RSN IE after checking all variable-length fields.
+ * @param cursor RSN payload. @param left Payload bytes. @return Supported policy bits.
+ */
+static WirelessSecurity rsn_security(const unsigned char *cursor, size_t left) {
+  unsigned count;
+  if (!rsn_count(cursor, left, count) || count != 1 || left < 4 ||
+      memcmp(cursor, "\x00\x0f\xac\x04", 4)) return WirelessSecurity::Unsupported;
+  cursor += 4; left -= 4;
+  if (!rsn_count(cursor, left, count) || !count || count > left / 4)
+    return WirelessSecurity::Unsupported;
+  bool ccmp = false;
+  for (unsigned n = 0; n < count; ++n, cursor += 4, left -= 4)
+    ccmp |= !memcmp(cursor, "\x00\x0f\xac\x04", 4);
+  if (!ccmp || !rsn_count(cursor, left, count) || !count || count > left / 4)
+    return WirelessSecurity::Unsupported;
+  unsigned personal = 0;
+  for (unsigned n = 0; n < count; ++n, cursor += 4, left -= 4) {
+    if (!memcmp(cursor, "\x00\x0f\xac\x02", 4)) personal |= 1;
+    if (!memcmp(cursor, "\x00\x0f\xac\x08", 4)) personal |= 2;
+  }
+  unsigned capabilities = 0;
+  if (left && !rsn_count(cursor, left, capabilities)) return WirelessSecurity::Unsupported;
+  if (!(capabilities & (1u << 7))) personal &= ~2u;
+  if ((capabilities & (1u << 6)) && !(capabilities & (1u << 7)))
+    return WirelessSecurity::Unsupported;
+  if (left) {
+    if (!rsn_count(cursor, left, count) || count > left / 16) return WirelessSecurity::Unsupported;
+    cursor += count * 16; left -= count * 16;
+  }
+  if (left && (left != 4 || memcmp(cursor, "\x00\x0f\xac\x06", 4)))
+    return WirelessSecurity::Unsupported;
+  return personal ? static_cast<WirelessSecurity>(personal) : WirelessSecurity::Unsupported;
+}
+/** @copydoc wireless_security */
+WirelessSecurity wireless_security(const unsigned char *ies, size_t size, unsigned capability) {
+  WirelessSecurity security = capability & 0x10 ? WirelessSecurity::Unsupported : WirelessSecurity::Open;
+  bool found = false;
+  if (!ies && size) return WirelessSecurity::Unsupported;
+  while (size >= 2) {
+    unsigned length = ies[1];
+    if (length + 2 > size) return WirelessSecurity::Unsupported;
+    if (ies[0] == 48) {
+      if (found) return WirelessSecurity::Unsupported;
+      found = true;
+      security = rsn_security(ies + 2, length);
+    } else if (!found && ies[0] == 221 && length >= 4 && !memcmp(ies + 2, "\x00\x50\xf2\x01", 4)) {
+      security = WirelessSecurity::Unsupported;
+    }
+    ies += length + 2; size -= length + 2;
+  }
+  return size ? WirelessSecurity::Unsupported : security;
+}
+/** @copydoc wireless_security_name */
+const char *wireless_security_name(WirelessSecurity security) {
+  switch (security) {
+  case WirelessSecurity::Open: return N_("Open network");
+  case WirelessSecurity::Wpa2Psk: return N_("WPA2-Personal");
+  case WirelessSecurity::Wpa3Sae: return N_("WPA3-Personal");
+  case WirelessSecurity::Wpa2Wpa3: return N_("WPA2/WPA3-Personal");
+  case WirelessSecurity::Unsupported: return N_("Unsupported security");
+  }
+  return N_("Unsupported security");
+}
 /** @copydoc parse_wireless */
 bool parse_wireless(const Text &text, Array<WirelessBss> &out) {
   Array<WirelessBss> next;
@@ -293,10 +360,14 @@ bool parse_wireless(const Text &text, Array<WirelessBss> &out) {
     unsigned associated;
     int used = 0;
     if (sscanf(row, "B\t%17s\t%u\t%d\t%u\t%u\t%64s%n", mac, &item.frequency,
-        &item.signal_mbm, &item.capability, &associated, hex, &used) != 6 || row[used] ||
+        &item.signal_mbm, &item.capability, &associated, hex, &used) != 6 ||
         !bssid(mac) || !item.frequency || item.frequency > 100000 ||
         associated > 1 || item.capability > 65535 || item.signal_mbm > 0 || item.signal_mbm < -20000)
       return false;
+    unsigned security = item.capability & 0x10 ? 4u : 0u;
+    if (row[used] && (row[used] != '\t' || !number(row + used + 1, 4, security))) return false;
+    if (bool(item.capability & 0x10) != bool(security)) return false;
+    item.security = static_cast<WirelessSecurity>(security);
     Text binary;
     if (!decode_ssid(hex, binary) || !item.ssid_hex.set(hex) || !item.bssid.set(mac)) return false;
     item.associated = associated;
@@ -331,10 +402,12 @@ bool parse_wireless(const Text &text, Array<WirelessBss> &out) {
  * @param r Untrusted decoded request. @param e Writable diagnostic. @return Validity.
  */
 bool validate(const Request &r, Text &e) {
-  const Text *fields[] = {&r.a, &r.b, &r.c, &r.d};
+  const Text *fields[] = {&r.a, &r.b, &r.c, &r.d, &r.password};
   for (auto f : fields)
     if (f->size() > MaxConfig || strlen(f->c_str()) != f->size())
       return fail(e, N_("Invalid network request."));
+  if (r.op != Op::WifiConnect && (r.security != WirelessSecurity::Open || !r.password.empty()))
+    return fail(e, N_("Invalid network credentials."));
   bool ok = false;
   uint32_t ip;
   unsigned port;
@@ -349,6 +422,18 @@ bool validate(const Request &r, Text &e) {
   case Op::WifiConnect:
     ok = interface_name(r.a.c_str()) && decode_ssid(r.b.c_str(), ssid) && !ssid.empty() &&
          bssid(r.c.c_str()) && number(r.d.c_str(), 100000, port) && port;
+    if (r.security == WirelessSecurity::Open) ok &= r.password.empty();
+    else if (r.security == WirelessSecurity::Wpa2Psk)
+      ok &= (r.password.size() >= 8 && r.password.size() <= 63) ||
+            (r.password.size() == 64 && strspn(r.password.c_str(), "0123456789abcdefABCDEF") == 64);
+    else if (r.security == WirelessSecurity::Wpa3Sae)
+      ok &= !r.password.empty() && r.password.size() <= MaxWifiPassword;
+    else ok = false;
+    if (r.security == WirelessSecurity::Wpa2Psk)
+      for (size_t n = 0; n < r.password.size(); ++n) {
+        unsigned char byte = r.password.c_str()[n];
+        if (byte < 32 || byte == 127) ok = false;
+      }
     break;
   case Op::Snapshot:
   case Op::Cancel:
@@ -439,6 +524,8 @@ bool encode_request(const Request &r, Text &b) {
   b.clear();
   return u32(b, static_cast<unsigned>(r.op)) && field(b, r.a) &&
          field(b, r.b) && field(b, r.c) && field(b, r.d) &&
+         ((r.security == WirelessSecurity::Open && r.password.empty()) ||
+          (u32(b, static_cast<unsigned>(r.security)) && field(b, r.password))) &&
          b.size() <= MaxPayload;
 }
 static bool read32(const char *&p, size_t &left, unsigned &v) {
@@ -467,6 +554,13 @@ bool decode_request(const Text &b, Request &r) {
       return false;
     p += len;
     n -= len;
+  }
+  if (n) {
+    unsigned security;
+    if (!read32(p, n, security) || security > 2 || !read32(p, n, len) ||
+        len > n || len > MaxWifiPassword || !next.password.set(p, len)) return false;
+    next.security = static_cast<WirelessSecurity>(security);
+    p += len; n -= len;
   }
   Text error;
   if (n || !validate(next, error))

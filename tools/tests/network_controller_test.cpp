@@ -177,6 +177,24 @@ int main() {
   r.a = text("wlan0"); r.b = text("410042"); r.c = text("02:51:41:00:00:01"); r.d = text("2412");
   assert(validate(r, error) && encode_request(r, body) && decode_request(body, roundtrip));
   assert(roundtrip.op == Op::WifiConnect && roundtrip.b == "410042");
+  r.security = WirelessSecurity::Wpa2Psk;
+  r.password = text("correct horse battery staple");
+  assert(validate(r, error) && encode_request(r, body) && decode_request(body, roundtrip));
+  assert(roundtrip.security == WirelessSecurity::Wpa2Psk && roundtrip.password == r.password);
+  r.password = text("short");
+  assert(!validate(r, error));
+  r.password = text("pass\nword");
+  assert(!validate(r, error));
+  r.password = text("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+  assert(validate(r, error));
+  r.security = WirelessSecurity::Wpa3Sae;
+  r.password = text("p");
+  assert(validate(r, error));
+  r.password.clear();
+  assert(!validate(r, error));
+  r.security = WirelessSecurity::Wpa2Wpa3;
+  assert(!validate(r, error));
+  r.security = WirelessSecurity::Open;
   r.c = text("+2:51:41:00:00:01");
   assert(!validate(r, error));
   r.c = text("02:51:41:00:00:01"); r.d = text("2412;id");
@@ -185,6 +203,31 @@ int main() {
   assert(validate(r, error));
   r.b = text("extra");
   assert(!validate(r, error));
+  r.b.clear(); r.password = text("unexpected");
+  assert(!validate(r, error));
+  const unsigned char psk_rsn[] = {
+      48, 20, 1, 0, 0, 15, 172, 4, 1, 0, 0, 15, 172, 4,
+      1, 0, 0, 15, 172, 2, 128, 0};
+  unsigned char rsn[sizeof(psk_rsn) + 4];
+  memcpy(rsn, psk_rsn, sizeof(psk_rsn));
+  assert(wireless_security(rsn, sizeof(psk_rsn), 0) == WirelessSecurity::Wpa2Psk);
+  rsn[19] = 8;
+  assert(wireless_security(rsn, sizeof(psk_rsn), 0x10) == WirelessSecurity::Wpa3Sae);
+  rsn[20] = 0;
+  assert(wireless_security(rsn, sizeof(psk_rsn), 0x10) == WirelessSecurity::Unsupported);
+  rsn[20] = 128;
+  rsn[1] += 4; rsn[14] = 2;
+  memcpy(rsn + 20, "\x00\x0f\xac\x02\x80\x00", 6);
+  assert(wireless_security(rsn, sizeof(rsn), 0x10) == WirelessSecurity::Wpa2Wpa3);
+  rsn[7] = 2;
+  assert(wireless_security(rsn, sizeof(rsn), 0x10) == WirelessSecurity::Unsupported);
+  assert(wireless_security(nullptr, 0, 0) == WirelessSecurity::Open);
+  assert(wireless_security(nullptr, 0, 0x10) == WirelessSecurity::Unsupported);
+  assert(wireless_security(psk_rsn, sizeof(psk_rsn) - 1, 0x10) == WirelessSecurity::Unsupported);
+  assert(parse_wireless(text("B\t02:51:41:00:00:01\t2412\t-4200\t17\t0\t41\t3\n"), networks));
+  assert(networks.size() == 1 && networks[0].security == WirelessSecurity::Wpa2Wpa3);
+  assert(!parse_wireless(text("B\t02:51:41:00:00:01\t2412\t-4200\t1\t0\t41\t3\n"), networks));
+  assert(networks.size() == 1 && networks[0].security == WirelessSecurity::Wpa2Wpa3);
   puts("PASS Network Controller: IPv4, subnet boundaries, profiles, injection "
        "rejection and fragmented protocol");
 }

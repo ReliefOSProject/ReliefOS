@@ -6,6 +6,8 @@
 #include <FL/Fl_Choice.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Hold_Browser.H>
+#include <FL/Fl_Return_Button.H>
+#include <FL/Fl_Secret_Input.H>
 #include <stdio.h>
 #include <time.h>
 #include <unistd.h>
@@ -18,6 +20,70 @@ double seconds() {
   clock_gettime(CLOCK_MONOTONIC, &now);
   return now.tv_sec + now.tv_nsec / 1e9;
 }
+/** @brief Collect credentials for one immutable BSS identity in a modal dialog. */
+class PasswordWindow : public Fl_Double_Window {
+  Request &request_;
+  Fl_Secret_Input *password_;
+  Fl_Box *message_;
+  Fl_Return_Button *connect_;
+  bool accepted_ = false;
+
+  /** @brief Validate submitted credentials or close without modifying the request.
+   * @param widget Event source. @param context Live credential dialog.
+   */
+  static void action(Fl_Widget *widget, void *context) {
+    auto *window = static_cast<PasswordWindow *>(context);
+    if (widget == window->connect_) {
+      Text password, error;
+      if (!password.set(window->password_->value())) return;
+      window->request_.password = password;
+      if (!validate(window->request_, error)) {
+        window->request_.password.clear();
+        window->message_->copy_label(window->request_.security == WirelessSecurity::Wpa2Psk ?
+            T("Enter 8–63 password bytes or a 64-digit hexadecimal key.") :
+            T("Enter a WPA3 password of 1–255 bytes."));
+        window->password_->take_focus();
+        return;
+      }
+      window->accepted_ = true;
+    }
+    window->password_->value("");
+    window->hide();
+  }
+public:
+  /** @brief Build a masked credential prompt for the selected security policy.
+   * @param request Candidate identity and policy, updated only on valid submission.
+   * @param ssid Display-safe network label, copied by the dialog.
+   */
+  PasswordWindow(Request &request, const char *ssid)
+      : Fl_Double_Window(540, 236, T("Wi-Fi password")), request_(request) {
+    callback(action, this);
+    auto *network = new Fl_Box(20, 14, 500, 44);
+    network->copy_label(ssid);
+    network->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
+    password_ = new Fl_Secret_Input(112, 72, 408, 32, T("Password"));
+    message_ = new Fl_Box(20, 116, 500, 54, T("The password is stored in memory."));
+    message_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
+    auto *cancel_button = new Fl_Button(260, 190, 124, 30, T("Cancel"));
+    connect_ = new Fl_Return_Button(396, 190, 124, 30, T("Connect"));
+    cancel_button->callback(action, this);
+    connect_->callback(action, this);
+    end();
+    set_modal();
+    reliefos_fltk::style(this);
+  }
+  /** @brief Run the modal event loop while retaining the copied connection identity.
+   * @return True after valid credential submission.
+   */
+  bool ask() {
+    Fl::disable_im();
+    show();
+    password_->take_focus();
+    while (shown()) Fl::wait();
+    Fl::enable_im();
+    return accepted_;
+  }
+};
 /** @brief A wireless window whose I/O runs exclusively through the worker. */
 class WifiWindow : public Fl_Double_Window {
   Session &session_;
@@ -56,7 +122,7 @@ class WifiWindow : public Fl_Double_Window {
           if (rows_[n].associated) disconnect_->activate();
         int n = networks_->value() - 1;
         if (n >= 0 && size_t(n) < rows_.size() && !rows_[n].associated &&
-            !(rows_[n].capability & 0x10) && !(rows_[n].ssid_hex == "-"))
+            rows_[n].security != WirelessSecurity::Unsupported && !(rows_[n].ssid_hex == "-"))
           connect_->activate();
       }
     }
@@ -86,7 +152,7 @@ class WifiWindow : public Fl_Double_Window {
       const auto &row = rows_[n];
       selected_bssid_ = row.bssid;
       snprintf(text, sizeof(text), "%s    %u MHz    %s", row.bssid.c_str(), row.frequency,
-               row.capability & 0x10 ? T("Password authentication is unavailable") : T("Open network"));
+               T(wireless_security_name(row.security)));
     }
     detail_->copy_label(text);
     controls();
@@ -98,7 +164,7 @@ class WifiWindow : public Fl_Double_Window {
       const auto &row = rows_[n];
       char text[512];
       snprintf(text, sizeof(text), "%s\t%.0f dBm\t%s\t%s", row.ssid.c_str(),
-               row.signal_mbm / 100.0, row.capability & 0x10 ? T("Protected") : T("Open"),
+               row.signal_mbm / 100.0, T(wireless_security_name(row.security)),
                row.associated ? T("Connected") : "");
       networks_->add(text);
       if (row.bssid == selected_bssid_ || (selected_bssid_.empty() && row.associated)) networks_->value(n + 1);
@@ -141,6 +207,12 @@ class WifiWindow : public Fl_Double_Window {
       request.b = row.ssid_hex;
       request.c = row.bssid;
       if (!request.d.set(frequency)) return false;
+      if (row.security == WirelessSecurity::Unsupported) return false;
+      request.security = row.security == WirelessSecurity::Wpa2Wpa3 ? WirelessSecurity::Wpa3Sae : row.security;
+      if (request.security != WirelessSecurity::Open) {
+        PasswordWindow prompt(request, row.ssid.c_str());
+        if (!prompt.ask()) return false;
+      }
     }
     if (busy_) {
       pending_request_ = request;
@@ -201,7 +273,7 @@ class WifiWindow : public Fl_Double_Window {
         populate();
         if (operation_ == Op::WifiScan)
           message(rows_.empty() ? T("No networks found. Scan again to retry.") : T("Select a network to connect."));
-        if (operation_ == Op::WifiConnect) message(T("Association completed."));
+        if (operation_ == Op::WifiConnect) message(T("Connected."));
         if (operation_ == Op::WifiDisconnect) message(T("Disconnected."));
         snapshot_pending_ = true;
       }
@@ -225,7 +297,9 @@ class WifiWindow : public Fl_Double_Window {
           busy_ = false;
           request_pending_ = false;
           snapshot_pending_ = false;
-          submit(pending_request_);
+          Request next = pending_request_;
+          pending_request_ = Request{};
+          submit(next);
         } else {
           finish(atoi(packet.body.c_str()));
         }
@@ -283,14 +357,14 @@ public:
     scan_ = new Fl_Button(580, 14, 124, 30, T("Scan"));
     connection_ = new Fl_Box(16, 56, 688, 32, T("Reading adapters…"));
     connection_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-    auto *network_header = new Fl_Box(24, 96, 282, 24, T("Network"));
-    auto *signal_header = new Fl_Box(310, 96, 100, 24, T("Signal"));
-    auto *security_header = new Fl_Box(410, 96, 110, 24, T("Security"));
-    auto *status_header = new Fl_Box(520, 96, 174, 24, T("Status"));
+    auto *network_header = new Fl_Box(24, 96, 240, 24, T("Network"));
+    auto *signal_header = new Fl_Box(270, 96, 90, 24, T("Signal"));
+    auto *security_header = new Fl_Box(360, 96, 200, 24, T("Security"));
+    auto *status_header = new Fl_Box(560, 96, 134, 24, T("Status"));
     Fl_Box *headers[] = {network_header, signal_header, security_header, status_header};
     for (auto *header : headers) header->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
     networks_ = new Fl_Hold_Browser(16, 122, 688, 180);
-    static const int columns[] = {290, 100, 110, 0};
+    static const int columns[] = {250, 90, 200, 0};
     networks_->column_widths(columns);
     networks_->format_char(0);
     networks_->textsize(15);

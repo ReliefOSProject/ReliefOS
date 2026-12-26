@@ -7,6 +7,6 @@ TaskBarShowCPUStatus=0
 TaskBarShowNetStatus=0
 TaskBarShowAPMStatus=0
 TaskBarShowWorkspaces=0
-TaskBarShowTray=0
+TaskBarShowTray=1
 WorkspaceNames=" 1 "
 DesktopBackgroundColor="#eceef4"

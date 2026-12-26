@@ -94,8 +94,10 @@ class Probe(InstallerProbe):
 def wait_log(serial, needle, process, timeout=90):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        if serial.exists() and needle in serial.read_text(errors="replace"):
-            return
+        if serial.exists():
+            value = serial.read_text(errors="replace")
+            if (needle in value if isinstance(needle, str) else needle.search(value)):
+                return
         if process.poll() is not None:
             raise RuntimeError("QEMU exited unexpectedly")
         time.sleep(0.2)

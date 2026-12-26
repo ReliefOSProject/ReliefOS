@@ -15,9 +15,14 @@ RUN pacman -Syu --noconfirm --needed fltk glib2 cairo freetype2 ffmpeg sqlite al
 # Offline disk composition uses upstream filesystem and BIOS/UEFI tools.
 RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio gzip zstd \
     && pacman -Scc --noconfirm
+# Use the same signed Arch mirrors as the generated distribution.
+RUN printf 'Server = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch\nServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist
 # Driver builds need the SDK. Installing the server here would also select the
 # distribution's libinput driver, which can lag a new server ABI.
 RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg libcups libarchive libxml2 \
     xorg-server-devel libinput libevdev libxi mtdev && pacman -Scc --noconfirm
 # The NTFS daemon uses the libfuse3 low-level API.
 RUN pacman -Syu --noconfirm --needed fuse3 && pacman -Scc --noconfirm
+
+# The live installer keeps its large runtime on read-only SquashFS media.
+RUN pacman -Syu --noconfirm --needed squashfs-tools && pacman -Scc --noconfirm

@@ -883,7 +883,8 @@ void App::action(Action a) {
                  "previous configuration.\n\nDiagnostics use real network "
                  "operations. TCP success confirms a connection, not TLS or "
                  "application health. The Wi-Fi networks menu opens the wireless selector "
-                 "for open networks. Manual IPv6, VPN and changing the "
+                 "for open, WPA2-Personal and WPA3-Personal networks. "
+                 "Manual IPv6, VPN and changing the "
                  "kernel's fixed MTU are not supported."));
     return;
   }

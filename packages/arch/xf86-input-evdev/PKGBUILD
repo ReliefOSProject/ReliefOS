@@ -11,7 +11,8 @@ _server_version=${_server_version#* }
 depends=('glibc' 'libevdev' 'mtdev' 'systemd-libs' "xorg-server=$_server_version")
 makedepends=("xorg-server-devel=$_server_version" 'xorgproto' 'pkgconf')
 options=('!debug')
-source=("https://xorg.freedesktop.org/archive/individual/driver/$pkgname-$pkgver.tar.xz")
+# Buildroot mirrors the release bytes verified by the upstream checksum below.
+source=("https://sources.buildroot.net/xdriver_$pkgname/$pkgname-$pkgver.tar.xz")
 sha256sums=('730022de934cc366bb12439daf202a7bfff52a028cf4573e457642e25a071315')
 
 build() {

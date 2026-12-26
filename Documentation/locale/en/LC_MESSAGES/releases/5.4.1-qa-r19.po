@@ -1,0 +1,106 @@
+# English translations for ReliefOS.
+# Copyright (C) 2026 ORGANIZATION
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-24 15:05+0000\n"
+"PO-Revision-Date: 2026-12-24 15:06+0000\n"
+"Last-Translator: ReliefOS translation contributors\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "ReliefOS 5.4.1 QA r19"
+msgstr "ReliefOS 5.4.1 QA r19"
+
+msgid "更新内容"
+msgstr "Changes"
+
+msgid "更新内核载荷，修复 Intel AC 9462 完成固件启动和校准后， 在扫描配置阶段触发固件错误、无线接口初始化返回 ``-5`` 的问题。"
+msgstr ""
+"Update the kernel payload to fix Intel AC 9462 firmware errors during "
+"scan configuration after firmware startup and calibration, which caused "
+"wireless interface initialization to return ``-5``."
+
+msgid ""
+"ReliefNT 按 Linux 的 9000 系列硬件路径发送 36 字节扫描配置头， 正确放置扫描停留时间、MAC "
+"地址和频道列表，并设置对应频道标志。"
+msgstr ""
+"ReliefNT follows the Linux 9000-family hardware path and sends a 36-byte "
+"scan configuration header, placing dwell times, the MAC address and the "
+"channel list at their correct offsets and setting the corresponding "
+"channel flags."
+
+msgid ""
+"安装介质的小型 initramfs、SquashFS 与安装后系统的启动归档均包含 API-46 固件。 默认内核内置实体网卡驱动，QEMU 虚拟"
+" Wi-Fi 通过内核配置关闭。"
+msgstr ""
+"The small installer initramfs, SquashFS and installed-system boot archive"
+" contain API-46 firmware. The default kernel includes physical network "
+"drivers, with QEMU virtual Wi-Fi disabled through kernel configuration."
+
+msgid "破坏性更新"
+msgstr "Breaking changes"
+
+msgid "本次修复通过版本化内核软件包部署。安装介质使用与该载荷配套的启动归档和离线软件包。"
+msgstr ""
+"This fix is deployed through versioned kernel packages. The installation "
+"media includes matching boot archives and offline packages for this "
+"payload."
+
+msgid "更新与迁移注意事项"
+msgstr "Upgrade and migration notes"
+
+msgid "使用 r19 ISO 重新写入启动盘并启动。下载后可通过随附的 ``.iso.sha256`` 文件 运行 ``sha256sum -c`` 校验。"
+msgstr ""
+"Write the r19 ISO to the boot drive and reboot. Verify the download with "
+"``sha256sum -c`` using the accompanying ``.iso.sha256`` file."
+
+msgid ""
+"在 root 终端执行 ``iw dev`` 查看无线接口，然后从 Wi-Fi 窗口扫描并连接热点。 如初始化仍失败，执行 ``dmesg | "
+"grep -i iwl`` 收集驱动日志。"
+msgstr ""
+"Run ``iw dev`` in a root terminal to list wireless interfaces, then scan "
+"and connect through the Wi-Fi window. If initialization still fails, "
+"collect driver logs with ``dmesg | grep -i iwl``."
+
+msgid "Dell G3 3779 的实体扫描、认证、DHCP 和联网仍需硬件复测。"
+msgstr ""
+"Physical scanning, authentication, DHCP and connectivity on Dell G3 3779 "
+"still require hardware retesting."
+
+msgid "开发者提示"
+msgstr "Developer notes"
+
+msgid ""
+"实际 API-46 固件同时公布扫描配置命令版本 2 和扫描请求版本 8。 Linux 按硬件系列选择扫描配置布局，9000 系列使用 v1 的 "
+"36 字节布局。 宿主传输夹具独立检查命令长度、字段偏移及频道标志，覆盖扫描请求版本 1、6、7、8。 固件解析、ASan/UBSan "
+"传输回归和平台资源回收与栈帧编译检查通过。"
+msgstr ""
+"The actual API-46 firmware advertises scan configuration command version "
+"2 and scan request version 8. Linux selects the configuration layout by "
+"hardware family, using the 36-byte v1 layout for the 9000 family. The "
+"host transport fixture independently checks command length, field offsets"
+" and channel flags, covering scan request versions 1, 6, 7 and 8. "
+"Firmware parsing, ASan/UBSan transport regressions, platform resource "
+"cleanup and stack-frame compilation checks passed."
+
+msgid ""
+"参考 Linux v6.12 的 `硬件系列选择 "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/mvm.h#L1652>`_"
+" 和 `扫描配置实现 "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/scan.c#L1157>`_。"
+msgstr ""
+"See Linux v6.12 `hardware-family selection "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/mvm.h#L1652>`_"
+" and `scan configuration implementation "
+"<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/scan.c#L1157>`_."
+
