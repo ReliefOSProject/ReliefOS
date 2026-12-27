@@ -9,7 +9,7 @@
 
 namespace reliefshare {
 
-enum class Status { Active, Finishing, Complete, Cancelled, Failed };
+enum class TransferStatus { Active, Finishing, Complete, Cancelled, Failed };
 
 struct Transfer {
     std::string id;
@@ -17,7 +17,7 @@ struct Transfer {
     bool upload = false;
     uint64_t bytes = 0;
     uint64_t total = 0;
-    Status status = Status::Active;
+    TransferStatus status = TransferStatus::Active;
     int error = 0;
 };
 
@@ -33,7 +33,7 @@ struct Options {
 };
 
 std::vector<Address> addresses();
-const char *status_code(Status status);
+const char *status_code(TransferStatus status);
 std::string json_string(const std::string &text);
 
 class Server {

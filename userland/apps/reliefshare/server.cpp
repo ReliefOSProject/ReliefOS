@@ -19,6 +19,7 @@
 #include <sys/random.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
+#include <sys/socket.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 
@@ -189,14 +190,14 @@ std::string json_string(const std::string &text)
     return result + "\"";
 }
 
-const char *status_code(Status status)
+const char *status_code(TransferStatus status)
 {
     switch (status) {
-    case Status::Active: return "active";
-    case Status::Finishing: return "finishing";
-    case Status::Complete: return "complete";
-    case Status::Cancelled: return "cancelled";
-    case Status::Failed: return "failed";
+    case TransferStatus::Active: return "active";
+    case TransferStatus::Finishing: return "finishing";
+    case TransferStatus::Complete: return "complete";
+    case TransferStatus::Cancelled: return "cancelled";
+    case TransferStatus::Failed: return "failed";
     }
     return "failed";
 }
@@ -225,6 +226,12 @@ struct Server::Impl {
     struct State {
         Transfer record;
         std::atomic<bool> cancelled{false};
+        int socket = -1;
+        ~State() { if (socket >= 0) close(socket); }
+        void cancel() {
+            cancelled.store(true);
+            if (socket >= 0) shutdown(socket, SHUT_RDWR);
+        }
     };
     struct Request {
         Impl *owner;
@@ -291,30 +298,35 @@ struct Server::Impl {
         return download && same_secret(value(connection, MHD_COOKIE_KIND, "reliefshare"), secret);
     }
 
-    void terminal(const std::shared_ptr<State> &state, Status status, int number = 0)
+    void terminal(const std::shared_ptr<State> &state, TransferStatus status, int number = 0)
     {
         std::lock_guard<std::mutex> lock(mutex);
-        if (state->record.status == Status::Active ||
-            state->record.status == Status::Finishing) {
+        if (state->record.status == TransferStatus::Active ||
+            state->record.status == TransferStatus::Finishing) {
             state->record.status = status;
             state->record.error = number;
         }
     }
 
     std::shared_ptr<State> begin(const std::string &id, const std::string &name,
-                                  bool upload, uint64_t total)
+                                  bool upload, uint64_t total, MHD_Connection *connection)
     {
         std::lock_guard<std::mutex> lock(mutex);
         for (const auto &entry : history)
             if (entry->record.id == id) return {};
         if (history.size() >= HistorySize) {
             auto old = std::find_if(history.begin(), history.end(), [](const auto &entry) {
-                return entry->record.status != Status::Active &&
-                    entry->record.status != Status::Finishing;
+                return entry->record.status != TransferStatus::Active &&
+                    entry->record.status != TransferStatus::Finishing;
             });
             if (old != history.end()) history.erase(old);
         }
         auto state = std::make_shared<State>();
+        const auto *info = MHD_get_connection_info(connection, MHD_CONNECTION_INFO_CONNECTION_FD);
+        if (!info) return {};
+        // A duplicate keeps cancellation tied to this socket until completion.
+        state->socket = fcntl(info->connect_fd, F_DUPFD_CLOEXEC, 0);
+        if (state->socket < 0) return {};
         state->record.id = id;
         state->record.name = name;
         state->record.upload = upload;
@@ -345,11 +357,11 @@ struct Server::Impl {
         if (!fstatvfs(directory, &space) && space.f_frsize &&
             size / space.f_frsize + (size % space.f_frsize != 0) > space.f_bavail)
             return error(request, connection, 507, "disk-full", ENOSPC);
-        request.transfer = begin(id, name, true, size);
+        request.transfer = begin(id, name, true, size, connection);
         if (!request.transfer) return error(request, connection, 409, "conflict", EEXIST);
         std::string random = random_hex(16);
         if (random.empty()) {
-            terminal(request.transfer, Status::Failed, EIO);
+            terminal(request.transfer, TransferStatus::Failed, EIO);
             return error(request, connection, 500, "random", EIO);
         }
         std::string temporary = ".reliefshare-" + random + ".part";
@@ -357,7 +369,7 @@ struct Server::Impl {
             O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
         if (request.file < 0) {
             int number = errno;
-            terminal(request.transfer, Status::Failed, number);
+            terminal(request.transfer, TransferStatus::Failed, number);
             return error(request, connection, 507, "io", number);
         }
         request.temporary = temporary;
@@ -370,7 +382,7 @@ struct Server::Impl {
         auto state = request.transfer;
         if (state->cancelled.load()) {
             *length = 0;
-            terminal(state, Status::Cancelled);
+            terminal(state, TransferStatus::Cancelled);
             return error(request, connection, 409, "cancelled");
         }
         if (*length) {
@@ -380,7 +392,7 @@ struct Server::Impl {
                 position = state->record.bytes;
                 if (*length > state->record.total - position) {
                     *length = 0;
-                    state->record.status = Status::Failed;
+                    state->record.status = TransferStatus::Failed;
                     state->record.error = EFBIG;
                     return error(request, connection, 413, "length", EFBIG);
                 }
@@ -392,7 +404,7 @@ struct Server::Impl {
                 if (written <= 0) {
                     int number = written < 0 ? errno : EIO;
                     *length = 0;
-                    terminal(state, Status::Failed, number);
+                    terminal(state, TransferStatus::Failed, number);
                     return error(request, connection, 507, "io", number);
                 }
                 done += static_cast<size_t>(written);
@@ -404,23 +416,23 @@ struct Server::Impl {
         {
             std::lock_guard<std::mutex> lock(mutex);
             if (state->record.bytes != state->record.total) {
-                state->record.status = Status::Failed;
+                state->record.status = TransferStatus::Failed;
                 state->record.error = EIO;
                 return error(request, connection, 400, "length", EIO);
             }
         }
         if (fsync(request.file)) {
             int number = errno;
-            terminal(state, Status::Failed, number);
+            terminal(state, TransferStatus::Failed, number);
             return error(request, connection, 507, "io", number);
         }
         {
             std::lock_guard<std::mutex> lock(mutex);
             if (state->cancelled.load()) {
-                state->record.status = Status::Cancelled;
+                state->record.status = TransferStatus::Cancelled;
                 return error(request, connection, 409, "cancelled");
             }
-            state->record.status = Status::Finishing;
+            state->record.status = TransferStatus::Finishing;
         }
         std::string name = state->record.name;
         int number = EEXIST;
@@ -435,13 +447,13 @@ struct Server::Impl {
                 {
                     std::lock_guard<std::mutex> lock(mutex);
                     state->record.name = candidate;
-                    state->record.status = Status::Complete;
+                    state->record.status = TransferStatus::Complete;
                 }
                 return respond(request, connection, 201, "{\"name\":" + json_string(candidate) + "}");
             }
             if (number != EEXIST) break;
         }
-        terminal(state, Status::Failed, number);
+        terminal(state, TransferStatus::Failed, number);
         return error(request, connection, 507, "io", number);
     }
 
@@ -449,7 +461,7 @@ struct Server::Impl {
     {
         auto &download = *static_cast<Download *>(closure);
         if (download.transfer->cancelled.load()) {
-            download.owner->terminal(download.transfer, Status::Cancelled);
+            download.owner->terminal(download.transfer, TransferStatus::Cancelled);
             return MHD_CONTENT_READER_END_WITH_ERROR;
         }
         uint64_t total = download.transfer->record.total;
@@ -464,10 +476,10 @@ struct Server::Impl {
             return count;
         }
         if (count < 0) {
-            download.owner->terminal(download.transfer, Status::Failed, errno);
+            download.owner->terminal(download.transfer, TransferStatus::Failed, errno);
             return MHD_CONTENT_READER_END_WITH_ERROR;
         }
-        download.owner->terminal(download.transfer, Status::Failed, EIO);
+        download.owner->terminal(download.transfer, TransferStatus::Failed, EIO);
         return MHD_CONTENT_READER_END_WITH_ERROR;
     }
 
@@ -492,7 +504,7 @@ struct Server::Impl {
             close(file);
             return error(request, connection, 404, "file");
         }
-        request.transfer = begin(id, name, false, static_cast<uint64_t>(info.st_size));
+        request.transfer = begin(id, name, false, static_cast<uint64_t>(info.st_size), connection);
         if (!request.transfer) {
             close(file);
             return error(request, connection, 409, "conflict", EEXIST);
@@ -502,7 +514,7 @@ struct Server::Impl {
             static_cast<uint64_t>(info.st_size), 32768, read_download, reader, free_download);
         if (!response) {
             free_download(reader);
-            terminal(request.transfer, Status::Failed, ENOMEM);
+            terminal(request.transfer, TransferStatus::Failed, ENOMEM);
             return MHD_NO;
         }
         std::string disposition = "attachment; filename=\"download\"; filename*=UTF-8''" + encoded(name);
@@ -625,8 +637,8 @@ struct Server::Impl {
             {
                 std::lock_guard<std::mutex> lock(self.mutex);
                 for (const auto &state : self.history) {
-                    if (state->record.id == id && state->record.status == Status::Active) {
-                        state->cancelled.store(true);
+                    if (state->record.id == id && state->record.status == TransferStatus::Active) {
+                        state->cancel();
                         cancelled = true;
                     }
                 }
@@ -653,13 +665,17 @@ struct Server::Impl {
         if (request->transfer) {
             auto &owner = *request->owner;
             std::lock_guard<std::mutex> lock(owner.mutex);
+            if (request->transfer->socket >= 0) {
+                close(request->transfer->socket);
+                request->transfer->socket = -1;
+            }
             auto &record = request->transfer->record;
-            if (record.status == Status::Active) {
+            if (record.status == TransferStatus::Active) {
                 if (!record.upload && reason == MHD_REQUEST_TERMINATED_COMPLETED_OK &&
                     record.bytes == record.total)
-                    record.status = Status::Complete;
+                    record.status = TransferStatus::Complete;
                 else
-                    record.status = Status::Cancelled;
+                    record.status = TransferStatus::Cancelled;
             }
         }
         delete request;
@@ -738,7 +754,7 @@ void Server::stop()
         {
             std::lock_guard<std::mutex> lock(impl_->mutex);
             for (const auto &state : impl_->history)
-                state->cancelled.store(true);
+                state->cancel();
         }
         MHD_stop_daemon(impl_->daemon);
         impl_->daemon = nullptr;
@@ -766,8 +782,8 @@ bool Server::cancel(const std::string &id)
 {
     std::lock_guard<std::mutex> lock(impl_->mutex);
     for (const auto &entry : impl_->history) {
-        if (entry->record.id == id && entry->record.status == Status::Active) {
-            entry->cancelled.store(true);
+        if (entry->record.id == id && entry->record.status == TransferStatus::Active) {
+            entry->cancel();
             return true;
         }
     }

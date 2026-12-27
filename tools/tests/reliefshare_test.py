@@ -179,11 +179,15 @@ class ShareTest(unittest.TestCase):
         self.server.stdin.write("cancel " + identity + "\n")
         self.server.stdin.flush()
         time.sleep(.05)
-        connection.send(b"x" * 32768)
-        response = connection.getresponse()
-        self.assertEqual(response.status, 409)
-        response.read()
-        connection.close()
+        try:
+            connection.send(b"x" * 32768)
+            response = connection.getresponse()
+            self.assertEqual(response.status, 409)
+            response.read()
+        except (http.client.RemoteDisconnected, BrokenPipeError, ConnectionResetError):
+            pass  # Cancellation closes a connection with an incomplete request body.
+        finally:
+            connection.close()
         self.wait(lambda: not list(self.shared.glob(".reliefshare-*.part")), "cancel cleanup")
         self.assertEqual(self.transfers()[0]["status"], "cancelled")
         self.assertFalse((self.shared / "partial.bin").exists())
@@ -192,11 +196,15 @@ class ShareTest(unittest.TestCase):
         identity = secrets.token_hex(12)
         connection = self.start_partial_upload(identity)
         self.assertEqual(self.request("POST", "/api/cancel?id=" + identity)[0], 200)
-        connection.send(b"x" * 32768)
-        response = connection.getresponse()
-        self.assertEqual(response.status, 409)
-        response.read()
-        connection.close()
+        try:
+            connection.send(b"x" * 32768)
+            response = connection.getresponse()
+            self.assertEqual(response.status, 409)
+            response.read()
+        except (http.client.RemoteDisconnected, BrokenPipeError, ConnectionResetError):
+            pass  # Cancellation closes a connection with an incomplete request body.
+        finally:
+            connection.close()
         self.wait(lambda: not list(self.shared.glob(".reliefshare-*.part")), "browser cancel cleanup")
         self.assertEqual(self.transfers()[0]["status"], "cancelled")
 

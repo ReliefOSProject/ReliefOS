@@ -3,14 +3,13 @@
 # This file is distributed under the same license as the ReliefOS project.
 # FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
 #
-#, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: ReliefOS 5.4.1\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
 "POT-Creation-Date: 2026-12-27 11:01+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"PO-Revision-Date: 2026-12-27 00:00+0000\n"
+"Last-Translator: ReliefOS contributors\n"
 "Language: ja\n"
 "Language-Team: ja <LL@li.org>\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
@@ -80,4 +79,3 @@ msgstr ""
 "スマートフォンが接続できない場合は、選択したインターフェースのアドレス、スマートフォンのネットワーク、ルーターのクライアント分離、ファイアウォールのポート規則を確認します。アドレスやネットワークが変わった場合は共有を再開して新しい"
 " QR コードを読み取ります。127.0.0.1 "
 "は同じコンピューターからのアクセス用です。ディスク容量不足や書き込み不可の場合はデスクトップの転送記録にあるエラー番号を確認し、原因を解消して再試行してください。"
-

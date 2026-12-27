@@ -36,14 +36,14 @@ std::string size_text(uint64_t bytes)
     return result;
 }
 
-const char *status_text(reliefshare::Status state)
+const char *status_text(reliefshare::TransferStatus state)
 {
     switch (state) {
-    case reliefshare::Status::Active: return T("Transferring");
-    case reliefshare::Status::Finishing: return T("Saving");
-    case reliefshare::Status::Complete: return T("Complete");
-    case reliefshare::Status::Cancelled: return T("Cancelled");
-    case reliefshare::Status::Failed: return T("Failed");
+    case reliefshare::TransferStatus::Active: return T("Transferring");
+    case reliefshare::TransferStatus::Finishing: return T("Saving");
+    case reliefshare::TransferStatus::Complete: return T("Complete");
+    case reliefshare::TransferStatus::Cancelled: return T("Cancelled");
+    case reliefshare::TransferStatus::Failed: return T("Failed");
     }
     return T("Failed");
 }
@@ -123,7 +123,7 @@ public:
             case 1: label = entry.upload ? T("Receive") : T("Send"); break;
             case 2: {
                 double fraction = entry.total ? static_cast<double>(entry.bytes) / entry.total :
-                    entry.status == reliefshare::Status::Complete ? 1 : 0;
+                    entry.status == reliefshare::TransferStatus::Complete ? 1 : 0;
                 fl_color(fl_rgb_color(235, 240, 248));
                 fl_rectf(x + 7, y + 7, w - 14, h - 14);
                 fl_color(fl_rgb_color(183, 211, 249));
@@ -246,7 +246,7 @@ class App {
         for (size_t i = 0; i < table_->entries.size(); ++i) {
             if (table_->entries[i].id == selected) {
                 table_->select_row(static_cast<int>(i));
-                cancellable = table_->entries[i].status == reliefshare::Status::Active;
+                cancellable = table_->entries[i].status == reliefshare::TransferStatus::Active;
             }
         }
         if (cancellable && !busy_) cancel_->activate(); else cancel_->deactivate();
