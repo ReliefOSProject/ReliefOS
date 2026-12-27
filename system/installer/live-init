@@ -84,10 +84,13 @@ tar --zstd --numeric-owner --xattrs --xattrs-include='*' --no-acls \
 cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
 [[ -x /sysroot/usr/lib/systemd/systemd ]]
 # Keep the running splash and move it to the new root before switch_root
-# deletes the initramfs. The PID file survives in /run.
+# deletes the initramfs. The handoff file survives in /run.
 if [[ $splash_started == 1 ]]; then
     timeout -k 1 5 plymouth update --status=reliefos-switch-root || :
-    timeout -k 1 5 plymouth update-root-fs --new-root-dir=/sysroot || {
+    {
+        timeout -k 1 5 plymouth update-root-fs --new-root-dir=/sysroot &&
+            : > /run/reliefos-plymouth-handoff
+    } || {
         status=$?
         stop_splash
         printf 'ReliefOS live boot: Plymouth could not switch root (status %s)\n' "$status" >&2

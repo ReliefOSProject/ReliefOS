@@ -490,8 +490,9 @@ systemctl() {
         self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
         self.assertLess(init.index("-xpf /run/reliefosmedia/install/live.tzst"),
                         init.index("plymouth update-root-fs --new-root-dir=/sysroot"))
-        self.assertLess(init.index("plymouth update-root-fs --new-root-dir=/sysroot"),
-                        init.index("exec switch_root /sysroot"))
+        handoff = init.index(": > /run/reliefos-plymouth-handoff")
+        self.assertLess(init.index("plymouth update-root-fs --new-root-dir=/sysroot"), handoff)
+        self.assertLess(handoff, init.index("exec switch_root /sysroot"))
         self.assertIn('trap - ERR\n    stop_splash\n', init)
 
     def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
@@ -519,6 +520,7 @@ systemctl() {
                 self.assertIn("--no-boot-log", config)
                 self.assertNotIn("@MODE@", config)
                 if unit == "start":
+                    self.assertIn("ConditionPathExists=!/run/reliefos-plymouth-handoff", config)
                     self.assertIn("--subsystem-match=graphics --subsystem-match=drm", config)
                     self.assertNotIn("--settle", config)
 
