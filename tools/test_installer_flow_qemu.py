@@ -339,6 +339,8 @@ def select_role(probe, scratch, partition, role):
     browser = probe.partition_browser_box()
     probe.click(*visible_text_point(probe, f"locate-{partition}",
                                     browser, partition))
+    # The cursor must not obscure the selected row during OCR verification.
+    probe.move(probe.width - 10, 10)
     deadline = time.monotonic() + 8
     while True:
         try:
