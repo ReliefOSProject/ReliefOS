@@ -119,6 +119,8 @@ def boot(output, disk, iso=None, *, smp=2, firmware="uefi", accel="auto", firmwa
 
 
 def next_page(probe, expected_page=None):
+    from test_installer_responsiveness import CONTENT_BACKGROUND
+
     if expected_page is None:
         enable_geometry = getattr(probe, "enable_installer_geometry", None)
         if enable_geometry is None:
@@ -136,6 +138,10 @@ def next_page(probe, expected_page=None):
     while time.monotonic() < deadline:
         frame = probe.frame(f"after-next-{expected_page}")
         after = probe.visible_page(frame)
+        if after is not None:
+            x1, y1, _, _ = probe.footer_button_box(previous=True)
+            if frame.getpixel((x1 + 6, y1 + 6)) == CONTENT_BACKGROUND:
+                continue
         if expected_page is not None and after == expected_page:
             return
         if after is not None and after != before and expected_page is None:
@@ -149,6 +155,8 @@ def next_page(probe, expected_page=None):
 
 
 def previous_page(probe, expected_page=None):
+    from test_installer_responsiveness import CONTENT_BACKGROUND
+
     if expected_page is None:
         enable_geometry = getattr(probe, "enable_installer_geometry", None)
         if enable_geometry is None:
@@ -163,6 +171,10 @@ def previous_page(probe, expected_page=None):
     while time.monotonic() < deadline:
         frame = probe.frame(f"after-previous-{expected_page}")
         after = probe.visible_page(frame)
+        if after is not None:
+            x1, y1, _, _ = probe.footer_button_box(previous=True)
+            if frame.getpixel((x1 + 6, y1 + 6)) == CONTENT_BACKGROUND:
+                continue
         if expected_page is not None and after == expected_page:
             return
         if after is not None and after != before and expected_page is None:

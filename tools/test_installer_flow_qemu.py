@@ -315,7 +315,7 @@ def choose_desktop(probe, index):
     probe.key("ret")
     probe.move(probe.width - 10, 10)
     wait_content(probe, f"desktop-{index}", (5, 160, probe.content_width - 20, 181),
-                 ("default", "experimental", "only")[index])
+                 ("default", "experimental", "Console")[index], psm=13)
 
 
 def set_field(probe, location, value):
@@ -489,7 +489,7 @@ def review_manual(probe, serial, process, scratch, timeout, *, small_window=Fals
     previous_page(probe, 6)
     wait_content(probe, "manual-roles-retained", probe.partition_browser_box(), "[root]", "[ESP]")
     next_page(probe, 11)
-    wait_content(probe, "desktop-retained", (5, 160, probe.content_width - 20, 181), "only")
+    wait_content(probe, "desktop-retained", (5, 160, probe.content_width - 20, 181), "Console", psm=13)
     choose_desktop(probe, 0)
     assert_unchecked(probe, probe.swap_indicator_point(), "swap-default-disabled")
     next_page(probe, 7)
