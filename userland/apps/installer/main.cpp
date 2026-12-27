@@ -40,6 +40,7 @@ extern "C" {
 #include "install_ops.h"
 #include "installer_capacity.h"
 #include "installer_partitions.h"
+#include "installer_swap.h"
 #include "installer_timezone.h"
 #include "installer_timezone_choice.h"
 #include "installer_tty.h"
