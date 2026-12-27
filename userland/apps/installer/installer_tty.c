@@ -8,6 +8,7 @@
 #include "installer_tui.h"
 #include "installer_partitions.h"
 #include "installer_capacity.h"
+#include "installer_swap.h"
 #include "installer_timezone.h"
 #include "install_ops.h"
 #include "../locale_settings.h"
@@ -248,7 +249,7 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_text(&view, T("Use Tab and the arrow keys to select controls. F3 continues and F2 returns to the previous step."));
             break;
         case INSTALLER_PAGE_DISK:
-            tui_text(&view, T("Choose the installation disk. The next steps let you erase it or select partitions for coexistence."));
+            tui_text(&view, T("Select an internal disk or a separate USB drive. The next steps configure its partitions."));
             if (!*context->disk_count) tui_text(&view, T("No disks were found"));
             for (uint32_t i = 0; i < *context->disk_count; ++i) {
                 context->format_disk_line(text, sizeof(text), &context->disks[i]);
@@ -288,7 +289,13 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_compact_radio(&view, T("IceWM (default)"), &desktop, INSTALLER_DESKTOP_ICEWM);
             tui_compact_radio(&view, T("XFCE (experimental)"), &desktop, INSTALLER_DESKTOP_XFCE);
             tui_compact_radio(&view, T("Console only"), &desktop, INSTALLER_DESKTOP_CONSOLE);
-            tui_check(&view, T("Create a swapfile"), &swap);
+            if (*context->selected_disk >= 0 &&
+                (uint32_t)*context->selected_disk < *context->disk_count &&
+                installer_storage_is_usb(context->disks[*context->selected_disk].path) > 0) {
+                swap = 0;
+                context->setup->swap_enabled = false;
+                tui_text(&view, T("USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."));
+            } else tui_check(&view, T("Create a swapfile"), &swap);
             tui_check(&view, T("Install XJ380Layer"), &xj380layer);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);
             snprintf(text, sizeof(text), "%s: %s", T("Time zone"), zones[selected_timezone].label);

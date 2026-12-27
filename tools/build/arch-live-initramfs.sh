@@ -38,11 +38,12 @@ done < <(find "$modules" -type f \( \
     -name '*.ko' -o -name '*.ko.zst' -o -name '*.ko.xz' -o -name '*.ko.gz' -o \
     -name 'modules.*' \) -print0)
 # Use the packaged initrd helper for the theme, renderers, fonts and libraries.
-# The early framebuffer uses VT input. Systemd units and XKB stay in the live root.
+# Keep upstream keyboard-data selection, including XKB data for current Plymouth.
+# The early framebuffer uses VT input. Systemd units stay in the live root.
 chroot "$root" /usr/bin/env \
     PLYMOUTH_THEME_NAME=reliefos PLYMOUTH_POLICYDIR=/usr/share/reliefos/plymouth \
     SYSTEMD_UNIT_DIR=/dev/null /usr/lib/plymouth/plymouth-populate-initrd \
-    --targetdir "$stage" --x11-directory /dev/null
+    --targetdir "$stage"
 # This daemon starts only with /dev/fb0. In Plymouth's non-udev mode a
 # failed DRM probe otherwise leaves its device path set for the fbdev plugin.
 rm -f -- "$root$stage/usr/lib/plymouth/renderers/drm.so"
@@ -58,7 +59,8 @@ chroot "$root$stage" /usr/bin/bash -c '
         }
     done
 ' bash /usr/bin/{plymouth,plymouthd} /usr/lib/plymouth/{script,label-freetype,renderers/frame-buffer}.so \
-    /usr/share/fonts/Plymouth-monospace.ttf /usr/share/plymouth/themes/reliefos/{reliefos.script,logo.png,progress.png}
+    /usr/share/fonts/Plymouth-monospace.ttf /usr/share/plymouth/themes/reliefos/{reliefos.script,logo.png,progress.png} \
+    /usr/share/X11/xkb/rules/evdev /usr/share/X11/xkb/symbols/us
 install -m755 "$source_root/system/installer/live-init" "$root$stage/init"
 install -Dm755 "$source_root/system/installer/installer-session" \
     "$root$stage/usr/libexec/reliefos/installer-session"

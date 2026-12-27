@@ -11,6 +11,8 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
+#include <sys/sysmacros.h>
 #include <sys/wait.h>
 #include <linux/fs.h>
 #include <mntent.h>
@@ -742,6 +744,25 @@ int reliefos_block_get_info(const char *path, struct reliefos_block_disk_info *o
     block_copy(out->path, sizeof(out->path), path);
     if (block_disk_index(path, &index) == 0) out->id = index;
     block_copy(out->name, sizeof(out->name), "Block Disk");
+    struct stat device;
+    if (!fstat(fd, &device) && S_ISBLK(device.st_mode)) {
+        char sysfs[128], model[96];
+        snprintf(sysfs, sizeof(sysfs), "/sys/dev/block/%u:%u/device/model",
+            major(device.st_rdev), minor(device.st_rdev));
+        FILE *file = fopen(sysfs, "r");
+        if (file) {
+            if (fgets(model, sizeof(model), file)) {
+                size_t used = 0;
+                for (const unsigned char *p = (const unsigned char *)model;
+                     *p && used + 1 < sizeof(out->name); ++p)
+                    if (*p >= ' ' && *p <= '~') out->name[used++] = (char)*p;
+                while (used && out->name[used - 1] == ' ') --used;
+                out->name[used] = 0;
+                if (!used) block_copy(out->name, sizeof(out->name), "Block Disk");
+            }
+            fclose(file);
+        }
+    }
     (void)close(fd);
     return 0;
 }

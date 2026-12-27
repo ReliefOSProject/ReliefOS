@@ -284,3 +284,10 @@ int main(int argc, char **argv)
     puts("PASS ncurses UTF-8 editing, password masking, navigation, resize and worker result/abnormal exit");
     return 0;
 }
+
+/* Transport topology is exercised separately with real sysfs-style links. */
+int installer_storage_is_usb(const char *path)
+{
+    (void)path;
+    return getenv("INSTALLER_TEST_USB") != NULL;
+}

@@ -23,16 +23,17 @@ trap 'emergency "$?" "$BASH_COMMAND"' ERR
 
 start_splash() {
     local cmdline status
-    [[ -c /dev/fb0 && -c /dev/tty1 ]] || return 0
+    [[ $splash_started == 0 ]] || return 0
     read -r cmdline < /proc/cmdline || return 0
     case " $cmdline " in
         *" plymouth.enable=0 "*|*" rd.plymouth=0 "*|*" nosplash "*|*" reliefos.installer=tty "*) return 0 ;;
     esac
     case " $cmdline " in
-        *" plymouth.graphical "*) ;;
+        *" plymouth.graphical "*|*" splash "*) ;;
         *) return 0 ;;
     esac
 
+    [[ -c /dev/fb0 && -c /dev/tty1 ]] || return 0
     # devtmpfs already exposes the boot framebuffer. Use it before udev
     # starts. The regular Plymouth unit can still handle late devices.
     splash_started=1
@@ -41,7 +42,7 @@ start_splash() {
     # Follow upstream's synchronous startup sequence. Theme initialization
     # must finish before the client reports that the splash is ready.
     if install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults &&
-        plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
+        XKB_CONFIG_ROOT=/usr/share/X11/xkb plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
         --kernel-command-line="$cmdline plymouth.ignore-udev" &&
         plymouth show-splash; then
         return 0
@@ -108,6 +109,10 @@ if [[ -d /usr/lib/modules/$(uname -r) ]]; then
         if modprobe --show-depends "$driver" >/dev/null 2>&1; then modprobe "$driver"; fi
     done
 fi
+# A modular controller may publish the framebuffer after the first attempt.
+# Retry at the readiness boundary without delaying boot or replacing a daemon.
+start_splash
+printf 'splash_started=%s\n' "$splash_started" > /run/reliefos-plymouth-early.log
 live_progress 15 'Finding the installation medium...'
 /usr/libexec/reliefos/installer-session --mount-media
 live_progress 25 'Mounting SquashFS system image...'

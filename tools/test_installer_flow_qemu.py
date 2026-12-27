@@ -627,7 +627,7 @@ def verify_boot(scratch, options, timeout):
 def execute(args):
     args.output.mkdir(parents=True, exist_ok=False)
     options = {"accel": args.accel, "firmware": args.firmware,
-               "firmware_image": args.firmware_image}
+               "firmware_image": args.firmware_image, "target_bus": args.target_bus}
     results = {}
     if args.case in ("all", "no-write"):
         scratch = ScratchDisk(args.output / "no-write")
@@ -849,6 +849,7 @@ def main():
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
     parser.add_argument("--firmware", choices=("bios", "uefi"), default="uefi")
     parser.add_argument("--boot-firmware", choices=("bios", "uefi", "both"))
+    parser.add_argument("--target-bus", choices=("ahci", "usb"), default="ahci")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--install-timeout", type=float, default=2400)

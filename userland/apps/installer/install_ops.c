@@ -266,8 +266,11 @@ void format_disk_line(char *buf, uint32_t cap,
         copy_text(buf, cap, "");
         return;
     }
-    installer_model_format_disk_line(buf, cap, disk->id, disk->name,
+    char description[128];
+    installer_model_format_disk_line(description, sizeof(description), disk->id, disk->name,
                                     disk->sector_count, disk->sector_size);
+    snprintf(buf, cap, "%s  %s%s", disk->path,
+        installer_storage_is_usb(disk->path) > 0 ? "[USB]  " : "", description);
 }
 
 static int partition_at_selection(struct reliefos_block_partition **out)
@@ -331,6 +334,8 @@ int installer_partition_select_disk(int32_t index)
         (partition_draft.loaded && !strcmp(partition_draft.disk.path, disks[index].path))))
         return partition_draft_error;
     selected_disk = index;
+    if (index >= 0 && installer_storage_is_usb(disks[index].path) > 0)
+        setup.swap_enabled = false;
     installer_partition_reset();
     return partition_draft_error;
 }

@@ -65,7 +65,7 @@ class Probe(WindowProbe):
 
 
 @contextmanager
-def boot(output, disk, iso=None, *, smp=2, firmware="uefi", accel="auto", firmware_image=None):
+def boot(output, disk, iso=None, *, smp=2, firmware="uefi", accel="auto", firmware_image=None, target_bus="ahci"):
     output.mkdir(parents=True, exist_ok=True)
     serial = output / "serial.log"
     qmp = ROOT.parent / f".reliefos-inst-{uuid.uuid4().hex[:12]}.sock"
@@ -73,10 +73,16 @@ def boot(output, disk, iso=None, *, smp=2, firmware="uefi", accel="auto", firmwa
                "-m", "4096", "-smp", str(smp),
                *firmware_arguments(firmware, firmware_image),
                "-display", "none", "-serial", f"file:{serial}",
-               "-vga", "std", "-device", "qemu-xhci", "-device", "usb-tablet",
+               "-vga", "std", "-device", "qemu-xhci,id=installer-xhci", "-device", "usb-tablet",
                "-nic", "none",
-               "-drive", f"file={disk},format=raw,if=ide",
                "-qmp", f"unix:{qmp},server=on,wait=off", "-no-reboot", "-no-shutdown"]
+    if target_bus == "usb":
+        command += ["-drive", f"file={disk},format=raw,if=none,id=target-usb",
+                    "-device", "usb-storage,drive=target-usb,bus=installer-xhci.0,bootindex=2,removable=on"]
+    elif target_bus == "ahci":
+        command += ["-drive", f"file={disk},format=raw,if=ide"]
+    else:
+        raise ValueError(f"Unsupported installation target bus: {target_bus}")
     # An installed disk has its own EFI loader. Give the optical device an
     # explicit firmware priority so update tests actually boot the installer.
     command += (["-drive", f"file={iso},format=raw,media=cdrom,if=none,id=installer-cd",

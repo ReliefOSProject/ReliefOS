@@ -611,7 +611,7 @@ static void bootloader_install_changed(Fl_Widget *, void *);
 static void build_disk_page(void)
 {
     make_heading(T("Select Installation Disk"), 20);
-    make_label(T("Select the target. The disk layout is configured in the following steps."),
+    make_label(T("Select an internal disk or a separate USB drive. The next steps configure its partitions."),
         CONTENT_X, 62, CONTENT_W, 48, 14, 1);
     make_button(T("Refresh"), CONTENT_X + CONTENT_W - 130, 112, 130, 30, refresh_pressed, nullptr);
     disk_browser = new Fl_Hold_Browser(CONTENT_X, 154, CONTENT_W, CONTENT_H - 248);
@@ -1142,10 +1142,14 @@ static void build_system_page(void)
         snprintf(swap_size_text, sizeof(swap_size_text), "%llu", (unsigned long long)setup.swap_size_mib);
         swap_size_initialized = 1;
     }
+    const bool usb_target = selected_disk >= 0 && (uint32_t)selected_disk < disk_count &&
+        installer_storage_is_usb(disks[selected_disk].path) > 0;
+    if (usb_target) setup.swap_enabled = false;
     const int option_width = CONTENT_W / 2;
     auto *swap = new Fl_Check_Button(CONTENT_X, 268, option_width, 32, T("Create a swapfile"));
     swap->value(setup.swap_enabled);
     swap->callback(swap_install_changed);
+    if (usb_target) swap->deactivate();
     reliefos_fltk::style(swap);
     auto *xj380layer = new Fl_Check_Button(CONTENT_X + option_width, 268, CONTENT_W - option_width, 32,
         T("Install XJ380Layer"));
@@ -1162,7 +1166,8 @@ static void build_system_page(void)
     swap_size_input->callback(swap_size_changed);
     if (!setup.swap_enabled) swap_size_input->deactivate();
     reliefos_fltk::style(swap_size_input);
-    make_label(T("Swap uses space on the system partition and requires a supported AHCI, NVMe, or VirtIO-Block disk. Enter a valid whole number of MiB."),
+    make_label(usb_target ? T("USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage.")
+        : T("Swap uses space on the system partition and requires a supported AHCI, NVMe, or VirtIO-Block disk. Enter a valid whole number of MiB."),
         CONTENT_X, 398, CONTENT_W, 54, 14, 1);
 }
 

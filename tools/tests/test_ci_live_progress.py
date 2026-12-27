@@ -55,6 +55,38 @@ extract_startup "$1" "$2"
         self.assertIn("display-message --text=Loading startup files... 80%", events)
         self.assertEqual(events.count("display-message"), 3)
 
+    def test_splash_policy_and_late_framebuffer_are_retryable(self):
+        cases = (("quiet splash", 1), ("plymouth.graphical", 1),
+                 ("quiet", 0), ("splash nosplash", 0),
+                 ("splash plymouth.enable=0", 0), ("splash rd.plymouth=0", 0),
+                 ("splash reliefos.installer=tty", 0))
+        for cmdline, expected in cases:
+            with self.subTest(cmdline=cmdline), tempfile.TemporaryDirectory() as temporary:
+                path = Path(temporary) / "cmdline"
+                path.write_text(cmdline + "\n")
+                functions = FUNCTIONS.replace("< /proc/cmdline", '< "$TEST_CMDLINE"').replace(
+                    "[[ -c /dev/fb0 && -c /dev/tty1 ]]", "[[ $devices_ready == 1 ]]")
+                script = functions + """
+trap - ERR
+install() { :; }
+plymouthd() { calls=$((calls + 1)); }
+plymouth() { calls=$((calls + 1)); }
+calls=0
+devices_ready=0
+start_splash
+printf 'before=%s\\n' "$splash_started"
+devices_ready=1
+start_splash
+start_splash
+printf 'after=%s calls=%s\\n' "$splash_started" "$calls"
+"""
+                result = subprocess.run(["bash", "-eu", "-c", script], capture_output=True,
+                                        text=True, timeout=10,
+                                        env={**os.environ, "TEST_CMDLINE": str(path)})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout,
+                                 f"before=0\n" f"after={expected} calls={expected * 2}\n")
+
     def test_input_failure_stops_boot(self):
         result, _ = self.extract(pv_status=41)
         self.assertEqual(result.returncode, 41, result.stderr)
