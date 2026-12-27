@@ -487,6 +487,9 @@ systemctl() {
 
     def test_live_splash_precedes_media_discovery_and_survives_root_switch(self):
         init = (ROOT / "system/installer/live-init").read_text()
+        staging = (ROOT / "tools/build/arch-live-initramfs.sh").read_text()
+        self.assertIn('install -m644 "$root/etc/os-release" "$root$stage/etc/initrd-release"', staging)
+        self.assertIn('ln -s initrd-release "$root$stage/etc/os-release"', staging)
         self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
         self.assertLess(init.index("-xpf /run/reliefosmedia/install/live.tzst"),
                         init.index("plymouth update-root-fs --new-root-dir=/sysroot"))

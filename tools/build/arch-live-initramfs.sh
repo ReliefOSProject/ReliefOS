@@ -62,6 +62,10 @@ install -m755 "$source_root/system/installer/live-init" "$root$stage/init"
 install -Dm755 "$source_root/system/installer/installer-session" \
     "$root$stage/usr/libexec/reliefos/installer-session"
 install -m644 "$root/etc/reliefos/live-image" "$root$stage/etc/reliefos/live-image"
+# Identify the early root using the standard initrd contract. Plymouth uses
+# this to preserve its daemon across systemd's root-filesystem transition.
+install -m644 "$root/etc/os-release" "$root$stage/etc/initrd-release"
+ln -s initrd-release "$root$stage/etc/os-release"
 printf 'root:x:0:0:root:/root:/bin/bash\n' > "$root$stage/etc/passwd"
 printf 'root:x:0:\n' > "$root$stage/etc/group"
 ln -s /proc/mounts "$root$stage/etc/mtab"
