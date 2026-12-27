@@ -8,6 +8,7 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -77,7 +78,9 @@ int main(int argc, char **argv)
     assert(!close(fd));
     struct timespec start, end;
     assert(!clock_gettime(CLOCK_MONOTONIC, &start));
-    int result = reliefos_block_format(argv[3], filesystem, "FORMATTEST");
+    int long_label = argc == 5 && argv[4][0] == 'l';
+    int result = reliefos_block_format(argv[3], filesystem,
+                                       long_label ? "12345678901234567" : "FORMATTEST");
     assert(!clock_gettime(CLOCK_MONOTONIC, &end));
     if (fail_sync) {
         assert(result == -EIO && sync_calls);
@@ -86,6 +89,14 @@ int main(int argc, char **argv)
         uint32_t found;
         assert(!reliefos_block_probe_filesystem(argv[3], &found));
         assert(found == filesystem);
+        if (long_label) {
+            char label[16];
+            fd = open(argv[3], O_RDONLY);
+            assert(fd >= 0);
+            assert(pread(fd, label, sizeof(label), 1024 + 120) == sizeof(label));
+            assert(!memcmp(label, "1234567890123456", sizeof(label)));
+            assert(!close(fd));
+        }
     }
     assert(!stat(argv[3], &st));
     double elapsed = end.tv_sec - start.tv_sec + (end.tv_nsec - start.tv_nsec) / 1e9;

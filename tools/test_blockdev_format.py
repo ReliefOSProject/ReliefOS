@@ -38,6 +38,7 @@ def main():
         compile_probe(binary, args.source)
         cases = [(name, 256, "") for name in FILESYSTEMS]
         cases += [("exfat", 256, mode) for mode in ("short", "fail-sync")]
+        cases += [(name, 256, "long-label") for name in ("ext2", "ext4")]
         if args.large:
             cases += [(name, size, "") for name in ("fat32", "ext4", "exfat")
                       for size in (128 * 1024, 1024 * 1024)]

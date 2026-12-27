@@ -1156,9 +1156,9 @@ static int block_run_formatter(int fd, const char *program, char *const args[])
 /** @brief Use e2fsprogs with an explicit, kernel-supported feature profile. */
 static int block_format_ext(int fd, uint32_t filesystem, const char *label)
 {
-    if (label && strlen(label) > 16) return -EINVAL;
     const int ext4 = filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4;
     const int ext3 = filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3;
+    if (ext3 && label && strlen(label) > 16) return -EINVAL;
     char path[48];
     int n = snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
     if (n < 0 || (size_t)n >= sizeof(path)) return -EOVERFLOW;
