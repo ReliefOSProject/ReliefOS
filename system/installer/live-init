@@ -38,10 +38,12 @@ start_splash() {
     splash_started=1
     # The real-root start unit is skipped after a successful handoff. Carry
     # its distribution policy in /run for later shutdown/reboot daemons too.
+    # Follow upstream's synchronous startup sequence. Theme initialization
+    # must finish before the client reports that the splash is ready.
     if install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults &&
-        timeout -k 1 5 plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
+        plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
         --kernel-command-line="$cmdline plymouth.ignore-udev" &&
-        timeout -k 1 5 plymouth show-splash; then
+        plymouth show-splash; then
         return 0
     else
         status=$?
@@ -89,9 +91,9 @@ cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
 # Keep the running splash and move it to the new root before switch_root
 # deletes the initramfs. The handoff file survives in /run.
 if [[ $splash_started == 1 ]]; then
-    timeout -k 1 5 plymouth update --status=reliefos-switch-root || :
+    plymouth update --status=reliefos-switch-root || :
     {
-        timeout -k 1 5 plymouth update-root-fs --new-root-dir=/sysroot &&
+        plymouth update-root-fs --new-root-dir=/sysroot &&
             : > /run/reliefos-plymouth-handoff
     } || {
         status=$?

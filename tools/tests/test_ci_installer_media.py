@@ -492,7 +492,7 @@ systemctl() {
         self.assertIn('ln -s initrd-release "$root$stage/etc/os-release"', staging)
         self.assertIn("/usr/bin/install", staging)
         self.assertLess(init.index("install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults"),
-                        init.index("timeout -k 1 5 plymouthd"))
+                        init.index("plymouthd --mode=boot"))
         self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
         self.assertLess(init.index("-xpf /run/reliefosmedia/install/live.tzst"),
                         init.index("plymouth update-root-fs --new-root-dir=/sysroot"))
@@ -500,6 +500,42 @@ systemctl() {
         self.assertLess(init.index("plymouth update-root-fs --new-root-dir=/sysroot"), handoff)
         self.assertLess(handoff, init.index("exec switch_root /sysroot"))
         self.assertIn('trap - ERR\n    stop_splash\n', init)
+
+    def test_live_splash_waits_for_daemon_initialization(self):
+        init = (ROOT / "system/installer/live-init").read_text()
+        with tempfile.TemporaryDirectory(prefix="live-plymouth-start-") as temporary:
+            work = Path(temporary)
+            commands = work / "commands"
+            commands.mkdir()
+            cmdline = work / "cmdline"
+            cmdline.write_text("quiet splash plymouth.graphical\n")
+            calls = work / "calls"
+            for name, content in {
+                "install": "#!/bin/bash\nexit 0\n",
+                "plymouthd": '#!/bin/bash\nsleep 6\nprintf "daemon-ready\\n" >> "$PLYMOUTH_TEST_STATE"\n',
+                "plymouth": '#!/bin/bash\nif [[ $1 == show-splash ]]; then sleep 6; fi\n'
+                            'printf "%s\\n" "$*" >> "$PLYMOUTH_TEST_STATE"\n',
+            }.items():
+                command = commands / name
+                command.write_text(content)
+                command.chmod(0o755)
+            functions = []
+            for name in ("stop_splash", "start_splash"):
+                body = init.split(name + "() {", 1)[1].split("\n}\n", 1)[0]
+                functions.append(name + "() {" + body + "\n}\n")
+            source = "\n".join(functions).replace(
+                "[[ -c /dev/fb0 && -c /dev/tty1 ]]", "[[ -c /dev/null ]]"
+            ).replace("< /proc/cmdline", '< "$PLYMOUTH_TEST_CMDLINE"')
+            result = subprocess.run(
+                ["bash", "-eu", "-c", source + '\nsplash_started=0\nstart_splash\nprintf "%s\\n" "$splash_started"\n'],
+                capture_output=True, text=True, timeout=30, env={
+                    **os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"],
+                    "PLYMOUTH_TEST_STATE": str(calls), "PLYMOUTH_TEST_CMDLINE": str(cmdline),
+                },
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "1\n")
+            self.assertEqual(calls.read_text().splitlines(), ["daemon-ready", "show-splash"])
 
     def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
         with tempfile.TemporaryDirectory() as temporary:
