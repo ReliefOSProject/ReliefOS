@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefShare
+GenericName=Local File Transfer
+GenericName[zh_CN]=局域网文件互传
+GenericName[ja_JP]=ローカルファイル転送
+Comment=Share files with a phone using a private QR code
+Comment[zh_CN]=通过私人二维码与手机互传文件
+Comment[ja_JP]=プライベートQRコードでスマートフォンとファイルを共有
+Exec=reliefshare
+Icon=reliefos-reliefshare
+Terminal=false
+Categories=Network;FileTransfer;
+StartupWMClass=reliefos-reliefshare

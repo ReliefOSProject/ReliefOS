@@ -1,0 +1,207 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr ""
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr ""
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:310
+msgid "Cancel selected transfer"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:45
+msgid "Cancelled"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:271
+msgid "Choose a shared folder"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:268
+msgid "Choose folder..."
+msgstr ""
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:44
+msgid "Complete"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:289
+msgid "Connect your phone to the same local network, then scan the QR code in its browser."
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:294
+msgid "Copy private link"
+msgstr ""
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr ""
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr ""
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "Direction"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:46
+msgid "Failed"
+msgstr ""
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "File"
+msgstr ""
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr ""
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr ""
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr ""
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:274
+msgid "Network interface"
+msgstr ""
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr ""
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr ""
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr ""
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:171
+msgid "Please wait..."
+msgstr ""
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:299
+msgid "Private link copied"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "Progress"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:123
+msgid "Receive"
+msgstr ""
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:43
+msgid "Saving"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:284
+msgid "Scan with your phone"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:123
+msgid "Send"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:258
+msgid "Shared folder"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:228
+msgid "Sharing could not start"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:230
+msgid "Sharing is active"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:234
+msgid "Sharing is stopped"
+msgstr ""
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr ""
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:171
+msgid "Start sharing"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:69
+msgid "Start sharing to display\na QR code."
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:207
+msgid "Starting sharing..."
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "Status"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:171
+msgid "Stop sharing"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:187
+msgid "Stopping sharing..."
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:42
+msgid "Transferring"
+msgstr ""
+
+#: userland/apps/reliefshare/main.cpp:302
+msgid "Use a trusted network. Files are transferred over HTTP. A new private link is created each time sharing starts."
+msgstr ""
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr ""

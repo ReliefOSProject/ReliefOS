@@ -47,3 +47,4 @@ test-reliefword-pdf.sh
 test-x11-terminal-launch.sh
 test-xdg-shortcuts.sh
 test-xorg-wrapper.sh
+test-reliefshare.sh

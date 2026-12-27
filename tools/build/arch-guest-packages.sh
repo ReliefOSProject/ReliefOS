@@ -38,7 +38,7 @@ reliefos_guest_packages() {
             ;;
         installer)
             reliefos_application_packages installer || return
-            local_packages+=(reliefos-st reliefos-fileman reliefos-taskmgr reliefos-network-controller
+            local_packages+=(reliefos-st reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-network-controller
                 xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
             official_packages+=(core/bash core/coreutils core/pacman core/less extra/busybox extra/strace extra/squashfuse extra/pv)
             # FLTK creates core X11 cursors from the cursor font. TTF fonts
