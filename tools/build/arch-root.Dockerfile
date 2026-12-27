@@ -26,3 +26,6 @@ RUN pacman -Syu --noconfirm --needed fuse3 && pacman -Scc --noconfirm
 
 # The live installer keeps its large runtime on read-only SquashFS media.
 RUN pacman -Syu --noconfirm --needed squashfs-tools && pacman -Scc --noconfirm
+
+# ReliefShare uses upstream HTTP and QR encoders from signed packages.
+RUN pacman -Syu --noconfirm --needed libmicrohttpd qrencode && pacman -Scc --noconfirm

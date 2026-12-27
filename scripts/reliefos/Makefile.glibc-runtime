@@ -13,8 +13,8 @@ GLIBC_RUNTIME_DEPENDENCIES += fltk libx11
 endif
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
 GLIBC_RUNTIME_DEPENDENCIES += pacman glib2 sqlite cairo freetype2 pango ffmpeg alsa-lib libcups
-GLIBC_RUNTIME_DEPENDENCIES += libarchive libxml2
-GLIBC_RUNTIME_PC_MODULES += libarchive libxml-2.0
+GLIBC_RUNTIME_DEPENDENCIES += libarchive libxml2 libmicrohttpd qrencode
+GLIBC_RUNTIME_PC_MODULES += libarchive libxml-2.0 libmicrohttpd libqrencode
 endif
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_RUNTIME_DEPENDENCIES += ncurses
@@ -141,6 +141,7 @@ USERLAND_CXX_FLAGS := $(filter-out -std=%,$(USERLAND_FLAGS)) -std=c++17 \
 	-fno-exceptions -fno-rtti -I$(RELIEFOS_SRC)/userland/apps $(GLIBC_APPS_FLTK_CFLAGS)
 USERLAND_CXX_EXTRA_fileman := $(GLIBC_GIO_CFLAGS)
 USERLAND_CXX_EXTRA_taskmgr := $(GLIBC_GIO_CFLAGS)
+USERLAND_CXX_EXTRA_reliefshare := $(shell pkg-config --cflags libmicrohttpd libqrencode)
 USERLAND_CXX_EXTRA_reliefword := $(GLIBC_WORD_PDF_CFLAGS)
 USERLAND_CXX_EXTRA_reliefexcel := $(GLIBC_WORD_PDF_CFLAGS)
 USERLAND_CXX_EXTRA_reliefppt := $(GLIBC_WORD_PDF_CFLAGS)
@@ -148,6 +149,7 @@ USERLAND_EXTRA_doom := -I$(RELIEFOS_SRC)/third_party/doomgeneric/doomgeneric -I$
 USERLAND_EXTRA_reliefplayer := $(GLIBC_FFMPEG_CFLAGS) -I$(RELIEFOS_SRC)/third_party/minimp3
 RELIEFMATH_WORKER_FLAGS := $(USERLAND_CXX_FLAGS) $(GLIBC_MATH_CFLAGS)
 export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX_EXTRA_taskmgr
+export USERLAND_CXX_EXTRA_reliefshare
 export USERLAND_CXX_EXTRA_reliefword USERLAND_CXX_EXTRA_reliefexcel USERLAND_CXX_EXTRA_reliefppt
 export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
 
@@ -156,6 +158,7 @@ GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" && $$5 != "submodule" {prin
 GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_reliefdriver := -pthread
+GLIBC_APP_LIBS_reliefshare := -lmicrohttpd -lqrencode -pthread
 GLIBC_APP_LIBS_soundctl := -lasound -lm
 GLIBC_APP_LIBS_installer := -lncursesw
 GLIBC_APP_LIBS_reliefpackages := -lalpm

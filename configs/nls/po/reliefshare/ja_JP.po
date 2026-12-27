@@ -1,0 +1,231 @@
+# Japanese (Japan) translations for ReliefOS ReliefShare.
+# Copyright (C) 2026 ReliefOS contributors
+# This file is distributed under the same license as the ReliefOS ReliefShare project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS ReliefShare 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-27 11:01+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: ja_JP\n"
+"Language-Team: ja_JP <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr "お気に入りに追加"
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr "すべてのファイル (*)"
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: userland/apps/reliefshare/main.cpp:310
+msgid "Cancel selected transfer"
+msgstr "選択した転送をキャンセル"
+
+#: userland/apps/reliefshare/main.cpp:45
+msgid "Cancelled"
+msgstr "キャンセル済み"
+
+#: userland/apps/reliefshare/main.cpp:271
+msgid "Choose a shared folder"
+msgstr "共有フォルダーを選択"
+
+#: userland/apps/reliefshare/main.cpp:268
+msgid "Choose folder..."
+msgstr "フォルダーを選択…"
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr "閉じる"
+
+#: userland/apps/reliefshare/main.cpp:44
+msgid "Complete"
+msgstr "完了"
+
+#: userland/apps/reliefshare/main.cpp:289
+msgid "Connect your phone to the same local network, then scan the QR code in its browser."
+msgstr "スマートフォンを同じローカルネットワークに接続し、ブラウザーで QR コードを読み取ってください。"
+
+#: userland/apps/reliefshare/main.cpp:294
+msgid "Copy private link"
+msgstr "専用リンクをコピー"
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr "画像をデコードできません"
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr "新しいフォルダーを作成"
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr "カスタムフィルター"
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "Direction"
+msgstr "方向"
+
+#: userland/apps/reliefshare/main.cpp:46
+msgid "Failed"
+msgstr "失敗"
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr "お気に入り"
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "File"
+msgstr "ファイル"
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr "ファイルシステム"
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr "ファイル名:"
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr "入力が長すぎます"
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr "お気に入りの管理"
+
+#: userland/apps/reliefshare/main.cpp:274
+msgid "Network interface"
+msgstr "ネットワークインターフェース"
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr "新しいフォルダーを作成しますか?"
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr "いいえ"
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr "OK"
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr "既存のファイルを選択してください。"
+
+#: userland/apps/reliefshare/main.cpp:171
+msgid "Please wait..."
+msgstr "お待ちください…"
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr "プレビュー"
+
+#: userland/apps/reliefshare/main.cpp:299
+msgid "Private link copied"
+msgstr "専用リンクをコピーしました"
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "Progress"
+msgstr "進捗"
+
+#: userland/apps/reliefshare/main.cpp:123
+msgid "Receive"
+msgstr "受信"
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr "保存"
+
+#: userland/apps/reliefshare/main.cpp:43
+msgid "Saving"
+msgstr "保存中"
+
+#: userland/apps/reliefshare/main.cpp:284
+msgid "Scan with your phone"
+msgstr "スマートフォンで読み取る"
+
+#: userland/apps/reliefshare/main.cpp:123
+msgid "Send"
+msgstr "送信"
+
+#: userland/apps/reliefshare/main.cpp:258
+msgid "Shared folder"
+msgstr "共有フォルダー"
+
+#: userland/apps/reliefshare/main.cpp:228
+msgid "Sharing could not start"
+msgstr "共有を開始できませんでした"
+
+#: userland/apps/reliefshare/main.cpp:230
+msgid "Sharing is active"
+msgstr "共有中"
+
+#: userland/apps/reliefshare/main.cpp:234
+msgid "Sharing is stopped"
+msgstr "共有は停止しています"
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr "隠しファイルを表示"
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr "表示:"
+
+#: userland/apps/reliefshare/main.cpp:171
+msgid "Start sharing"
+msgstr "共有を開始"
+
+#: userland/apps/reliefshare/main.cpp:69
+msgid ""
+"Start sharing to display\n"
+"a QR code."
+msgstr ""
+"共有を開始すると\n"
+"QR コードが表示されます。"
+
+#: userland/apps/reliefshare/main.cpp:207
+msgid "Starting sharing..."
+msgstr "共有を開始しています…"
+
+#: userland/apps/reliefshare/main.cpp:117
+msgid "Status"
+msgstr "状態"
+
+#: userland/apps/reliefshare/main.cpp:171
+msgid "Stop sharing"
+msgstr "共有を停止"
+
+#: userland/apps/reliefshare/main.cpp:187
+msgid "Stopping sharing..."
+msgstr "共有を停止しています…"
+
+#: userland/apps/reliefshare/main.cpp:42
+msgid "Transferring"
+msgstr "転送中"
+
+#: userland/apps/reliefshare/main.cpp:302
+msgid ""
+"Use a trusted network. Files are transferred over HTTP. A new private link is created each time "
+"sharing starts."
+msgstr "信頼できるネットワークで使用してください。ファイルは HTTP で転送されます。共有を開始するたびに新しい専用リンクが作成されます。"
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr "はい"
+

@@ -348,6 +348,16 @@ def draw_icon(name: str) -> list[list[tuple[int, int, int, int]]]:
         line(c, 10, 11, 13, 11, GREEN)
         line(c, 11, 10, 13, 12, GREEN)
         line(c, 11, 12, 13, 10, GREEN)
+    elif name == "reliefshare":
+        fill(c, 2, 1, 7, 14, DARK)
+        fill(c, 3, 3, 5, 9, WHITE)
+        fill(c, 5, 13, 1, 1, LIGHT)
+        line(c, 7, 6, 14, 6, BLUE)
+        line(c, 12, 4, 14, 6, BLUE)
+        line(c, 12, 8, 14, 6, BLUE)
+        line(c, 7, 10, 14, 10, GREEN)
+        line(c, 7, 10, 9, 8, GREEN)
+        line(c, 7, 10, 9, 12, GREEN)
     elif name == "reliefdriver":
         fill(c, 2, 2, 12, 12, GREEN)
         rect(c, 2, 2, 12, 12, DARK)

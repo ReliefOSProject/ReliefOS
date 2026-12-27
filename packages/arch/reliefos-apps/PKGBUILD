@@ -14,7 +14,7 @@ license=('Apache-2.0')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
              'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman'
-             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2')
+             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2' 'libmicrohttpd' 'qrencode')
 options=('!debug' '!lto' '!strip')
 
 build() {
@@ -209,6 +209,12 @@ package_reliefos-reliefdriver() {
     install_app reliefdriver
     install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefdriver/reliefdriver-askpass" \
         "$pkgdir/usr/libexec/reliefos/reliefdriver-askpass"
+}
+
+package_reliefos-reliefshare() {
+    pkgdesc='ReliefOS local network file sharing with a phone browser'
+    depends+=('libmicrohttpd' 'qrencode')
+    install_app reliefshare
 }
 
 package_reliefos-diskmgr() {
