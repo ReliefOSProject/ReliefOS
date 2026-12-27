@@ -36,7 +36,10 @@ start_splash() {
     # devtmpfs already exposes the boot framebuffer. Use it before udev
     # starts. The regular Plymouth unit can still handle late devices.
     splash_started=1
-    if timeout -k 1 5 plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
+    # The real-root start unit is skipped after a successful handoff. Carry
+    # its distribution policy in /run for later shutdown/reboot daemons too.
+    if install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults &&
+        timeout -k 1 5 plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
         --kernel-command-line="$cmdline plymouth.ignore-udev" &&
         timeout -k 1 5 plymouth show-splash; then
         return 0

@@ -490,6 +490,9 @@ systemctl() {
         staging = (ROOT / "tools/build/arch-live-initramfs.sh").read_text()
         self.assertIn('install -m644 "$root/etc/os-release" "$root$stage/etc/initrd-release"', staging)
         self.assertIn('ln -s initrd-release "$root$stage/etc/os-release"', staging)
+        self.assertIn("/usr/bin/install", staging)
+        self.assertLess(init.index("install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults"),
+                        init.index("timeout -k 1 5 plymouthd"))
         self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
         self.assertLess(init.index("-xpf /run/reliefosmedia/install/live.tzst"),
                         init.index("plymouth update-root-fs --new-root-dir=/sysroot"))

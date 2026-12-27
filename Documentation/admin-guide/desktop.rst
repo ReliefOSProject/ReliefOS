@@ -166,6 +166,7 @@ XDM 停止时也会清理仍在运行的 Plymouth。
 安装介质的图形入口在 initramfs 中使用引导 framebuffer 显示动画，随后查找介质并解包启动文件。
 早期环境通过标准 ``/etc/initrd-release`` 标识身份，Plymouth 根据该标记保留跨根目录切换的进程，
 并通过官方 ``update-root-fs`` 命令交接到实际运行根。
+发行版主题配置写入 ``/run/plymouth/plymouthd.defaults`` 并随挂载一起交接，供后续关机和重启使用。
 动画在切换到 systemd 后继续显示，直到 Xorg 就绪。若早期 framebuffer 不可用，
 systemd 会在切换根目录后尝试启动 Plymouth。
 文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
