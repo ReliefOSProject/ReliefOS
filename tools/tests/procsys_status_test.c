@@ -41,6 +41,7 @@ FILE *fixture_fopen(const char *path, const char *mode);
 
 static unsigned cursor, offset, closes, handle_closes;
 static int current_file, missing_status, pidfd_missing, exited_after_read, elevated;
+static char task_state = 'R';
 int fixture_open(const char *path, int flags, ...)
 {
     (void)flags;
@@ -78,7 +79,10 @@ int fixture_poll(struct pollfd *fds, nfds_t count, int timeout)
 ssize_t fixture_read(int fd, void *buffer, size_t size)
 {
     assert(fd == 1);
-    const char *text = current_file == 1 ? "42 (test) R 1 1 1 0 -1 0 0 0 0 0 17 3 0 0 20 0 1 0 123 4096 1\n" :
+    char stat_text[256];
+    snprintf(stat_text, sizeof(stat_text),
+        "42 (test) %c 1 1 1 0 -1 0 0 0 0 0 17 3 0 0 20 0 1 0 123 4096 1\n", task_state);
+    const char *text = current_file == 1 ? stat_text :
         elevated ? "Name:\ttest\nUid:\t1001\t0\t0\t0\nVmRSS:\t1234 kB\n" :
                    "Name:\ttest\nUid:\t1001\t1001\t1001\t1001\nVmRSS:\t1234 kB\n";
     size_t length = strlen(text) - offset;
@@ -130,10 +134,21 @@ static void perf_snapshot(void)
     struct reliefos_perf_info perf;
     assert(!reliefos_perf_info(&perf));
     assert(perf.total_memory_kib == 4096 && perf.free_memory_kib == 456);
+    assert(perf.task_count == 1 && perf.running_tasks == 1 &&
+           perf.ready_tasks == 0 && perf.sleeping_tasks == 0);
     assert(perf.busy_ticks == 270 && perf.idle_ticks == 90);
     assert(perf.cpu_count == RELIEFOS_PERF_MAX_CPUS && perf.online_cpu_count == perf.cpu_count);
     assert(perf.cpus[perf.cpu_count - 1].busy_ticks == 270 &&
            perf.cpus[perf.cpu_count - 1].idle_ticks == 90);
+    task_state = 'S';
+    assert(!reliefos_perf_info(&perf));
+    assert(perf.task_count == 1 && perf.running_tasks == 0 &&
+           perf.ready_tasks == 0 && perf.sleeping_tasks == 1);
+    task_state = 'T';
+    assert(!reliefos_perf_info(&perf));
+    assert(perf.task_count == 1 && perf.running_tasks == 0 &&
+           perf.ready_tasks == 0 && perf.sleeping_tasks == 0);
+    task_state = 'R';
     strcpy(perf_cpus, "cpu 1 2 3 4\ncpu0 1 2 3 4\ncpu3 1 2 3 4\n");
     assert(!reliefos_perf_info(&perf) && perf.cpu_count == 4 && perf.online_cpu_count == 2);
     assert(perf.busy_ticks == 6 && perf.idle_ticks == 4 && !perf.cpus[1].online);

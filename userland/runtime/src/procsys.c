@@ -81,14 +81,26 @@ int reliefos_system_info(struct reliefos_system_info *info)
     return 0;
 }
 
-static uint32_t ps_count_proc_tasks(void)
+static int ps_parse_stat(int dir, const char *path, struct reliefos_task_info *task);
+
+static uint32_t ps_count_proc_tasks(struct reliefos_perf_info *info)
 {
     int fd = open("/proc", RELIEFOS_O_RDONLY, 0);
     struct reliefos_dir_entry entry;
     uint32_t count = 0;
     if (fd < 0) return 0;
     while (reliefos_readdir(fd, &entry) > 0) {
-        if (entry.name[0] >= '0' && entry.name[0] <= '9') ++count;
+        uint32_t position = 0;
+        uint64_t pid = ps_parse_number(entry.name, &position);
+        if (!pid || pid > INT_MAX || entry.name[position]) continue;
+        ++count;
+        char path[64];
+        struct reliefos_task_info task;
+        snprintf(path, sizeof(path), "/proc/%u/stat", (unsigned)pid);
+        if (ps_parse_stat(AT_FDCWD, path, &task) != 0) continue;
+        info->running_tasks += task.state == 1;
+        info->ready_tasks += task.state == 0;
+        info->sleeping_tasks += task.state == 2;
     }
     close(fd);
     return count;
@@ -158,7 +170,7 @@ int reliefos_perf_info(struct reliefos_perf_info *info)
         info->cpus[0].idle_ticks = info->idle_ticks;
         info->cpus[0].online = 1;
     }
-    info->task_count = ps_count_proc_tasks();
+    info->task_count = ps_count_proc_tasks(info);
     return 0;
 }
 
