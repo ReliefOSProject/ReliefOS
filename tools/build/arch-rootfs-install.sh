@@ -168,19 +168,19 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
-    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse plymouth reliefos-fileman reliefos-reliefdriver ladybird shared-mime-info
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse pv plymouth reliefos-fileman reliefos-taskmgr reliefos-reliefdriver ladybird shared-mime-info
     for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
         usr/bin/squashfuse_ll usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/bin/network-controller usr/libexec/reliefos/network-configuration \
         usr/bin/reliefdriver usr/bin/sudo usr/libexec/reliefos/reliefdriver-askpass \
-        usr/bin/dbus-run-session usr/bin/fileman usr/libexec/reliefos/fileman-volume-helper \
+        usr/bin/taskmgr usr/bin/dbus-run-session usr/bin/fileman usr/libexec/reliefos/fileman-volume-helper \
         opt/ladybird/bin/ladybird \
         usr/libexec/reliefos/arch-offline-install usr/bin/mkfs.ext4 usr/bin/mkfs.fat; do
         [[ -x $root/$file ]] || fail "missing installer executable: $file"
     done
     [[ $(readlink -- "$root/usr/bin/ladybird") == /opt/ladybird/bin/ladybird ]] ||
         fail 'unexpected installer Ladybird executable link'
-    for file in usr/share/applications/fileman.desktop usr/share/applications/reliefdriver.desktop usr/share/applications/org.ladybird.Ladybird.desktop \
+    for file in usr/share/applications/taskmgr.desktop usr/share/applications/fileman.desktop usr/share/applications/reliefdriver.desktop usr/share/applications/org.ladybird.Ladybird.desktop \
         usr/share/mime/mime.cache; do
         [[ -s $root/$file ]] || fail "missing installer desktop integration: $file"
     done
@@ -230,11 +230,6 @@ done
 if [[ $desktop != installer ]]; then
     systemctl --root="$root" enable reliefos-boot-confirm.service
 fi
-systemctl --root="$root" enable systemd-networkd.service systemd-resolved.service systemd-timesyncd.service
-for service in systemd-networkd.service systemd-resolved.service systemd-timesyncd.service; do
-    [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||
-        fail "network service is not enabled: $service"
-done
 # The new guest uses resolved's local stub. Arch filesystem retains ownership.
 ln -sfT -- ../run/systemd/resolve/stub-resolv.conf "$root/etc/resolv.conf"
 [[ $(readlink -- "$root/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]

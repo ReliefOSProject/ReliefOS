@@ -494,7 +494,7 @@ systemctl() {
         self.assertLess(init.index("install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults"),
                         init.index("plymouthd --mode=boot"))
         self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
-        self.assertLess(init.index("-xpf /run/reliefosmedia/install/live.tzst"),
+        self.assertLess(init.index("extract_startup /run/reliefosmedia/install/live.tzst /sysroot"),
                         init.index("plymouth update-root-fs --new-root-dir=/sysroot"))
         handoff = init.index(": > /run/reliefos-plymouth-handoff")
         self.assertLess(init.index("plymouth update-root-fs --new-root-dir=/sysroot"), handoff)

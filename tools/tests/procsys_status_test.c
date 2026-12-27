@@ -16,6 +16,8 @@ int fixture_close(int fd);
 int fixture_readdir(int fd, struct reliefos_dir_entry *entry);
 int fixture_getpwuid_r(uid_t uid, struct passwd *record, char *buffer, size_t size,
                        struct passwd **result);
+FILE *fixture_fopen(const char *path, const char *mode);
+#define fopen fixture_fopen
 #define open fixture_open
 #define openat fixture_openat
 #define syscall fixture_syscall
@@ -25,6 +27,7 @@ int fixture_getpwuid_r(uid_t uid, struct passwd *record, char *buffer, size_t si
 #define getpwuid_r fixture_getpwuid_r
 #define reliefos_readdir fixture_readdir
 #include "../../userland/runtime/src/procsys.c"
+#undef fopen
 #undef open
 #undef openat
 #undef syscall
@@ -105,6 +108,40 @@ int fixture_getpwuid_r(uid_t uid, struct passwd *record, char *buffer, size_t si
     strcpy(buffer, "admin"); record->pw_name = buffer; *result = record;
     return 0;
 }
+static char perf_memory[] = "Cached: 123 kB\nMemFree: 456 kB\nMemTotal: 4096 kB\n";
+static char perf_cpus[8192];
+FILE *fixture_fopen(const char *path, const char *mode)
+{
+    assert(!strcmp(mode, "re"));
+    if (!strcmp(path, "/proc/meminfo"))
+        return fmemopen(perf_memory, strlen(perf_memory), "r");
+    assert(!strcmp(path, "/proc/stat"));
+    return fmemopen(perf_cpus, strlen(perf_cpus), "r");
+}
+
+static void perf_snapshot(void)
+{
+    size_t length = (size_t)snprintf(perf_cpus, sizeof(perf_cpus),
+        "cpu  10 20 30 40 50 60 70 80 9 8\n");
+    for (unsigned cpu = 0; cpu < RELIEFOS_PERF_MAX_CPUS; ++cpu) {
+        length += (size_t)snprintf(perf_cpus + length, sizeof(perf_cpus) - length,
+            "cpu%u 10 20 30 40 50 60 70 80 9 8\n", cpu);
+    }
+    struct reliefos_perf_info perf;
+    assert(!reliefos_perf_info(&perf));
+    assert(perf.total_memory_kib == 4096 && perf.free_memory_kib == 456);
+    assert(perf.busy_ticks == 270 && perf.idle_ticks == 90);
+    assert(perf.cpu_count == RELIEFOS_PERF_MAX_CPUS && perf.online_cpu_count == perf.cpu_count);
+    assert(perf.cpus[perf.cpu_count - 1].busy_ticks == 270 &&
+           perf.cpus[perf.cpu_count - 1].idle_ticks == 90);
+    strcpy(perf_cpus, "cpu 1 2 3 4\ncpu0 1 2 3 4\ncpu3 1 2 3 4\n");
+    assert(!reliefos_perf_info(&perf) && perf.cpu_count == 4 && perf.online_cpu_count == 2);
+    assert(perf.busy_ticks == 6 && perf.idle_ticks == 4 && !perf.cpus[1].online);
+    strcpy(perf_cpus, "intr 5\n");
+    assert(reliefos_perf_info(&perf) == -1 && errno == EIO);
+    puts("PASS performance snapshot: named fields, all CPU states, full CPU capacity, sparse CPUs, invalid statistics");
+}
+
 int main(void)
 {
     struct reliefos_task_info task;
@@ -129,5 +166,6 @@ int main(void)
     pidfd_missing = 1;
     assert(reliefos_task_snapshot_pidfds(&task, &fd, 1, NULL) == 1);
     assert(fd == -1 && task.pid == 42 && handle_closes == 2);
+    perf_snapshot();
     puts("PASS task snapshot: metadata, pidfd ownership, discarded stale row and old-kernel fallback");
 }

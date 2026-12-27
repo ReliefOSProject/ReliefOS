@@ -10,6 +10,7 @@ done
 chroot "$root" /usr/lib/dracut/dracut-install -D "$stage" -l -a \
     /usr/bin/bash /usr/bin/mount /usr/bin/umount /usr/bin/mountpoint /usr/bin/blkid \
     /usr/bin/tar /usr/bin/zstd /usr/bin/mkdir /usr/bin/install /usr/bin/sleep /usr/bin/timeout /usr/bin/cmp \
+    /usr/bin/pv /usr/bin/stat /usr/bin/mkfifo /usr/bin/mktemp /usr/bin/rm /usr/bin/rmdir \
     /usr/bin/tee /usr/bin/lsblk /usr/bin/dmesg /usr/bin/grep /usr/bin/tail \
     /usr/bin/uname /usr/bin/switch_root /usr/bin/squashfuse_ll /usr/lib/libgcc_s.so.1 \
     /usr/libexec/reliefos/ventoy-media /usr/bin/modprobe

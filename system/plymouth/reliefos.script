@@ -133,7 +133,17 @@ fun boot_progress(duration, estimate)
 fun update_status(status)
 {
     if (global.mode != "boot") return;
-    if (status == "reliefos-switch-root" && global.phase_floor < 0.5)
+    for (local.percent = 0; percent <= 100; percent++)
+    {
+        if (status == "reliefos-live-progress-" + percent)
+        {
+            local.fraction = 0.02 + percent * 0.0048;
+            set_phase(fraction, fraction);
+            global.progress = fraction;
+            return;
+        }
+    }
+    if (status == "reliefos-switch-root" && global.phase_floor < 0.68)
         set_phase(0.50, 0.68);
     if (status == "reliefos-system-services" && global.phase_floor < 0.68)
         set_phase(0.68, 0.88);

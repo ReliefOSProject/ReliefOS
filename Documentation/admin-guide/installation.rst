@@ -45,7 +45,13 @@ ext4 分区；这不等同于安装器支持在 4Kn 磁盘上全新安装，也�
 GRUB 为安装器 ISO 加载小型 CPIO initramfs。早期用户态识别并只读挂载安装介质，
 用官方 squashfuse 挂载 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
 ``/install/live.tzst`` 将启动 systemd 和安装器所需的文件与可写配置解包到 tmpfs。
+加载时显示 SquashFS 挂载阶段和启动文件加载进度。启动文件的百分比来自 ``pv``
+读取压缩归档的实际字节数，解包和配对检查完成后才进入主系统。图形入口使用
+Plymouth 进度条，控制台入口显示文本进度条。
 其余文件随用随读，比如浏览器和固件。util-linux 的 ``switch_root`` 切换到这个运行环境并启动 systemd。
+udev 外部辅助程序及其动态库、tmpfiles 的 factory 模板和动态链接器缓存更新工具
+同时进入 tmpfs，供启动服务和设备冷插拔直接读取。加载进度每秒采样，跳过重复
+百分比，限制早期图形客户端的进程创建开销。
 小型 CPIO 根据内核配置优先使用 Zstandard，其次使用 gzip 或原始 CPIO。
 安装器重启后，内存中的修改会消失。
 
@@ -96,6 +102,10 @@ BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令�
 安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、``iwctl``、Intel 无线固件和
 Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的
 ``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。
+安装介质的应用菜单提供 ``Task Manager``，也可在终端运行 ``taskmgr``。
+它显示进程、CPU 与内存使用量，并通过标准进程信号执行任务操作。
+IceWM 任务栏同时显示 CPU、内存和网络图表，使用 ``/proc`` 实时统计。
+
 已识别的有线网卡和成功关联的无线网卡由 systemd-networkd 配置 DHCP 和 IPv6，
 systemd-resolved 提供 DNS，systemd-timesyncd 同步网络时间。
 
