@@ -485,6 +485,15 @@ systemctl() {
             self.assertIn("plymouth.enable=0", arguments)
             self.assertNotIn("splash", arguments)
 
+    def test_live_splash_precedes_media_discovery_and_survives_root_switch(self):
+        init = (ROOT / "system/installer/live-init").read_text()
+        self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
+        self.assertLess(init.index("-xpf /run/reliefosmedia/install/live.tzst"),
+                        init.index("plymouth update-root-fs --new-root-dir=/sysroot"))
+        self.assertLess(init.index("plymouth update-root-fs --new-root-dir=/sysroot"),
+                        init.index("exec switch_root /sysroot"))
+        self.assertIn('trap - ERR\n    stop_splash\n', init)
+
     def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -510,7 +519,8 @@ systemctl() {
                 self.assertIn("--no-boot-log", config)
                 self.assertNotIn("@MODE@", config)
                 if unit == "start":
-                    self.assertIn("--subsystem-match=graphics --subsystem-match=drm --settle", config)
+                    self.assertIn("--subsystem-match=graphics --subsystem-match=drm", config)
+                    self.assertNotIn("--settle", config)
 
     def test_default_iso_build_includes_root_shell_requirements(self):
         build = (ROOT / "tools/build/arch-installer-build.sh").read_text()

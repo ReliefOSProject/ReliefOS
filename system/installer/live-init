@@ -2,21 +2,57 @@
 # Minimal live-media init. All boot policy remains in distribution userspace.
 set -Eeuo pipefail
 export PATH=/usr/bin LC_ALL=C
+splash_started=0
+
+stop_splash() {
+    if [[ $splash_started == 1 ]]; then
+        timeout -k 1 5 plymouth quit || :
+        splash_started=0
+    fi
+}
 
 emergency() {
     local status=$1 command=$2
     trap - ERR
+    stop_splash
     printf '\nReliefOS live boot failed at %s (status %s).\n' "$command" "$status" >&2
     printf 'The installation medium must remain connected. Type exit to retry the shell.\n' >&2
     while :; do /bin/bash -i || :; done
 }
 trap 'emergency "$?" "$BASH_COMMAND"' ERR
 
+start_splash() {
+    local cmdline status
+    [[ -c /dev/fb0 && -c /dev/tty1 ]] || return 0
+    read -r cmdline < /proc/cmdline || return 0
+    case " $cmdline " in
+        *" plymouth.enable=0 "*|*" rd.plymouth=0 "*|*" nosplash "*|*" reliefos.installer=tty "*) return 0 ;;
+    esac
+    case " $cmdline " in
+        *" plymouth.graphical "*) ;;
+        *) return 0 ;;
+    esac
+
+    # devtmpfs already exposes the boot framebuffer. Use it before udev
+    # starts. The regular Plymouth unit can still handle late devices.
+    splash_started=1
+    if timeout -k 1 5 plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
+        --kernel-command-line="$cmdline plymouth.ignore-udev" &&
+        timeout -k 1 5 plymouth show-splash; then
+        return 0
+    else
+        status=$?
+    fi
+    stop_splash
+    printf 'ReliefOS live boot: early Plymouth startup failed (status %s)\n' "$status" >&2
+}
+
 mountpoint -q /proc || mount -t proc proc /proc
 mountpoint -q /sys || mount -t sysfs sysfs /sys
 mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
 mountpoint -q /run || mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /run
 mkdir -p /var/log /run/reliefoslive /sysroot
+start_splash
 if [[ -d /usr/lib/modules/$(uname -r) ]]; then
     for driver in xhci ehci uhci ohci ahci nvme virtio_pci virtio_blk mmc_block iso9660 vfat exfat fuse; do
         if modprobe --show-depends "$driver" >/dev/null 2>&1; then modprobe "$driver"; fi
@@ -47,6 +83,16 @@ tar --zstd --numeric-owner --xattrs --xattrs-include='*' --no-acls \
     -xpf /run/reliefosmedia/install/live.tzst -C /sysroot
 cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
 [[ -x /sysroot/usr/lib/systemd/systemd ]]
+# Keep the running splash and move it to the new root before switch_root
+# deletes the initramfs. The PID file survives in /run.
+if [[ $splash_started == 1 ]]; then
+    timeout -k 1 5 plymouth update --status=reliefos-switch-root || :
+    timeout -k 1 5 plymouth update-root-fs --new-root-dir=/sysroot || {
+        status=$?
+        stop_splash
+        printf 'ReliefOS live boot: Plymouth could not switch root (status %s)\n' "$status" >&2
+    }
+fi
 # Preserve the medium and FUSE mount across util-linux switch_root's cleanup.
 for directory in dev sys proc run; do
     mount --move "/$directory" "/sysroot/$directory"

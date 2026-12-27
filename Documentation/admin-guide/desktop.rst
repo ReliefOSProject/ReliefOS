@@ -163,7 +163,10 @@ Plymouth 根据启动耗时估算阶段内的进度，切换根目录、启动�
 ``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器退出 Plymouth 并恢复文本安装界面，
 XDM 停止时也会清理仍在运行的 Plymouth。
 
-安装介质的图形入口启用启动画面。文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
+安装介质的图形入口在 initramfs 中使用引导 framebuffer 显示动画，随后查找介质并解包启动文件。
+动画在切换到 systemd 后继续显示，直到 Xorg 就绪。若早期 framebuffer 不可用，
+systemd 会在切换根目录后尝试启动 Plymouth。
+文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
 在启动画面中按 Esc 可切换到启动详情。也可在 GRUB 的启动项内添加
 ``plymouth.enable=0``，或选择高级菜单的诊断入口。
 使用旧 GRUB 配置的桌面系统升级后，可在默认启动项的内核参数补上
