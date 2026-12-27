@@ -1145,12 +1145,14 @@ static void build_system_page(void)
     }
     const bool usb_target = selected_disk >= 0 && (uint32_t)selected_disk < disk_count &&
         installer_storage_is_usb(disks[selected_disk].path) > 0;
-    if (usb_target) setup.swap_enabled = false;
+    const bool swap_unavailable = selected_disk >= 0 && (uint32_t)selected_disk < disk_count &&
+        installer_swap_storage_supported(disks[selected_disk].path) != 0;
+    if (swap_unavailable) setup.swap_enabled = false;
     const int option_width = CONTENT_W / 2;
     auto *swap = new Fl_Check_Button(CONTENT_X, 268, option_width, 32, T("Create a swapfile"));
     swap->value(setup.swap_enabled);
     swap->callback(swap_install_changed);
-    if (usb_target) swap->deactivate();
+    if (swap_unavailable) swap->deactivate();
     reliefos_fltk::style(swap);
     auto *xj380layer = new Fl_Check_Button(CONTENT_X + option_width, 268, CONTENT_W - option_width, 32,
         T("Install XJ380Layer"));

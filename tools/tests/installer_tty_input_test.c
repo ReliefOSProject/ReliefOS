@@ -291,3 +291,9 @@ int installer_storage_is_usb(const char *path)
     (void)path;
     return getenv("INSTALLER_TEST_USB") != NULL;
 }
+
+int installer_swap_storage_supported(const char *path)
+{
+    (void)path;
+    return getenv("INSTALLER_TEST_USB") ? -EOPNOTSUPP : 0;
+}

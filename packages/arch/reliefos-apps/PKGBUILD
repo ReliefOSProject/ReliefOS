@@ -219,7 +219,7 @@ package_reliefos-reliefshare() {
 
 package_reliefos-diskmgr() {
     pkgdesc='ReliefOS disk and partition manager'
-    depends+=('polkit' 'polkit-gnome' 'e2fsprogs' 'reliefos-ntfs')
+    depends+=('polkit' 'polkit-gnome' 'e2fsprogs' 'dosfstools' 'reliefos-ntfs')
     install_app diskmgr
     install -Dm755 "$BUILDDIR/kbuild/glibc/bin/diskmgr-helper" \
         "$pkgdir/usr/libexec/reliefos/diskmgr-helper"

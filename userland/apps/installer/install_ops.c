@@ -334,7 +334,7 @@ int installer_partition_select_disk(int32_t index)
         (partition_draft.loaded && !strcmp(partition_draft.disk.path, disks[index].path))))
         return partition_draft_error;
     selected_disk = index;
-    if (index >= 0 && installer_storage_is_usb(disks[index].path) > 0)
+    if (index >= 0 && installer_swap_storage_supported(disks[index].path) != 0)
         setup.swap_enabled = false;
     installer_partition_reset();
     return partition_draft_error;
@@ -601,7 +601,7 @@ void reset_confirm(void)
  * must stay inside the kernel's accepted mask (extents, 64bit, flex_bg,
  * filetype, csum_seed incompat; metadata_csum/extra_isize/dir_nlink/... ro). */
 #define INSTALLER_MKFS_EXT4_FEATURES \
-    "none,filetype,extents,dir_index,metadata_csum,64bit,flex_bg," \
+    "none,filetype,extents,dir_index,sparse_super,metadata_csum,64bit,flex_bg," \
     "has_journal,large_file,huge_file,extra_isize"
 
 /** @brief Format an unmounted ext4 partition for the package transaction. */
@@ -612,7 +612,7 @@ static int installer_format_ext4(const char *device)
                            (char *)"-I", (char *)"256",
                            (char *)"-i", (char *)"16384",
                            (char *)"-O", (char *)INSTALLER_MKFS_EXT4_FEATURES,
-                           (char *)"-E", (char *)"no_copy_xattrs",
+                           (char *)"-E", (char *)"no_copy_xattrs,nodiscard,lazy_itable_init=1,lazy_journal_init=0",
                            (char *)device, NULL };
     uint32_t progress = 14;
     const char *message = T("Formatting root filesystem");

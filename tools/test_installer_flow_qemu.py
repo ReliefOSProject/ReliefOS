@@ -82,7 +82,7 @@ class ScratchDisk:
         self.path = self.output / "scratch.raw"
         self.active = False
         with self.path.open("xb") as disk:
-            disk.truncate(4096 * MIB)
+            disk.truncate(12288 * MIB)
         self.prepare()
 
     def inactive(self):
@@ -96,14 +96,15 @@ class ScratchDisk:
 
     def prepare(self):
         self.inactive()
-        # Deliberate gaps before root/data ensure browser selection cannot
+        # A 512 MiB ESP and 10 GiB root satisfy the signed package capacity
+        # estimate and the boot-update reserve. Deliberate gaps ensure selection cannot
         # confuse a display row with the GPT partition's physical index.
         specification = (
             "label: gpt\nunit: sectors\n\n"
             f"start=2048,size=2048,type={BIOS_TYPE},name=FLOW_BIOS\n"
-            f"start=4096,size=524288,type={ESP_TYPE},name=FLOW_ESP\n"
-            f"start=561152,size=6291456,type={ROOT_TYPE},name=FLOW_ROOT\n"
-            f"start=6854656,size=524288,type={DATA_TYPE},name=FLOW_DATA\n")
+            f"start=4096,size=1048576,type={ESP_TYPE},name=FLOW_ESP\n"
+            f"start=1085440,size=20971520,type={ROOT_TYPE},name=FLOW_ROOT\n"
+            f"start=22059008,size=524288,type={DATA_TYPE},name=FLOW_DATA\n")
         run("sfdisk", self.path, input=specification, text=True,
             stdout=subprocess.DEVNULL)
         self.before = self.table()
@@ -813,7 +814,7 @@ def self_test():
         assert firmware_arguments(image=complete) == ["-bios", str(complete)]
         scratch = ScratchDisk(Path(directory) / "fixture")
         assert scratch.rows == ["FLOW_BIOS", "FLOW_ESP", None, "FLOW_ROOT", None, "FLOW_DATA", None]
-        assert scratch.part("FLOW_ROOT")["size"] * SECTOR == 3072 * MIB
+        assert scratch.part("FLOW_ROOT")["size"] * SECTOR == 10240 * MIB
         assert scratch.path.stat().st_blocks * SECTOR < 8 * MIB, "Fixture unexpectedly stopped being sparse"
         scratch.verify_preserved()
         before = scratch.digest()

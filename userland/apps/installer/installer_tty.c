@@ -291,10 +291,10 @@ int installer_tty_main(const struct installer_tty_context *context)
             tui_compact_radio(&view, T("Console only"), &desktop, INSTALLER_DESKTOP_CONSOLE);
             if (*context->selected_disk >= 0 &&
                 (uint32_t)*context->selected_disk < *context->disk_count &&
-                installer_storage_is_usb(context->disks[*context->selected_disk].path) > 0) {
+                installer_swap_storage_supported(context->disks[*context->selected_disk].path) != 0) {
                 swap = 0;
                 context->setup->swap_enabled = false;
-                tui_text(&view, T("USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."));
+                tui_text(&view, T("Swap requires a supported AHCI, NVMe, or VirtIO-Block disk"));
             } else tui_check(&view, T("Create a swapfile"), &swap);
             tui_check(&view, T("Install XJ380Layer"), &xj380layer);
             if (swap) tui_input(&view, T("Swap size in MiB"), swap_text, sizeof(swap_text), 0);

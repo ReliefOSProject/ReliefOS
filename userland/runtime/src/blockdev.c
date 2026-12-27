@@ -31,7 +31,6 @@
 #define GPT_DEFAULT_TABLE_BYTES (GPT_ENTRY_MAX * GPT_ENTRY_SIZE)
 #define GPT_DEFAULT_TABLE_SECTORS (GPT_DEFAULT_TABLE_BYTES / BLOCK_SECTOR_SIZE)
 #define BLOCK_IO_CHUNK (32u * 1024u)
-#define BLOCK_IO_SLICE 4096u
 #define BLOCK_EIO 5
 #define BLOCK_ENOENT 2
 #define BLOCK_EEXIST 17
@@ -39,11 +38,7 @@
 #define BLOCK_ENOSPC 28
 #define BLOCK_EBUSY 16
 #define BLOCK_ENOTSUP 95
-#define FAT32_EOC 0x0ffffff8u
 #define EXT2_SUPER_MAGIC 0xef53u
-#define EXT2_BLOCK_SIZE 4096u
-#define EXT2_BLOCKS_PER_GROUP 32768u
-#define EXT2_INODES_PER_GROUP 8192u
 
 struct __attribute__((packed)) block_gpt_header {
     uint64_t signature;
@@ -73,113 +68,6 @@ struct block_gpt_entry {
 };
 _Static_assert(sizeof(struct block_gpt_entry) == GPT_ENTRY_SIZE &&
                offsetof(struct block_gpt_entry, name) == 56, "GPT entry layout");
-
-struct __attribute__((packed)) block_fat32_bpb {
-    uint8_t jump[3];
-    uint8_t oem[8];
-    uint16_t bytes_per_sector;
-    uint8_t sectors_per_cluster;
-    uint16_t reserved_sector_count;
-    uint8_t fat_count;
-    uint16_t root_entry_count;
-    uint16_t total_sectors16;
-    uint8_t media;
-    uint16_t fat_size16;
-    uint16_t sectors_per_track;
-    uint16_t head_count;
-    uint32_t hidden_sectors;
-    uint32_t total_sectors32;
-    uint32_t fat_size32;
-    uint16_t ext_flags;
-    uint16_t fs_version;
-    uint32_t root_cluster;
-    uint16_t fs_info;
-    uint16_t backup_boot_sector;
-    uint8_t reserved[12];
-    uint8_t drive_number;
-    uint8_t reserved1;
-    uint8_t boot_signature;
-    uint32_t volume_id;
-    uint8_t volume_label[11];
-    uint8_t fs_type[8];
-};
-
-struct __attribute__((packed)) block_ext2_super {
-    uint32_t inodes_count;
-    uint32_t blocks_count;
-    uint32_t reserved_blocks_count;
-    uint32_t free_blocks_count;
-    uint32_t free_inodes_count;
-    uint32_t first_data_block;
-    uint32_t log_block_size;
-    int32_t log_frag_size;
-    uint32_t blocks_per_group;
-    uint32_t frags_per_group;
-    uint32_t inodes_per_group;
-    uint32_t mtime;
-    uint32_t wtime;
-    uint16_t mnt_count;
-    int16_t max_mnt_count;
-    uint16_t magic;
-    uint16_t state;
-    uint16_t errors;
-    uint16_t minor_rev_level;
-    uint32_t lastcheck;
-    uint32_t checkinterval;
-    uint32_t creator_os;
-    uint32_t rev_level;
-    uint16_t def_resuid;
-    uint16_t def_resgid;
-    uint32_t first_ino;
-    uint16_t inode_size;
-    uint16_t block_group_nr;
-    uint32_t feature_compat;
-    uint32_t feature_incompat;
-    uint32_t feature_ro_compat;
-    uint8_t uuid[16];
-    char volume_name[16];
-    char last_mounted[64];
-};
-
-struct __attribute__((packed)) block_ext2_group {
-    uint32_t block_bitmap;
-    uint32_t inode_bitmap;
-    uint32_t inode_table;
-    uint16_t free_blocks_count;
-    uint16_t free_inodes_count;
-    uint16_t used_dirs_count;
-    uint16_t pad;
-    uint8_t reserved[12];
-};
-
-struct __attribute__((packed)) block_ext2_inode {
-    uint16_t mode;
-    uint16_t uid;
-    uint32_t size_lo;
-    uint32_t atime;
-    uint32_t ctime;
-    uint32_t mtime;
-    uint32_t dtime;
-    uint16_t gid;
-    uint16_t links_count;
-    uint32_t blocks_512;
-    uint32_t flags;
-    uint32_t osd1;
-    uint32_t block[15];
-    uint32_t generation;
-    uint32_t file_acl;
-    uint32_t size_high;
-    uint32_t faddr;
-    uint8_t osd2[12];
-};
-
-struct __attribute__((packed)) block_ext2_dirent {
-    uint32_t inode;
-    uint16_t rec_len;
-    uint8_t name_len;
-    uint8_t file_type;
-    char name[];
-};
 
 struct block_gpt_table {
     struct block_gpt_header primary;
@@ -246,7 +134,6 @@ static int block_io(int fd, uint64_t offset, void *buffer, uint32_t length, int 
          * Treat a short transfer as progress and continue from the descriptor
          * offset; requiring one syscall to return the whole GPT table turns a
          * valid disk into a false EIO. */
-        if (chunk > BLOCK_IO_SLICE) chunk = BLOCK_IO_SLICE;
         ret = write_mode ? write(fd, bytes + done, chunk) : read(fd, bytes + done, chunk);
         if (ret < 0) {
             if (errno == EINTR) continue;
@@ -1197,257 +1084,122 @@ static void block_put16(uint8_t *bytes, uint16_t value)
     bytes[0] = value; bytes[1] = value >> 8;
 }
 
-static int block_format_fat32(int fd, uint64_t sectors, const char *label)
-{
-    uint8_t sector[BLOCK_SECTOR_SIZE] = {0};
-    const uint32_t reserved = 32u;
-    const uint32_t fat_count = 2u;
-    uint32_t spc = sectors <= 262144u ? 2u : sectors <= 1048576u ? 4u : 8u;
-    uint32_t fat_size = 1u, data_sectors = 0, clusters = 0, data_start;
-    int ret;
-    if (sectors < 65536u || sectors > 0xffffffffULL) return -BLOCK_ENOSPC;
-    for (uint32_t i = 0; i < 16; ++i) {
-        uint32_t next;
-        data_sectors = (uint32_t)sectors - reserved - fat_count * fat_size;
-        clusters = data_sectors / spc;
-        next = ((clusters + 2u) * 4u + BLOCK_SECTOR_SIZE - 1u) / BLOCK_SECTOR_SIZE;
-        if (next == fat_size) break;
-        fat_size = next;
-    }
-    data_start = reserved + fat_count * fat_size;
-    if (clusters < 2u) return -BLOCK_ENOSPC;
-    ret = block_zero(fd, 0, (uint64_t)(data_start + spc) * BLOCK_SECTOR_SIZE);
-    if (ret < 0) return ret;
-    {
-        struct block_fat32_bpb *bpb = (struct block_fat32_bpb *)(void *)sector;
-        bpb->jump[0] = 0xeb; bpb->jump[1] = 0x58; bpb->jump[2] = 0x90;
-        memcpy(bpb->oem, "RELIEFOS", 8);
-        bpb->bytes_per_sector = BLOCK_SECTOR_SIZE; bpb->sectors_per_cluster = spc;
-        bpb->reserved_sector_count = reserved; bpb->fat_count = fat_count; bpb->media = 0xf8;
-        bpb->sectors_per_track = 63; bpb->head_count = 255; bpb->total_sectors32 = sectors;
-        bpb->fat_size32 = fat_size; bpb->root_cluster = 2; bpb->fs_info = 1; bpb->backup_boot_sector = 6;
-        bpb->drive_number = 0x80; bpb->boot_signature = 0x29; bpb->volume_id = 0x4c454f34u;
-        memset(bpb->volume_label, ' ', sizeof(bpb->volume_label));
-        if (label) memcpy(bpb->volume_label, label, strlen(label) > 11 ? 11 : strlen(label));
-        else memcpy(bpb->volume_label, "RELIEFOS   ", 11);
-        memcpy(bpb->fs_type, "FAT32   ", 8); sector[510] = 0x55; sector[511] = 0xaa;
-    }
-    ret = block_io(fd, 0, sector, sizeof(sector), 1);
-    if (ret < 0) return ret;
-    ret = block_io(fd, 6u * BLOCK_SECTOR_SIZE, sector, sizeof(sector), 1);
-    if (ret < 0) return ret;
-    memset(sector, 0, sizeof(sector));
-    block_put32(sector, 0x41615252u); block_put32(sector + 484, 0x61417272u);
-    block_put32(sector + 488, clusters - 1u); block_put32(sector + 492, 3u); block_put32(sector + 508, 0xaa550000u);
-    ret = block_io(fd, BLOCK_SECTOR_SIZE, sector, sizeof(sector), 1);
-    if (ret < 0) return ret;
-    ret = block_io(fd, 7u * BLOCK_SECTOR_SIZE, sector, sizeof(sector), 1);
-    if (ret < 0) return ret;
-    for (uint32_t copy = 0; copy < fat_count; ++copy) {
-        memset(sector, 0, sizeof(sector));
-        block_put32(sector, 0x0ffffff8u); block_put32(sector + 4, 0xffffffffu); block_put32(sector + 8, FAT32_EOC);
-        ret = block_io(fd, (uint64_t)(reserved + copy * fat_size) * BLOCK_SECTOR_SIZE,
-                       sector, sizeof(sector), 1);
-        if (ret < 0) return ret;
-    }
-    return 0;
-}
-
-static void block_set_bit(uint8_t *bitmap, uint32_t bit) { bitmap[bit / 8u] |= 1u << (bit & 7u); }
-static int block_write_ext2_block(int fd, uint32_t block, const void *data)
-{
-    return block_io(fd, (uint64_t)block * EXT2_BLOCK_SIZE, (void *)data, EXT2_BLOCK_SIZE, 1);
-}
-static void block_group_desc(struct block_ext2_group *desc, uint32_t group, uint32_t blocks,
-                             uint32_t descriptor_blocks, uint32_t inode_table_blocks)
-{
-    uint32_t start = group * EXT2_BLOCKS_PER_GROUP;
-    uint32_t metadata = 3u + descriptor_blocks + inode_table_blocks;
-    uint32_t allocated = metadata + (group == 0u ? 1u : 0u);
-    memset(desc, 0, sizeof(*desc));
-    desc->block_bitmap = start + 1u + descriptor_blocks;
-    desc->inode_bitmap = desc->block_bitmap + 1u;
-    desc->inode_table = desc->inode_bitmap + 1u;
-    desc->free_blocks_count = blocks > allocated ? blocks - allocated : 0;
-    desc->free_inodes_count = EXT2_INODES_PER_GROUP - (group == 0u ? 10u : 0u);
-    desc->used_dirs_count = group == 0u;
-}
-
-static int block_format_ext_family(int fd, uint64_t sectors, const char *label, int ext4)
-{
-    uint32_t blocks, groups, descriptors_per_block, descriptor_blocks, inode_table_blocks, free_blocks = 0, free_inodes = 0;
-    uint8_t data[EXT2_BLOCK_SIZE];
-    struct block_ext2_super super;
-    int ret;
-    if (sectors < 262144ULL || sectors / 8u > 0xffffffffULL) return -BLOCK_ENOSPC;
-    blocks = sectors / 8u; groups = (blocks + EXT2_BLOCKS_PER_GROUP - 1u) / EXT2_BLOCKS_PER_GROUP;
-    descriptors_per_block = EXT2_BLOCK_SIZE / sizeof(struct block_ext2_group);
-    descriptor_blocks = (groups + descriptors_per_block - 1u) / descriptors_per_block;
-    inode_table_blocks = (EXT2_INODES_PER_GROUP * 128u) / EXT2_BLOCK_SIZE;
-    if (!groups || blocks < inode_table_blocks + descriptor_blocks + 4u) return -BLOCK_ENOSPC;
-    memset(&super, 0, sizeof(super));
-    for (uint32_t group = 0; group < groups; ++group) {
-        struct block_ext2_group desc;
-        uint32_t group_blocks = blocks - group * EXT2_BLOCKS_PER_GROUP;
-        if (group_blocks > EXT2_BLOCKS_PER_GROUP) group_blocks = EXT2_BLOCKS_PER_GROUP;
-        block_group_desc(&desc, group, group_blocks, descriptor_blocks, inode_table_blocks);
-        free_blocks += desc.free_blocks_count; free_inodes += desc.free_inodes_count;
-    }
-    super.inodes_count = groups * EXT2_INODES_PER_GROUP; super.blocks_count = blocks;
-    super.free_blocks_count = free_blocks; super.free_inodes_count = free_inodes;
-    super.log_block_size = 2; super.log_frag_size = 2; super.blocks_per_group = EXT2_BLOCKS_PER_GROUP;
-    super.frags_per_group = EXT2_BLOCKS_PER_GROUP; super.inodes_per_group = EXT2_INODES_PER_GROUP;
-    super.magic = EXT2_SUPER_MAGIC; super.state = 1; super.errors = 1; super.rev_level = 1;
-    super.first_ino = 11; super.inode_size = 128;
-    super.feature_incompat = 2u | (ext4 ? 0x40u : 0u);
-    memcpy(super.volume_name, label && label[0] ? label : "RELIEFOS", label && label[0] && strlen(label) < 16 ? strlen(label) : 8);
-    for (uint32_t group = 0; group < groups; ++group) {
-        uint32_t start = group * EXT2_BLOCKS_PER_GROUP;
-        memset(data, 0, sizeof(data));
-        memcpy(data + (group == 0u ? 1024u : 0u), &super, sizeof(super));
-        ret = block_write_ext2_block(fd, start, data);
-        if (ret < 0) return ret;
-        for (uint32_t table_block = 0; table_block < descriptor_blocks; ++table_block) {
-            struct block_ext2_group *descs = (struct block_ext2_group *)(void *)data;
-            memset(data, 0, sizeof(data));
-            for (uint32_t slot = 0; slot < descriptors_per_block; ++slot) {
-                uint32_t descriptor_group = table_block * descriptors_per_block + slot;
-                uint32_t group_blocks;
-                if (descriptor_group >= groups) break;
-                group_blocks = blocks - descriptor_group * EXT2_BLOCKS_PER_GROUP;
-                if (group_blocks > EXT2_BLOCKS_PER_GROUP) group_blocks = EXT2_BLOCKS_PER_GROUP;
-                block_group_desc(&descs[slot], descriptor_group, group_blocks, descriptor_blocks, inode_table_blocks);
-            }
-            ret = block_write_ext2_block(fd, start + 1u + table_block, data);
-            if (ret < 0) return ret;
-        }
-    }
-    for (uint32_t group = 0; group < groups; ++group) {
-        uint32_t start = group * EXT2_BLOCKS_PER_GROUP, group_blocks = blocks - start;
-        uint32_t metadata = 3u + descriptor_blocks + inode_table_blocks;
-        uint32_t block_bitmap = start + 1u + descriptor_blocks, inode_bitmap = block_bitmap + 1u, inode_table = inode_bitmap + 1u;
-        if (group_blocks > EXT2_BLOCKS_PER_GROUP) group_blocks = EXT2_BLOCKS_PER_GROUP;
-        memset(data, 0, sizeof(data));
-        for (uint32_t bit = 0; bit < metadata + (group == 0u); ++bit) block_set_bit(data, bit);
-        for (uint32_t bit = group_blocks; bit < EXT2_BLOCK_SIZE * 8u; ++bit) block_set_bit(data, bit);
-        ret = block_write_ext2_block(fd, block_bitmap, data);
-        if (ret < 0) return ret;
-        memset(data, 0, sizeof(data));
-        if (group == 0u) for (uint32_t bit = 0; bit < 10u; ++bit) block_set_bit(data, bit);
-        for (uint32_t bit = EXT2_INODES_PER_GROUP; bit < EXT2_BLOCK_SIZE * 8u; ++bit) block_set_bit(data, bit);
-        ret = block_write_ext2_block(fd, inode_bitmap, data);
-        if (ret < 0) return ret;
-        memset(data, 0, sizeof(data));
-        for (uint32_t i = 0; i < inode_table_blocks; ++i) {
-            ret = block_write_ext2_block(fd, inode_table + i, data);
-            if (ret < 0) return ret;
-        }
-    }
-    memset(data, 0, sizeof(data));
-    {
-        struct block_ext2_inode *root = (struct block_ext2_inode *)(void *)(data + 128u);
-        uint32_t root_block = 3u + descriptor_blocks + inode_table_blocks;
-        root->mode = 0040755u; root->size_lo = EXT2_BLOCK_SIZE; root->links_count = 2; root->blocks_512 = 8;
-        if (ext4) {
-            root->flags = 0x00080000u;
-            root->block[0] = 0x0001f30au;
-            root->block[1] = 4u;
-            root->block[2] = 0u;
-            root->block[3] = 0u;
-            root->block[4] = 1u;
-            root->block[5] = root_block;
-        } else {
-            root->block[0] = root_block;
-        }
-    }
-    ret = block_write_ext2_block(fd, 3u + descriptor_blocks, data);
-    if (ret < 0) return ret;
-    memset(data, 0, sizeof(data));
-    {
-        struct block_ext2_dirent *dot = (struct block_ext2_dirent *)(void *)data;
-        struct block_ext2_dirent *dotdot = (struct block_ext2_dirent *)(void *)(data + 12u);
-        dot->inode = 2; dot->rec_len = 12; dot->name_len = 1; dot->file_type = 2; dot->name[0] = '.';
-        dotdot->inode = 2; dotdot->rec_len = EXT2_BLOCK_SIZE - 12u; dotdot->name_len = 2; dotdot->file_type = 2;
-        dotdot->name[0] = '.'; dotdot->name[1] = '.';
-    }
-    return block_write_ext2_block(fd, 3u + descriptor_blocks + inode_table_blocks, data);
-}
-
-static int block_format_ext2(int fd, uint64_t sectors, const char *label)
-{
-    return block_format_ext_family(fd, sectors, label, 0);
-}
-
-static int block_format_ext4(int fd, uint64_t sectors, const char *label)
-{
-    return block_format_ext_family(fd, sectors, label, 1);
-}
-
-/** @brief Format an already opened, unmounted block device using e2fsprogs.
- * @param fd Owned writable device descriptor retained until the formatter exits.
- * @param label Optional filesystem label, at most 16 bytes.
- * @return Zero or negative errno; formatter exit failures are reported as EIO.
- * The child inherits the pinned descriptor and never invokes a shell.
+/** @brief Run an upstream formatter against the retained device identity.
+ * @param fd Writable descriptor held until the formatter has exited.
+ * @param program Formatter basename in the system executable directories.
+ * @param args Null-terminated argument vector, including the pinned fd path.
+ * @return Zero or negative errno, including exec and abnormal-exit failures.
  */
-static int block_format_ext3(int fd, const char *label)
+static int block_run_formatter(int fd, const char *program, char *const args[])
 {
-    if (label && strlen(label) > 16) return -EINVAL;
-    char path[48];
-    int n = snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
-    if (n < 0 || (size_t)n >= sizeof(path)) return -EOVERFLOW;
-    char *args[24]; unsigned at=0;
-    args[at++]=(char *)"mke2fs"; args[at++]=(char *)"-q";
-    args[at++]=(char *)"-F"; args[at++]=(char *)"-t"; args[at++]=(char *)"ext3";
-    args[at++]=(char *)"-b"; args[at++]=(char *)"4096";
-    args[at++]=(char *)"-I"; args[at++]=(char *)"128";
-    args[at++]=(char *)"-i"; args[at++]=(char *)"16384";
-    args[at++]=(char *)"-O";
-    args[at++]=(char *)"none,filetype,sparse_super,large_file,has_journal";
-    args[at++]=(char *)"-m"; args[at++]=(char *)"0";
-    args[at++]=(char *)"-E"; args[at++]=(char *)"lazy_itable_init=0,lazy_journal_init=0";
-    if (label && *label) { args[at++]=(char *)"-L"; args[at++]=(char *)label; }
-    args[at++]=path; args[at]=NULL;
+    char executable[64], alternate[64];
+    int n = snprintf(executable, sizeof(executable), "/usr/bin/%s", program);
+    int m = snprintf(alternate, sizeof(alternate), "/usr/sbin/%s", program);
+    if (n < 0 || (size_t)n >= sizeof(executable) || m < 0 || (size_t)m >= sizeof(alternate))
+        return -EOVERFLOW;
     int errors[2];
-    if (pipe2(errors,O_CLOEXEC)<0) return -errno;
-    pid_t child=fork();
-    if (child<0) {
-        int error=errno; (void)close(errors[0]); (void)close(errors[1]); return -error;
+    if (pipe2(errors, O_CLOEXEC) < 0) return -errno;
+    pid_t child = fork();
+    if (child < 0) {
+        int error = errno;
+        (void)close(errors[0]);
+        (void)close(errors[1]);
+        return -error;
     }
     if (!child) {
         (void)close(errors[0]);
-        int flags=fcntl(fd,F_GETFD), error=0;
-        if (flags<0 || fcntl(fd,F_SETFD,flags&~FD_CLOEXEC)<0) error=errno;
+        int flags = fcntl(fd, F_GETFD), error = 0;
+        if (flags < 0 || fcntl(fd, F_SETFD, flags & ~FD_CLOEXEC) < 0)
+            error = errno;
         if (!error) {
-            execv("/usr/bin/mke2fs",args);
-            if (errno==ENOENT) execv("/usr/sbin/mke2fs",args);
-            error=errno;
+            execv(executable, args);
+            if (errno == ENOENT) execv(alternate, args);
+            error = errno;
         }
-        const uint8_t *p=(const uint8_t *)&error; size_t left=sizeof(error);
-        while (left) {
-            ssize_t written=write(errors[1],p,left);
-            if (written<0 && errno==EINTR) continue;
-            if (written<=0) break;
-            p+=(size_t)written; left-=(size_t)written;
+        const uint8_t *bytes = (const uint8_t *)&error;
+        size_t remaining = sizeof(error);
+        while (remaining) {
+            ssize_t written = write(errors[1], bytes, remaining);
+            if (written < 0 && errno == EINTR) continue;
+            if (written <= 0) break;
+            bytes += (size_t)written;
+            remaining -= (size_t)written;
         }
         _exit(127);
     }
     (void)close(errors[1]);
-    int child_error=0, read_error=0; size_t received=0;
-    while (received<sizeof(child_error)) {
-        ssize_t got=read(errors[0],(uint8_t *)&child_error+received,sizeof(child_error)-received);
-        if (got<0 && errno==EINTR) continue;
-        if (got<0) { read_error=errno; break; }
+    int child_error = 0, read_error = 0;
+    size_t received = 0;
+    while (received < sizeof(child_error)) {
+        ssize_t got = read(errors[0], (uint8_t *)&child_error + received,
+                           sizeof(child_error) - received);
+        if (got < 0 && errno == EINTR) continue;
+        if (got < 0) {
+            read_error = errno;
+            break;
+        }
         if (!got) break;
-        received+=(size_t)got;
+        received += (size_t)got;
     }
     (void)close(errors[0]);
-    int status=0; pid_t waited;
-    do { waited=waitpid(child,&status,0); } while (waited<0 && errno==EINTR);
-    if (waited<0) return -errno;
+    int status = 0;
+    pid_t waited;
+    do { waited = waitpid(child, &status, 0); } while (waited < 0 && errno == EINTR);
+    if (waited < 0) return -errno;
     if (read_error) return -read_error;
-    if (received) return received==sizeof(child_error) && child_error>0 ? -child_error : -EIO;
+    if (received)
+        return received == sizeof(child_error) && child_error > 0 ? -child_error : -EIO;
     if (!WIFEXITED(status) || WEXITSTATUS(status)) return -EIO;
-    return fsync(fd)<0 ? -errno : 0;
+    return 0;
+}
+
+/** @brief Use e2fsprogs with an explicit, kernel-supported feature profile. */
+static int block_format_ext(int fd, uint32_t filesystem, const char *label)
+{
+    if (label && strlen(label) > 16) return -EINVAL;
+    const int ext4 = filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4;
+    const int ext3 = filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3;
+    char path[48];
+    int n = snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+    if (n < 0 || (size_t)n >= sizeof(path)) return -EOVERFLOW;
+    char *args[24];
+    unsigned at = 0;
+    args[at++] = (char *)"mke2fs";
+    args[at++] = (char *)"-q";
+    args[at++] = (char *)"-F";
+    args[at++] = (char *)"-t";
+    args[at++] = (char *)(ext4 ? "ext4" : ext3 ? "ext3" : "ext2");
+    args[at++] = (char *)"-b"; args[at++] = (char *)"4096";
+    args[at++] = (char *)"-I"; args[at++] = (char *)(ext4 ? "256" : "128");
+    args[at++] = (char *)"-i"; args[at++] = (char *)"16384";
+    args[at++] = (char *)"-O";
+    args[at++] = (char *)(ext4 ?
+        "none,filetype,extents,dir_index,sparse_super,metadata_csum,64bit,flex_bg,"
+        "has_journal,large_file,huge_file,extra_isize" : ext3 ?
+        "none,filetype,sparse_super,large_file,has_journal" :
+        "none,filetype,sparse_super,large_file");
+    args[at++] = (char *)"-m"; args[at++] = (char *)"0";
+    args[at++] = (char *)"-E";
+    /* Lazy inode tables require ext4's checksummed group descriptors. Keep
+     * journal initialization synchronous for the existing JBD2 consumer. */
+    args[at++] = (char *)(ext4 ? "nodiscard,lazy_itable_init=1,lazy_journal_init=0" :
+                                              "nodiscard,lazy_itable_init=0,lazy_journal_init=0");
+    if (!label && !ext3) label = "RELIEFOS";
+    if (label && *label) { args[at++] = (char *)"-L"; args[at++] = (char *)label; }
+    args[at++] = path; args[at] = NULL;
+    return block_run_formatter(fd, "mke2fs", args);
+}
+
+/** @brief Let dosfstools choose a capacity-appropriate FAT32 layout. */
+static int block_format_fat32(int fd, const char *label)
+{
+    char path[48], volume_label[12];
+    int n = snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+    if (n < 0 || (size_t)n >= sizeof(path)) return -EOVERFLOW;
+    block_copy(volume_label, sizeof(volume_label), label ? label : "RELIEFOS");
+    char *args[] = {(char *)"mkfs.fat", (char *)"-I", (char *)"-F", (char *)"32",
+                    (char *)"-S", (char *)"512", (char *)"-n", volume_label, path, NULL};
+    return block_run_formatter(fd, "mkfs.fat", args);
 }
 
 #include "blockdev_exfat_upcase.inc"
@@ -1493,23 +1245,38 @@ static int block_format_exfat(int fd, uint64_t sectors, const char *label)
     ret = block_zero(fd, 0, ((uint64_t)heap_offset +
                              (1u + bitmap_clusters + upcase_clusters) * (uint64_t)spc) * 512u);
     if (ret < 0) return ret;
-    for (uint32_t sector = 0; sector < fat_length; ++sector) {
-        memset(scratch, 0, 512); if (!sector) { block_put32(scratch, 0xfffffff8u); block_put32(scratch + 4, 0xffffffffu); }
-        for (uint32_t marker = 0; marker < 3; ++marker) {
-            uint32_t cluster = marker == 0 ? root_cluster : marker == 1 ? bitmap_cluster : upcase_cluster;
-            if (cluster / 128u == sector) block_put32(scratch + (cluster % 128u) * 4u, 0xffffffffu);
+    /* The metadata range is already zero. Publish only allocated FAT chains
+     * and allocated bitmap bits, batching writes instead of rewriting every
+     * free FAT entry and bitmap sector on a large volume. */
+    uint64_t fat_bytes = ((uint64_t)root_cluster + 1u) * 4u;
+    for (uint64_t offset = 0; offset < fat_bytes; offset += sizeof(scratch)) {
+        uint32_t bytes = fat_bytes - offset > sizeof(scratch) ? sizeof(scratch) :
+                         (uint32_t)(fat_bytes - offset);
+        uint32_t write_bytes = (bytes + 511u) & ~511u;
+        memset(scratch, 0, write_bytes);
+        for (uint32_t index = 0; index < bytes / 4u; ++index) {
+            uint32_t cluster = (uint32_t)(offset / 4u) + index;
+            uint32_t value = cluster == 0 ? 0xfffffff8u : cluster == 1 ||
+                cluster == upcase_cluster - 1u || cluster == root_cluster - 1u ||
+                cluster == root_cluster ? 0xffffffffu : cluster + 1u;
+            block_put32(scratch + index * 4u, value);
         }
-        ret = block_io(fd, (uint64_t)(fat_offset + sector) * 512u, scratch, 512, 1);
+        ret = block_io(fd, (uint64_t)fat_offset * 512u + offset, scratch, write_bytes, 1);
         if (ret < 0) return ret;
     }
-    for (uint64_t sector = 0; sector < (bitmap_bytes + 511u) / 512u; ++sector) {
-        uint64_t first = sector * 4096u, last = first + 4096u;
-        if (last > cluster_count) last = cluster_count;
-        memset(scratch, 0, 512);
-        for (uint64_t bit = first; bit < last; ++bit) if (bit + 2u <= root_cluster) scratch[(bit - first) / 8u] |= 1u << ((bit - first) & 7u);
+    uint32_t allocated_clusters = root_cluster - 1u;
+    uint64_t allocated_bitmap_bytes = ((uint64_t)allocated_clusters + 7u) / 8u;
+    for (uint64_t offset = 0; offset < allocated_bitmap_bytes; offset += sizeof(scratch)) {
+        uint32_t bytes = allocated_bitmap_bytes - offset > sizeof(scratch) ? sizeof(scratch) :
+                         (uint32_t)(allocated_bitmap_bytes - offset);
+        uint32_t write_bytes = (bytes + 511u) & ~511u;
+        memset(scratch, 0, write_bytes);
+        memset(scratch, 0xff, bytes);
+        if (offset + bytes == allocated_bitmap_bytes && (allocated_clusters & 7u))
+            scratch[bytes - 1u] = (uint8_t)((1u << (allocated_clusters & 7u)) - 1u);
         ret = block_io(fd, ((uint64_t)heap_offset +
-                            (uint64_t)(bitmap_cluster - 2u) * spc + sector) * 512u,
-                       scratch, 512, 1);
+                            (uint64_t)(bitmap_cluster - 2u) * spc) * 512u + offset,
+                       scratch, write_bytes, 1);
         if (ret < 0) return ret;
     }
     for (uint64_t offset = 0; offset < upcase_bytes;) {
@@ -1563,12 +1330,19 @@ int reliefos_block_format(const char *partition_path, uint32_t filesystem, const
     uint32_t sector_size;
     int ret = block_open_info(partition_path, 1, &fd, &sectors, &sector_size);
     if (ret < 0) return ret;
-    if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_FAT32) ret = block_format_fat32(fd, sectors, label);
-    else if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2) ret = block_format_ext2(fd, sectors, label);
-    else if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3) ret = block_format_ext3(fd, label);
-    else if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4) ret = block_format_ext4(fd, sectors, label);
+    if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_FAT32)
+        ret = sectors < 65536u || sectors > UINT32_MAX ? -ENOSPC : block_format_fat32(fd, label);
+    else if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT2 ||
+             filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3 ||
+             filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT4)
+        ret = block_format_ext(fd, filesystem, label);
     else if (filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXFAT) ret = block_format_exfat(fd, sectors, label);
     else ret = -BLOCK_EINVAL;
-    (void)close(fd);
+    if (!ret) {
+        int synced;
+        do { synced = fsync(fd); } while (synced < 0 && errno == EINTR);
+        if (synced < 0) ret = -errno;
+    }
+    if (close(fd) < 0 && !ret) ret = -errno;
     return ret;
 }
