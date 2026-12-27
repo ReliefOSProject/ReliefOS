@@ -81,82 +81,96 @@ int reliefos_system_info(struct reliefos_system_info *info)
     return 0;
 }
 
-static uint32_t ps_count_proc_tasks(void)
+static int ps_parse_stat(int dir, const char *path, struct reliefos_task_info *task);
+
+static uint32_t ps_count_proc_tasks(struct reliefos_perf_info *info)
 {
     int fd = open("/proc", RELIEFOS_O_RDONLY, 0);
     struct reliefos_dir_entry entry;
     uint32_t count = 0;
     if (fd < 0) return 0;
     while (reliefos_readdir(fd, &entry) > 0) {
-        if (entry.name[0] >= '0' && entry.name[0] <= '9') ++count;
+        uint32_t position = 0;
+        uint64_t pid = ps_parse_number(entry.name, &position);
+        if (!pid || pid > INT_MAX || entry.name[position]) continue;
+        ++count;
+        char path[64];
+        struct reliefos_task_info task;
+        snprintf(path, sizeof(path), "/proc/%u/stat", (unsigned)pid);
+        if (ps_parse_stat(AT_FDCWD, path, &task) != 0) continue;
+        info->running_tasks += task.state == 1;
+        info->ready_tasks += task.state == 0;
+        info->sleeping_tasks += task.state == 2;
     }
     close(fd);
     return count;
 }
 
+/* /proc/stat reports USER_HZ counters. Guest time is already included in
+ * user/nice, while iowait belongs to the non-busy portion of the sample. */
+static void ps_cpu_ticks(const char *line, uint32_t position,
+                          uint64_t *busy, uint64_t *idle)
+{
+    uint64_t ticks[8];
+    for (unsigned i = 0; i < 8; ++i) ticks[i] = ps_parse_number(line, &position);
+    *busy = ticks[0] + ticks[1] + ticks[2] + ticks[5] + ticks[6] + ticks[7];
+    *idle = ticks[3] + ticks[4];
+}
+
 int reliefos_perf_info(struct reliefos_perf_info *info)
 {
-    char text[256];
-    uint32_t pos = 0;
-    if (!info) return -1;
+    char line[512];
+    if (!info) { errno = EINVAL; return -1; }
     memset(info, 0, sizeof(*info));
     info->uptime_ms = reliefos_uptime_ms();
-    if (ps_read_file("/proc/meminfo", text, sizeof(text)) == 0) {
-        /* Minimal parser: first number is MemTotal, second is MemFree. */
-        while (text[pos] && (text[pos] < '0' || text[pos] > '9')) ++pos;
-        info->total_memory_kib = ps_parse_number(text, &pos);
-        while (text[pos] && (text[pos] < '0' || text[pos] > '9')) ++pos;
-        info->free_memory_kib = ps_parse_number(text, &pos);
-    }
-    if (ps_read_file("/proc/stat", text, sizeof(text)) == 0) {
-        uint32_t line_pos = 0;
-        pos = 0;
-        while (text[line_pos] && text[line_pos] != ' ') ++line_pos;
-        if (text[line_pos] == ' ') {
-            ++line_pos;
-            info->busy_ticks = ps_parse_number(text, &line_pos);
-            (void)ps_parse_number(text, &line_pos);
-            (void)ps_parse_number(text, &line_pos);
-            info->idle_ticks = ps_parse_number(text, &line_pos);
-        }
-        while (text[pos]) {
-            uint32_t line_start = pos;
-            uint32_t cpu_index = 0;
-            uint32_t digits = 0;
-            while (text[pos] && text[pos] != '\n') ++pos;
-            if (text[line_start] == 'c' && text[line_start + 1u] == 'p' &&
-                text[line_start + 2u] == 'u' &&
-                text[line_start + 3u] >= '0' && text[line_start + 3u] <= '9') {
-                uint32_t cursor = line_start + 3u;
-                while (text[cursor] >= '0' && text[cursor] <= '9') {
-                    cpu_index = cpu_index * 10u + (uint32_t)(text[cursor] - '0');
-                    ++cursor;
-                    ++digits;
-                }
-                if (digits && cpu_index < RELIEFOS_PERF_MAX_CPUS && text[cursor] == ' ') {
-                    ++cursor;
-                    info->cpus[cpu_index].busy_ticks = ps_parse_number(text, &cursor);
-                    (void)ps_parse_number(text, &cursor);
-                    (void)ps_parse_number(text, &cursor);
-                    info->cpus[cpu_index].idle_ticks = ps_parse_number(text, &cursor);
-                    info->cpus[cpu_index].online = 1;
-                    if (cpu_index + 1u > info->cpu_count) info->cpu_count = cpu_index + 1u;
-                }
-            }
-            if (text[pos] == '\n') ++pos;
+    FILE *file = fopen("/proc/meminfo", "re");
+    if (!file) return -1;
+    while (fgets(line, sizeof(line), file)) {
+        uint32_t position;
+        if (!strncmp(line, "MemTotal:", 9)) {
+            position = 9;
+            info->total_memory_kib = ps_parse_number(line, &position);
+        } else if (!strncmp(line, "MemFree:", 8)) {
+            position = 8;
+            info->free_memory_kib = ps_parse_number(line, &position);
         }
     }
+    int error = ferror(file) ? (errno ? errno : EIO) : 0;
+    fclose(file);
+    if (error) { errno = error; return -1; }
+    if (!info->total_memory_kib) { errno = EIO; return -1; }
+
+    file = fopen("/proc/stat", "re");
+    if (!file) return -1;
+    int aggregate = 0;
+    while (fgets(line, sizeof(line), file)) {
+        if (strncmp(line, "cpu", 3)) continue;
+        uint32_t position = 3;
+        if (line[position] == ' ' || line[position] == '\t') {
+            ps_cpu_ticks(line, position, &info->busy_ticks, &info->idle_ticks);
+            aggregate = 1;
+        } else if (line[position] >= '0' && line[position] <= '9') {
+            uint64_t cpu = ps_parse_number(line, &position);
+            if (cpu >= RELIEFOS_PERF_MAX_CPUS ||
+                (line[position] != ' ' && line[position] != '\t')) continue;
+            ps_cpu_ticks(line, position, &info->cpus[cpu].busy_ticks,
+                         &info->cpus[cpu].idle_ticks);
+            if (!info->cpus[cpu].online) ++info->online_cpu_count;
+            info->cpus[cpu].online = 1;
+            if (cpu + 1 > info->cpu_count) info->cpu_count = (uint32_t)cpu + 1;
+        }
+    }
+    error = ferror(file) ? (errno ? errno : EIO) : 0;
+    fclose(file);
+    if (error) { errno = error; return -1; }
+    if (!aggregate) { errno = EIO; return -1; }
     if (!info->cpu_count) {
-        info->cpu_count = 1;
+        info->cpu_count = info->online_cpu_count = 1;
         info->cpus[0].busy_ticks = info->busy_ticks;
         info->cpus[0].idle_ticks = info->idle_ticks;
         info->cpus[0].online = 1;
     }
-    info->online_cpu_count = info->cpu_count;
-    info->task_count = ps_count_proc_tasks();
-    info->running_tasks = 0;
-    info->ready_tasks = 0;
-    info->sleeping_tasks = 0;
+    info->task_count = ps_count_proc_tasks(info);
     return 0;
 }
 

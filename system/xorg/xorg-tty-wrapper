@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run Xorg with tty1 attached to all standard descriptors.
+# Run Xorg with tty1 on standard input and diagnostics in the console log.
 #
 # xdm keeps the server in the foreground but does not guarantee that its
 # server child inherits the console descriptors.  Xorg's Linux VT backend
@@ -14,7 +14,8 @@ if test ! -r "$tty" || test ! -w "$tty"; then
     exit 1
 fi
 
-exec <"$tty" >"$tty" 2>&1
+umask 027
+exec <"$tty" >/var/log/reliefos-xorg-console.log 2>&1
 if test ! -c /dev/dri/card0 && test -c /dev/fb0 && command -v fbset >/dev/null; then
     fbset -fb /dev/fb0 -depth 32 || :
 fi
@@ -22,8 +23,12 @@ fi
 # The HD 520 modesetting driver uses software rendering with DRM damage
 # updates. An explicitly selected administrator configuration wins.
 explicit_config=false
+explicit_background=false
 for argument do
-    case "$argument" in -config|-configdir) explicit_config=true ;; esac
+    case "$argument" in
+        -config|-configdir) explicit_config=true ;;
+        -background) explicit_background=true ;;
+    esac
 done
 backend= cursor= pageflip= device_options=
 pci=/sys/class/drm/card0/device
@@ -61,5 +66,14 @@ if test -n "$backend"; then
         rm -f "$temporary"
         exit 1
     fi
+fi
+if test "$explicit_background" = false; then
+    set -- -background none "$@"
+fi
+# Release DRM/fbdev ownership while retaining the last frame for Xorg.
+# The display manager or xinit client quits Plymouth once Xorg is ready.
+if command -v plymouth >/dev/null 2>&1 && plymouth --ping; then
+    plymouth update --status=reliefos-graphical-session || :
+    plymouth deactivate || :
 fi
 exec /usr/bin/Xorg "$@"

@@ -47,7 +47,10 @@ class InstallerLogTests(unittest.TestCase):
             with self.subTest(wm_fails=wm_fails), tempfile.TemporaryDirectory(prefix="installer-session-") as directory:
                 work = Path(directory)
                 wm, tray, client = work / "icewm", work / "tray", work / "installer"
+                ready = work / "plymouth-ready"
+                ready.write_text('#!/bin/sh\ntouch "$SESSION_TEST/ready"\n')
                 wm.write_text("#!/bin/bash\n"
+                              "[[ -f $SESSION_TEST/ready ]] || exit 1\n"
                               "echo $$ >\"$SESSION_TEST/wm.pid\"\n"
                               "if [[ $WM_FAILS == 1 ]]; then exit 1; fi\n"
                               "trap 'exit 0' TERM\nwhile :; do sleep 0.05; done\n")
@@ -59,9 +62,10 @@ class InstallerLogTests(unittest.TestCase):
                                   "[[ $1 == --graphical && $XDG_CURRENT_DESKTOP == ICEWM ]]\n"
                                   "[[ $ICEWM_PRIVCFG == /etc/reliefos/installer/icewm ]]\n"
                                   "sleep 0.15\necho completed >\"$SESSION_TEST/result\"\nexit 7\n")
-                for executable in (wm, tray, client):
+                for executable in (wm, tray, client, ready):
                     executable.chmod(0o755)
                 script = (ROOT / "system/installer/installer-session").read_text()
+                script = script.replace("/usr/lib/reliefos/plymouth-ready", str(ready))
                 for executable, replacement in (("icewm-session", wm),
                                                 ("network-controller", tray),
                                                 ("installer", client)):

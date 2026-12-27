@@ -14,6 +14,10 @@ chmod --reference="$root" "$root$stage"
 # shellcheck disable=SC2016
 chroot "$root" /usr/bin/bash -e -c '
     shopt -s nullglob
+    udev_helpers=()
+    for helper in /usr/lib/udev/*; do
+        if [[ -f $helper && -x $helper ]]; then udev_helpers+=("$helper"); fi
+    done
     /usr/lib/dracut/dracut-install -D "$1" -l -a \
         /usr/lib/systemd/systemd /usr/lib/systemd/systemd-* \
         /usr/lib/systemd/system-generators/* /usr/lib/systemd/system-shutdown/* \
@@ -22,13 +26,13 @@ chroot "$root" /usr/bin/bash -e -c '
         /usr/lib/Xorg /usr/lib/xorg/modules/*/*.so /usr/lib/xorg/modules/*.so \
         /usr/bin/{bash,kmod,mount,umount,mountpoint,blkid,lsblk,findmnt,dmesg} \
         /usr/bin/{cat,chmod,cmp,cp,cut,head,install,ln,ls,mkdir,mv,readlink,realpath,rm,sleep,tail} \
-        /usr/bin/{awk,find,grep,sed,agetty,login,sulogin,udevadm,systemctl,journalctl,systemd-tmpfiles,systemd-sysusers} \
+        /usr/bin/{awk,find,grep,sed,agetty,login,sulogin,udevadm,systemctl,journalctl,systemd-tmpfiles,systemd-sysusers,ldconfig} \
         /usr/bin/{dbus-broker-launch,dbus-broker,dbus-run-session,dbus-daemon} \
         /usr/bin/{st,xinit,xauth,xkbcomp,icewm,icewm-session,icewmbg,icewmhint,plymouth,plymouthd} \
-        /usr/bin/{installer,network-controller,wpa_supplicant,wpa_cli,ip,iw,iwctl,pacman,pacman-key} \
+        /usr/bin/{installer,taskmgr,network-controller,wpa_supplicant,wpa_cli,ip,iw,iwctl,pacman,pacman-key} \
         /usr/lib/iwd/iwd \
         /usr/bin/{reliefdriver,sudo,modprobe,modinfo,rmmod} \
-        /usr/bin/{gpg,gpg-agent,gpgconf,gpgv}
+        /usr/bin/{gpg,gpg-agent,gpgconf,gpgv} "${udev_helpers[@]}"
 ' bash "$stage"
 mv -- "$root$stage" "$startup"
 
@@ -47,7 +51,7 @@ chmod 1777 "$startup/tmp"
 for directory in \
     usr/lib/{environment.d,locale,modprobe.d,modules,plymouth,security,sysusers.d,systemd,tmpfiles.d,udev,xorg} \
     usr/libexec \
-    usr/share/{ca-certificates,dbus-1,fontconfig,hwdata,icewm,plymouth,reliefos,systemd,terminfo,X11,xkeyboard-config-2,zoneinfo} \
+    usr/share/{ca-certificates,dbus-1,factory,fontconfig,hwdata,icewm,plymouth,reliefos,systemd,terminfo,X11,xkeyboard-config-2,zoneinfo} \
     usr/share/fonts/{encodings,misc,TTF}; do
     [[ -d $root/$directory ]] || continue
     mkdir -p "$startup/$directory"

@@ -10,7 +10,7 @@ ExecStopPost=-/usr/libexec/reliefos/installer-session --unmount-media
 # ReliefNT's VT uses xterm cursor and function-key sequences.
 Environment=TERM=xterm
 TTYPath=/dev/tty1
-TTYReset=yes
+TTYReset=no
 StandardInput=tty
 StandardOutput=tty
 StandardError=journal+console

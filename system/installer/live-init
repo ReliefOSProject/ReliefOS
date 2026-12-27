@@ -2,27 +2,115 @@
 # Minimal live-media init. All boot policy remains in distribution userspace.
 set -Eeuo pipefail
 export PATH=/usr/bin LC_ALL=C
+splash_started=0
+
+stop_splash() {
+    if [[ $splash_started == 1 ]]; then
+        timeout -k 1 5 plymouth quit || :
+        splash_started=0
+    fi
+}
 
 emergency() {
     local status=$1 command=$2
     trap - ERR
+    stop_splash
     printf '\nReliefOS live boot failed at %s (status %s).\n' "$command" "$status" >&2
     printf 'The installation medium must remain connected. Type exit to retry the shell.\n' >&2
     while :; do /bin/bash -i || :; done
 }
 trap 'emergency "$?" "$BASH_COMMAND"' ERR
 
+start_splash() {
+    local cmdline status
+    [[ -c /dev/fb0 && -c /dev/tty1 ]] || return 0
+    read -r cmdline < /proc/cmdline || return 0
+    case " $cmdline " in
+        *" plymouth.enable=0 "*|*" rd.plymouth=0 "*|*" nosplash "*|*" reliefos.installer=tty "*) return 0 ;;
+    esac
+    case " $cmdline " in
+        *" plymouth.graphical "*) ;;
+        *) return 0 ;;
+    esac
+
+    # devtmpfs already exposes the boot framebuffer. Use it before udev
+    # starts. The regular Plymouth unit can still handle late devices.
+    splash_started=1
+    # The real-root start unit is skipped after a successful handoff. Carry
+    # its distribution policy in /run for later shutdown/reboot daemons too.
+    # Follow upstream's synchronous startup sequence. Theme initialization
+    # must finish before the client reports that the splash is ready.
+    if install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults &&
+        plymouthd --mode=boot --tty=/dev/tty1 --pid-file=/run/plymouth/pid --no-boot-log \
+        --kernel-command-line="$cmdline plymouth.ignore-udev" &&
+        plymouth show-splash; then
+        return 0
+    else
+        status=$?
+    fi
+    stop_splash
+    printf 'ReliefOS live boot: early Plymouth startup failed (status %s)\n' "$status" >&2
+}
+
+live_progress() {
+    local percent=$1 message=$2 filled empty
+    if [[ $splash_started == 1 ]]; then
+        plymouth update --status="reliefos-live-progress-$percent" || :
+        plymouth display-message --text="$message" || :
+    else
+        printf -v filled '%*s' "$((percent / 5))" ''
+        printf -v empty '%*s' "$((20 - percent / 5))" ''
+        printf '\rReliefOS [%s%s] %3d%%  %s\033[K' "${filled// /=}" "$empty" "$percent" "$message"
+    fi
+}
+
+extract_startup() {
+    local archive=$1 destination=$2 bytes directory fifo reader status=0 reader_status=0
+    bytes=$(stat -c %s -- "$archive")
+    [[ $bytes =~ ^[1-9][0-9]*$ ]]
+    directory=$(mktemp -d /run/reliefos-live-progress.XXXXXXXX)
+    fifo=$directory/progress
+    mkfifo -m 600 -- "$fifo"
+    (
+        local percent previous=-1
+        while IFS= read -r percent; do
+            if [[ $percent =~ ^[0-9]+$ && ${#percent} -le 3 && $percent -le 100 ]]; then
+                [[ $percent != "$previous" ]] || continue
+                previous=$percent
+                live_progress "$((35 + 60 * percent / 100))" "Loading startup files... $percent%"
+            else
+                printf '%s\n' "$percent" >&2
+            fi
+        done < "$fifo"
+    ) &
+    reader=$!
+    # pv reports compressed input bytes. Successful tar completion is required
+    # before declaring the extracted working tree ready.
+    pv --numeric --interval 1 --size "$bytes" -- "$archive" 2> "$fifo" |
+        tar --zstd --numeric-owner --xattrs --xattrs-include='*' --no-acls \
+            -xpf - -C "$destination" || status=$?
+    wait "$reader" || reader_status=$?
+    if ((status == 0)); then status=$reader_status; fi
+    rm -- "$fifo"
+    rmdir -- "$directory"
+    return "$status"
+}
+
 mountpoint -q /proc || mount -t proc proc /proc
 mountpoint -q /sys || mount -t sysfs sysfs /sys
 mountpoint -q /dev || mount -t devtmpfs devtmpfs /dev
 mountpoint -q /run || mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /run
 mkdir -p /var/log /run/reliefoslive /sysroot
+start_splash
+live_progress 5 'Preparing storage drivers...'
 if [[ -d /usr/lib/modules/$(uname -r) ]]; then
     for driver in xhci ehci uhci ohci ahci nvme virtio_pci virtio_blk mmc_block iso9660 vfat exfat fuse; do
         if modprobe --show-depends "$driver" >/dev/null 2>&1; then modprobe "$driver"; fi
     done
 fi
+live_progress 15 'Finding the installation medium...'
 /usr/libexec/reliefos/installer-session --mount-media
+live_progress 25 'Mounting SquashFS system image...'
 
 # The @ prefix identifies an initramfs storage daemon to systemd-shutdown.
 # Load unwind support before switch_root removes the initramfs files.
@@ -39,14 +127,31 @@ for ((attempt=0; attempt<100; ++attempt)); do
 done
 mountpoint -q /run/reliefoslive
 cmp /etc/reliefos/live-image /run/reliefoslive/etc/reliefos/live-image
+live_progress 35 'System image mounted. Loading startup files...'
 
 # Read the boot files sequentially. Accessing all of systemd's dependencies
 # and small configuration files through a userspace server delays startup.
 mount -t tmpfs -o mode=755 tmpfs /sysroot
-tar --zstd --numeric-owner --xattrs --xattrs-include='*' --no-acls \
-    -xpf /run/reliefosmedia/install/live.tzst -C /sysroot
+extract_startup /run/reliefosmedia/install/live.tzst /sysroot
+live_progress 95 'Checking the live system...'
 cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
 [[ -x /sysroot/usr/lib/systemd/systemd ]]
+live_progress 100 'Starting system services...'
+if [[ $splash_started == 0 ]]; then printf '\n'; fi
+# Keep the running splash and move it to the new root before switch_root
+# deletes the initramfs. The handoff file survives in /run.
+if [[ $splash_started == 1 ]]; then
+    plymouth hide-message --text='Starting system services...' || :
+    plymouth update --status=reliefos-switch-root || :
+    {
+        plymouth update-root-fs --new-root-dir=/sysroot &&
+            : > /run/reliefos-plymouth-handoff
+    } || {
+        status=$?
+        stop_splash
+        printf 'ReliefOS live boot: Plymouth could not switch root (status %s)\n' "$status" >&2
+    }
+fi
 # Preserve the medium and FUSE mount across util-linux switch_root's cleanup.
 for directory in dev sys proc run; do
     mount --move "/$directory" "/sysroot/$directory"

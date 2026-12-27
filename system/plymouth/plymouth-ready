@@ -1,0 +1,7 @@
+#!/bin/sh
+# XDM setup and xinit clients run only after their X server is ready.
+if command -v plymouth >/dev/null 2>&1 && plymouth --ping; then
+    plymouth update --status=reliefos-graphical-session || :
+    plymouth quit --retain-splash || :
+fi
+exit 0
