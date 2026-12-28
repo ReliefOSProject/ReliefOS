@@ -23,6 +23,7 @@ reliefexcel             reliefos-reliefexcel                 desktop
 reliefmail              reliefos-reliefmail                  optional
 reliefmath              reliefos-reliefmath                  optional
 reliefmathpp            reliefos-reliefmathpp                optional
+reliefmind              reliefos-reliefmind                  desktop                glibc
 reliefpackages          reliefos-packages                    desktop
 reliefplayer            reliefos-reliefplayer                optional
 reliefppt               reliefos-reliefppt                   desktop

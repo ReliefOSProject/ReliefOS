@@ -23,6 +23,7 @@ test-reliefdriver.sh
 test-reliefexcel.sh
 test-reliefmail.sh
 test-reliefmail-detail-widget.sh
+test-reliefmind.sh
 test-reliefmath.sh
 test-reliefmath-backend.sh
 test-reliefmath-dialogs.sh

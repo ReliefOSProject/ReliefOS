@@ -324,7 +324,7 @@ def icon_extra(c, name):
     return True
 
 
-MODERN_APPS = ("reliefhello", "fileman", "reliefsettings", "taskmgr", "reliefdriver")
+MODERN_APPS = ("reliefhello", "fileman", "reliefsettings", "taskmgr", "reliefdriver", "reliefmind")
 FILE_ITEMS = ("folder", "document", "image", "media", "archive", "shortcut", "device")
 
 
@@ -426,6 +426,14 @@ def render_modern(name, size):
             for side in (5, 52):
                 box(steel, k, side, 4, 7, 1)
                 box(steel, side, k, 7, 4, 1)
+    elif name == "reliefmind":
+        lake, pale = rgba(20, 74, 95), rgba(189, 231, 223)
+        box(lake, 4, 4, 56, 56, 14)
+        path(pale, [(32, 48), (19, 37), (14, 29), (14, 23), (17, 18), (22, 16),
+                    (27, 16), (32, 20), (37, 16), (42, 16), (47, 18), (50, 23),
+                    (50, 29), (45, 37)])
+        path(lake, [(17, 29), (24, 29), (29, 21), (34, 34), (38, 28), (48, 28),
+                    (48, 31), (40, 31), (34, 41), (28, 28), (26, 32), (17, 32)])
     elif name == "device":
         box(steel, 5, 14, 54, 36, 8)
         box(navy, 5, 34, 54, 16, 7)

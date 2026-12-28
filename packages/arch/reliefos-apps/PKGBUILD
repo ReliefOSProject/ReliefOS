@@ -51,8 +51,12 @@ install_command() {
 }
 
 install_app() {
+    install_command "$1"
+    install_app_files "$1"
+}
+
+install_app_files() {
     local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} icon icon_path
-    install_command "$app"
     install -Dm644 "$root/userland/apps/$app/$app.desktop" "$pkgdir/usr/share/applications/$app.desktop"
     if [[ -f $root/resources/build-art/app-icons/$app.bmp ]]; then
         install -Dm644 "$root/resources/build-art/app-icons/$app.bmp" \
@@ -274,6 +278,16 @@ package_reliefos-reliefmathpp() {
     pkgdesc='ReliefOS interactive geometry editor'
     depends+=('libpng' 'shared-mime-info')
     install_app reliefmathpp
+}
+
+package_reliefos-reliefmind() {
+    pkgdesc='ReliefOS psychological questionnaires and local score history'
+    depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'noto-fonts-cjk' 'sqlite' 'xdg-utils')
+    local root=${RELIEFOS_SOURCE_ROOT:?}
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/reliefmind" "$pkgdir/usr/bin/reliefmind"
+    install_app_files reliefmind
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+    install -Dm644 "$root/Documentation/applications/reliefmind.rst" "$pkgdir/usr/share/doc/reliefmind/reliefmind.rst"
 }
 
 package_reliefos-reliefplayer() {

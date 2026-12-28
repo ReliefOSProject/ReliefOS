@@ -165,6 +165,7 @@ GLIBC_APP_LIBS_soundctl := -lasound -lm
 GLIBC_APP_LIBS_installer := -lncursesw
 GLIBC_APP_LIBS_reliefpackages := -lalpm
 GLIBC_APP_LIBS_reliefmail := -lsqlite3 $(filter -L% -lmbed%,$(GLIBC_RUNTIME_DEP_LIBS))
+GLIBC_APP_LIBS_reliefmind := -lsqlite3
 GLIBC_APP_LIBS_reliefplayer := $(GLIBC_FFMPEG_LIBS)
 GLIBC_OFFICE_LIBS := -Wl,--push-state,--as-needed $(GLIBC_WORD_PDF_LIBS) -larchive -lxml2 -lcups -pthread -Wl,--pop-state
 GLIBC_APP_LIBS_reliefword := $(GLIBC_OFFICE_LIBS)
