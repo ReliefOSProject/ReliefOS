@@ -1218,3 +1218,11 @@ msgstr ""
 
 msgid "Install XJ380Layer"
 msgstr ""
+
+#: userland/apps/installer/main.cpp
+msgid "Select an internal disk or a separate USB drive. The next steps configure its partitions."
+msgstr ""
+
+#: userland/apps/installer/main.cpp
+msgid "USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."
+msgstr ""

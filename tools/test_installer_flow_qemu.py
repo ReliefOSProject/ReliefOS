@@ -82,7 +82,7 @@ class ScratchDisk:
         self.path = self.output / "scratch.raw"
         self.active = False
         with self.path.open("xb") as disk:
-            disk.truncate(4096 * MIB)
+            disk.truncate(12288 * MIB)
         self.prepare()
 
     def inactive(self):
@@ -96,14 +96,15 @@ class ScratchDisk:
 
     def prepare(self):
         self.inactive()
-        # Deliberate gaps before root/data ensure browser selection cannot
+        # A 512 MiB ESP and 10 GiB root satisfy the signed package capacity
+        # estimate and the boot-update reserve. Deliberate gaps ensure selection cannot
         # confuse a display row with the GPT partition's physical index.
         specification = (
             "label: gpt\nunit: sectors\n\n"
             f"start=2048,size=2048,type={BIOS_TYPE},name=FLOW_BIOS\n"
-            f"start=4096,size=524288,type={ESP_TYPE},name=FLOW_ESP\n"
-            f"start=561152,size=6291456,type={ROOT_TYPE},name=FLOW_ROOT\n"
-            f"start=6854656,size=524288,type={DATA_TYPE},name=FLOW_DATA\n")
+            f"start=4096,size=1048576,type={ESP_TYPE},name=FLOW_ESP\n"
+            f"start=1085440,size=20971520,type={ROOT_TYPE},name=FLOW_ROOT\n"
+            f"start=22059008,size=524288,type={DATA_TYPE},name=FLOW_DATA\n")
         run("sfdisk", self.path, input=specification, text=True,
             stdout=subprocess.DEVNULL)
         self.before = self.table()
@@ -315,7 +316,7 @@ def choose_desktop(probe, index):
     probe.key("ret")
     probe.move(probe.width - 10, 10)
     wait_content(probe, f"desktop-{index}", (5, 160, probe.content_width - 20, 181),
-                 ("default", "experimental", "only")[index])
+                 ("default", "experimental", "Console")[index], psm=13)
 
 
 def set_field(probe, location, value):
@@ -339,6 +340,8 @@ def select_role(probe, scratch, partition, role):
     browser = probe.partition_browser_box()
     probe.click(*visible_text_point(probe, f"locate-{partition}",
                                     browser, partition))
+    # The cursor must not obscure the selected row during OCR verification.
+    probe.move(probe.width - 10, 10)
     deadline = time.monotonic() + 8
     while True:
         try:
@@ -487,7 +490,7 @@ def review_manual(probe, serial, process, scratch, timeout, *, small_window=Fals
     previous_page(probe, 6)
     wait_content(probe, "manual-roles-retained", probe.partition_browser_box(), "[root]", "[ESP]")
     next_page(probe, 11)
-    wait_content(probe, "desktop-retained", (5, 160, probe.content_width - 20, 181), "only")
+    wait_content(probe, "desktop-retained", (5, 160, probe.content_width - 20, 181), "Console", psm=13)
     choose_desktop(probe, 0)
     assert_unchecked(probe, probe.swap_indicator_point(), "swap-default-disabled")
     next_page(probe, 7)
@@ -627,7 +630,7 @@ def verify_boot(scratch, options, timeout):
 def execute(args):
     args.output.mkdir(parents=True, exist_ok=False)
     options = {"accel": args.accel, "firmware": args.firmware,
-               "firmware_image": args.firmware_image}
+               "firmware_image": args.firmware_image, "target_bus": args.target_bus}
     results = {}
     if args.case in ("all", "no-write"):
         scratch = ScratchDisk(args.output / "no-write")
@@ -811,7 +814,7 @@ def self_test():
         assert firmware_arguments(image=complete) == ["-bios", str(complete)]
         scratch = ScratchDisk(Path(directory) / "fixture")
         assert scratch.rows == ["FLOW_BIOS", "FLOW_ESP", None, "FLOW_ROOT", None, "FLOW_DATA", None]
-        assert scratch.part("FLOW_ROOT")["size"] * SECTOR == 3072 * MIB
+        assert scratch.part("FLOW_ROOT")["size"] * SECTOR == 10240 * MIB
         assert scratch.path.stat().st_blocks * SECTOR < 8 * MIB, "Fixture unexpectedly stopped being sparse"
         scratch.verify_preserved()
         before = scratch.digest()
@@ -849,6 +852,7 @@ def main():
     parser.add_argument("--accel", choices=("auto", "kvm", "tcg"), default="auto")
     parser.add_argument("--firmware", choices=("bios", "uefi"), default="uefi")
     parser.add_argument("--boot-firmware", choices=("bios", "uefi", "both"))
+    parser.add_argument("--target-bus", choices=("ahci", "usb"), default="ahci")
     parser.add_argument("--firmware-image", type=Path)
     parser.add_argument("--timeout", type=float, default=300)
     parser.add_argument("--install-timeout", type=float, default=2400)
