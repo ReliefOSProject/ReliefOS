@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 import zlib
 from pathlib import Path
 
@@ -14,7 +15,8 @@ icons = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(icons)
 APPS = [line.strip() for line in (ROOT / 'configs/app-icons.list').read_text().splitlines()
         if line.strip() and not line.startswith('#')]
-SIZES = (16, 32, 48, 64, 128, 256)
+SIZES = icons.SIZES
+RENDERER_AVAILABLE = all(importlib.util.find_spec(module) for module in ('cairosvg', 'PIL'))
 
 
 def decode_png(path):
@@ -43,20 +45,18 @@ def decode_png(path):
 
 
 class AppIcons(unittest.TestCase):
-    def test_reliefmath_has_distinct_math_artwork(self):
-        self.assertIn('reliefmath', APPS)
-        pixels = icons.draw_icon('reliefmath')
-        rgba = bytes(channel for row in pixels for pixel in row for channel in pixel)
-        self.assertIn(0, rgba[3::4])
-        self.assertIn(255, rgba[3::4])
-        self.assertNotEqual(pixels, icons.draw_icon('reliefword'))
-
     def test_only_reliefos_graphical_applications_ship_artwork(self):
         directory = ROOT / 'resources/build-art/app-icons'
         self.assertEqual({p.stem for p in directory.glob('*.bmp')}, set(APPS))
         for size in SIZES:
             self.assertEqual({p.stem.removeprefix('reliefos-') for p in
                               (directory / f'hicolor/{size}x{size}/apps').glob('reliefos-*.png')}, set(APPS))
+        vectors = list((directory / 'hicolor/scalable/apps').glob('reliefos-*.svg'))
+        self.assertEqual({p.stem.removeprefix('reliefos-') for p in vectors}, set(APPS) - {'reliefhello'})
+        for vector in vectors:
+            root = ET.parse(vector).getroot()
+            self.assertEqual(root.tag, '{http://www.w3.org/2000/svg}svg')
+            self.assertEqual(root.get('viewBox'), '0 0 64 64')
 
     def test_generator_rejects_console_and_third_party_apps(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -66,42 +66,48 @@ class AppIcons(unittest.TestCase):
                                         capture_output=True, text=True)
                 self.assertNotEqual(result.returncode, 0, app)
             self.assertFalse(list(Path(directory).iterdir()))
+
+    @unittest.skipUnless(RENDERER_AVAILABLE, 'icon regeneration requires CairoSVG and Pillow')
+    def test_generator_exports_assets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
             subprocess.run([sys.executable, str(ROOT / 'tools/make_app_icons.py'),
-                            '--out-dir', directory], check=True)
-            self.assertEqual({p.stem for p in Path(directory).glob('*.bmp')}, set(APPS))
+                            '--out-dir', directory, '--theme-dir', str(out / 'theme')], check=True)
+            self.assertEqual({p.stem for p in out.glob('*.bmp')}, set(APPS))
+            self.assertEqual(len(list((out / 'theme').rglob('*.png'))), len(APPS) * len(SIZES))
+            self.assertEqual(len(list((out / 'theme').rglob('*.svg'))), len(APPS) - 1)
 
     def test_every_graphical_app_has_distinct_transparent_artwork(self):
         seen = {}
         for app in APPS:
             with self.subTest(app=app):
-                pixels = icons.draw_icon(app)
-                rgba = bytes(channel for row in pixels for pixel in row for channel in pixel)
+                source = icons.THEME / '16x16/apps' / f'reliefos-{app}.png'
+                _, rgba = decode_png(source)
                 if rgba in seen:
                     self.fail(f'{app} shares artwork with {seen.get(rgba)}')
                 seen[rgba] = app
                 self.assertIn(0, rgba[3::4])
                 self.assertIn(255, rgba[3::4])
 
-    def test_png_dimensions_alpha_and_pixel_colors(self):
-        with tempfile.TemporaryDirectory() as directory:
-            for size in SIZES:
-                path = Path(directory) / f'{size}.png'
-                pixels = icons.draw_icon('fileman')
-                icons.write_png(path, pixels, size)
-                dimensions, rgba = decode_png(path)
-                self.assertEqual(dimensions, (size, size))
-                self.assertEqual(rgba[:4], bytes(pixels[0][0]))
-                middle = ((size // 2) * size + size // 2) * 4
-                self.assertEqual(rgba[middle:middle + 4], bytes(pixels[8][8]))
-
     def test_shipped_theme_and_desktop_icons_resolve(self):
         for app in APPS:
+            name = f'reliefos-{app}.png'
+            _, small = decode_png(icons.THEME / '16x16/apps' / name)
             for size in SIZES:
                 with self.subTest(app=app, size=size):
-                    path = ROOT / f'resources/build-art/app-icons/hicolor/{size}x{size}/apps/reliefos-{app}.png'
+                    path = icons.THEME / f'{size}x{size}/apps' / name
                     dimensions, rgba = decode_png(path)
                     self.assertEqual(dimensions, (size, size))
-                    self.assertIn(0, rgba[3::4])
+                    alpha = rgba[3::4]
+                    self.assertIn(0, alpha)
+                    self.assertIn(255, alpha)
+                    if size == 256:
+                        factor = size // 16
+                        enlarged = b''.join(
+                            b''.join(small[at:at+4] * factor for at in range(row, row+64, 4)) * factor
+                            for row in range(0, len(small), 64)
+                        )
+                        self.assertNotEqual(rgba, enlarged, 'large artwork replicates menu pixels')
                     if size == 32:
                         bmp = (ROOT / f'resources/build-art/app-icons/{app}.bmp').read_bytes()
                         self.assertEqual(struct.unpack_from('<ii', bmp, 18), (32, -32))
