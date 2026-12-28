@@ -15,15 +15,15 @@ msgstr ""
 
 #: userland/apps/fltk_support.h:29
 msgid "Add to Favorites"
-msgstr ""
+msgstr "添加到收藏夹"
 
 #: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
-msgstr ""
+msgstr "所有文件 (*)"
 
 #: userland/apps/fltk_support.h:25
 msgid "Cancel"
-msgstr ""
+msgstr "取消"
 
 #: userland/apps/fltk_support.h:26
 msgid "Close"
@@ -31,7 +31,7 @@ msgstr "关闭"
 
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
-msgstr ""
+msgstr "无法解码图像"
 
 #: userland/apps/reliefhello/main.cpp:38
 msgid "Could not open the link in your default browser."
@@ -43,23 +43,23 @@ msgstr "无法保存自启动设置。"
 
 #: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
-msgstr ""
+msgstr "创建新目录"
 
 #: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
-msgstr ""
+msgstr "自定义筛选器"
 
 #: userland/apps/fltk_support.h:33
 msgid "Favorites"
-msgstr ""
+msgstr "收藏夹"
 
 #: userland/apps/fltk_support.h:35
 msgid "File Systems"
-msgstr ""
+msgstr "文件系统"
 
 #: userland/apps/fltk_support.h:34
 msgid "File name:"
-msgstr ""
+msgstr "文件名："
 
 #: userland/apps/reliefhello/fireworks.cpp:83
 msgid "Happy New Year!"
@@ -67,23 +67,23 @@ msgstr "新年快乐！"
 
 #: userland/apps/fltk_files.h:23
 msgid "Input is too long"
-msgstr ""
+msgstr "输入内容过长"
 
 #: userland/apps/fltk_support.h:36
 msgid "Manage Favorites"
-msgstr ""
+msgstr "管理收藏夹"
 
 #: userland/apps/fltk_support.h:37
 msgid "New Directory?"
-msgstr ""
+msgstr "新建目录？"
 
 #: userland/apps/fltk_support.h:28
 msgid "No"
-msgstr ""
+msgstr "否"
 
 #: userland/apps/fltk_support.h:24
 msgid "OK"
-msgstr ""
+msgstr "确定"
 
 #: userland/apps/reliefhello/main.cpp:88
 msgid "Official website"
@@ -91,15 +91,15 @@ msgstr "官方网站"
 
 #: userland/apps/fltk_support.h:32
 msgid "Please choose an existing file!"
-msgstr ""
+msgstr "请选择已存在的文件！"
 
 #: userland/apps/fltk_support.h:39
 msgid "Preview"
-msgstr ""
+msgstr "预览"
 
 #: userland/apps/fltk_support.h:40
 msgid "Save"
-msgstr ""
+msgstr "保存"
 
 #: userland/apps/reliefhello/main.cpp:97
 msgid "Show at sign-in"
@@ -107,11 +107,11 @@ msgstr "登录时显示"
 
 #: userland/apps/fltk_support.h:42
 msgid "Show hidden files"
-msgstr ""
+msgstr "显示隐藏文件"
 
 #: userland/apps/fltk_support.h:41
 msgid "Show:"
-msgstr ""
+msgstr "显示："
 
 #: userland/apps/reliefhello/main.cpp:92
 msgid "Source repository"
@@ -127,4 +127,4 @@ msgstr "欢迎使用 ReliefOS！"
 
 #: userland/apps/fltk_support.h:27
 msgid "Yes"
-msgstr ""
+msgstr "是"
