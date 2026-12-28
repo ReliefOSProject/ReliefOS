@@ -1,6 +1,6 @@
 # Kernel products: adapter over the standalone reliefnt kernel checkout.
 #
-# The standalone checkout named by RELIEFNT_DIR builds kernel.sys, kernel.debug
+# The standalone checkout named by RELIEFNT_DIR builds rntImage, kernel.debug
 # and ABI-bound built-in/loadable driver products. This fragment publishes its
 # install output for the Arch package builders and imports its exported headers
 # through scripts/reliefos/Makefile.headers.
@@ -77,14 +77,14 @@ $(error select only one kernel configuration operation per make invocation)
 endif
 
 # Stable product locations consumed by the Arch kernel package builder.
-RELIEFOS_KERNEL_SYS := $(O_GENERATED)/system/kernel.sys
+RELIEFOS_KERNEL_IMAGE := $(O_GENERATED)/system/rntImage
 RELIEFOS_KERNEL_SYMBOLS := $(O_GENERATED)/system/kernel.debug
 
 # "path below generated/:installed file name" per product; the sub-make's
 # install writes the two products flat under $(RELIEFNT_DEST).
-RELIEFNT_PUBLISH_PAIRS := system/kernel.sys:kernel.sys system/kernel.debug:kernel.debug
+RELIEFNT_PUBLISH_PAIRS := system/rntImage:rntImage system/kernel.debug:kernel.debug
 
-RELIEFNT_PUBLISHED := $(RELIEFOS_KERNEL_SYS) $(RELIEFOS_KERNEL_SYMBOLS) \
+RELIEFNT_PUBLISHED := $(RELIEFOS_KERNEL_IMAGE) $(RELIEFOS_KERNEL_SYMBOLS) \
 	$(RELIEFNT_DEST)/install.bundle.json
 
 # Explicit defconfig must finish before another child invocation claims its O.

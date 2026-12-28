@@ -140,7 +140,7 @@ class CohortContract(unittest.TestCase):
             env = grub_environment({"reliefos_generation": "1", "reliefos_release": release,
                                     "reliefos_module_abi": abi, "reliefos_kernel_sha256": ksha,
                                     "reliefos_initramfs_sha256": isha})
-            files = {f"{prefix}/kernel.sys": kernel, f"{prefix}/initramfs.cpio": init,
+            files = {f"{prefix}/rntImage": kernel, f"{prefix}/initramfs.cpio": init,
                      f"{prefix}/boot.env": env, f"{moddir}/module.abi": (abi + "\n").encode(),
                      f"{moddir}/modules.dep": b"module dependency data\n",
                      "usr/lib/reliefos/kernel/current-release": (release + "\n").encode()}
@@ -151,15 +151,15 @@ class CohortContract(unittest.TestCase):
             version = f"reliefos/versions/{release}/{isha}"
             boot_json = {"schema": 1, "release": release, "module_abi": abi,
                          "kernel_sha256": ksha, "initramfs_sha256": isha}
-            for name, data in {"kernel.sys": kernel, "initramfs.cpio": init, "boot.env": env,
+            for name, data in {"rntImage": kernel, "initramfs.cpio": init, "boot.env": env,
                                "boot.json": json.dumps(boot_json).encode(),
-                               "SHA256SUMS": (f"{ksha}  kernel.sys\n{isha}  initramfs.cpio\n"
+                               "SHA256SUMS": (f"{ksha}  rntImage\n{isha}  initramfs.cpio\n"
                                               f"{sha(env)}  boot.env\n").encode()}.items():
                 put(esp, f"{version}/{name}", data)
             for slot in ("A", "B"):
                 put(esp, f"reliefos/state/kernel-{slot}.env", env)
                 put(esp, f"reliefos/state/kernel-{slot}.sha256", f"{sha(env)}  kernel-{slot}.env\n".encode())
-            selected = root / f"{prefix}/kernel.sys"
+            selected = root / f"{prefix}/rntImage"
             self.assertEqual(module.validate_cohort(root, esp, selected)["release"], release)
             for target in (root / f"{prefix}/boot.env", root / f"{moddir}/modules.dep", esp / f"{version}/initramfs.cpio",
                            esp / "reliefos/state/kernel-A.env", selected):

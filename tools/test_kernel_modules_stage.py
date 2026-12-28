@@ -113,7 +113,7 @@ def make_bundle(fixture, output, archive, cli=None):
     work = Path(tempfile.mkdtemp(prefix="bundle-input-", dir=fixture.work))
     modules = work / "usr/lib/modules" / RELEASE
     shutil.copytree(fixture.output / "usr/lib/modules" / RELEASE, modules)
-    shutil.copyfile(fixture.install / "kernel.sys", modules / "kernel.sys")
+    shutil.copyfile(fixture.install / "rntImage", modules / "rntImage")
     owned = sorted(str(path) for path in modules.rglob("*") if path.is_file())
     manifest = work / "owned.json"
     manifest.write_text(json.dumps(owned))
@@ -137,7 +137,7 @@ def installed_fixture(fixture, payload, archive, cli):
     prefix = "usr/lib/reliefos/kernel/" + RELEASE + "/"
     modules = work / "installed/usr/lib/modules" / RELEASE
     shutil.copytree(payload / "usr/lib/modules" / RELEASE, modules)
-    shutil.copyfile(payload / prefix / "kernel.sys", modules / "kernel.sys")
+    shutil.copyfile(payload / prefix / "rntImage", modules / "rntImage")
     owned = sorted(str(path) for path in modules.rglob("*") if path.is_file())
     manifest = work / "owned.json"
     manifest.write_text(json.dumps(owned))
@@ -183,7 +183,7 @@ class ModulesStage(unittest.TestCase):
         self.module_dir = self.install / "lib/modules" / RELEASE
         (self.module_dir / "kernel").mkdir(parents=True)
         self.output = self.work / "stage"
-        for name, data in {"kernel.sys": b"kernel fixture", "kernel.debug": b"kernel symbols"}.items():
+        for name, data in {"rntImage": b"kernel fixture", "kernel.debug": b"kernel symbols"}.items():
             (self.install / name).write_bytes(data)
         for name, data in {"config": b"CONFIG_MODULES=y\nCONFIG_EXT4_FS=m\nCONFIG_FAT_FS=y\n",
                            "module.abi": (ABI + "\n").encode(), "modules.order": b"",
@@ -284,7 +284,7 @@ class ModulesStage(unittest.TestCase):
         (self.module_dir / "kernel/rootfs.ko").write_bytes(b"changed after install")
         self.stage(False)
         (self.module_dir / "kernel/rootfs.ko").unlink()
-        (self.module_dir / "kernel/rootfs.ko").symlink_to(self.install / "kernel.sys")
+        (self.module_dir / "kernel/rootfs.ko").symlink_to(self.install / "rntImage")
         self.stage(False)
 
 

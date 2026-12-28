@@ -26,7 +26,7 @@ class InitramfsTests(unittest.TestCase):
         (self.modules / "config").write_text(
             "CONFIG_BLK_DEV_INITRD=y\nCONFIG_RELIEFNT_INITRAMFS_PADDED_NAMES=y\n"
         )
-        (self.modules / "kernel.sys").write_text("kernel")
+        (self.modules / "rntImage").write_text("kernel")
         self.output = self.work / "boot" / "initramfs.cpio"
         self.output.parent.mkdir()
         self.output.write_bytes(b"previous initramfs")
@@ -118,7 +118,7 @@ else:
         for call in checks:
             self.assertEqual(call[1:7], ["--config", "/dev/null", "--root", "/", "--dbpath", "/custom/pacman/"])
         self.assertTrue(any("-Qkk" in call and self.package in call for call in checks))
-        for name in ("kernel.sys", "config", "module.abi"):
+        for name in ("rntImage", "config", "module.abi"):
             self.assertTrue(any("-Qoq" in call and str(self.modules / name) in call for call in checks))
         dracut, = [call for call in calls if call[0] == "dracut"]
         for option in ("--no-hostonly", "--no-hostonly-cmdline", "--enhanced-cpio",
@@ -211,7 +211,7 @@ else:
         result, _ = self.run_entry(TEST_PACMAN_REPORT=f"{index_warning}\n{summary}")
         self.assertEqual(result.returncode, 0, result.stderr)
 
-        kernel_warning = f"warning: {self.package}: {self.modules}/kernel.sys (Size mismatch)"
+        kernel_warning = f"warning: {self.package}: {self.modules}/rntImage (Size mismatch)"
         for report in (f"{kernel_warning}\n{summary}",
                        f"{index_warning}\n{summary}\n{kernel_warning}",
                        f"{index_warning}\n{self.package}: 7 total files, 2 altered files"):

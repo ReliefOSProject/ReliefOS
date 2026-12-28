@@ -67,11 +67,11 @@ class KernelPruneTests(unittest.TestCase):
                                          hashlib.sha256(kernel).hexdigest(), digest], cwd=ROOT)
         version = self.boot / "reliefos/versions" / release / digest
         version.mkdir(parents=True)
-        for member, data in (("kernel.sys", kernel), ("initramfs.cpio", initramfs), ("boot.env", record)):
+        for member, data in (("rntImage", kernel), ("initramfs.cpio", initramfs), ("boot.env", record)):
             (version / member).write_bytes(data)
         (version / "SHA256SUMS").write_text("".join(
             hashlib.sha256((version / member).read_bytes()).hexdigest() + "  " + member + "\n"
-            for member in ("kernel.sys", "initramfs.cpio", "boot.env")))
+            for member in ("rntImage", "initramfs.cpio", "boot.env")))
         selected = record.replace(b"reliefos_generation=1\n",
                                   f"reliefos_generation={generation}\n".encode()).rstrip(b"#")
         selected = selected.ljust(1024, b"#")
@@ -105,7 +105,7 @@ class KernelPruneTests(unittest.TestCase):
     def test_invalid_slot_is_excluded_and_missing_confirmation_refuses_cleanup(self):
         self.slot("A", "a", 8, True)
         _, version = self.slot("B", "c", 7, False)
-        (version / "kernel.sys").write_text("corrupt")
+        (version / "rntImage").write_text("corrupt")
         result = self.status()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertNotIn("slot_B_release=", result.stdout)

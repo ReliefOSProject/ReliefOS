@@ -37,6 +37,20 @@ IceWM 的 ``/etc/icewm/startup`` 调用
 ``dex --autostart --environment ICEWM`` 处理 XDG 自启动，并启动终端。
 Xfce 分支通过 ``startxfce4`` 交给 Xfce 会话管理自启动。
 
+欢迎窗口与新年动画
+==================
+
+图形桌面默认在登录时打开 ReliefOS Hello。窗口提供官网和源代码仓库入口，
+使用当前账户的默认浏览器。取消勾选“登录时显示”会为该账户保存 XDG
+自启动覆盖，可从菜单再次打开窗口并恢复自启动。
+
+每年 1 月 1 日，以当前账户的本地日期为准，图形会话会播放约 10 秒烟花动画。
+每个账户每年自动播放一次，按 Esc 可提前关闭。图形安装环境也提供这两个功能，
+它的用户配置保存在临时会话中。
+
+图形设备
+========
+
 Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/glamor，
 否则使用 framebuffer。XDM 的 Xorg wrapper 为 VirtIO-GPU 生成
 ``/run/X11/xorg-virtio.conf``，

@@ -53,7 +53,7 @@ ReliefNT 提交时间，也可显式指定。只修改网页、安装器或其�
 ``make O=/path/to/output rpr-testing`` 签名。其他软件包沿用现有构建输出中的版本和内容。
 CI 的签名内核升级检查使用同一入口生成候选内核。
 
-输出包括 ``O/generated/system/kernel.sys``、``kernel.debug``、
+输出包括 ``O/generated/system/rntImage``、``kernel.debug``、
 ``O/kernel-install/install.bundle.json`` 和
 ``O/packages/arch/`` 下的 Arch 包。构建检查运行库的 merged-usr 路径、ELF 依赖和
 使用包内头文件与库的程序，也检查 paru 的 libalpm 依赖并执行包内程序。开发包在下一阶段签名，再用于装配系统。

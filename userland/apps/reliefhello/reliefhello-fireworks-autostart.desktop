@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefOS New Year
+Name[zh_CN]=ReliefOS 新年烟花
+Name[ja]=ReliefOS 新年の花火
+Exec=/usr/bin/reliefhello --new-year
+TryExec=/usr/bin/reliefhello
+Terminal=false

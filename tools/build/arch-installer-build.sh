@@ -30,14 +30,14 @@ export GRUB_MKSTANDALONE=$output/grub-efi/bin/grub-mkstandalone
 efi=$output/grub-efi/lib/grub/x86_64-efi
 bios=$output/grub-host/lib/grub/i386-pc
 sh "$source_root/tools/build/boot-stage.sh" "$source_root" "$efi" "$bios" \
-    "$bundle/$version/kernel.sys" "$bundle/$version/initramfs.cpio" /usr/share/grub/unicode.pf2 \
+    "$bundle/$version/rntImage" "$bundle/$version/initramfs.cpio" /usr/share/grub/unicode.pf2 \
     "$root/install/esp" "$epoch"
 # The live boot needs its own kernel and userspace. Only reusable loader
 # resources belong in the installer's target boot source.
 mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
 mkdir -- "$work/tree/install"
 mv -- "$root/install/packages" "$work/tree/install/"
-install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
+install -m644 -- "$bundle/$version/rntImage" "$work/tree/reliefos/rntImage"
 install -m644 -- "$root/install/esp/grub/fonts/unicode.pf2" "$work/tree/grub/fonts/"
 printf 'ReliefOS offline installer v1\n' > "$work/tree/reliefos.id"
 live_compression=(cat)

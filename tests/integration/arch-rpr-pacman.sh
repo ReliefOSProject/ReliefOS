@@ -209,7 +209,7 @@ updates=("$served"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
 dependency=$(bsdtar -xOf "${updates[0]}" .PKGINFO | sed -n 's/^depend = //p')
 [[ $dependency == reliefos-kernel-*=1-1 ]]
 "${pacman[@]}" -Q "${dependency%=*}" reliefos-kernel-previous
-test -s "$work/root/usr/lib/modules/previous/kernel.sys"
+test -s "$work/root/usr/lib/modules/previous/rntImage"
 keyrings=$work/root/usr/share/pacman/keyrings
 cmp -- "/rpr/$repo.gpg" "$keyrings/$keyring.gpg"
 grep -Fxq "$fingerprint:4:" "$keyrings/$keyring-trusted"

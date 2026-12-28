@@ -54,14 +54,14 @@ protect_release() {
     [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ && ${#release} -lt 32 ]] || fail 'invalid protected release'
     modules=$base/usr/lib/modules/$release
     [[ $(realpath -e -- "$modules") == "$modules" ]] || fail "invalid protected module directory: $release"
-    for file in kernel.sys config module.abi; do
+    for file in rntImage config module.abi; do
         [[ -f $modules/$file && ! -L $modules/$file ]] || fail "incomplete protected package: $release/$file"
     done
     IFS= read -r abi < "$modules/module.abi" || fail "invalid protected ABI record: $release"
     [[ $abi =~ ^[a-f0-9]{64}$ && $(wc -c < "$modules/module.abi") == 65 && ${release: -12} == "${abi:0:12}" ]] ||
         fail "invalid protected module ABI: $release"
     [[ -z $expected || $abi == "$expected" ]] || fail "protected slot ABI differs from its package: $release"
-    for file in kernel.sys config module.abi; do
+    for file in rntImage config module.abi; do
         owner=$("${pacman[@]}" -Qoq -- "/usr/lib/modules/$release/$file") || fail "cannot query protected owner: $release/$file"
         [[ $owner == "reliefos-kernel-${release,,}-$abi" ]] || fail "unexpected protected package owner: $release/$file"
     done
@@ -120,7 +120,7 @@ identify_package() {
         esac
         [[ $file != */../* && $file != */./* && $file != *//* ]] || fail 'invalid package member path'
         case $file in
-            "$prefix/kernel.sys") kernel=1 ;;
+            "$prefix/rntImage") kernel=1 ;;
             "$prefix/config") config=1 ;;
             "$prefix/module.abi") metadata=1 ;;
         esac

@@ -50,7 +50,7 @@ release = Path(sys.argv[3]).name
 payload = Path(sys.argv[4]) / ".reliefos/kernel-bundles" / release / ("a" * 64)
 version = payload / "usr/lib/reliefos/kernel" / release
 version.mkdir(parents=True, exist_ok=True)
-for name in ("kernel.sys", "initramfs.cpio", "boot.env", "SHA256SUMS"):
+for name in ("rntImage", "initramfs.cpio", "boot.env", "SHA256SUMS"):
     (version / name).write_bytes(b"product")
 print(payload)
 ''')
@@ -159,15 +159,15 @@ if os.environ.get("TEST_FAILURE") == "publish":
         payload = self.root / ".reliefos/kernel-bundles" / self.release / ("a" * 64)
         version = payload / "usr/lib/reliefos/kernel" / self.release
         version.mkdir(parents=True)
-        for name in ("kernel.sys", "initramfs.cpio", "boot.env"):
+        for name in ("rntImage", "initramfs.cpio", "boot.env"):
             (version / name).write_bytes(b"product")
         destination = self.boot / "reliefos/versions" / self.release / ("a" * 64)
         destination.mkdir(parents=True)
-        for name in ("kernel.sys", "initramfs.cpio", "boot.env"):
+        for name in ("rntImage", "initramfs.cpio", "boot.env"):
             (destination / name).write_bytes((version / name).read_bytes())
         (destination / "SHA256SUMS").write_text("".join(
             hashlib.sha256((version / name).read_bytes()).hexdigest() + "  " + name + "\n"
-            for name in ("kernel.sys", "initramfs.cpio", "boot.env")))
+            for name in ("rntImage", "initramfs.cpio", "boot.env")))
         state = self.boot / "reliefos/state"
         state.mkdir()
         for slot in ("A", "B"):
@@ -183,21 +183,21 @@ if os.environ.get("TEST_FAILURE") == "publish":
     def test_conflicting_published_file_stops_before_slot_publication(self):
         destination = self.boot / "reliefos/versions" / self.release / ("a" * 64)
         destination.mkdir(parents=True)
-        (destination / "kernel.sys").write_text("different kernel")
+        (destination / "rntImage").write_text("different kernel")
         result = self.run_update()
         self.assertNotEqual(result.returncode, 0)
         self.assertEqual(self.status()["stage"], "space")
         self.assertFalse((self.boot / "trial").exists())
-        self.assertEqual((destination / "kernel.sys").read_text(), "different kernel")
+        self.assertEqual((destination / "rntImage").read_text(), "different kernel")
 
     def test_selected_payload_retry_does_not_reserve_an_unused_slot(self):
         version = self.boot / "reliefos/versions" / self.release / ("a" * 64)
         version.mkdir(parents=True)
-        for name in ("kernel.sys", "initramfs.cpio", "boot.env"):
+        for name in ("rntImage", "initramfs.cpio", "boot.env"):
             (version / name).write_bytes(b"product")
         (version / "SHA256SUMS").write_text("".join(
             hashlib.sha256(b"product").hexdigest() + "  " + name + "\n"
-            for name in ("kernel.sys", "initramfs.cpio", "boot.env")))
+            for name in ("rntImage", "initramfs.cpio", "boot.env")))
         result = self.run_update(TEST_PUBLISHED="1")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         space = [call for call in self.calls() if call[0] == "preflight"][-1]

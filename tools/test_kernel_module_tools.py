@@ -34,7 +34,7 @@ class NativeBundle(unittest.TestCase):
         self.prefix = "lib/modules/" + RELEASE + "/"
         self.modules = self.install / self.prefix
         (self.modules / "kernel").mkdir(parents=True)
-        for name, value in {"kernel.sys": b"native kernel", "kernel.debug": b"symbols"}.items():
+        for name, value in {"rntImage": b"native kernel", "kernel.debug": b"symbols"}.items():
             (self.install / name).write_bytes(value)
         self.configuration = {"MODULES": "y", "EXT4_FS": "m", "FAT_FS": "y"}
         self.products = {"config": "".join("CONFIG_%s=%s\n" % item for item in self.configuration.items()),
@@ -72,7 +72,7 @@ class NativeBundle(unittest.TestCase):
         self.check(False, "../EXT4_FS")
 
     def test_kernel_module_and_metadata_corruption(self):
-        for name in ("kernel.sys", self.prefix + "kernel/ext4.ko", self.prefix + "config"):
+        for name in ("rntImage", self.prefix + "kernel/ext4.ko", self.prefix + "config"):
             with self.subTest(member=name):
                 path = self.install / name
                 before = path.read_bytes()
@@ -85,12 +85,12 @@ class NativeBundle(unittest.TestCase):
 
     def test_symlinks_never_escape_the_bundle(self):
         outside = self.work / "outside"
-        outside.write_bytes((self.install / "kernel.sys").read_bytes())
-        (self.install / "kernel.sys").unlink()
-        (self.install / "kernel.sys").symlink_to(outside)
+        outside.write_bytes((self.install / "rntImage").read_bytes())
+        (self.install / "rntImage").unlink()
+        (self.install / "rntImage").symlink_to(outside)
         self.check(False)
-        (self.install / "kernel.sys").unlink()
-        shutil.copyfile(outside, self.install / "kernel.sys")
+        (self.install / "rntImage").unlink()
+        shutil.copyfile(outside, self.install / "rntImage")
         (self.modules / "kernel").rename(self.work / "outside-modules")
         (self.modules / "kernel").symlink_to(self.work / "outside-modules", target_is_directory=True)
         self.check(False)
@@ -147,8 +147,8 @@ class NativeBundle(unittest.TestCase):
             self.publish()
 
     def test_nonregular_product_is_rejected_without_blocking(self):
-        (self.install / "kernel.sys").unlink()
-        os.mkfifo(self.install / "kernel.sys")
+        (self.install / "rntImage").unlink()
+        os.mkfifo(self.install / "rntImage")
         self.check(False)
 
     def test_literal_backslash_unicode_text_is_preserved(self):
@@ -170,7 +170,7 @@ class NativeBundle(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
         root = output / "usr/lib/modules" / RELEASE
-        self.assertEqual((root / "kernel.sys").read_bytes(), b"native kernel")
+        self.assertEqual((root / "rntImage").read_bytes(), b"native kernel")
         self.assertEqual((root / "kernel.debug").read_bytes(), b"symbols")
         self.assertEqual((root / "kernel/ext4.ko").read_bytes(), b"module bytes")
         self.assertFalse((root / "modules.dep").exists())
@@ -250,7 +250,7 @@ class NativeBundle(unittest.TestCase):
 
 
     def test_native_boot_pair_accepts_checked_dracut_environment(self):
-        kernel = self.install / "kernel.sys"
+        kernel = self.install / "rntImage"
         archive = self.work / "dracut.cpio"
         archive.write_bytes(b"070701uncompressed dracut fixture\n")
         environment = self.work / "boot.env"
@@ -294,7 +294,7 @@ class NativeBundle(unittest.TestCase):
         self.assertEqual(staged["initramfs_sha256"], fields["initramfs_sha256"])
         self.assertTrue((boot_stage / "EFI/BOOT/BOOTX64.EFI").is_file())
         self.assertTrue((boot_stage / "grub/i386-pc/multiboot2.mod").is_file())
-        untouched = (version / "kernel.sys").read_bytes()
+        untouched = (version / "rntImage").read_bytes()
         invalid_esp = self.work / "invalid-esp"
         invalid_esp.mkdir()
         invalid_command = command[:-1] + [str(invalid_esp)]
@@ -306,7 +306,7 @@ class NativeBundle(unittest.TestCase):
                 result = subprocess.run(invalid_command, capture_output=True)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(list(invalid_esp.iterdir()), [])
-                self.assertEqual((version / "kernel.sys").read_bytes(), untouched)
+                self.assertEqual((version / "rntImage").read_bytes(), untouched)
         real_environment = self.work / "real-boot.env"
         real_environment.write_bytes(record)
         environment.unlink()
@@ -317,7 +317,7 @@ class NativeBundle(unittest.TestCase):
         archive.write_bytes(archive.read_bytes() + b"corrupt")
         self.assertNotEqual(subprocess.run(invalid_command, capture_output=True).returncode, 0)
         self.assertEqual(list(invalid_esp.iterdir()), [])
-        self.assertEqual((version / "kernel.sys").read_bytes(), untouched)
+        self.assertEqual((version / "rntImage").read_bytes(), untouched)
 
     def test_native_slot_codec_matches_standard_grub_oracle(self):
         fields = dict(generation=2, release=RELEASE, module_abi=ABI,

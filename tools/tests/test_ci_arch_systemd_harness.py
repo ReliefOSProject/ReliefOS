@@ -182,7 +182,7 @@ class ArchSystemdHarnessTests(unittest.TestCase):
 
     def test_upgrade_uses_previous_slot_and_leaves_trial_unconfirmed_when_requested(self):
         _, previous = self.launch("initramfs", action="previous", previous=True)
-        self.assertIn("set reliefos_kernel=$reliefos_previous_directory/kernel.sys", previous)
+        self.assertIn("set reliefos_kernel=$reliefos_previous_directory/rntImage", previous)
         _, unconfirmed = self.launch("initramfs", action="unconfirmed",
                                      extra_arguments="systemd.mask=reliefos-boot-confirm.service")
         command = next(line for line in unconfirmed if line.startswith("multiboot2 "))

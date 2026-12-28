@@ -131,7 +131,7 @@ reserve_file() {
     fi
 }
 
-for name in kernel.sys initramfs.cpio boot.env; do
+for name in rntImage initramfs.cpio boot.env; do
     source=$version/$name
     target=$destination/$name
     [[ -f $source && ! -L $source ]] || fail "missing generated boot file: $name"
@@ -145,7 +145,7 @@ for name in kernel.sys initramfs.cpio boot.env; do
         reserve_file "$target" "$size"
     fi
 done
-checksums=$(cd -- "$version" && sha256sum -- kernel.sys initramfs.cpio boot.env) ||
+checksums=$(cd -- "$version" && sha256sum -- rntImage initramfs.cpio boot.env) ||
     fail 'cannot calculate boot checksums'
 target=$destination/SHA256SUMS
 if [[ -e $target || -L $target ]]; then

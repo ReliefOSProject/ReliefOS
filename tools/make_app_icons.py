@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import math
 import struct
 import zlib
 from pathlib import Path
@@ -323,7 +324,127 @@ def icon_extra(c, name):
     return True
 
 
+MODERN_APPS = ("reliefhello", "fileman", "reliefsettings", "taskmgr", "reliefdriver")
+FILE_ITEMS = ("folder", "document", "image", "media", "archive", "shortcut", "device")
+
+
+class VectorIcon:
+    """Rasterize layered 64-unit paths and average premultiplied samples at each size."""
+    def __init__(self, size):
+        self.size = size
+        self.samples = size * 3
+        self.rows = [[TRANSPARENT] * self.samples for _ in range(self.samples)]
+
+    def path(self, color, points):
+        scale = self.samples / 64
+        points = [(x * scale, y * scale) for x, y in points]
+        edges = list(zip(points, points[1:] + points[:1]))
+        for row in range(max(0, int(min(y for x, y in points))),
+                         min(self.samples, int(max(y for x, y in points)) + 1)):
+            y = row + 0.5
+            cuts = sorted(a + (b - a) * (y - top) / (bottom - top)
+                          for (a, top), (b, bottom) in edges
+                          if min(top, bottom) <= y < max(top, bottom))
+            for left, right in zip(cuts[::2], cuts[1::2]):
+                start = max(0, math.ceil(left - 0.5))
+                end = min(self.samples, math.ceil(right - 0.5))
+                if end > start:
+                    self.rows[row][start:end] = [color] * (end - start)
+
+    def box(self, color, x, y, w, h, r):
+        points = []
+        for cx, cy, start in ((x+w-r, y+r, -90), (x+w-r, y+h-r, 0),
+                              (x+r, y+h-r, 90), (x+r, y+r, 180)):
+            for angle in range(start, start+91, 10):
+                theta = math.radians(angle)
+                points.append((cx + r * math.cos(theta), cy + r * math.sin(theta)))
+        self.path(color, points)
+
+    def pixels(self):
+        result = []
+        for y in range(0, self.samples, 3):
+            row = []
+            for x in range(0, self.samples, 3):
+                opaque = [pixel for line in self.rows[y:y+3]
+                          for pixel in line[x:x+3] if pixel[3]]
+                n = len(opaque)
+                row.append(tuple(sum(pixel[i] for pixel in opaque) // n for i in range(3))
+                           + (round(255 * n / 9),) if n else TRANSPARENT)
+            result.append(row)
+        return result
+
+
+def render_modern(name, size):
+    art = VectorIcon(size)
+    navy, steel = rgba(20, 48, 79), rgba(50, 96, 147)
+    ice, electric, mint = rgba(234, 246, 255), rgba(41, 150, 236), rgba(97, 230, 188)
+    path, box = art.path, art.box
+
+    if name == "reliefhello":
+        # The ReliefOS leaf silhouette and its two blue lobes.
+        path(rgba(0, 120, 207), [(25,4),(34,5),(42,11),(47,20),(41,24),(31,28),
+                                (25,34),(20,47),(23,54),(16,51),(10,44),(8,36),
+                                (10,27),(16,19),(18,11),(17,5)])
+        path(rgba(0, 89, 158), [(49,14),(57,21),(60,29),(60,39),(55,49),(47,56),
+                               (36,60),(25,59),(23,53),(23,45),(27,38),(36,33),
+                               (45,30),(51,24),(44,28),(33,31),(24,37),(20,46),
+                               (20,52),(18,47),(20,38),(26,30),(36,25),(44,22)])
+    elif name in ("fileman", "folder"):
+        box(rgba(147, 89, 26), 4, 12, 56, 43, 8)
+        box(rgba(231, 159, 49), 5, 9, 25, 20, 6)
+        box(rgba(236, 161, 51), 5, 16, 53, 36, 6)
+        box(rgba(251, 195, 80), 5, 22, 54, 32, 7)
+        box(rgba(255, 220, 134), 9, 24, 46, 5, 2)
+    elif name == "reliefsettings":
+        box(navy, 5, 5, 54, 54, 13)
+        box(steel, 8, 8, 48, 48, 10)
+        for y, knob in ((19, 22), (30, 40), (41, 29)):
+            box(navy, 15, y, 34, 5, 2)
+            box(ice, knob-4, y-2, 9, 9, 4)
+    elif name == "taskmgr":
+        box(navy, 4, 8, 56, 43, 9)
+        box(steel, 8, 12, 48, 34, 6)
+        path(mint, [(12,30),(22,30),(27,21),(32,34),(38,23),(42,30),(52,30),
+                    (52,33),(41,33),(38,28),(31,41),(27,28),(24,33),(12,33)])
+        box(navy, 22, 53, 20, 5, 2)
+    elif name == "reliefdriver":
+        box(navy, 11, 11, 42, 42, 10)
+        box(steel, 16, 16, 32, 32, 7)
+        box(ice, 22, 22, 20, 20, 4)
+        box(electric, 26, 26, 12, 12, 2)
+        for k in (21, 30, 39):
+            for side in (5, 52):
+                box(steel, k, side, 4, 7, 1)
+                box(steel, side, k, 7, 4, 1)
+    elif name == "device":
+        box(steel, 5, 14, 54, 36, 8)
+        box(navy, 5, 34, 54, 16, 7)
+        box(mint, 45, 39, 8, 5, 2)
+    else:
+        path(steel, [(13,5),(38,5),(53,20),(53,59),(12,59),(9,55),(9,9)])
+        path(ice, [(14,8),(36,8),(36,22),(50,22),(50,55),(13,55),(13,10)])
+        path(electric, [(40,10),(49,19),(40,19)])
+        if name == "image":
+            box(rgba(87, 190, 134), 18, 27, 28, 22, 3)
+            path(ice, [(20,45),(29,33),(35,41),(39,37),(44,45)])
+        elif name == "media":
+            path(rgba(115, 74, 190), [(23,27),(44,37),(23,49)])
+        elif name == "archive":
+            box(rgba(190, 116, 33), 26, 23, 11, 24, 2)
+            for y in range(24, 40, 5):
+                box(ice, 29, y, 4, 3, 1)
+        elif name == "shortcut":
+            path(electric, [(17,46),(17,39),(34,29),(27,29),(27,24),(44,24),
+                            (44,41),(39,41),(39,32)])
+        else:
+            for y, width in ((28, 24), (36, 24), (44, 17)):
+                box(steel, 19, y, width, 3, 1)
+    return art.pixels()
+
+
 def draw_icon(name: str) -> list[list[tuple[int, int, int, int]]]:
+    if name in MODERN_APPS:
+        return render_modern(name, SIZE)
     if name not in ICON_APPS:
         raise ValueError(f'No ReliefOS graphical application artwork for {name}')
     c = blank()
@@ -396,32 +517,33 @@ def write_bmp(path: Path, pixels: list[list[tuple[int, int, int, int]]]) -> None
                       image_size, 2835, 2835, 0, 0)
     data = bytearray()
     for y in range(BMP_SIZE):
-        src_y = y * SIZE // BMP_SIZE
+        src_y = y * len(pixels) // BMP_SIZE
         for x in range(BMP_SIZE):
-            src_x = x * SIZE // BMP_SIZE
+            src_x = x * len(pixels) // BMP_SIZE
             r, g, b, a = pixels[src_y][src_x]
             data.extend((b, g, r, a))
     path.write_bytes(header + dib + data)
 
 
 def write_png(path: Path, pixels: list[list[tuple[int, int, int, int]]], size: int) -> None:
-    """RGBA PNG with integral pixel-art scaling and no external build libraries."""
+    """RGBA PNG with no external build libraries."""
     def chunk(kind, body):
         return struct.pack('>I', len(body)) + kind + body + struct.pack('>I', zlib.crc32(kind + body))
     raw = bytearray()
     for y in range(size):
         raw.append(0)
-        for x in range(size): raw.extend(pixels[y * SIZE // size][x * SIZE // size])
+        for x in range(size): raw.extend(pixels[y * len(pixels) // size][x * len(pixels) // size])
     header = struct.pack('>IIBBBBB', size, size, 8, 6, 0, 0, 0)
     path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header) +
                      chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b''))
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Generate ReliefOS classic app artwork and freedesktop PNG icons")
+    parser = argparse.ArgumentParser(description="Generate ReliefOS application and file manager icons")
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--apps", nargs="+", choices=ICON_APPS)
     parser.add_argument("--theme-dir", help="hicolor output directory (optional)")
+    parser.add_argument("--file-items", help="file manager row icon output directory")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -429,12 +551,19 @@ def main() -> int:
     apps = args.apps or ICON_APPS
     for name in apps:
         pixels = draw_icon(name)
-        write_bmp(out_dir / f"{name}.bmp", pixels)
+        modern = name in MODERN_APPS
+        write_bmp(out_dir / f"{name}.bmp", render_modern(name, BMP_SIZE) if modern else pixels)
         if args.theme_dir:
             for size in (16,32,48,64,128,256):
                 directory = Path(args.theme_dir) / f'{size}x{size}' / 'apps'
                 directory.mkdir(parents=True, exist_ok=True)
-                write_png(directory / f'reliefos-{name}.png', pixels, size)
+                write_png(directory / f'reliefos-{name}.png',
+                          render_modern(name, size) if modern else pixels, size)
+    if args.file_items:
+        directory = Path(args.file_items)
+        directory.mkdir(parents=True, exist_ok=True)
+        for name in FILE_ITEMS:
+            write_png(directory / f'{name}.png', render_modern(name, 18), 18)
     return 0
 
 

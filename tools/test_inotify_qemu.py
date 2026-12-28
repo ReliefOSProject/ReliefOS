@@ -176,7 +176,7 @@ echo "INOTIFY_GUI_CHANGE step=$1 status=$?" >/dev/ttyS0
         stderr=subprocess.STDOUT)
     disk.put_root_back(raw, filesystem, layout)
     pins["kernel"] = disk.require_disk_kernel(
-        raw, layout["esp_first"], args.app_build / "generated/system/kernel.sys", output)["source_sha256"]
+        raw, layout["esp_first"], args.app_build / "generated/system/rntImage", output)["source_sha256"]
     if disk.file_sha256(args.image) != source_hash:
         raise RuntimeError("source disk changed during staging")
     release = json.loads((args.app_build / "kernel-install/install.bundle.json").read_text())["release"]

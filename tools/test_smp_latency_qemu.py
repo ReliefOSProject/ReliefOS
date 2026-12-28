@@ -180,7 +180,7 @@ def validate_cohort(root: Path, esp: Path, selected_kernel: Path) -> dict:
             raise ValueError("invalid cohort release")
         prefix = f"usr/lib/reliefos/kernel/{release}"
         moddir = f"usr/lib/modules/{release}"
-        kernel_name = f"{prefix}/kernel.sys"
+        kernel_name = f"{prefix}/rntImage"
         initramfs_name = f"{prefix}/initramfs.cpio"
         sum_name = f"{prefix}/SHA256SUMS"
         abi = checked_member(root, f"{moddir}/module.abi").read_text().strip()
@@ -227,9 +227,9 @@ def validate_cohort(root: Path, esp: Path, selected_kernel: Path) -> dict:
                 raise ValueError("boot environment identity mismatch")
         env_sha = hashlib.sha256(env).hexdigest()
         version_sums = sums(checked_member(esp, f"{version}/SHA256SUMS"))
-        if version_sums != {"kernel.sys": ksha, "initramfs.cpio": isha, "boot.env": env_sha}:
+        if version_sums != {"rntImage": ksha, "initramfs.cpio": isha, "boot.env": env_sha}:
             raise ValueError("ESP checksum manifest mismatch")
-        esp_files = [f"{version}/{name}" for name in ("kernel.sys", "initramfs.cpio", "boot.env", "boot.json", "SHA256SUMS")]
+        esp_files = [f"{version}/{name}" for name in ("rntImage", "initramfs.cpio", "boot.env", "boot.json", "SHA256SUMS")]
         for name, digest in version_sums.items():
             if sha256(checked_member(esp, f"{version}/{name}")) != digest:
                 raise ValueError("ESP version payload mismatch")
@@ -837,7 +837,7 @@ def main() -> int:
     parser.add_argument("--release")
     parser.add_argument("--image", type=Path, help="source raw or VMDK; never modified")
     parser.add_argument("--source-sha256", help="expected SHA-256 of the source image")
-    parser.add_argument("--kernel", type=Path, help="selected kernel.sys")
+    parser.add_argument("--kernel", type=Path, help="selected rntImage")
     parser.add_argument("--kernel-payload", type=Path, help="controller-built root kernel-payload directory")
     parser.add_argument("--boot-payload", type=Path, help="matching controller-built ESP directory")
     parser.add_argument("--out", type=Path, help="new output directory")

@@ -36,7 +36,7 @@ from fltk_taskmgr_gui import exercise_taskmgr
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out/arch-root/x86_64/release"
 DEFAULT_IMAGE = OUT / "images/reliefos.raw"
-DEFAULT_KERNEL = OUT / "generated/system/kernel.sys"
+DEFAULT_KERNEL = OUT / "generated/system/rntImage"
 APP_BUILD = "arch-package/kbuild/glibc/bin"
 APP_NAMES = (
     "calc", "osver", "fileman", "taskmgr", "minesweeper", "leonmmcoset",
@@ -1825,7 +1825,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE,
                         help="raw Arch/ReliefOS QA image with the test user")
     parser.add_argument("--kernel", type=Path, default=DEFAULT_KERNEL,
-                        help="kernel.sys that matches the versioned kernel on the image")
+                        help="rntImage that matches the versioned kernel on the image")
     parser.add_argument("--probe-elf", type=Path,
                         help="use a prebuilt target probe instead of compiling it here")
     parser.add_argument("--skip-input-probe", action="store_true",

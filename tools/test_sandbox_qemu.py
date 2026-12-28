@@ -99,11 +99,11 @@ def boot_iso(kernel, probe, output, launcher=None, launcher_probe=None, alpm_pro
     (root / "init").chmod(0o755)
     boot = output / "iso/boot"
     (boot / "grub").mkdir(parents=True)
-    shutil.copy2(kernel, boot / "kernel.sys")
+    shutil.copy2(kernel, boot / "rntImage")
     (boot / "grub/grub.cfg").write_text(
         "set timeout=0\nserial --unit=0 --speed=115200\nterminal_output serial\n"
         "menuentry 'ReliefNT sandbox QA' {\n"
-        "    multiboot2 /boot/kernel.sys root=/ rdinit=/init log=serial\n"
+        "    multiboot2 /boot/rntImage root=/ rdinit=/init log=serial\n"
         "    module2 /boot/guest.cpio initramfs\n}\n", encoding="ascii")
     names = [".", *sorted(str(path.relative_to(root)) for path in root.rglob("*"))]
     with (boot / "guest.cpio").open("wb") as archive:

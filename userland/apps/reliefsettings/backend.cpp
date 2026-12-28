@@ -346,6 +346,21 @@ int session_environment() {
         printf("%s=%s\n", settings[i].name, settings[i].value);
     return 0;
 }
+int session_scale() {
+    Text directory, error;
+    if (!config_directory(directory, error)) return 1;
+    Store store(directory.c_str());
+    Snapshot snapshot;
+    Desktop desktop;
+    if (!store.read("desktop.conf", snapshot, error) ||
+        !parse_desktop(snapshot.bytes.c_str(), desktop, error)) {
+        fprintf(stderr, "[reliefsettings] %s\n", error.c_str());
+        return 1;
+    }
+    printf("%d\n", desktop.scale);
+    return 0;
+}
+
 int apply_session() {
     Text directory, error;
     if (!config_directory(directory, error))

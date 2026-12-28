@@ -39,6 +39,22 @@ LOCALE
     fi
 fi
 
+# Xft publishes the selected DPI to X11 clients, including FLTK. Qt
+# accepts a separate scale factor for its widget dimensions.
+ui_scale=0
+if [ -x /usr/bin/reliefsettings ]; then
+    ui_scale=$(/usr/bin/reliefsettings --session-scale) || ui_scale=0
+fi
+case $ui_scale in
+    100) QT_SCALE_FACTOR=1 ;;
+    125) QT_SCALE_FACTOR=1.25 ;;
+    150) QT_SCALE_FACTOR=1.5 ;;
+    175) QT_SCALE_FACTOR=1.75 ;;
+    200) QT_SCALE_FACTOR=2 ;;
+    *) ui_scale=0 ;;
+esac
+if [ "$ui_scale" -ne 0 ]; then export QT_SCALE_FACTOR; fi
+
 # Optional Fcitx5 is launched by its standard XDG autostart entry. Honor a
 # different input method explicitly configured by the user.
 if [ -x /usr/bin/fcitx5 ] && { [ "${XMODIFIERS:-}" = @im=fcitx ] ||
@@ -53,6 +69,10 @@ if [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/bus" ]; then
     /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd \
         DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_CONFIG_DIRS XDG_SESSION_TYPE XDG_SESSION_DESKTOP DESKTOP_SESSION ||
         printf 'xdm-session: could not update D-Bus activation environment\n' >&2
+    if [ "$ui_scale" -ne 0 ]; then
+        /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd QT_SCALE_FACTOR ||
+            printf 'xdm-session: could not publish display scale\n' >&2
+    fi
     if [ "${XMODIFIERS:-}" = @im=fcitx ] && [ -n "${GTK_IM_MODULE:-}" ] && [ -n "${QT_IM_MODULE:-}" ]; then
         /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd \
             XMODIFIERS GTK_IM_MODULE QT_IM_MODULE ||
@@ -62,6 +82,10 @@ fi
 /usr/bin/xdg-user-dirs-update
 if [ -r "$HOME/.Xresources" ]; then
     /usr/bin/xrdb -merge "$HOME/.Xresources"
+fi
+if [ "$ui_scale" -ne 0 ]; then
+    printf 'Xft.dpi: %s\n' "$((96 * ui_scale / 100))" | /usr/bin/xrdb -merge ||
+        printf 'xdm-session: could not set the X11 display scale\n' >&2
 fi
 if [ "${1:-}" = failsafe ]; then
     exec /etc/reliefos/icewm/terminal.sh

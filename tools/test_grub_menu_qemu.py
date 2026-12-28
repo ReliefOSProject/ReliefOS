@@ -193,7 +193,7 @@ def check(args, firmware, iso, index, fallback):
             old = fallback or index == 2
             release, digest, slot = (("confirmed-0123456789ab", "aaa", "A") if old else
                                      ("active-fedcba987654", "bbb", "B"))
-            assert f"/versions/{release}/{digest}/kernel.sys" in compact, compact
+            assert f"/versions/{release}/{digest}/rntImage" in compact, compact
             assert f"/versions/{release}/{digest}/initramfs.cpio" in compact, compact
             assert f"reliefos.boot_slot={slot}" in compact, compact
             if index < 0:

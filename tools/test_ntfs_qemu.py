@@ -84,10 +84,10 @@ def build_iso(args, output, suite):
     (boot / "grub/grub.cfg").write_text(
         "set timeout=0\nserial --unit=0 --speed=115200\nterminal_output serial\n"
         "menuentry 'ReliefOS NTFS' {\n"
-        "    multiboot2 /boot/kernel.sys root=/ log=serial rdinit=/init\n"
+        "    multiboot2 /boot/rntImage root=/ log=serial rdinit=/init\n"
         "    module2 /boot/initramfs.cpio initramfs\n}\n")
     names = [".", *sorted(str(path.relative_to(root)) for path in root.rglob("*"))]
-    shutil.copy2(args.kernel, boot / "kernel.sys")
+    shutil.copy2(args.kernel, boot / "rntImage")
     with (boot / "initramfs.cpio").open("wb") as archive:
         command(["cpio", "--null", "-o", "--format=newc", "--owner=0:0"],
                 input=("\0".join(names) + "\0").encode(), stdout=archive, cwd=root)

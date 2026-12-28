@@ -32,7 +32,7 @@ PY
 sh tools/build-virtgpu-egl-probe.sh "$RUNTIME" "$run/egl-probe"
 mode=legacy # 或 gb / dx；每个模式使用新目录
 python3 -B tools/test_virtgpu_qemu.py --svga3d "$mode" --output "$run/$mode" \
-    --kernel "$build/generated/system/kernel.sys" \
+    --kernel "$build/generated/system/rntImage" \
     --probe "$run/svga-probe" --egl-probe "$run/egl-probe" --runtime-root "$RUNTIME"
 vmrun -T ws start "$run/$mode/svga.vmx" nogui
 ```

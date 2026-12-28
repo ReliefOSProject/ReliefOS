@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefOS Hello
+Comment=Welcome to ReliefOS
+Comment[zh_CN]=欢迎使用 ReliefOS
+Comment[ja]=ReliefOS へようこそ
+Exec=/usr/bin/reliefhello
+Icon=reliefos-reliefhello
+Categories=System;
+Terminal=false
+StartupWMClass=reliefos-reliefhello

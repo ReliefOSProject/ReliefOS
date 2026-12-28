@@ -79,7 +79,7 @@ make_kernel() {
     packages[$key]=$name
     stage=$work/$key
     mkdir -p "$stage/usr/lib/modules/$release/kernel"
-    printf 'kernel %s\n' "$release" > "$stage/usr/lib/modules/$release/kernel.sys"
+    printf 'kernel %s\n' "$release" > "$stage/usr/lib/modules/$release/rntImage"
     printf 'CONFIG_MODULES=y\n' > "$stage/usr/lib/modules/$release/config"
     printf '%s\n' "$abi" > "$stage/usr/lib/modules/$release/module.abi"
     printf 'module %s\n' "$release" > "$stage/usr/lib/modules/$release/kernel/example.ko"
@@ -120,15 +120,15 @@ make_slot() {
     local name=$1 key=$2 generation=$3 confirmed=$4 modules abi kernel_hash initramfs_hash directory record health padding
     modules=$root/usr/lib/modules/${releases[$key]}
     abi=$(<"$modules/module.abi")
-    kernel_hash=$(sha256sum "$modules/kernel.sys")
+    kernel_hash=$(sha256sum "$modules/rntImage")
     printf 'fixture initramfs %s\n' "$key" > "$work/initramfs"
     initramfs_hash=$(sha256sum "$work/initramfs")
     directory=$root/boot/reliefos/versions/${releases[$key]}/${initramfs_hash%% *}
     mkdir -p "$directory" "$root/boot/reliefos/state"
-    cp "$modules/kernel.sys" "$directory/kernel.sys"
+    cp "$modules/rntImage" "$directory/rntImage"
     cp "$work/initramfs" "$directory/initramfs.cpio"
     "$bundle" --encode-slot "${releases[$key]}" "$abi" "${kernel_hash%% *}" "${initramfs_hash%% *}" > "$directory/boot.env"
-    (cd "$directory" && sha256sum kernel.sys initramfs.cpio boot.env) > "$directory/SHA256SUMS"
+    (cd "$directory" && sha256sum rntImage initramfs.cpio boot.env) > "$directory/SHA256SUMS"
     record=$(<"$directory/boot.env")
     record=${record/reliefos_generation=1/reliefos_generation=$generation}
     printf '%s' "$record" > "$root/boot/reliefos/state/kernel-$name.env"
@@ -235,7 +235,7 @@ grep -Fq 'transaction targets a protected release' "$work/guard-abort.log"
 [[ $(cat "$root/run/prune-hook-order") == pre ]]
 for key in obsolete older partial; do
     "${pacman[@]}" -Q "${packages[$key]}" > /dev/null
-    [[ -f $root/usr/lib/modules/${releases[$key]}/kernel.sys ]]
+    [[ -f $root/usr/lib/modules/${releases[$key]}/rntImage ]]
 done
 printf '%s\n' "${releases[installed]}" > "$root/usr/lib/reliefos/kernel/current-release"
 rm "$root/run/prune-race-release"
@@ -250,7 +250,7 @@ fi
 cp "$work/slot.abi" "$root/usr/lib/modules/${releases[slot]}/module.abi"
 
 # A prior partial unlink must not prevent the later standard removal transaction.
-rm "$root/usr/lib/modules/${releases[partial]}/kernel.sys"
+rm "$root/usr/lib/modules/${releases[partial]}/rntImage"
 "${prune_command[@]}" --noconfirm "$root" "$root/boot" > "$work/removal.log" 2>&1
 for key in obsolete older partial; do
     if "${pacman[@]}" -Q "${packages[$key]}" > /dev/null 2>&1; then
@@ -261,7 +261,7 @@ for key in obsolete older partial; do
 done
 for key in running installed confirmed slot dependency; do
     "${pacman[@]}" -Q "${packages[$key]}" > /dev/null
-    [[ -f $root/usr/lib/modules/${releases[$key]}/kernel.sys ]]
+    [[ -f $root/usr/lib/modules/${releases[$key]}/rntImage ]]
     [[ -f $root/usr/lib/modules/${releases[$key]}/kernel/example.ko ]]
 done
 [[ $(cat "$root/run/prune-hook-order") == $'pre\npre\nsystem\npost' ]]

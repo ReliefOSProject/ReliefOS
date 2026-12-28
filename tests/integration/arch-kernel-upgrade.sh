@@ -19,7 +19,7 @@ check_installed_releases() {
     for release in "$old_release" "$new_release"; do
         abi=$(<"/usr/lib/modules/$release/module.abi")
         pacman -Q "reliefos-kernel-${release,,}-$abi"
-        [[ $(pacman -Qoq "/usr/lib/modules/$release/kernel.sys") == "reliefos-kernel-${release,,}-$abi" ]]
+        [[ $(pacman -Qoq "/usr/lib/modules/$release/rntImage") == "reliefos-kernel-${release,,}-$abi" ]]
     done
     [[ $(</usr/lib/reliefos/kernel/current-release) == "$new_release" ]]
 }

@@ -234,7 +234,7 @@ def require_disk_kernel(raw: Path, esp_first: int, kernel: Path,
                              line.strip(), re.IGNORECASE)]
     if len(paths) != 1:
         raise RuntimeError("use a freshly assembled disk with one versioned boot kernel")
-    readback = output / "readback-kernel.sys"
+    readback = output / "readback-rntImage"
     run(["mcopy", "-i", image_arg, paths[0], readback])
     source_hash = file_sha256(kernel)
     read_hash = file_sha256(readback)
@@ -325,7 +325,7 @@ def main() -> int:
     parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE,
                         help="input VMDK; it is converted before any guest files are injected")
     parser.add_argument("--kernel", type=Path,
-                        help="optional build kernel.sys to match against the versioned kernel on disk")
+                        help="optional build rntImage to match against the versioned kernel on disk")
     parser.add_argument("--output", type=Path,
                         help="new evidence directory below out/")
     parser.add_argument("--smp", type=int, choices=(1, 2, 4), default=1,
