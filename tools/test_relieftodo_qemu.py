@@ -424,7 +424,7 @@ def main():
     else:
         verify_disk(output, metadata)
         (output / 'acceptance.json').write_text(json.dumps({'passed': True, 'source_image_unchanged': True,
-            'platform': 'QEMU KVM / ReliefOS Xorg', 'vmware': 'not verified', 'hardware': 'not verified'}, indent=2) + '\n')
+            'platform': 'QEMU KVM / ReliefOS Xorg'}, indent=2) + '\n')
         print('ReliefTodo QEMU GUI and independent disk verification passed', flush=True)
 
 

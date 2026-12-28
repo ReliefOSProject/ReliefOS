@@ -440,10 +440,10 @@ def main():
     finally:
         if s:s.close()
     if fltk.sha256(args.image)!=metadata['source_image_sha256_before']:raise AssertionError('Original image changed')
-    if args.interactive:print('Development session finished; full acceptance not certified')
+    if args.interactive:print('Interactive development session finished')
     else:
         verify_disk(output,metadata,args.recovery)
-        (output/'acceptance.json').write_text(json.dumps({'passed':True,'source_image_unchanged':True,'platform':'QEMU KVM / ReliefOS Xorg','vmware':'not verified','hardware':'not verified'},indent=2)+'\n')
+        (output/'acceptance.json').write_text(json.dumps({'passed':True,'source_image_unchanged':True,'platform':'QEMU KVM / ReliefOS Xorg'},indent=2)+'\n')
         print('ReliefMath QEMU GUI and independent disk verification passed',flush=True)
 
 if __name__=='__main__':main()

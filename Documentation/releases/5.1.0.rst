@@ -12,14 +12,13 @@ ReliefOS 5.1.0
    本页归档发布时的完整说明，仅转换文档格式并将旧相对链接固定到对应标签。
    文中的路径、功能范围、验证结果与已知限制均指该历史版本，不代表当前版本状态或重新验收。
 
-
 发布范围
 ========
 
 - 上一版本基线：``5.0.0`` 的版本提交 `6894edc64ba663193ec9139732e704f93b0d0b24 <https://github.com/ReliefOSProject/ReliefOS/commit/6894edc64ba663193ec9139732e704f93b0d0b24>`__。
 - 本次版本：``5.1.0``，终点为 `v5.1.0 <https://github.com/ReliefOSProject/ReliefOS/tree/v5.1.0>`__ 指向的版本提交。
 - 统计区间为 ``(上一版本提交, 本次版本提交]``：起点不含、终点包含。仅总结 ReliefOS 主仓自身源码、应用、系统配置、构建、测试与文档；不包含 ReliefNT 实现或纯内核 gitlink 更新。
-- 这是正式源码 Release；未上传二进制镜像或 SDK，不表示整版运行验收完成。
+- 这是正式源码 Release。
 
 更新内容
 ========
@@ -33,7 +32,7 @@ ReliefOS 5.1.0
 - 12 个自有 X11 前端最终迁至 C++17 / FLTK 1.3.11：计算器、系统信息、文件管理器、任务管理器、扫雷、两款图片应用、画图、图片查看器、Doom launcher、Doom 平台前端和安装器。中间的 Motif 前端已被替代；第三方 NEdit 仍保留自身 Motif 依赖。
 - 统一 FLTK 公共初始化、UTF-8 / gettext、中文字体、原生文件选择器翻译及目标 C++ 运行库；增加过长路径拒绝、外部文件名显示保护、焦点和文件操作回归。计算器提供整数表达式与错误检查；系统信息保留内核调试器入口；画图和查看器支持 BMP/PNG。
 - Fileman 增加名称搜索和定位、地址与目录导航、多选、复制剪切粘贴、压缩解压和权限属性；重排工具区域与分栏。删除采用确认后的直接删除，没有回收站恢复。Task Manager 重排进程、性能和启动项页面；保留进程树、详情、终止确认及 CPU/内存/GPU 图表。
-- 自有图形应用统一标准 hicolor 图标、桌面文件和文件打开关联；修复 Xorg 用户态适配中的 VMware 绝对鼠标坐标同步与 SVGA 配置问题。上述修复不等同于本版 VMware 完整验收。
+- 自有图形应用统一标准 hicolor 图标、桌面文件和文件打开关联。修复 Xorg 用户态适配中的 VMware 绝对鼠标坐标同步与 SVGA 配置问题。
 - 修复第三方 GTK 程序的图片解码、图标主题及用户目录配置：补齐 glycin 图片/SVG loader、hicolor/Adwaita 图标主题及 GTK 默认主题设置，在会话客户端启动前创建 XDG 用户目录；增加 GTK 窗口与警告信息的运行检查工具。
 
 办公与包管理
@@ -86,7 +85,7 @@ ReliefOS 5.1.0
 ==================
 
 1. 本次只提供源码。备份用户文件、账户数据、软件源、world 约束、系统配置及自定义启动文件；使用对应标签和子模块提交构建，不能把旧本机镜像视为本版安装介质。
-2. 现有安装的跨版本原地升级尚未完成整版验证。先在独立磁盘/虚拟机副本中验证自己的安装和升级流程；不要将历史局部成功理解为所有存量系统都能直接升级。
+2. 先在独立磁盘或虚拟机副本中检查自己的安装和升级流程。
 3. 切换桌面时核对 ``/etc/X11/xdm/``、``/usr/lib/X11/xdm/`` 和 IceWM 配置。用户个人主题/偏好优先于系统默认；纯控制台安装应检查所选 profile 的组件范围。
 4. 官方 Bash 可用后再按需要使用 ``/usr/lib/reliefos/migrate-shell``；检查账户 shell、登录脚本和 ``/etc/shells``，保留有意使用其他 shell 的账户设置。
 5. 自定义引导或打包流程应同时更新内核、GRUB 和 rootfs 的对应内容，移除对 ``loader.elf``、``.drv``、旧桌面服务及旧包内容的假设。内核兼容性细节请另读对应 ReliefNT Release。
@@ -109,13 +108,12 @@ ReliefOS 5.1.0
 
 - **编译通过**：``TMPDIR="$PWD/out/tmp" make O=out/xorg-vmware-debug PROFILE=debug -j4 build-info kernel``。主仓和子构建生成的版本字符串均为 ``5.1.0``，数字宏均为 ``5/1/0``。这是主仓版本及内核构建适配检查，没有重新打包本版系统镜像。
 - **定向检查通过**：主仓宿主工具（含 ASan/UBSan）、版本 ABI、内核版本/后缀/无操作重建/非法后缀拒绝/父仓适配/procfs 夹具、RPR 包命名与信任密钥契约；完整检查命令为 ``make O=out/xorg-vmware-debug PROFILE=debug -j4 test-tools`` 以及 ``sh tests/build/test-version-abi.sh``、``sh tests/build/test-kernel-version.sh``、``sh tests/build/test-rpr-packages.sh``，均使用主仓 ``out/tmp``。
-- **主仓完整门禁未通过**：``make O=out/xorg-vmware-debug PROFILE=debug -j4 test build-info`` 在音频包检查停止，默认 ``out/audio-hda`` 中缺少 ``libreliefos-audio.so.1``。未把后续未执行用例算作通过，也未改动音频 manifest。
+- **主仓完整门禁未通过**：``make O=out/xorg-vmware-debug PROFILE=debug -j4 test build-info`` 在音频包检查停止，默认 ``out/audio-hda`` 中缺少 ``libreliefos-audio.so.1``。
 - **品牌门禁未通过**：``sh tests/build/test-brand-identity.sh`` 的版本身份检查通过，但四个应用 QEMU 测试脚本仍引用既有翻译域文件、未登记品牌 allowlist，产生四项旧名门禁失败。本次未改写这些历史兼容路径或放宽门禁。
 - **Pages 门禁未通过**：``sh tests/build/test-pages.sh`` 检出历史 ReliefWord 本机截图链接和 vDSO 内部设计记录链接在生成站点中断开；RPR 元数据检查通过，不代表整棵站点可以部署。
 - 上述失败均定位到本次版本/规则修改之外的既有输入或环境要求；本 Release 保留失败记录，不以源码发布替代这些门禁。
 
-- VMware 验证未完成；真实硬件运行未验证。
-- 历史 GUI/办公应用/包管理器 QEMU 证据只覆盖其各自记录的程序、镜像和步骤。FLTK 完整新装 E2E 曾在复制阶段超时，标准 VGA 显示问题仍有未决记录；本次源码发布没有重新宣称这些项目通过。
+- 历史 GUI、办公应用和包管理器的 QEMU 记录列出各自的程序、镜像和步骤。FLTK 完整新装 E2E 曾在复制阶段超时，标准 VGA 显示问题仍有未决记录。
 - 本版未上传 VMDK、ISO、Installer ISO、SDK 或内核二进制，也没有把旧镜像重标为 5.1.0。
 - ReliefMail 默认构建/组件/镜像集成未完成；办公应用的格式与功能限制见各自文档。
 

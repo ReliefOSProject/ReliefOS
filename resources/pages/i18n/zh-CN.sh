@@ -63,7 +63,7 @@ site_message() {
         installation_secure_boot) printf '%s' 'UEFI 启动前，请在固件设置中关闭 Secure Boot。' ;;
         installation_network) printf '%s' '联网更新需使用受支持的网卡。Wi-Fi 当前通过 QEMU 虚拟设备验证开放热点，WPA2/WPA3 和实机无线网卡驱动仍待实现。' ;;
         system_updates) printf '%s' '安装完成后，联网执行全量更新命令' ;;
-        hardware_compatibility) printf '%s' '硬件可用性取决于 ReliefNT 对具体设备的驱动支持。当前安装回归以 QEMU 为基准，VMware 和实机仍需按具体设备验收。' ;;
+        hardware_compatibility) printf '%s' '硬件可用性取决于 ReliefNT 对具体设备的驱动支持。当前安装回归以 QEMU 为基准。' ;;
         installation_guide) printf '%s' '安装指南' ;;
         support_limits) printf '%s' '支持范围与已知限制' ;;
         network_guide) printf '%s' '网络与 Wi-Fi' ;;

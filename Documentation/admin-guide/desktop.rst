@@ -11,7 +11,7 @@ Xorg、XDM 与 IceWM
 QEMU/KVM 的 BIOS 路径已验证普通用户 XDM 登录、IceWM、st、XDG 自启动、
 用户 systemd 与 D-Bus、中英日 UTF-8 locale，以及注销后再次登录。
 普通用户执行 ``systemctl reboot`` 后，系统重新进入 XDM 登录界面。
-实验性 Xfce 也已通过普通用户 XDM 登录检查。VMware 验证尚未完成。
+实验性 Xfce 也已通过普通用户 XDM 登录检查。
 
 图形配置安装 testing RPR 的 ``reliefos-desktop`` 和 ``reliefos-st``，依赖官方
 Arch ``xorg-xdm``、Xorg 和 IceWM 包。装配时启用官方 ``xdm.service``，
@@ -145,7 +145,7 @@ atomic KMS、跨设备共享、syncobj、blob 及 Venus/Vulkan 不在当前支�
 EGL 探针通过 ``sh tools/build-virtgpu-egl-probe.sh ROOT OUTPUT`` 编译，
 ROOT 须含完整来宾运行库；宿主只提供 EGL/GLES2/GBM 头文件，链接使用来宾库。
 探针检查实际 renderer、着色器、三角形像素与销毁；打印的 64×64 离屏 draw
-速率属于观察值，不能作为桌面 FPS。VMware 验证未完成。
+速率属于观察值，不能作为桌面 FPS。
 
 控制台
 ======

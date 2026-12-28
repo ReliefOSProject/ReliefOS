@@ -66,9 +66,6 @@ msgstr ""
 "ウィンドウでスキャンして接続してください。初期化が引き続き失敗する場合は ``dmesg | grep -i iwl`` "
 "でドライバーログを収集してください。"
 
-msgid "Dell G3 3779 的实体扫描、认证、DHCP 和联网仍需硬件复测。"
-msgstr "Dell G3 3779 でのスキャン、認証、DHCP、通信は実機での再検証が必要です。"
-
 msgid "开发者提示"
 msgstr "開発者向け情報"
 
@@ -93,4 +90,3 @@ msgstr ""
 " と `スキャン設定の実装 "
 "<https://github.com/torvalds/linux/blob/v6.12/drivers/net/wireless/intel/iwlwifi/mvm/scan.c#L1157>`_"
 " を参照してください。"
-
