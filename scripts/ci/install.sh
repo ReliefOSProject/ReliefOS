@@ -2,6 +2,9 @@
 set -euo pipefail
 
 case "${1:-}" in
+  checks)
+    packages=(shellcheck cpio gawk util-linux kmod python3 python3-pil python3-yaml gzip zstd)
+    ;;
   build)
     packages=(build-essential clang libclang-rt-dev lld llvm bison flex gettext gnupg
       git make file pkg-config python3 cpio curl libncurses-dev)
@@ -22,7 +25,7 @@ case "${1:-}" in
   smoke)
     packages=(qemu-system-x86 qemu-utils ovmf python3-pil tesseract-ocr dosfstools mtools gnupg gcc libc6-dev)
     ;;
-  *) echo 'Usage: install.sh build|desktop|kernel|smoke' >&2; exit 2 ;;
+  *) echo 'Usage: install.sh checks|build|desktop|kernel|smoke' >&2; exit 2 ;;
 esac
 
 if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -f /etc/apt/apt-mirrors.txt ]]; then

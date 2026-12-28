@@ -11,14 +11,18 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-LOADER = Path("/usr/lib/systemd/systemd-modules-load")
-UNIT = Path("/usr/lib/systemd/system/systemd-modules-load.service")
+SYSTEMD_DIRS = (Path("/usr/lib/systemd"), Path("/lib/systemd"))
+LOADERS = [str(directory / "systemd-modules-load") for directory in SYSTEMD_DIRS
+           if (directory / "systemd-modules-load").is_file()]
+UNIT = next((unit for directory in SYSTEMD_DIRS
+             if (unit := directory / "system/systemd-modules-load.service").is_file()), None)
 PLATFORM = "modules-load.d/reliefnt-platform.conf"
 
 
-@unittest.skipUnless(LOADER.is_file() and UNIT.is_file() and shutil.which("systemd-analyze")
-                     and shutil.which("unshare") and shutil.which("ldd") and shutil.which("ldconfig"),
-                     "official systemd tools and user namespaces are required")
+@unittest.skipUnless(LOADERS and UNIT is not None and shutil.which("systemd-analyze")
+                     and shutil.which("unshare") and shutil.which("ldd") and shutil.which("ldconfig")
+                     and shutil.which("depmod"),
+                     "official systemd tools, kmod and user namespaces are required")
 class ModulesLoadTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory(prefix="reliefos-modules-load-")
@@ -61,7 +65,8 @@ class ModulesLoadTests(unittest.TestCase):
         commands = [shlex.split(line.split("Command Line: ", 1)[1])
                     for line in self.unit_dump.splitlines() if "Command Line: " in line]
         self.release = os.uname().release
-        self.assertEqual(commands, [[str(self.helper), self.release], [str(LOADER)]])
+        self.assertIn(commands, [[[str(self.helper), self.release], [loader]]
+                                 for loader in LOADERS])
         self.prepare = ["/" + str(self.helper.relative_to(self.root)), self.release]
         self.scan = commands[1]
 
@@ -71,12 +76,18 @@ class ModulesLoadTests(unittest.TestCase):
             self.skipTest("user namespaces unavailable: " + probe.stderr.strip())
         for name in ("bin", "lib", "lib64"):
             (self.root / name).symlink_to("usr/bin" if name == "bin" else "usr/lib")
+        # Supply an empty index so libkmod can look up the deliberately absent
+        # test names without trying to load any of the host's modules.
+        for name in ("modules.order", "modules.builtin", "modules.builtin.modinfo"):
+            self.write(f"usr/lib/modules/{self.release}/{name}", "")
+        subprocess.run(["depmod", "-b", str(self.root), "-a", self.release],
+                       cwd=ROOT, check=True, capture_output=True, text=True)
         cache = subprocess.run(["ldconfig", "-p"], cwd=ROOT, check=True,
                                text=True, capture_output=True).stdout
         kmod = next(line.split(" => ", 1)[1] for line in cache.splitlines()
                     if line.strip().startswith("libkmod.so.2 "))
         for executable in ("/usr/bin/bash", "/usr/bin/mkdir", "/usr/bin/ln", "/usr/bin/readlink",
-                           "/usr/bin/rm", str(LOADER), kmod):
+                           "/usr/bin/rm", self.scan[0], kmod):
             dependencies = subprocess.run(["ldd", executable], cwd=ROOT, check=True,
                                           text=True, capture_output=True).stdout
             for path in {executable, *re.findall(r"/[^\s()]+", dependencies)}:

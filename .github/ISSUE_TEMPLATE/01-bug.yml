@@ -1,0 +1,73 @@
+name: 软件与系统故障 / Bug
+description: 桌面应用、网络、声音、系统服务或更新异常。
+title: '[Bug] '
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: |-
+      可用简体中文、English 或日本語填写。先搜索已有议题。
+
+      提交前请移除密码、令牌、Cookie、私钥和可识别个人的信息。
+      截图和日志可以拖入文本框，提供与问题相关的片段即可。
+- type: dropdown
+  id: component
+  attributes:
+    label: 受影响组件 / Component
+    description: 选择最接近故障的位置。
+    options:
+    - 桌面、显示与输入 / Desktop
+    - 应用 / Applications
+    - 网络 / Networking
+    - 音频 / Audio
+    - 账户与服务 / Services
+    - 软件包与系统更新 / Updates
+    - 其他 / Other
+  validations:
+    required: true
+- type: input
+  id: version
+  attributes:
+    label: 系统构建 / ReliefOS build
+    description: 填写 Release、ISO 构建号、下载链接或提交号。可附 /etc/os-release 和 uname -r。
+  validations:
+    required: true
+- type: textarea
+  id: environment
+  attributes:
+    label: 运行环境 / Environment
+    description: 记录机器型号或虚拟机及其版本，补充相关 CPU、显卡、磁盘或设备型号。
+  validations:
+    required: true
+- type: textarea
+  id: steps
+  attributes:
+    label: 复现步骤 / Steps to reproduce
+    description: 按顺序列出从启动、安装或打开软件开始的操作。偶发问题请写明出现频率和已知触发条件。
+  validations:
+    required: true
+- type: textarea
+  id: expected
+  attributes:
+    label: 预期行为 / Expected behavior
+    description: 写明这组操作应产生的结果。
+  validations:
+    required: true
+- type: textarea
+  id: actual
+  attributes:
+    label: 实际行为 / Actual behavior
+    description: 写明失败阶段、界面提示、具体错误码或其他观察。
+  validations:
+    required: true
+- type: textarea
+  id: regression
+  attributes:
+    label: 回退对照 / Regression range
+    description: 如有对照，填写最后一个正常版本、首个出错版本或相关提交，并写明测试条件。
+- type: textarea
+  id: evidence
+  attributes:
+    label: 诊断信息 / Evidence
+    description: 附脱敏日志、截图、录屏或 Actions 作业链接。日志请保留错误前后的上下文。

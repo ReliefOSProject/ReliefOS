@@ -1,20 +1,23 @@
 # ReliefOS automation
 
-`ci.yml` runs on pushes and pull requests targeting `main` or
-`rewrite/new-os` and supports manual dispatch. `tools/ci.py` selects
-checks from the actual merge diff. Documentation-only changes can use
-the reusable Sphinx workflow. SourceHut mirroring is independent.
+`ci.yml` runs on pushes to `main` and `rewrite/new-os`, pull requests against
+any target branch, merge queue checks, and manual dispatch. Pushes, merge queue
+checks, and manual runs execute all validation stages. For pull requests,
+`tools/ci.py` selects stages from the diff between the base and proposed merge
+commits. Documentation-only changes also run `check-docs.yml`. Changes confined
+to Issue Forms and the pull request template run the repository checks.
+SourceHut mirroring is independent.
 
 ## Build and regressions
 
-The checks job lints GitHub workflows and shell scripts and runs CI
-orchestration unit tests. The native regression matrix runs build,
-desktop and ReliefNT host suites. `scripts/ci/install.sh` and the local
-setup action provide their dependencies.
+The repository checks lint GitHub workflows and shell scripts, validate Issue
+Forms, and test CI orchestration. The native matrix runs the build, desktop,
+and ReliefNT host suites. `scripts/ci/install.sh` and the local setup action
+provide their dependencies.
 
-The Arch build-root matrix runs the public entry on Ubuntu 24.04 and
-Debian 13 userspace. The Debian container uses the runner's kernel and
-Docker engine. Both jobs produce the kernel, its install manifest and
+The reusable `check-arch.yml` workflow runs the public Arch build entry on
+Ubuntu 24.04 and Debian 13 userspace. The Debian container uses the runner's
+kernel and Docker engine. Both jobs produce the kernel, its install manifest and
 glibc-based pacman packages from the same isolated toolchain.
 
 The Ubuntu job uses a disposable OpenPGP identity to publish a local
@@ -31,12 +34,40 @@ slot before checking automatic fallback on a separate overlay.
 The Ubuntu job also boots the generated ISO and disk locally on BIOS and
 UEFI in parallel. The smoke checks cover the installer boot without a NIC, systemd PID 1,
 merged-usr, packages, ext4 and the ESP, core services and boot confirmation.
-The job verifies the checksums around the smoke tests and uploads the tested
-media once for download. QEMU serial logs and result records are available
-as separate artifacts.
+The job records a manifest before QEMU starts and verifies its checksums after
+the boot tests. If a boot test fails, the remaining boot tests still run and
+collect evidence. The verified ISO, VMDK, and manifest are uploaded as
+`reliefos-images-<sha>`. Boot and upgrade evidence are uploaded separately as
+`reliefos-boot-<sha>` and `reliefos-arch-upgrade-<sha>`. Failing build logs are
+available in `arch-build-<host>-diagnostics` and `native-<group>-diagnostics`.
 
 Select **CI result** as the required branch check. It reports every
 required job and treats a missing or failed result as a failure.
+
+## Reproduce checks locally
+
+Run these commands from the repository root with recursive submodules present.
+The dependency helper uses APT. Install the packages in
+`Documentation/requirements.txt` for the Sphinx checks. The Arch checks also
+need Docker, and the boot tests use QEMU and OVMF.
+
+```sh
+actionlint
+bash scripts/ci/install.sh checks
+bash scripts/ci/checks.sh
+python3 tools/test_documentation.py
+make -j2 HOSTCC=clang O=out/ci-native test-ci-build test-ci-desktop test-ci-kernel
+bash scripts/ci/arch-host.sh ubuntu-24.04 out/ci-arch-root
+bash scripts/ci/arch-packages.sh out/ci-arch-root
+bash scripts/ci/install.sh smoke
+bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
+make O=out/ci-arch-root image-vmdk
+bash scripts/ci/smoke.sh out/ci-arch-root
+```
+
+Use the matching dependency profile in `scripts/ci/install.sh` for each native
+matrix group. To test one firmware locally, set `SMOKE_FIRMWARE=bios` or
+`SMOKE_FIRMWARE=uefi`. The UEFI path also tries the Installer ISO as USB media.
 
 ## Production Pages and RPR
 
