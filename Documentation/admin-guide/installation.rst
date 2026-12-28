@@ -46,8 +46,10 @@ GRUB 为安装器 ISO 加载小型 CPIO initramfs。早期用户态识别并只�
 用官方 squashfuse 挂载 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
 ``/install/live.tzst`` 将启动 systemd 和安装器所需的文件与可写配置解包到 tmpfs。
 加载时显示 SquashFS 挂载阶段和启动文件加载进度。启动文件的百分比来自 ``pv``
-读取压缩归档的实际字节数，解包和配对检查完成后才进入主系统。图形入口使用
-Plymouth 进度条，控制台入口显示文本进度条。
+读取压缩归档的实际字节数，解包和配对检查完成后才进入主系统。即使 GRUB 菜单使用
+文本模式，引导器也会在启动内核时请求图形模式。图形入口使用 Plymouth 进度条。
+如果固件没有提供可用的 framebuffer，早期启动会报告原因并显示文本进度条。
+控制台和诊断入口始终显示文本进度条。
 其余文件随用随读，比如浏览器和固件。util-linux 的 ``switch_root`` 切换到这个运行环境并启动 systemd。
 udev 外部辅助程序及其动态库、tmpfiles 的 factory 模板和动态链接器缓存更新工具
 同时进入 tmpfs，供启动服务和设备冷插拔直接读取。加载进度每秒采样，跳过重复

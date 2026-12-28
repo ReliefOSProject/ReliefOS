@@ -524,15 +524,29 @@ systemctl() {
                 body = init.split(name + "() {", 1)[1].split("\n}\n", 1)[0]
                 functions.append(name + "() {" + body + "\n}\n")
             source = "\n".join(functions).replace(
-                "[[ -c /dev/fb0 && -c /dev/tty1 ]]", "[[ -c /dev/null ]]"
+                "-c /dev/fb0", "-c /dev/null"
+            ).replace("-c /dev/tty1", "-c /dev/null").replace(
+                "-e /sys/class/graphics/fb0/dev", '-e "$PLYMOUTH_TEST_FRAMEBUFFER"'
             ).replace("< /proc/cmdline", '< "$PLYMOUTH_TEST_CMDLINE"')
-            result = subprocess.run(
-                ["bash", "-eu", "-c", source + '\nsplash_started=0\nstart_splash\nprintf "%s\\n" "$splash_started"\n'],
-                capture_output=True, text=True, timeout=30, env={
-                    **os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"],
-                    "PLYMOUTH_TEST_STATE": str(calls), "PLYMOUTH_TEST_CMDLINE": str(cmdline),
-                },
-            )
+            framebuffer = work / "framebuffer"
+            def start():
+                return subprocess.run(
+                    ["bash", "-eu", "-c", source + '\nsplash_started=0\nstart_splash\nprintf "%s\\n" "$splash_started"\n'],
+                    capture_output=True, text=True, timeout=30, env={
+                        **os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"],
+                        "PLYMOUTH_TEST_STATE": str(calls), "PLYMOUTH_TEST_CMDLINE": str(cmdline),
+                        "PLYMOUTH_TEST_FRAMEBUFFER": str(framebuffer),
+                    },
+                )
+
+            result = start()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "0\n")
+            self.assertIn("using text progress", result.stderr)
+            self.assertFalse(calls.exists())
+
+            framebuffer.touch()
+            result = start()
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(result.stdout, "1\n")
             self.assertEqual(calls.read_text().splitlines(), ["daemon-ready", "show-splash"])
