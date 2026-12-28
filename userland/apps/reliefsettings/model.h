@@ -24,7 +24,9 @@ struct KeyboardLayout {
     Text id, label;
     Array<Variant> variants;
 };
+inline constexpr int scale_options[] = {0, 100, 125, 150, 175, 200};
 struct Desktop {
+    int scale = 0;
     Text layout, variant;
     Array<DisplaySetting> displays;
 };

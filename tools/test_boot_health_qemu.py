@@ -49,10 +49,10 @@ def write_slot(tree, name, generation, suffix, confirmed, remaining):
     version.mkdir(parents=True)
     template = environment([("reliefos_generation", 1), *fields[1:]])
     (version / "boot.env").write_bytes(template)
-    (version / "kernel.sys").write_bytes(kernel)
+    (version / "rntImage").write_bytes(kernel)
     (version / "initramfs.cpio").write_bytes(initramfs)
     (version / "SHA256SUMS").write_text(
-        f"{digest(kernel)}  kernel.sys\n{digest(initramfs)}  initramfs.cpio\n{digest(template)}  boot.env\n")
+        f"{digest(kernel)}  rntImage\n{digest(initramfs)}  initramfs.cpio\n{digest(template)}  boot.env\n")
 
 
 def copy_to_disk(disk, source, destination):

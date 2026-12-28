@@ -79,12 +79,12 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
         source = work / "source"
         source.mkdir()
         subprocess.run([fixture.binary, "boot-payload", bundle_version / "boot.env",
-                        bundle_version / "kernel.sys", bundle_version / "initramfs.cpio", source], check=True)
+                        bundle_version / "rntImage", bundle_version / "initramfs.cpio", source], check=True)
         for relative in ("grub/grub.cfg", "grub/kernel-slots.cfg", "grub/other-systems.cfg",
                          "grub/fonts/unicode.pf2", "grub/theme/theme.txt", "EFI/BOOT/BOOTX64.EFI"):
             file = source / relative
             file.parent.mkdir(parents=True, exist_ok=True)
-            if relative.endswith("kernel.sys"):
+            if relative.endswith("rntImage"):
                 file.write_bytes(b"\x7fELF\x02\x01" + b"\0" * 58)
             elif relative.endswith(".EFI"):
                 file.write_bytes(b"MZ" + b"\0" * 62)
@@ -96,9 +96,9 @@ exec "$grub/bin/grub-bios-setup" -s --root-device=hd0,gpt2 \
             target.mkdir()
             subprocess.run([executable, source, target, "0", str(uefi), "0"], check=True, env=env)
             version = target / "reliefos/versions" / fixtures.RELEASE / hashlib.sha256(archive.read_bytes()).hexdigest()
-            assert (version / "kernel.sys").read_bytes() == (bundle_version / "kernel.sys").read_bytes()
+            assert (version / "rntImage").read_bytes() == (bundle_version / "rntImage").read_bytes()
             assert (version / "initramfs.cpio").read_bytes() == archive.read_bytes()
-            assert not (target / "reliefos/kernel.sys").exists()
+            assert not (target / "reliefos/rntImage").exists()
             state = target / "reliefos/state"
             before_slots = {path.name: path.read_bytes() for path in state.glob("kernel-*")}
             assert (target / "grub/grub.cfg").read_text() == "new payload\n"

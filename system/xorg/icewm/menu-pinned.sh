@@ -16,6 +16,8 @@ case ${LC_ALL:-${LC_MESSAGES:-${LANG:-C}}} in
 esac
 printf 'prog "%s" xterm sh /etc/reliefos/icewm/terminal.sh\n' "$terminal"
 printf 'prog "%s" reliefos-fileman fileman\n' "$fileman"
+command -v reliefhello >/dev/null 2>&1 &&
+    printf '%s\n' 'prog "ReliefOS Hello" reliefos-reliefhello reliefhello'
 printf 'prog "%s" reliefos-calc calc\n' "$calculator"
 printf 'prog "%s" reliefos-osver osver\n' "$information"
 command -v reliefshare >/dev/null 2>&1 &&

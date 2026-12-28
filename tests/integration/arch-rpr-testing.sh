@@ -178,7 +178,7 @@ arch = x86_64
 size = 0
 depend = reliefos-kernel-previous=1-1
 PKG
-printf 'previous kernel\n' > "$fixture/kernel/usr/lib/modules/previous/kernel.sys"
+printf 'previous kernel\n' > "$fixture/kernel/usr/lib/modules/previous/rntImage"
 tar --owner=0 --group=0 --numeric-owner -czf "$fixture/packages/reliefos-kernel-previous.pkg.tar.gz" -C "$fixture/kernel" .PKGINFO usr
 tar --owner=0 --group=0 --numeric-owner -czf "$fixture/packages/reliefos-kernel-old.pkg.tar.gz" -C "$fixture/kernel-meta" .PKGINFO
 for old in "$fixture/packages"/reliefos-kernel-*.pkg.tar.gz; do
@@ -295,7 +295,7 @@ pkgdesc = Previous kernel fixture
 arch = x86_64
 size = 16
 PKG
-printf 'previous kernel\n' > "$fixture/history-payload/usr/lib/modules/previous/kernel.sys"
+printf 'previous kernel\n' > "$fixture/history-payload/usr/lib/modules/previous/rntImage"
 for version in old new; do
     if [[ $version == old ]]; then
         package_version=1.1-1
@@ -581,14 +581,14 @@ DEFAULTS
     [[ ${#releases[@]} == 1 && -d ${releases[0]} ]]
     release=${releases[0]##*/}
     update_entry=${current_kernel[1]%-x86_64.pkg.tar.zst}
-    for member in "./usr/lib/modules/$release/kernel.sys" "./usr/lib/modules/$release/module.abi" \
+    for member in "./usr/lib/modules/$release/rntImage" "./usr/lib/modules/$release/module.abi" \
         "./var/lib/pacman/local/$new_name-1-1/desc" "./var/lib/pacman/local/$update_entry/desc"; do
         grep -Fxq "$member" "$scratch/members" || {
             printf 'rootfs archive is missing %s\n' "$member" >&2
             exit 1
         }
     done
-    for artifact in kernel.sys module.abi; do
+    for artifact in rntImage module.abi; do
         docker run --rm --pull=never --log-driver=none --read-only --network none \
             --cap-drop=ALL --security-opt=no-new-privileges \
             --mount "type=bind,src=$archive,dst=/rootfs.tar.zst,readonly" \

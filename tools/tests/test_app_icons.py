@@ -1,4 +1,4 @@
-"""Application artwork and freedesktop installation contract (stdlib only)."""
+"""Application artwork and freedesktop installation contract."""
 import importlib.util
 import struct
 import subprocess

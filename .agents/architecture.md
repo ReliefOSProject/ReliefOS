@@ -3,7 +3,7 @@
 ## 运行时与仓库边界
 
 ReliefOS 面向 x86_64，支持 Legacy BIOS 与 UEFI。应用运行在 Ring 3，内核和
-可加载模块运行在 Ring 0。GRUB 直接引导带 Multiboot2 头的 `kernel.sys`，
+可加载模块运行在 Ring 0。GRUB 直接引导带 Multiboot2 头的 `rntImage`，
 initramfs 加载根设备与文件系统模块后通过 `switch_root` 进入系统，再启动服务与桌面。
 用户态使用 glibc 和官方 systemd，pacman 管理软件包和内核。系统遵循 Arch 的 merged-usr 布局。
 

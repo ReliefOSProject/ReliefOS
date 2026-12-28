@@ -10,7 +10,8 @@ SuperSpeed BOT/SCSI 存储，以及 USB 2.0/1.x BOT 存储、boot HID 键盘和�
 鼠标。EHCI 支持 USB 2.0 高速 BOT/SCSI 存储；低速/全速键鼠可由 UHCI
 companion 提供。VMware 中可选择“USB Controller / USB Compatibility / USB
 3.x”使用 xHCI，或选择 USB 2.0 使用 EHCI；两种路径的验证结果分别记录。
-USB 的 Linux 块设备与 evdev 接口由 ReliefNT 提供。
+USB 的 Linux 块设备与 evdev 接口由 ReliefNT 提供。相对鼠标的 HID 报告描述符
+声明垂直滚轮时，三种控制器都可输出 Linux ``REL_WHEEL`` 事件。
 
 打印支持
 ========
@@ -43,7 +44,7 @@ USB Printer Class 1.0/1.1 的单向和双向接口由 ReliefNT 暴露为
 
 xHCI 支持 USB2／USB3 Hub、多级路由和下游设备热插拔；USB2 的 multi-TT
 Hub 使用默认 single-TT 模式。拔掉 Hub 时，下游设备一起断开，旧打开不会
-转向重新插入的设备。UAS、stream、等时音视频及非 boot HID 不受支持。
+转向重新插入的设备。UAS、stream、等时音视频及非 boot 键盘不受支持。
 USB4、Type-C/PD 和物理电气认证也不在支持范围内。SuperSpeedPlus
 可按已验证的控制器协议能力识别速率，但日志中的 ``bps`` 是控制器声明的
 链路速率，不是实测吞吐量；10/20 Gb/s 物理链路尚未验证。
@@ -54,7 +55,7 @@ BAR 范围的描述真实；无法确认边界内的能力会被拒绝。
 
 存储当前要求 512 字节逻辑扇区，支持 GPT、MBR/扩展分区和直接在整个设备上
 创建的文件系统。没有介质的读卡器、更换介质需重新拔插。不是所有 USB
-协议都受支持，例如 UAS、等时音视频和非 boot HID 设备；文件系统类型还
+协议都受支持，例如 UAS、等时音视频和通用 HID 设备；文件系统类型还
 必须有相应内核实现。
 
 Fileman 桌面操作

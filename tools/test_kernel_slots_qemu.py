@@ -86,7 +86,7 @@ def make_iso(output, stage, selector, case):
         sums = directory / "SHA256SUMS"
         sums.write_bytes(b"".join(line + b"\n" for line in sums.read_bytes().splitlines()
                                  if line.endswith(b"  boot.env")))
-        member = "initramfs.cpio" if case == "omitted-initramfs" else "kernel.sys"
+        member = "initramfs.cpio" if case == "omitted-initramfs" else "rntImage"
         payload = directory / member
         data = bytearray(payload.read_bytes())
         data[len(data) // 2] ^= 1

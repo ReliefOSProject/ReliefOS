@@ -51,8 +51,12 @@ install_command() {
 }
 
 install_app() {
+    install_command "$1"
+    install_app_files "$1"
+}
+
+install_app_files() {
     local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} icon icon_path
-    install_command "$app"
     install -Dm644 "$root/userland/apps/$app/$app.desktop" "$pkgdir/usr/share/applications/$app.desktop"
     if [[ -f $root/resources/build-art/app-icons/$app.bmp ]]; then
         install -Dm644 "$root/resources/build-art/app-icons/$app.bmp" \
@@ -72,10 +76,21 @@ package_reliefos-calc() {
     install_app calc
 }
 
+package_reliefos-hello() {
+    pkgdesc='ReliefOS desktop welcome and annual New Year animation'
+    depends+=('glib2' 'xdg-utils')
+    install_app reliefhello
+    local app="$RELIEFOS_SOURCE_ROOT/userland/apps/reliefhello"
+    install -Dm644 "$app/reliefhello-autostart.desktop" "$pkgdir/etc/xdg/autostart/reliefhello.desktop"
+    install -Dm644 "$app/reliefhello-fireworks-autostart.desktop" "$pkgdir/etc/xdg/autostart/reliefhello-fireworks.desktop"
+}
+
 package_reliefos-fileman() {
     pkgdesc='ReliefOS file manager'
     depends+=('glib2' 'polkit' 'polkit-gnome' 'reliefos-ntfs')
     install_app fileman
+    install -Dm644 -t "$pkgdir/usr/share/reliefos/fileman/icons" \
+        "$RELIEFOS_SOURCE_ROOT"/resources/build-art/fileman-icons/*.png
     install -Dm755 "$BUILDDIR/kbuild/glibc/bin/fileman-volume-helper" \
         "$pkgdir/usr/libexec/reliefos/fileman-volume-helper"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/fileman-volume-helper/org.reliefos.fileman.policy" \
@@ -263,6 +278,16 @@ package_reliefos-reliefmathpp() {
     pkgdesc='ReliefOS interactive geometry editor'
     depends+=('libpng' 'shared-mime-info')
     install_app reliefmathpp
+}
+
+package_reliefos-reliefmind() {
+    pkgdesc='ReliefOS psychological questionnaires and local score history'
+    depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'noto-fonts-cjk' 'sqlite' 'xdg-utils')
+    local root=${RELIEFOS_SOURCE_ROOT:?}
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/reliefmind" "$pkgdir/usr/bin/reliefmind"
+    install_app_files reliefmind
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+    install -Dm644 "$root/Documentation/applications/reliefmind.rst" "$pkgdir/usr/share/doc/reliefmind/reliefmind.rst"
 }
 
 package_reliefos-reliefplayer() {

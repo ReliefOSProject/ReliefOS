@@ -62,27 +62,30 @@ extract_startup "$1" "$2"
                  ("splash reliefos.installer=tty", 0))
         for cmdline, expected in cases:
             with self.subTest(cmdline=cmdline), tempfile.TemporaryDirectory() as temporary:
-                path = Path(temporary) / "cmdline"
-                path.write_text(cmdline + "\n")
-                functions = FUNCTIONS.replace("< /proc/cmdline", '< "$TEST_CMDLINE"').replace(
-                    "[[ -c /dev/fb0 && -c /dev/tty1 ]]", "[[ $devices_ready == 1 ]]")
+                work = Path(temporary)
+                command_line = work / "cmdline"
+                command_line.write_text(cmdline + "\n")
+                functions = (FUNCTIONS.replace("< /proc/cmdline", '< "$TEST_CMDLINE"')
+                             .replace("-c /dev/fb0", "-c /dev/null")
+                             .replace("-c /dev/tty1", "-c /dev/null")
+                             .replace("-e /sys/class/graphics/fb0/dev", '-e "$TEST_FRAMEBUFFER"'))
                 script = functions + """
 trap - ERR
 install() { :; }
-plymouthd() { calls=$((calls + 1)); }
+plymouthd() { [[ $XKB_CONFIG_ROOT == /usr/share/X11/xkb ]] && calls=$((calls + 1)); }
 plymouth() { calls=$((calls + 1)); }
 calls=0
-devices_ready=0
 start_splash
 printf 'before=%s\\n' "$splash_started"
-devices_ready=1
+touch "$TEST_FRAMEBUFFER"
 start_splash
 start_splash
 printf 'after=%s calls=%s\\n' "$splash_started" "$calls"
 """
                 result = subprocess.run(["bash", "-eu", "-c", script], capture_output=True,
                                         text=True, timeout=10,
-                                        env={**os.environ, "TEST_CMDLINE": str(path)})
+                                        env={**os.environ, "TEST_CMDLINE": str(command_line),
+                                             "TEST_FRAMEBUFFER": str(work / "framebuffer")})
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout,
                                  f"before=0\n" f"after={expected} calls={expected * 2}\n")

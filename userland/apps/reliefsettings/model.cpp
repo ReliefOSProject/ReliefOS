@@ -228,7 +228,18 @@ bool parse_desktop(const char *text, Desktop &result, Text &error) {
             ok = (!*value || token(value)) && next.layout.set(value);
         else if (!strcmp(line, "XKB_VARIANT"))
             ok = (!*value || token(value)) && next.variant.set(value);
-        else if (!strcmp(line, "DISPLAY")) {
+        else if (!strcmp(line, "UI_SCALE")) {
+            ok = false;
+            for (int scale : scale_options) {
+                char label[8];
+                snprintf(label, sizeof(label), "%d", scale);
+                if (!strcmp(value, label)) {
+                    next.scale = scale;
+                    ok = true;
+                    break;
+                }
+            }
+        } else if (!strcmp(line, "DISPLAY")) {
             char *words;
             char *output = strtok_r(value, " \t", &words);
             char *mode = strtok_r(nullptr, " \t", &words);
@@ -256,6 +267,11 @@ bool encode_desktop(const Desktop &value, Text &result, Text &error) {
     bool ok = append(next, "# ReliefSettings desktop preferences\nXKB_LAYOUT=") &&
               append(next, value.layout.c_str()) && append(next, "\nXKB_VARIANT=") &&
               append(next, value.variant.c_str()) && append(next, "\n");
+    if (ok && value.scale) {
+        char line[32];
+        snprintf(line, sizeof(line), "UI_SCALE=%d\n", value.scale);
+        ok = append(next, line);
+    }
     for (size_t i = 0; ok && i < value.displays.size(); ++i) {
         const auto &display = value.displays[i];
         ok = append(next, "DISPLAY=") && append(next, display.output.c_str()) &&

@@ -259,7 +259,7 @@ static int walk(const struct reliefos_boot_install_options *options, int root,
     /* The checked publisher alone owns kernel activation and immutable version
      * files. Copying a media's A/B state would erase the installed generation. */
     if (!strcmp(relative, "reliefos/state") || !strcmp(relative, "reliefos/versions") ||
-        !strcmp(relative, "reliefos/kernel.sys") || !strcmp(relative, "reliefos/initramfs.cpio") ||
+        !strcmp(relative, "reliefos/rntImage") || !strcmp(relative, "reliefos/initramfs.cpio") ||
         !strcmp(relative, "reliefos/boot.json")) return 0;
     if (!strcmp(relative, "grub/i386-pc") && !options->install_bios) return 0;
     char path[BOOT_PATH_MAX];

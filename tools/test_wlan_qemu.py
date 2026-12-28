@@ -112,11 +112,11 @@ def boot_iso(kernel, output, compiler, module, cxx):
 
     boot = output / "iso/boot"
     (boot / "grub").mkdir(parents=True)
-    shutil.copy2(kernel, boot / "kernel.sys")
+    shutil.copy2(kernel, boot / "rntImage")
     (boot / "grub/grub.cfg").write_text(
         "set timeout=0\nserial --unit=0 --speed=115200\nterminal_output serial\n"
         "menuentry 'ReliefNT WLAN QA' {\n"
-        "    multiboot2 /boot/kernel.sys root=/ rdinit=/init log=serial\n"
+        "    multiboot2 /boot/rntImage root=/ rdinit=/init log=serial\n"
         "    module2 /boot/guest.cpio initramfs\n}\n", encoding="ascii")
     names = [".", *sorted(str(path.relative_to(root)) for path in root.rglob("*"))]
     with (boot / "guest.cpio").open("wb") as archive:
@@ -192,7 +192,7 @@ def exercise(image, output, backend, accel, port, module):
 def main():
     """Build the probe image, run the scenario and keep its logs."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--kernel", required=True, type=Path, help="kernel.sys with CONFIG_QEMU_WLAN=y")
+    parser.add_argument("--kernel", required=True, type=Path, help="rntImage with CONFIG_QEMU_WLAN=y")
     parser.add_argument("--module", type=Path, help="matching iwl9000.ko for no-hardware load/unload checks")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--compiler", default="cc")

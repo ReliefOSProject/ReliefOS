@@ -28,7 +28,7 @@ int kernel_bundle_validate_slot(int root, char name, struct reliefos_kernel_slot
     char version[160];
     result = reliefos_kernel_boot_directory(slot, version, sizeof(version));
     if (result) return result;
-    const char *files[] = {"kernel.sys", "initramfs.cpio"};
+    const char *files[] = {"rntImage", "initramfs.cpio"};
     const char *hashes[] = {slot->kernel_sha256, slot->initramfs_sha256};
     for (size_t i = 0; i < 2; ++i) {
         snprintf(path, sizeof(path), "%s/%s", version, files[i]);
@@ -46,7 +46,7 @@ int kernel_bundle_validate_slot(int root, char name, struct reliefos_kernel_slot
     if (!reliefos_kernel_slot_equal(&template, slot)) return -EINVAL;
     result = kernel_bundle_hash_bytes(record, sizeof(record), digest);
     if (result) return result;
-    length = snprintf(expected, sizeof(expected), "%s  kernel.sys\n%s  initramfs.cpio\n%s  boot.env\n",
+    length = snprintf(expected, sizeof(expected), "%s  rntImage\n%s  initramfs.cpio\n%s  boot.env\n",
                       slot->kernel_sha256, slot->initramfs_sha256, digest);
     snprintf(path, sizeof(path), "%s/SHA256SUMS", version);
     result = kernel_bundle_read_fixed(root, path, checksum, (size_t)length);

@@ -37,7 +37,7 @@ export RELIEFOS_BOOT_ENV=$bundle/$version/boot.env
 export GRUB_MKSTANDALONE=$output/grub-efi/bin/grub-mkstandalone
 sh "$source_root/tools/build/boot-stage.sh" "$source_root" \
     "$output/grub-efi/lib/grub/x86_64-efi" "$output/grub-host/lib/grub/i386-pc" \
-    "$bundle/$version/kernel.sys" "$bundle/$version/initramfs.cpio" \
+    "$bundle/$version/rntImage" "$bundle/$version/initramfs.cpio" \
     /usr/share/grub/unicode.pf2 "$work/esp" "$epoch"
 
 root_uuid=$(sh "$source_root/tools/build/image-identity.sh" root)

@@ -42,9 +42,13 @@ if [[ ${1-} == --desktop ]]; then
     window_manager=$!
     /usr/bin/network-controller --tray &
     wifi_tray=$!
+    /usr/bin/reliefhello --new-year &
+    new_year=$!
+    /usr/bin/reliefhello --autostart &
+    welcome=$!
     trap '
-        kill "$wifi_tray" "$window_manager" 2>/dev/null || :
-        wait "$wifi_tray" 2>/dev/null || :
+        kill "$welcome" "$new_year" "$wifi_tray" "$window_manager" 2>/dev/null || :
+        wait "$welcome" "$new_year" "$wifi_tray" 2>/dev/null || :
         wait "$window_manager" 2>/dev/null || :
     ' EXIT
     # The installer owns the session lifetime. A WM exit must not interrupt an

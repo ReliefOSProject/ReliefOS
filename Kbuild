@@ -22,7 +22,7 @@ include $(srctree)/scripts/reliefos/Makefile.ntfs
 endif
 
 .PHONY: kernel tools config-sync build-info
-kernel: $(RELIEFOS_KERNEL_SYS) $(RELIEFOS_KERNEL_SYMBOLS)
+kernel: $(RELIEFOS_KERNEL_IMAGE) $(RELIEFOS_KERNEL_SYMBOLS)
 tools: $(RELIEFOS_HOST_TOOLS)
 config-sync: $(AUTOCONF_H)
 build-info: $(BUILD_INFO_HEADER)

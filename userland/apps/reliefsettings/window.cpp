@@ -96,16 +96,24 @@ App::App() {
     pages_[1]->end();
 
     pages_[2] = new Fl_Group(208, 14, 680, 490);
-    output_ = field<Fl_Choice>(60, T("Display output"));
+    output_ = field<Fl_Choice>(50, T("Display output"));
     output_->callback([](Fl_Widget *, void *p) { static_cast<App *>(p)->fill_modes(); }, this);
-    current_mode_ = field<Fl_Output>(140, T("Current mode"));
-    mode_ = field<Fl_Choice>(220, T("Resolution and refresh rate"));
-    note(278, 74,
+    current_mode_ = field<Fl_Output>(115, T("Current mode"));
+    mode_ = field<Fl_Choice>(180, T("Resolution and refresh rate"));
+    note(222, 52,
          T("After applying, choose Keep within 15 seconds. The previous mode is restored "
            "automatically if you do not confirm."));
-    note(362, 60,
-         T("Available modes are reported by the X server and graphics driver. Confirmed settings "
-           "are restored at your next sign-in."));
+    scale_ = field<Fl_Choice>(303, T("Desktop scale"));
+    scale_->add(T("System default"));
+    for (int scale : scale_options) {
+        if (!scale) continue;
+        char label[8];
+        snprintf(label, sizeof(label), "%d%%", scale);
+        scale_->add(label);
+    }
+    save_scale_ = new Fl_Button(220, 348, 650, 32, T("Save scale"));
+    save_scale_->callback([](Fl_Widget *, void *p) { static_cast<App *>(p)->save_scale(); }, this);
+    note(389, 56, T("Scale takes effect at your next sign-in. Individual applications may use their own scaling settings."));
     pages_[2]->end();
 
     pages_[3] = new Fl_Group(208, 14, 680, 490);
@@ -285,6 +293,10 @@ void App::controls() {
         apply_->activate();
     else
         apply_->deactivate();
+    if (active && config_ok_)
+        save_scale_->activate();
+    else
+        save_scale_->deactivate();
     if (!layout_->value())
         variant_->deactivate();
     if (access("/usr/bin/network-controller", X_OK))
@@ -316,6 +328,9 @@ void App::reload() {
     config_ok_ = store.read("desktop.conf", desktop_snapshot_, error) &&
                  parse_desktop(desktop_snapshot_.bytes.c_str(), desktop, error);
     if (config_ok_) {
+        for (unsigned i = 0; i < sizeof(scale_options) / sizeof(scale_options[0]); ++i)
+            if (scale_options[i] == desktop.scale)
+                scale_->value(i);
         layout_->value(0);
         for (size_t i = 0; i < layouts_.size(); ++i)
             if (layouts_[i].id == desktop.layout)
@@ -487,6 +502,29 @@ void App::apply() {
     status(started ? T("Applying…") : T("Cannot start the settings worker."));
     controls();
 }
+void App::save_scale() {
+    if (busy() || !config_ok_) return;
+    int index = scale_->value();
+    if (index < 0 || static_cast<unsigned>(index) >= sizeof(scale_options) / sizeof(scale_options[0]))
+        return;
+    Desktop desktop;
+    Text error, contents;
+    if (parse_desktop(desktop_snapshot_.bytes.c_str(), desktop, error)) {
+        desktop.scale = scale_options[index];
+        if (encode_desktop(desktop, contents, error)) {
+            SaveRequest request{directory_.c_str(), "desktop.conf", &desktop_snapshot_, &contents};
+            if (job_.start(save_worker, &request, display_fd())) {
+                job_kind_ = Scale;
+                status(T("Applying…"));
+                controls();
+                return;
+            }
+            error.set("Cannot start the settings worker.");
+        }
+    }
+    status(T(error.c_str()));
+}
+
 void App::confirm_display() {
     if (!preview_) {
         preview_ = new Fl_Double_Window(440, 178, T("Keep these display settings?"));
@@ -577,9 +615,12 @@ void App::pump() {
                 show_error(message.error);
             } else if (message.status == 'B')
                 status(T("Previous display mode restored."));
+            else if (job_kind_ == Language)
+                status(T("Language saved. Sign out and sign in to use it."));
+            else if (job_kind_ == Scale)
+                status(T("Scale saved. Sign out and sign in to use it."));
             else
-                status(job_kind_ == Language ? T("Language saved. Sign out and sign in to use it.")
-                                             : T("Settings applied."));
+                status(T("Settings applied."));
             if (job_kind_ == Display)
                 refresh_display();
             job_kind_ = Nothing;

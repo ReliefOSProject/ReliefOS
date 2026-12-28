@@ -122,10 +122,10 @@ Arch 构建容器中安装 IceWM、Xorg、FLTK、iw、systemd、``xorg-xwininfo`
 将当前源码复制至容器 ``/src``，应用构建输出指定为 ``/build-wifi`` 后运行::
 
     python3 tools/test_wlan_qemu.py \
-        --kernel out/wlan/generated/system/kernel.sys \
+        --kernel out/wlan/generated/system/rntImage \
         --output out/wlan-headless
     python3 tools/test_wlan_desktop_qemu.py \
-        --kernel out/wlan/generated/system/kernel.sys \
+        --kernel out/wlan/generated/system/rntImage \
         --container reliefos-wlan-desktop-qa \
         --output out/wlan-desktop
 

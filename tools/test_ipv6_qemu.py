@@ -103,7 +103,7 @@ exit "$status"
         if disk.file_sha256(back) != disk.file_sha256(origin):
             raise RuntimeError('root payload readback differs: ' + target)
         pins[target] = disk.file_sha256(back)
-    kernel = build / 'generated/system/kernel.sys'
+    kernel = build / 'generated/system/rntImage'
     pins['kernel'] = disk.require_disk_kernel(raw, int(layout["esp_first"]), kernel, output)["source_sha256"]
     run(['e2fsck', '-fn', filesystem], capture_output=True)
     disk.put_root_back(raw, filesystem, layout)

@@ -88,7 +88,7 @@ msgstr "QEMU の実行制御"
 
 msgid ""
 "``tools/test_memory_qemu.py`` 消费已有标准磁盘、内核 payload/ESP cohort、所选 "
-"``kernel.sys`` 以及由 glibc 工具链编译好的 lifecycle、pressure 和 OOM 可执行文件。 "
+"``rntImage`` 以及由 glibc 工具链编译好的 lifecycle、pressure 和 OOM 可执行文件。 "
 "它在新输出目录内制作私有磁盘并逐项读回载荷；不改写源盘，不编译、不下载、不修改 用户磁盘。每次准备生成随机 nonce。来宾 workload "
 "由调用方提供，它应使用 ``MEMORY_QA_NONCE`` 生成自己的文件名，检查每个命令的返回值并在完成或错误时处理 "
 "自己的资源。预置可执行文件的路径为："

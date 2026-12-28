@@ -33,7 +33,12 @@ start_splash() {
         *) return 0 ;;
     esac
 
-    [[ -c /dev/fb0 && -c /dev/tty1 ]] || return 0
+    # A device node may exist even when firmware supplied no usable framebuffer.
+    if [[ ! -c /dev/fb0 || ! -e /sys/class/graphics/fb0/dev || ! -c /dev/tty1 ]]; then
+        printf 'ReliefOS live boot: early Plymouth requires a framebuffer and tty1; using text progress\n' >&2
+        return 0
+    fi
+
     # devtmpfs already exposes the boot framebuffer. Use it before udev
     # starts. The regular Plymouth unit can still handle late devices.
     splash_started=1

@@ -159,7 +159,7 @@ jobs:
           ARCH_BASE_REGISTRY: docker.io
         run: |
           bash scripts/ci/arch-host.sh "$HOST_USERSPACE" out/ci-arch-root
-          test -s out/ci-arch-root/generated/system/kernel.sys
+          test -s out/ci-arch-root/generated/system/rntImage
           test -s out/ci-arch-root/generated/system/kernel.debug
           test -s out/ci-arch-root/kernel-install/install.bundle.json
           # arch-build validates the archive and its consumer before publishing it here.

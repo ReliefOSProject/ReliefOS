@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefMind
+Name[zh_CN]=ReliefMind 心理测评
+Name[ja]=ReliefMind 心理尺度
+Comment=Psychological questionnaires and local score history
+Comment[zh_CN]=心理量表与本机测评记录
+Comment[ja]=心理尺度とローカルの得点履歴
+Exec=/usr/bin/reliefmind
+Icon=reliefos-reliefmind
+Categories=Utility;
+Terminal=false
+StartupWMClass=reliefos-reliefmind

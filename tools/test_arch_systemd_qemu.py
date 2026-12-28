@@ -168,7 +168,7 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
     selection = ["reliefos_prepare_boot"]
     if previous:
         selection = [
-            "set reliefos_kernel=$reliefos_previous_directory/kernel.sys",
+            "set reliefos_kernel=$reliefos_previous_directory/rntImage",
             "set reliefos_initramfs=$reliefos_previous_directory/initramfs.cpio",
             "set reliefos_selected=$reliefos_previous_slot",
             "set reliefos_selected_generation=$reliefos_previous_generation",

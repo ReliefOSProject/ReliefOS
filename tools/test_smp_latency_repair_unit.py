@@ -36,7 +36,7 @@ def cohort_fixture(tmp, release="5.1.2-ko1-aaaaaaaaaaaa", abi="a" * 64, generati
     env = original.grub_environment({"reliefos_generation": generation, "reliefos_release": release,
                                      "reliefos_module_abi": abi, "reliefos_kernel_sha256": kh,
                                      "reliefos_initramfs_sha256": ih})
-    files = {f"{prefix}/kernel.sys": kernel, f"{prefix}/initramfs.cpio": init,
+    files = {f"{prefix}/rntImage": kernel, f"{prefix}/initramfs.cpio": init,
              f"{prefix}/boot.env": env, f"{moddir}/module.abi": (abi + "\n").encode(),
              f"{moddir}/modules.dep": b"dep\n", "usr/lib/reliefos/kernel/current-release": (release + "\n").encode()}
     files[f"{prefix}/SHA256SUMS"] = "".join(f"{sha(data)}  {name}\n" for name, data in files.items()
@@ -44,13 +44,13 @@ def cohort_fixture(tmp, release="5.1.2-ko1-aaaaaaaaaaaa", abi="a" * 64, generati
     for name, data in files.items(): put(root, name, data)
     version = f"reliefos/versions/{release}/{ih}"
     boot = {"schema": 1, "release": release, "module_abi": abi, "kernel_sha256": kh, "initramfs_sha256": ih}
-    for name, data in {"kernel.sys": kernel, "initramfs.cpio": init, "boot.env": env,
+    for name, data in {"rntImage": kernel, "initramfs.cpio": init, "boot.env": env,
                        "boot.json": json.dumps(boot).encode(),
-                       "SHA256SUMS": (f"{kh}  kernel.sys\n{ih}  initramfs.cpio\n{sha(env)}  boot.env\n").encode()}.items(): put(esp, f"{version}/{name}", data)
+                       "SHA256SUMS": (f"{kh}  rntImage\n{ih}  initramfs.cpio\n{sha(env)}  boot.env\n").encode()}.items(): put(esp, f"{version}/{name}", data)
     for slot in ("A", "B"):
         put(esp, f"reliefos/state/kernel-{slot}.env", env)
         put(esp, f"reliefos/state/kernel-{slot}.sha256", f"{sha(env)}  kernel-{slot}.env\n".encode())
-    return root, esp, root / f"{prefix}/kernel.sys"
+    return root, esp, root / f"{prefix}/rntImage"
 
 
 class ProfileContract(unittest.TestCase):
@@ -98,7 +98,7 @@ class CohortIdentityContract(unittest.TestCase):
                     root_sums.write_text("".join(f'{record["sha256"]}  {name}\n' for name, record in manifest["files"].items()
                                                  if name not in {f"{prefix}/SHA256SUMS", "usr/lib/reliefos/kernel/current-release"}))
                     (version / "SHA256SUMS").write_text(
-                        f'{manifest["files"][manifest["kernel"]]["sha256"]}  kernel.sys\n{ih}  initramfs.cpio\n'
+                        f'{manifest["files"][manifest["kernel"]]["sha256"]}  rntImage\n{ih}  initramfs.cpio\n'
                         f'{hashlib.sha256(bad).hexdigest()}  boot.env\n')
                     bad_path = version / "boot.env"
                 else:

@@ -18,7 +18,7 @@ SMP 整机测量与输入身份
 
    python3 tools/test_smp_latency_qemu.py \
      --image "$SOURCE_IMAGE" --source-sha256 "$SOURCE_SHA256" \
-     --kernel "$COHORT_ROOT/usr/lib/reliefos/kernel/$RELEASE/kernel.sys" \
+     --kernel "$COHORT_ROOT/usr/lib/reliefos/kernel/$RELEASE/rntImage" \
      --kernel-payload "$COHORT_ROOT" --boot-payload "$COHORT_ESP" \
      --out "$NEW_OUTPUT_DIRECTORY" --expect-profiler both \
      --cpus 4 --repeat 3 --jobs 4 --timeout 1800 --prepare-only

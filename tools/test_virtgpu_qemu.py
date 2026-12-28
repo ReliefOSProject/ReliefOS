@@ -303,7 +303,7 @@ while :; do sleep 1; done
     with (boot/"initramfs.cpio").open("wb") as stream:
         subprocess.run(["cpio","--null","-o","--format=newc","--owner=0:0"],
             input=("\0".join(names)+"\0").encode(),cwd=root,stdout=stream,check=True)
-    shutil.copy2(args.kernel,boot/"kernel.sys")
+    shutil.copy2(args.kernel,boot/"rntImage")
     shutil.copy2("/usr/share/grub/unicode.pf2",boot/"grub/unicode.pf2")
     title = "VMware SVGA II" if args.svga2 or args.svga3d else "VirtIO-GPU"
     (boot/"grub/grub.cfg").write_text(f"""set timeout=0
@@ -315,7 +315,7 @@ loadfont /boot/grub/unicode.pf2
 set gfxmode=1024x768x32
 set gfxpayload=keep
 menuentry "ReliefOS {title} test" {{
- multiboot2 /boot/kernel.sys root=/ log=serial,screen rdinit=/init drm.faildiag=1
+ multiboot2 /boot/rntImage root=/ log=serial,screen rdinit=/init drm.faildiag=1
  module2 /boot/initramfs.cpio initramfs
  boot
 }}

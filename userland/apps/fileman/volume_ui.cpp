@@ -1,4 +1,5 @@
 #include "volume_ui.h"
+#include "row_icons.h"
 #include "../fltk_support.h"
 #include <errno.h>
 #include <limits.h>
@@ -150,6 +151,7 @@ void VolumePanel::refresh()
         snprintf(label, sizeof(label), "%s%s  %.1f %s", volume.mounts ? "* " : "",
                  volume.name.c_str(), capacity, unit);
         list_->add(label);
+        list_->icon(list_->size(), row_icon(RowIcon::Device));
         if (have_selection && same_volume(selected, volume)) list_->value(i + 1);
     }
     controls();

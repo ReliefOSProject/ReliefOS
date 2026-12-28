@@ -68,10 +68,10 @@ version=usr/lib/reliefos/kernel/$release
 module_directory=usr/lib/modules/$release
 mkdir -p -- "$root/$version" "$root/usr/lib/modules"
 mv -T -- "$pending/prepared/lib/modules/$release" "$root/$module_directory"
-mv -T -- "$root/$module_directory/kernel.sys" "$root/$version/kernel.sys"
+mv -T -- "$root/$module_directory/rntImage" "$root/$version/rntImage"
 mv -T -- "$pending/prepared/initramfs.cpio" "$root/$version/initramfs.cpio"
 abi=$(<"$root/$module_directory/module.abi")
-kernel_hash=$(sha256sum -- "$root/$version/kernel.sys")
+kernel_hash=$(sha256sum -- "$root/$version/rntImage")
 kernel_hash=${kernel_hash%% *}
 initramfs_hash=$(sha256sum -- "$root/$version/initramfs.cpio")
 initramfs_hash=${initramfs_hash%% *}
@@ -81,7 +81,7 @@ printf '%s\n' "$release" > "$root/usr/lib/reliefos/kernel/current-release"
 (
     cd -- "$root"
     find "$module_directory" -type f -print0 | sort -z | xargs -0 -r sha256sum --
-    sha256sum -- "$version/kernel.sys" "$version/initramfs.cpio" "$version/boot.env"
+    sha256sum -- "$version/rntImage" "$version/initramfs.cpio" "$version/boot.env"
 ) > "$root/$version/SHA256SUMS"
 reliefos-kernel-bundle --inspect "$root" "$release" > "$pending/identity" || fail 'bundle validation failed'
 if (( persist )); then

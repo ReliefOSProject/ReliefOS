@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefOS Hello
+Exec=/usr/bin/reliefhello --autostart
+TryExec=/usr/bin/reliefhello
+Icon=reliefos-reliefhello
+Terminal=false

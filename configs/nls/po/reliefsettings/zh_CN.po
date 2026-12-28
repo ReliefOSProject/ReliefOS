@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version: ReliefOS 1\n"
@@ -28,7 +27,7 @@ msgstr "应用后，请在 15 秒内选择“保留”。未确认时会自动�
 msgid "All Files (*)"
 msgstr "所有文件 (*)"
 
-#: userland/apps/reliefsettings/window.cpp:270
+#: userland/apps/reliefsettings/window.cpp:278
 msgid "All users"
 msgstr "所有用户"
 
@@ -36,29 +35,23 @@ msgstr "所有用户"
 msgid "Application language"
 msgstr "应用程序语言"
 
-#: userland/apps/reliefsettings/window.cpp:647
+#: userland/apps/reliefsettings/window.cpp:688
 msgid "Application started."
 msgstr "已启动应用程序。"
 
-#: userland/apps/reliefsettings/window.cpp:269
+#: userland/apps/reliefsettings/window.cpp:277
 msgid "Apply"
 msgstr "应用"
 
-#: userland/apps/reliefsettings/window.cpp:117
+#: userland/apps/reliefsettings/window.cpp:125
 msgid ""
 "Apply a layout, then type in the test field. Chinese text input is provided by your input "
 "method."
 msgstr "应用布局后，可在上方输入框测试键盘。中文输入由输入法提供。"
 
-#: userland/apps/reliefsettings/window.cpp:487
+#: userland/apps/reliefsettings/window.cpp:502
 msgid "Applying…"
 msgstr "正在应用…"
-
-#: userland/apps/reliefsettings/window.cpp:107
-msgid ""
-"Available modes are reported by the X server and graphics driver. Confirmed settings are "
-"restored at your next sign-in."
-msgstr "可选模式由 X 服务器和显卡驱动提供。确认后的设置会在下次登录时恢复。"
 
 #: userland/apps/fltk_support.h:25
 msgid "Cancel"
@@ -72,19 +65,19 @@ msgstr "无法创建临时配置文件。"
 msgid "Cannot read the current keyboard layout."
 msgstr "无法读取当前键盘布局。"
 
-#: userland/apps/reliefsettings/window.cpp:647
+#: userland/apps/reliefsettings/window.cpp:688
 msgid "Cannot start the application."
 msgstr "无法启动应用程序。"
 
-#: userland/apps/reliefsettings/window.cpp:487
+#: userland/apps/reliefsettings/window.cpp:502
 msgid "Cannot start the settings worker."
 msgstr "无法启动设置工作进程。"
 
-#: userland/apps/reliefsettings/window.cpp:370
+#: userland/apps/reliefsettings/window.cpp:385
 msgid "Cannot start xrandr."
 msgstr "无法启动 xrandr。"
 
-#: userland/apps/reliefsettings/window.cpp:426
+#: userland/apps/reliefsettings/window.cpp:441
 msgid "Choose a time zone."
 msgstr "请选择时区。"
 
@@ -104,7 +97,7 @@ msgstr "创建新目录"
 msgid "Current mode"
 msgstr "当前显示模式"
 
-#: userland/apps/reliefsettings/window.cpp:142
+#: userland/apps/reliefsettings/window.cpp:150
 msgid "Current user"
 msgstr "当前用户"
 
@@ -112,7 +105,7 @@ msgstr "当前用户"
 msgid "Custom Filter"
 msgstr "自定义筛选器"
 
-#: userland/apps/reliefsettings/window.cpp:331
+#: userland/apps/reliefsettings/window.cpp:346
 msgid "Custom localtime file or UTC default"
 msgstr "自定义时区文件或默认 UTC"
 
@@ -120,9 +113,13 @@ msgstr "自定义时区文件或默认 UTC"
 msgid "Date and time"
 msgstr "日期与时间"
 
-#: userland/apps/reliefsettings/window.cpp:341
+#: userland/apps/reliefsettings/window.cpp:356
 msgid "Default"
 msgstr "默认"
+
+#: userland/apps/reliefsettings/window.cpp:106
+msgid "Desktop scale"
+msgstr "桌面缩放"
 
 #: configs/nls/messages/reliefsettings.c:7
 msgid "Display"
@@ -152,7 +149,7 @@ msgstr "文件名："
 msgid "Find a time zone"
 msgstr "搜索时区"
 
-#: userland/apps/reliefsettings/window.cpp:651
+#: userland/apps/reliefsettings/window.cpp:692
 msgid "Finish or cancel administrator authentication before closing."
 msgstr "请完成或取消管理员验证后再关闭。"
 
@@ -164,7 +161,7 @@ msgstr "HOME 必须为绝对路径。"
 msgid "Input is too long"
 msgstr "输入内容过长"
 
-#: userland/apps/reliefsettings/window.cpp:134
+#: userland/apps/reliefsettings/window.cpp:142
 msgid "Inspect services, start or stop them and manage whether they start at boot."
 msgstr "查看、启动或停止服务，并管理其开机启动状态。"
 
@@ -192,11 +189,11 @@ msgstr "配置文件无效或过大。"
 msgid "Invalid time zone."
 msgstr "时区无效。"
 
-#: userland/apps/reliefsettings/window.cpp:500
+#: userland/apps/reliefsettings/window.cpp:538
 msgid "Keep"
 msgstr "保留"
 
-#: userland/apps/reliefsettings/window.cpp:492
+#: userland/apps/reliefsettings/window.cpp:530
 msgid "Keep these display settings?"
 msgstr "保留这些显示设置？"
 
@@ -208,7 +205,7 @@ msgstr "键盘"
 msgid "Keyboard information is too large."
 msgstr "键盘信息过多。"
 
-#: userland/apps/reliefsettings/window.cpp:112
+#: userland/apps/reliefsettings/window.cpp:120
 msgid "Keyboard layout"
 msgstr "键盘布局"
 
@@ -216,11 +213,11 @@ msgstr "键盘布局"
 msgid "Language"
 msgstr "语言"
 
-#: userland/apps/reliefsettings/window.cpp:581
+#: userland/apps/reliefsettings/window.cpp:619
 msgid "Language saved. Sign out and sign in to use it."
 msgstr "语言已保存，重新登录后生效。"
 
-#: userland/apps/reliefsettings/window.cpp:114
+#: userland/apps/reliefsettings/window.cpp:122
 msgid "Layout variant"
 msgstr "布局变体"
 
@@ -228,7 +225,7 @@ msgstr "布局变体"
 msgid "Manage Favorites"
 msgstr "管理收藏夹"
 
-#: userland/apps/reliefsettings/window.cpp:127
+#: userland/apps/reliefsettings/window.cpp:135
 msgid "Manage network adapters, automatic or static addressing, DNS and connection diagnostics."
 msgstr "管理网络适配器、自动或静态地址、DNS，并进行网络诊断。"
 
@@ -252,11 +249,11 @@ msgstr "尚未安装 XKB 键盘布局。"
 msgid "OK"
 msgstr "确定"
 
-#: userland/apps/reliefsettings/window.cpp:124
+#: userland/apps/reliefsettings/window.cpp:132
 msgid "Open Network Controller"
 msgstr "打开网络控制器"
 
-#: userland/apps/reliefsettings/window.cpp:132
+#: userland/apps/reliefsettings/window.cpp:140
 msgid "Open Service Controller"
 msgstr "打开服务控制器"
 
@@ -264,7 +261,7 @@ msgstr "打开服务控制器"
 msgid "Out of memory."
 msgstr "内存不足。"
 
-#: userland/apps/reliefsettings/window.cpp:393
+#: userland/apps/reliefsettings/window.cpp:408
 msgid "Output is disabled"
 msgstr "此输出尚未启用"
 
@@ -276,11 +273,11 @@ msgstr "请选择已存在的文件！"
 msgid "Preview"
 msgstr "预览"
 
-#: userland/apps/reliefsettings/window.cpp:579
+#: userland/apps/reliefsettings/window.cpp:617
 msgid "Previous display mode restored."
 msgstr "已恢复原显示模式。"
 
-#: userland/apps/reliefsettings/window.cpp:143
+#: userland/apps/reliefsettings/window.cpp:151
 msgid "Reload"
 msgstr "重新加载"
 
@@ -288,11 +285,11 @@ msgstr "重新加载"
 msgid "Resolution and refresh rate"
 msgstr "分辨率与刷新率"
 
-#: userland/apps/reliefsettings/window.cpp:497
+#: userland/apps/reliefsettings/window.cpp:535
 msgid "Restore"
 msgstr "恢复"
 
-#: userland/apps/reliefsettings/window.cpp:519
+#: userland/apps/reliefsettings/window.cpp:557
 msgid "Restoring the previous display mode…"
 msgstr "正在恢复原显示模式…"
 
@@ -300,19 +297,31 @@ msgstr "正在恢复原显示模式…"
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/reliefsettings/window.cpp:518
+#: userland/apps/reliefsettings/window.cpp:114
+msgid "Save scale"
+msgstr "保存缩放"
+
+#: userland/apps/reliefsettings/window.cpp:556
 msgid "Saving display settings…"
 msgstr "正在保存显示设置…"
+
+#: userland/apps/reliefsettings/window.cpp:621
+msgid "Scale saved. Sign out and sign in to use it."
+msgstr "已保存缩放设置，重新登录后生效。"
+
+#: userland/apps/reliefsettings/window.cpp:116
+msgid "Scale takes effect at your next sign-in. Individual applications may use their own scaling settings."
+msgstr "缩放在下次登录后生效。部分应用有自己的缩放设置。"
 
 #: configs/nls/messages/reliefsettings.c:22
 msgid "Services"
 msgstr "服务"
 
-#: userland/apps/reliefsettings/window.cpp:582
+#: userland/apps/reliefsettings/window.cpp:623
 msgid "Settings applied."
 msgstr "设置已应用。"
 
-#: userland/apps/reliefsettings/window.cpp:576
+#: userland/apps/reliefsettings/window.cpp:614
 msgid "Settings applied. Storage synchronization failed."
 msgstr "设置已应用，但存储同步失败。"
 
@@ -320,11 +329,11 @@ msgstr "设置已应用，但存储同步失败。"
 msgid "Settings are being saved by another program. Try again."
 msgstr "其他程序正在保存设置，请稍后重试。"
 
-#: userland/apps/reliefsettings/window.cpp:573
+#: userland/apps/reliefsettings/window.cpp:611
 msgid "Settings could not be applied."
 msgstr "无法应用设置。"
 
-#: userland/apps/reliefsettings/window.cpp:199
+#: userland/apps/reliefsettings/window.cpp:207
 msgid "Settings diagnostic"
 msgstr "设置诊断"
 
@@ -340,7 +349,7 @@ msgstr "显示："
 msgid "System default"
 msgstr "系统默认"
 
-#: userland/apps/reliefsettings/window.cpp:120
+#: userland/apps/reliefsettings/window.cpp:128
 msgid "System default clears your saved override and takes effect at your next sign-in."
 msgstr "选择“系统默认”会清除已保存的个人键盘设置，在下次登录时生效。"
 
@@ -348,11 +357,11 @@ msgstr "选择“系统默认”会清除已保存的个人键盘设置，在下
 msgid "System time zone"
 msgstr "系统时区"
 
-#: userland/apps/reliefsettings/window.cpp:558
+#: userland/apps/reliefsettings/window.cpp:596
 msgid "System time zone updated."
 msgstr "系统时区已更新。"
 
-#: userland/apps/reliefsettings/window.cpp:115
+#: userland/apps/reliefsettings/window.cpp:123
 msgid "Test your keyboard here"
 msgstr "在此测试键盘"
 
@@ -376,16 +385,16 @@ msgstr "显示模式已发生变化，请重新加载后再试。"
 msgid "The language is used the next time you sign in. Save your work before signing out."
 msgstr "语言设置将在下次登录时生效。注销前请先保存工作。"
 
-#: userland/apps/reliefsettings/window.cpp:555
+#: userland/apps/reliefsettings/window.cpp:593
 msgid "The operation failed."
 msgstr "操作失败。"
 
-#: userland/apps/reliefsettings/window.cpp:596
+#: userland/apps/reliefsettings/window.cpp:637
 #, python-format
 msgid "The previous display mode will be restored in %d seconds."
 msgstr "将在 %d 秒后恢复原显示模式。"
 
-#: userland/apps/reliefsettings/window.cpp:630
+#: userland/apps/reliefsettings/window.cpp:671
 msgid "The requested application exited with an error."
 msgstr "应用程序异常退出。"
 
@@ -420,3 +429,8 @@ msgstr "是"
 #: userland/apps/reliefsettings/window.cpp:81
 msgid "Your choice applies to this account. Other users keep their own language settings."
 msgstr "此选择仅对当前账户生效。其他用户使用各自的语言设置。"
+
+#~ msgid ""
+#~ "Available modes are reported by the X server and graphics driver. Confirmed settings are "
+#~ "restored at your next sign-in."
+#~ msgstr "可选模式由 X 服务器和显卡驱动提供。确认后的设置会在下次登录时恢复。"

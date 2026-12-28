@@ -90,7 +90,7 @@ def write_version(root, fields, kernel, archive):
     """Build a private test fixture independently of the native producer."""
     path = Path(root) / "reliefos/versions" / fields["release"] / fields["initramfs_sha256"]
     path.mkdir(parents=True)
-    products = {"kernel.sys": kernel, "initramfs.cpio": archive, "boot.env": encode({**fields, "generation": 1})}
+    products = {"rntImage": kernel, "initramfs.cpio": archive, "boot.env": encode({**fields, "generation": 1})}
     for name, data in products.items():
         (path / name).write_bytes(data)
     (path / "SHA256SUMS").write_text("".join(hashlib.sha256(data).hexdigest() + "  " + name + "\n"
@@ -111,12 +111,12 @@ def select(root):
             fields = decode(record)
             prefix = "reliefos/versions/" + fields["release"] + "/" + fields["initramfs_sha256"] + "/"
             if any(digest(contained(root, prefix + name)) != fields[key] for name, key in
-                   (("kernel.sys", "kernel_sha256"), ("initramfs.cpio", "initramfs_sha256"))):
+                   (("rntImage", "kernel_sha256"), ("initramfs.cpio", "initramfs_sha256"))):
                 continue
             template = contained(root, prefix + "boot.env").read_bytes()
             if decode(template) != {**fields, "generation": 1}:
                 continue
-            expected_sums = fields["kernel_sha256"] + "  kernel.sys\n" + fields["initramfs_sha256"] + \
+            expected_sums = fields["kernel_sha256"] + "  rntImage\n" + fields["initramfs_sha256"] + \
                 "  initramfs.cpio\n" + hashlib.sha256(template).hexdigest() + "  boot.env\n"
             if contained(root, prefix + "SHA256SUMS").read_bytes() != expected_sums.encode():
                 continue

@@ -10,6 +10,7 @@ bool command(const char *const argv[], Text &output, Text &error);
 bool apply_mode(const DisplaySetting &, Text &error);
 int apply_session();
 int session_environment();
+int session_scale();
 bool load_zones(Array<Text> &, Text &error);
 Text current_timezone();
 

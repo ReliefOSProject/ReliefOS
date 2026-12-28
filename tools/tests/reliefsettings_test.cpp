@@ -60,12 +60,15 @@ int main(int argc, char **argv) {
                          "DISPLAY=Virtual-1 1920x1080 60.00\n",
                          desktop, error));
     assert(desktop.layout == "us" && desktop.variant == "intl");
-    assert(desktop.displays.size() == 1);
+    assert(desktop.displays.size() == 1 && desktop.scale == 0);
+    desktop.scale = 125;
     Text encoded;
     assert(encode_desktop(desktop, encoded, error));
     Desktop roundtrip;
     assert(parse_desktop(encoded.c_str(), roundtrip, error));
-    assert(roundtrip.displays[0].mode == "1920x1080");
+    assert(roundtrip.displays[0].mode == "1920x1080" && roundtrip.scale == 125);
+    assert(!parse_desktop("UI_SCALE=123\n", roundtrip, error));
+    assert(!parse_desktop("UI_SCALE=150;echo test\n", roundtrip, error));
     assert(!parse_desktop("XKB_LAYOUT=$(touch /oops)\n", roundtrip, error));
     assert(!parse_desktop("DISPLAY=--off 1920x1080 60\n", roundtrip, error));
     assert(!parse_desktop("DISPLAY=Virtual-1 1920x1080 60\nDISPLAY=Virtual-1 1280x720 60\n",

@@ -90,7 +90,7 @@ static int sync_parent(int root, const char *relative)
  */
 static int publish_version(const struct kernel_bundle_checked *bundle, int root)
 {
-    const char *names[] = {"kernel.sys", "initramfs.cpio", "boot.env"};
+    const char *names[] = {"rntImage", "initramfs.cpio", "boot.env"};
     const char *hashes[] = {bundle->identity.kernel_sha256, bundle->identity.initramfs_sha256, NULL};
     char source[128];
     for (size_t i = 2; i < sizeof(names) / sizeof(names[0]); ++i) {
@@ -104,7 +104,7 @@ static int publish_version(const struct kernel_bundle_checked *bundle, int root)
         if (result) return result;
     }
     char checksum[400], path[192], version[160];
-    int length = snprintf(checksum, sizeof(checksum), "%s  kernel.sys\n%s  initramfs.cpio\n%s  boot.env\n", hashes[0], hashes[1], hashes[2]);
+    int length = snprintf(checksum, sizeof(checksum), "%s  rntImage\n%s  initramfs.cpio\n%s  boot.env\n", hashes[0], hashes[1], hashes[2]);
     int result = reliefos_kernel_boot_directory(&bundle->identity, version, sizeof(version));
     if (result) return result;
     snprintf(path, sizeof(path), "%s/SHA256SUMS", version);

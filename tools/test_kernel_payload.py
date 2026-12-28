@@ -22,7 +22,7 @@ class KernelPayload(unittest.TestCase):
         self.output = self.fixture.work / "boot"
         self.output.mkdir()
         self.command = [str(self.fixture.binary), "boot-payload", str(self.version / "boot.env"),
-                        str(self.version / "kernel.sys"), str(self.version / "initramfs.cpio"),
+                        str(self.version / "rntImage"), str(self.version / "initramfs.cpio"),
                         str(self.output)]
 
     def test_pairing_and_failed_update_preserves_boot_products(self):
@@ -30,13 +30,13 @@ class KernelPayload(unittest.TestCase):
         archive = self.version / "initramfs.cpio"
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         version = self.output / "reliefos/versions" / fixtures.RELEASE / digest
-        self.assertEqual((version / "kernel.sys").read_bytes(), (self.version / "kernel.sys").read_bytes())
+        self.assertEqual((version / "rntImage").read_bytes(), (self.version / "rntImage").read_bytes())
         self.assertEqual((version / "initramfs.cpio").read_bytes(), archive.read_bytes())
         before = {path.relative_to(self.output): path.read_bytes()
                   for path in self.output.rglob("*") if path.is_file()}
         self.assertTrue(before)
 
-        for name in ("kernel.sys", "initramfs.cpio", "boot.env"):
+        for name in ("rntImage", "initramfs.cpio", "boot.env"):
             with self.subTest(name=name):
                 member = self.version / name
                 original = member.read_bytes()

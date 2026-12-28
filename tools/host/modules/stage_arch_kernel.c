@@ -22,7 +22,7 @@ static int arch_manifest(struct kernel_stage *stage, const struct kernel_bundle 
     }
     fprintf(stream, "{\"schema\":1,\"release\":\"%s\",\"module_abi\":\"%s\","
                     "\"kernel_sha256\":\"%s\",\"files\":",
-            bundle->release, bundle->abi, kernel_bundle_find(bundle, "kernel.sys")->sha256);
+            bundle->release, bundle->abi, kernel_bundle_find(bundle, "rntImage")->sha256);
     int result = kernel_stage_files_json(stream, &files);
     fputs("}\n", stream);
     if (ferror(stream)) result = -1;
@@ -45,7 +45,7 @@ int kernel_arch_stage(int argc, char **argv)
         goto out;
     }
     char reserved[96];
-    const char *images[] = {"kernel.sys", "kernel.debug"};
+    const char *images[] = {"rntImage", "kernel.debug"};
     for (size_t i = 0; i < sizeof(images) / sizeof(images[0]); ++i) {
         snprintf(reserved, sizeof(reserved), "%s%s", bundle.prefix, images[i]);
         if (kernel_bundle_find(&bundle, reserved)) {
