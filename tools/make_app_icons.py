@@ -374,22 +374,32 @@ class VectorIcon:
         return result
 
 
+def render_brand_logo(size):
+    # Regeneration uses Pillow. Builds package the checked-in images.
+    from PIL import Image
+
+    logo_path = Path(__file__).resolve().parents[1] / "logo.png"
+    resampling = getattr(Image, "Resampling", Image)
+    with Image.open(logo_path) as source:
+        logo = source.convert("RGBA")
+    logo = logo.crop(logo.getchannel("A").getbbox())
+    inset_size = round(size * 0.87)
+    logo.thumbnail((inset_size, inset_size), resampling.LANCZOS)
+    canvas = Image.new("RGBA", (size, size))
+    canvas.paste(logo, ((size - logo.width) // 2, (size - logo.height) // 2))
+    pixels = list(canvas.getdata())
+    return [pixels[i:i+size] for i in range(0, len(pixels), size)]
+
+
 def render_modern(name, size):
+    if name == "reliefhello":
+        return render_brand_logo(size)
     art = VectorIcon(size)
     navy, steel = rgba(20, 48, 79), rgba(50, 96, 147)
     ice, electric, mint = rgba(234, 246, 255), rgba(41, 150, 236), rgba(97, 230, 188)
     path, box = art.path, art.box
 
-    if name == "reliefhello":
-        # The ReliefOS leaf silhouette and its two blue lobes.
-        path(rgba(0, 120, 207), [(25,4),(34,5),(42,11),(47,20),(41,24),(31,28),
-                                (25,34),(20,47),(23,54),(16,51),(10,44),(8,36),
-                                (10,27),(16,19),(18,11),(17,5)])
-        path(rgba(0, 89, 158), [(49,14),(57,21),(60,29),(60,39),(55,49),(47,56),
-                               (36,60),(25,59),(23,53),(23,45),(27,38),(36,33),
-                               (45,30),(51,24),(44,28),(33,31),(24,37),(20,46),
-                               (20,52),(18,47),(20,38),(26,30),(36,25),(44,22)])
-    elif name in ("fileman", "folder"):
+    if name in ("fileman", "folder"):
         box(rgba(147, 89, 26), 4, 12, 56, 43, 8)
         box(rgba(231, 159, 49), 5, 9, 25, 20, 6)
         box(rgba(236, 161, 51), 5, 16, 53, 36, 6)
