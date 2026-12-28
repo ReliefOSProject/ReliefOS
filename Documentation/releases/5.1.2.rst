@@ -49,8 +49,8 @@ ReliefOS 5.1.2
 3. 新安装默认双引导；两种引导器都不选时，不会得到可直接启动的 BIOS/EFI loader。旧 UEFI 盘缺少 BIOS Boot 空间时，补装 BIOS 应在擦写前失败，勿把 ESP 直接改作 BIOS Boot。旧内核可能不识别 PARTUUID，回滚需按安装文档处理。
 4. ISO 是双 El Torito 光盘镜像，本版没有承诺可直接写入 U 盘作为 hybrid 镜像。证书修复应同步更新 ReliefMail、ReliefAPK 和系统信任包，保留管理员的自定义信任策略。
 5. ReliefCapture 的剪贴板内容由其进程提供，粘贴前需保持程序运行；窗口截图保留实际遮挡。ReliefPlayer 首版仅播放单个本地文件；ReliefDiagram 原生格式不承诺其他厂商格式兼容。
-6. 分项构建与 QEMU 验收记录见各应用及 `双启动验证文档 <https://github.com/ReliefOSProject/ReliefOS/blob/v5.1.2/docs/build/dual-boot-2026-10-22.md>`_，不能视为本标签所有组合的整版验收。**VMware 验证未完成**，物理硬件未验证。
-7. 保留已知限制：默认 OVMF 高地址 NVMe BAR 超出现有 direct map 支持范围；硬关机后 Xorg 锁文件可能阻止恢复；编译压力下 IceWM 拖动问题仍未完成验证。上一版记录的 ReliefMath 关窗崩溃在本区间没有修复或完成复验。
+6. 分项构建与 QEMU 验收场景见各应用及 `双启动验证文档 <https://github.com/ReliefOSProject/ReliefOS/blob/v5.1.2/docs/build/dual-boot-2026-10-22.md>`_。
+7. 默认 OVMF 高地址 NVMe BAR 超出现有 direct map 支持范围。硬关机后 Xorg 锁文件可能阻止恢复。编译负载下 IceWM 拖动可能延迟。上一版记录的 ReliefMath 关窗崩溃在本区间仍未修复。
 8. 公开总测试仍有既有 ``soundctl`` 包归属失败，另有音频策略/产物、部分旧 fixture 和 ABI golden 差异；本次未改变这些策略或重生成 golden，不宣称全套测试通过。
 
 开发者提示

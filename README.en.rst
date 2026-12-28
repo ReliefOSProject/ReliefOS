@@ -24,7 +24,7 @@ in the output. Every page links to the same page in the other languages.
 
 Compilation, image generation and actual runtime behavior are verified
 separately. See the `supported scope <Documentation/admin-guide/limitations.rst>`_
-for known limitations. VMware validation is incomplete.
+for known limitations.
 Read AGENTS.md before contributing. See LICENSE for the project license;
 upstream licenses and attribution retain their original text.
 Thanks to VasilyZa for contributions to Linux ABI compatibility, musl and

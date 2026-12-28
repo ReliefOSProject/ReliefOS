@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <path d="M17 30v14h30V30" fill="none" stroke="#69797a" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="4" y="13" width="26" height="23" fill="#343840"/>
+  <rect x="6" y="15" width="22" height="19" fill="#c6c7bd"/>
+  <path d="M6 34V15h22l-3 3H9v13z" fill="#f9f9f0"/>
+  <path d="M6 34l3-3h16V18l3-3v19z" fill="#777b77"/>
+  <path d="M11 21h12l2 3v1l-3 4h-8l-3-4V24z" fill="#426987" stroke="#343840" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="22" y="29" width="3" height="2" fill="#4a7556"/>
+  <rect x="34" y="13" width="26" height="23" fill="#343840"/>
+  <rect x="36" y="15" width="22" height="19" fill="#c6c7bd"/>
+  <path d="M36 34V15h22l-3 3H39v13z" fill="#f9f9f0"/>
+  <path d="M36 34l3-3h16V18l3-3v19z" fill="#777b77"/>
+  <path d="M41 21h12l2 3v1l-3 4h-8l-3-4V24z" fill="#426987" stroke="#343840" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="52" y="29" width="3" height="2" fill="#4a7556"/>
+  <path d="M14 37h6m24 0h6" fill="none" stroke="#5d6a6b" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="25" y="40" width="15" height="11" fill="#343840"/>
+  <rect x="27" y="42" width="11" height="7" fill="#9ca9a6"/>
+  <path d="M27 49V42h11l-3 3H30v1z" fill="#f9f9f0"/>
+  <path d="M27 49l3-3h5V45l3-3v7z" fill="#777b77"/>
+  <rect x="30" y="44" width="5" height="2" fill="#405e4d"/>
+</svg>

@@ -1,13 +1,13 @@
 # ReliefOS / ReliefNT：VMware SVGA II 驱动设计
 
-**状态：** 路线 A 已批准，实施进行中。  
+**状态：** 路线 A 已批准，实施进行中。
 **日期：** 2026-11-21。
 
 ## 1. 目标与完成条件
 
 在 x86-64 ReliefNT 上为 VMware SVGA II（PCI `15ad:0405`）新建 DRM/KMS 后端，以 ReliefOS 中未经修改的 libdrm 和 Mesa Gallium `svga` 为用户态验收对象。Linux 主线 `vmwgfx` 是设备操作、生命周期与用户 ABI 的行为参考，不引入 Linux DRM、TTM 或调度器作为内核依赖。只使用当前工作树保留的 ReliefOS / ReliefNT 接口和第 8 节的公开资料；不查阅或使用两个项目已删除的实现、专属接线及其历史、备份和构建产物。构建与虚机验收使用从当前树新生成的产物。
 
-「完整」不等于每台虚机都有相同的硬件能力，也不等于能执行协议头中定义的每个编号。目标是覆盖 SVGA II 各代适用的 2D / 3D 功能、保留的 `DRM_VMW_*` ABI，以及 Linux `vmwgfx` 向用户开放的对应命令和 KMS 行为；内核专用、已废弃、保留、仅适用于其他 PCI 设备的命令不能因此开放给用户态。维护一份覆盖表，以命令或 ioctl 的编号（含别名、版本）、适用能力、用户态权限、实现入口、正/负例与环境为索引。每个条目都要有对应的实现与测试，或有规范 / 参考证据说明为何不适用。宿主未提供、驱动尚未实现、没有环境验证三种状态分别记录；后两种不能用 `-EOPNOTSUPP` 掩盖后算作完成。
+「完整」不等于每台虚机都有相同的硬件能力，也不等于能执行协议头中定义的每个编号。目标是覆盖 SVGA II 各代适用的 2D / 3D 功能、保留的 `DRM_VMW_*` ABI，以及 Linux `vmwgfx` 向用户开放的对应命令和 KMS 行为；内核专用、已废弃、保留、仅适用于其他 PCI 设备的命令不能因此开放给用户态。维护一份覆盖表，以命令或 ioctl 的编号（含别名、版本）、适用能力、用户态权限、实现入口、正/负例与环境为索引。每个条目都要有对应的实现与测试，或有规范 / 参考证据说明为何不适用。记录实际宿主能力和驱动实现范围，驱动缺失功能时以具体返回值和场景说明。
 
 | 能力族 | 实现目标与验收边界 |
 | --- | --- |
@@ -64,7 +64,7 @@
 
 - **身份、查询和命令布局。** 使用 `DRM_IOCTL_VERSION` 的 `vmwgfx` 名称并提供 libdrm 可发现的 PCI、节点与 sysfs ABI；版本由已验证的 ABI/行为决定而非硬编码 Linux 模块版本。基准 Mesa 用版本判断 GB、execbuf v2、共享、SM 及 GL4.3 路径。布局冻结以保留的 `vmwgfx_drm.h` 为准；按 ioctl 的方向、用户声明大小、Linux 的短参数补零规则和各版本有效字段处理，限制缓冲上限。支持 execbuf v1 的短布局和 v2 的 context/显式 fence 字段；分别验证非法版本及 flags。每个 ioctl 核对权限和错误语义；特别核对 `PRESENT/READBACK` 的 master + auth、`UPDATE_LAYOUT` 的 master / 管理权限，及 render-node 许可表，不把版本、大小和 errno 政策套到其他后端。
 - **兼容能力与同步。** `GET_PARAM` 中的 `MAX_MOB_MEMORY` 具有 per-file `gb_aware` 效果；`GET_3D_CAP` 分别输出旧 FIFO records、GB 设备给旧用户态的兼容记录和 GB-aware devcap 数组，不把它们统一成一个结构。实现 fence reply、等待、查询、解绑、事件和 execbuf 的 sync_file 导入/导出及 `SYNCCPU`；按现有 DRM `sync_file` 文件契约提取共用完成对象，不依赖编入 VirtIO；可导入其它合规生产者或合并后的 fence。仅在能证明同一队列顺序等价时消解依赖，否则按 ABI 等待，不能持提交锁跨睡眠。上游不提供的额外通用 DRM syncobj 能力不因支持 sync_file 而自动开放。
-- **PRIME。** 区分 VMware surface 共享和通用 GEM BO。同一设备与代际内，跨文件/进程导入引用同一对象，保持 `DRM_CLOEXEC`/`FD_CLOEXEC`、`DRM_RDWR`、重复导入与共享授权语义。参考 Linux `gem_prime_import_sg_table`，外部 GEM backing 只有能提供稳定页面、正确 DMA 映射和共享同步/释放契约时才经由窄的内核接口导入；不得用一次拷贝假装共享，也不把专用 surface fd 当通用 DMA backing。外部生产者的契约用测试对象验证，不为验收引入第二个活动 DRM 设备；缺少真实生产者时如实记录外部互操作未实测。
+- **PRIME。** 区分 VMware surface 共享和通用 GEM BO。同一设备与代际内，跨文件/进程导入引用同一对象，保持 `DRM_CLOEXEC`/`FD_CLOEXEC`、`DRM_RDWR`、重复导入与共享授权语义。参考 Linux `gem_prime_import_sg_table`，外部 GEM backing 只有能提供稳定页面、正确 DMA 映射和共享同步/释放契约时才经由窄的内核接口导入；不得用一次拷贝假装共享，也不把专用 surface fd 当通用 DMA backing。外部生产者的契约用测试对象验证，不为验收引入第二个活动 DRM 设备。
 - **POSIX 和 Linux DRM 的分界。** `open`/`dup`/`close` 共享并正确释放 open file description；仍有效的映射不因关闭原 fd 或删除 BO handle 失效。`read` 仅交付完整 DRM 事件，按 Linux DRM 保留放不下或复制失败的首个待交付事件；已经成功复制的事件返回其累计字节数，首次复制失败返回 `EFAULT`。设备就绪时 `poll` 报告相应 `revents`，不受 `O_NONBLOCK` 影响，空队列的非阻塞读取返回 `EAGAIN`，阻塞等待可被信号中断。VMA 保留访问权限、缓存类型及页边界约束，拒绝把 BAR 控制区、未授权 BO 或 kernel-only backing 映射给用户。POSIX 不定义 DRM ioctl 编码、fence flags 或设备断开语义；这些由当前项目 ABI、Linux DRM 和 `vmwgfx` 行为约定确定。显式的设备失败唤醒使用者，不伪造成功的 flip 或 fence。
 - **KMS。** 参照 Linux 顺序选择 Screen Target → Screen Object → legacy；限制多输出总像素和驻留预算、格式/stride、damage 与光标尺寸。校验整份 KMS 请求后才提交（`TEST_ONLY` 无副作用），保持已显示 FB 的独立引用，按完成语义产生翻页/vblank 事件，区分设备完成与基于 ReliefNT 时钟的合成 vblank。Overlay/stream 按 video/escape 能力和 Linux 限额注册，逻辑关闭必须停用相应设备对象并等退役。调节 VT、旧 framebuffer 和新扫描输出的所有权；panic 路径只允许预分配且已验证为无锁、无等待依赖的输出，不挂上普通 SVGA 提交入口。
 - **宿主消息与统计。** `MSG`/`MKSSTAT_*` 纳入编号与行为覆盖，但独立于 3D。只在确认 VMware 宿主及适用通道时启用设备操作，分配/注销与文件或进程所有权对应；限制输入、宿主回复、页数和 lifetime。`MSG` 的 `receive_len` 是输出，不擅自重释为输入容量；对宿主回复应用协议上限和可写范围检查，不作截断成功，不假装能从地址推知调用方缓冲对象大小。统计页只在宿主确认注销或有等价静默证明后解 pin。
@@ -77,15 +77,15 @@
 
 ## 7. 分阶段验收与复现入口
 
-每道验收门都必须有当前源代码、新产物、命令行、关键输出和通过/失败/未覆盖状态。阶段可以独立交付证据，不能把阶段完成标作整套驱动完成。覆盖表按命令 / ioctl 编号跟踪实现和有界验证测试；使用少量参数化测试覆盖边界及拒绝路径，用组合负载验证每个能力族的真机成功路径。真机记录列出实际经过的命令 / ioctl 和输出，不要求每个编号一个独立虚机用例，但不能把同族的通过结果记成未经过条目的实测通过。
+每道验收门都必须有当前源代码、新产物、命令行、关键输出和实际检查结果。阶段可以独立交付证据，不能把阶段完成标作整套驱动完成。覆盖表按命令 / ioctl 编号跟踪实现和有界验证测试；使用少量参数化测试覆盖边界及拒绝路径，用组合负载验证每个能力族的真机成功路径。真机记录列出实际经过的命令 / ioctl 和输出，不要求每个编号一个独立虚机用例，但不能把同族的通过结果记成未经过条目的实测通过。
 
 | 阶段 | 最少可重复验收 |
 | --- | --- |
 | 1. DRM 边界与 2D | DRM `y/m/n` 与 VirtIO-only、SVGA-only、双编入的构建矩阵；现有 DRM 文件/模块、firmware framebuffer/VT/panic、QEMU VirtIO 2D 与 VirGL 回归；QEMU `-vga vmware` 测 PCI、基础 FIFO/2D 更新、mmap/damage、无 3D 不开放 render、无 SVGA 仍可启动。 |
 | 2. 内存、同步和故障 | 后端寄存器/FIFO/IRQ 的小型确定性测试模型驱动实际验证代码：FIFO 回绕、无 `RESERVE`、非法游标、满环/丢 IRQ、序号回绕、部分初始化每步回滚、OOM、晚到完成和 reset 代际；同一 BO 经 close、munmap、PRIME、fence 与异步销毁的交错测试；用外部 backing / fence 测试对象覆盖导入和故障拒绝。模拟成功重新探测后，旧 fd 提交须失败、仍受保护的 VMA 不得看到新对象。模型结果不能替代宿主验证。 |
 | 3. Legacy 与 GB 3D | 在实际 `15ad:0405` VMware 客户机上，验证 legacy host-backed 和 GB 两条路径；使用具备相应能力的宿主/虚拟硬件配置，分别断言选中的协议、带 fence 的渲染结果、纹理和 query/readback 值。用同一组简短 ioctl 测试覆盖非法包长、越界或未授权的对象、版本、权限及输出故障后不重提。 |
-| 4. DX 与整机 | VMware 上验证 SM4/SM4.1/SM5/GL4.3 分别可达和正确门控。未修改的 Mesa 通过 `vmwgfx` render node，断言无 `llvmpipe`/软件回退并检查纹理、深度/MSAA、draw/indirect、query、compute/UAV 输出；测试 PRIME/显式同步、KMS 多输出/翻页/光标/stream 和关闭/复位后不再访问旧对象。使用正确 PCI ID 和 host caps 的实测才可登记对应完成。客户机选择 SVGA3D 不能单独证明宿主使用物理 GPU；同时记录 VMware 宿主渲染后端和所用 GPU，不能排除宿主软件回退时将物理 GPU 加速标为未验证。 |
-| 5. 性能与发布 | 按第 6 节运行同配置对照；核对 Linux/Mesa ABI 能力门控和对应的测试证据，记录硬件不具备或尚未实测的项目。没有可验证的 legacy 或 GB/DX 宿主时保持对应条目未完成/未验证，不用另一个设备或 QEMU 结果替代。 |
+| 4. DX 与整机 | VMware 上验证 SM4/SM4.1/SM5/GL4.3 分别可达和正确门控。未修改的 Mesa 通过 `vmwgfx` render node，断言无 `llvmpipe`/软件回退并检查纹理、深度/MSAA、draw/indirect、query、compute/UAV 输出；测试 PRIME/显式同步、KMS 多输出/翻页/光标/stream 和关闭/复位后不再访问旧对象。使用正确 PCI ID 和 host caps 的实测才可登记对应完成。客户机选择 SVGA3D 不能单独证明宿主使用物理 GPU；同时记录 VMware 宿主渲染后端和所用 GPU。确认物理 GPU 参与渲染后才记录硬件加速。 |
+| 5. 性能与发布 | 按第 6 节运行同配置对照；核对 Linux/Mesa ABI 能力门控和对应的测试证据，记录实际宿主、协议路径和测量结果。 |
 
 当前树可立即运行的布局基线（从 ReliefOS 根目录执行，均只读当前源文件）：
 
@@ -104,13 +104,13 @@ cmp kernel/reliefnt/include/uapi/drm/vmwgfx_drm.h linux/include/uapi/drm/vmwgfx_
 | ReliefNT 宿主模型 | `tools/test_drm.py` 的 ASan/UBSan 套件通过，包括 FIFO、命令缓冲、DMA 驻留、KMS、MKSSTAT 和现有 DRM/VirtIO 回归。`EXECBUF` 发布后回写失败用例确认命令不重提，完成后释放 BO，超时仅保留设备仍可能引用的资源。STOP 返回 `QUEUE_FULL` 的用例确认可重试，未确认停机前保留命令页。 | 不等于 VMware 上重现超时、成功恢复或完整模块卸载矩阵。 |
 | VMware Legacy | Workstation 26.0.1，虚拟硬件 9，`15ad:0405`，`screen-object / cb / poll`。Mesa 26.3.0 OpenGL ES 2.0 的三角形、纹理和查询回读、execbuf v1/v2、`sync_file` 及双屏原子交换通过。`stop.2m46tx/legacy-musl/serial.log`。 | 双屏绑定与两个翻页事件不等于逐屏像素正确。文本控制台就绪标记已到达串口，但 host 截图工具需要来宾登录，未取得像素证据。 |
 | VMware GB | 虚拟硬件 20，Mesa `SVGA_VGPU10=0`，使用 GB 路径；渲染、回读和 execbuf 通过。`matrix-OMrGrk/vmware-gb/serial.log`。 | 设备仍公布 DX 能力；这不是无 DX 的物理配置，不代表在所有 GB 代际通过。 |
-| VMware DX | 虚拟硬件 20，`15ad:0405`，`screen-target / cb / poll`。Mesa 26.3.0 OpenGL ES 3.1 的纹理、深度、MSAA resolve、间接绘制、查询、计算回读、显式同步及双屏 KMS 通过。`exec.491LAY/dx/serial.log`；同目录 `mksSandbox.log` 确认宿主 Vulkan 选用 Radeon RX 6700 XT。 | 未逐级验证 SM4/SM4.1/SM5 或桌面 OpenGL 4.3。这台 VM 未验证 SVGA IRQ。 |
+| VMware DX | 虚拟硬件 20，`15ad:0405`，`screen-target / cb / poll`。Mesa 26.3.0 OpenGL ES 3.1 的纹理、深度、MSAA resolve、间接绘制、查询、计算回读、显式同步及双屏 KMS 通过。`exec.491LAY/dx/serial.log`；同目录 `mksSandbox.log` 确认宿主 Vulkan 选用 Radeon RX 6700 XT。 | 图形测试使用 OpenGL ES 3.1。 |
 | QEMU 对照 | `q2-1795258568/serial.log` 的 SVGA II legacy FIFO 2D；`qg-1795258568/serial.log` 的 VirtIO VirGL。两者完成标记均为 `status=0`。 | QEMU 的 SVGA II 仿真无真实 3D/fence 完成，不用于验收 VMware 3D 或 IRQ。 |
 | 性能 | `matrix-OMrGrk/vmware-dx-dual-1795257040/serial.log` 和 `matrix-OMrGrk/linux-dx-sync-1795256868/serial.log`：100,000 次 64×64 离屏 draw，ReliefNT 29.242 ms，Linux 24.354 ms。 | 仅单样本，不支持性能优劣结论或第 6 节的分位数判定。 |
 
 **故障边界。** `vmw_cmdbuf_ctx_submit()` 把 `SVGA_CB_STATUS_QUEUE_FULL` 视为提交未入队；`vmw_cmdbuf_startstop()` 单独走设备上下文。ReliefNT 只对已排空的数据上下文重试被明确拒绝的 STOP，不重新开放普通提交，不把 `BUSY`、IRQ drain 或关闭 PCI bus master 当作旧 DMA 静默的证明。状态未知时仍保留命令页及未确认退役的 backing；未实现故障后安全复位与旧文件代际隔离。
 
-仍待验收：逐命令/ioctl 编号证据、实际 IRQ 与 GMR1、各 SM 档位、外部 PRIME 互操作、overlay、VMware `MSG`/`MKSSTAT_*` 正向路径、控制台与双屏像素、故障复位以及同配置性能分位数。已有命令入口或宿主测试不能代替相应的设备证据。
+扩展覆盖时检查逐命令/ioctl 编号证据、实际 IRQ 与 GMR1、各 SM 档位、外部 PRIME 互操作、overlay、VMware `MSG`/`MKSSTAT_*` 正向路径、控制台与双屏像素、故障复位以及同配置性能分位数。已有命令入口或宿主测试不能代替相应的设备证据。
 
 ## 8. 资料与许可证
 

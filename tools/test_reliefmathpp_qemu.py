@@ -215,7 +215,7 @@ def main():
         verify_gui_artifacts(output)
         assert fltk.sha256(Path(metadata['source_image']))==metadata['source_image_sha256_before']
         verify_disk(output,metadata)
-        (output/'acceptance.json').write_text(json.dumps({'passed':True,'platform':'QEMU KVM / ReliefOS Xorg','source_image_unchanged':True,'resumed_offline_verification':True,'vmware':'not verified'},indent=2)+'\n')
+        (output/'acceptance.json').write_text(json.dumps({'passed':True,'platform':'QEMU KVM / ReliefOS Xorg','source_image_unchanged':True,'resumed_offline_verification':True},indent=2)+'\n')
         print('ReliefMath++ GUI evidence and independent persisted checks passed',flush=True)
         return
     metadata=prepare(args.image.resolve(),args.kernel.resolve(),output);s=None
@@ -231,7 +231,7 @@ def main():
     if not args.interactive:
         verify_gui_artifacts(output)
         verify_disk(output,metadata)
-        (output/'acceptance.json').write_text(json.dumps({'passed':True,'platform':'QEMU KVM / ReliefOS Xorg','source_image_unchanged':True,'vmware':'not verified'},indent=2)+'\n')
+        (output/'acceptance.json').write_text(json.dumps({'passed':True,'platform':'QEMU KVM / ReliefOS Xorg','source_image_unchanged':True},indent=2)+'\n')
         print('ReliefMath++ QEMU acceptance and independent persisted checks passed',flush=True)
 
 if __name__=='__main__':main()

@@ -65,6 +65,10 @@ install_app_files() {
             icon_path=${icon#*/hicolor/}
             install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${icon_path%/*}/reliefos-$app.png"
         done
+        icon="$root/resources/build-art/app-icons/hicolor/scalable/apps/reliefos-$app.svg"
+        if [[ -f $icon ]]; then
+            install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/scalable/apps/reliefos-$app.svg"
+        fi
     fi
     if [[ -f $root/userland/apps/$app/$app.xml ]]; then
         install -Dm644 "$root/userland/apps/$app/$app.xml" "$pkgdir/usr/share/mime/packages/$app.xml"

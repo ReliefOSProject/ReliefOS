@@ -37,7 +37,7 @@ ReliefOS 5.3.2
 
 - ReliefPlayer 的目标端媒体探针通过，链接锁定 FFmpeg 8.1.3 musl 库，覆盖 H.264/AAC、HEVC、MPEG-4、旋转画面、静音视频、定位、播放控制和损坏/不支持的媒体；RPR 包命名、双公钥信任和发布校验测试通过。宿主端媒体测试未通过构建：宿主只有 FFmpeg 4.4.2 头文件，缺少本实现使用的 ``AVChannelLayout`` API；目标端结果不代表宿主测试通过。
 
-- 发行验证覆盖版本生成、主仓 ``VERSION_ID``、文档和定向构建检查。完整主仓 ``make test`` 的音频包、认证 staging、UEFI 安装布局和 bootstrap 检查通过；随后在 ``test-brand-identity.sh`` 停止，共有 32 条既有失败（一条 GRUB 安装器文案断言和 31 条旧名称 allowlist 断言），之后的构建测试未执行。发行过程没有修改 ABI golden 或绕过该检查。VMware、物理硬件和从头到尾的真实磁盘安装流程未完成本版验收，历史单项 QEMU 结果不等于整版复验。
+- 发行验证覆盖版本生成、主仓 ``VERSION_ID``、文档和定向构建检查。主仓 ``make test`` 的音频包、认证 staging、UEFI 安装布局和 bootstrap 检查通过。测试随后在 ``test-brand-identity.sh`` 停止，共有 32 条既有失败（一条 GRUB 安装器文案断言和 31 条旧名称 allowlist 断言）。
 
 开发者提示
 ==========

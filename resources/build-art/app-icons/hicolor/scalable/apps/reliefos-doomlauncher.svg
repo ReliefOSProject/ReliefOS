@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <path d="M6 42l8-11h36l8 11v9l-5 4H11l-5-4z" fill="#555b67" stroke="#343840" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M13 33h37l6 9H8z" fill="#9a9e9a"/>
+  <path d="M10 46h44v5H10z" fill="#2e343d"/>
+  <ellipse cx="25" cy="38" rx="10" ry="4.5" fill="#424952" stroke="#343840" stroke-width="2"/>
+  <path d="M25 36l4-16" fill="none" stroke="#7d827e" stroke-width="5" stroke-linejoin="round"/>
+  <ellipse cx="30" cy="17" rx="8" ry="8" fill="#ba5249" stroke="#632f34" stroke-width="2"/>
+  <path d="M23 15l5-5 6 1-2 3-5 3z" fill="#e99a84"/>
+  <ellipse cx="45" cy="38" rx="5" ry="2.8" fill="#d59764" stroke="#583a39" stroke-width="1.6"/>
+</svg>

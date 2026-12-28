@@ -2,7 +2,8 @@ name: ReliefOS CI
 
 on:
   pull_request:
-    branches: [main, rewrite/new-os]
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main, rewrite/new-os]
   workflow_dispatch:
@@ -64,35 +65,14 @@ jobs:
         env:
           GOBIN: ${{ runner.temp }}/ci-tools
         run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Install repository check dependencies
+        run: bash scripts/ci/install.sh checks
       - name: Lint GitHub Actions workflows
         env:
           GOBIN: ${{ runner.temp }}/ci-tools
         run: '"$GOBIN/actionlint" -color'
-      - name: Check CI scripts
-        run: |
-          if ! command -v cpio >/dev/null || ! command -v zstd >/dev/null ||
-             ! command -v gawk >/dev/null || ! command -v script >/dev/null ||
-             ! /usr/bin/python3 -c 'from PIL import Image' 2>/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends cpio gawk util-linux python3-pil gzip zstd
-          fi
-          shellcheck scripts/ci/{install,smoke,arch-host}.sh tools/build/arch-{root,libreliefos,paru,desktop,filesystem,kernel,boot}.sh \
-            tools/build/arch-image{,-build}.sh tools/build/arch-installer-build.sh tools/build/arch-live-{initramfs,startup}.sh \
-            packages/arch/reliefos-desktop/{xdm-session,icewm-startup} \
-            packages/arch/reliefos-filesystem/reliefos-update \
-            packages/arch/reliefos-boot/reliefos-{mkinitramfs,mkbundle,boot-preflight,boot-update} \
-            packages/arch/reliefos-boot/reliefos-modules-load-prepare \
-            packages/arch/reliefos-boot/reliefos-kernel-prune \
-            tools/build/arch-rootfs{,-install}.sh tools/build/arch-guest-packages.sh \
-            tools/build/glibc-runtime-headers.sh userland/apps/installer/arch-offline-install.sh \
-            system/installer/installer-session system/installer/live-init \
-            tools/build/arch-rpr-{sign,trust,kernel-check,package-check}.sh \
-            tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-boot-hook.sh \
-            tests/integration/arch-rpr-{testing,pacman}.sh \
-            tests/integration/arch-{kernel-prune,kernel-prune-container,systemd-boot,systemd-entry}.sh \
-            tests/integration/arch-kernel-upgrade{,-build}.sh
-          shellcheck scripts/ci/{pages-inputs,restore-rpr,publish-pages}.sh
-          /usr/bin/python3 -m unittest discover -s tools/tests -p 'test_ci*.py' -v
+      - name: Check Issue Forms, shell scripts and orchestration
+        run: bash scripts/ci/checks.sh
 
   documentation:
     name: Documentation
@@ -135,162 +115,12 @@ jobs:
           retention-days: 3
 
   arch_root:
-    name: Arch build root (${{ matrix.host }})
+    name: Arch products
     needs: changes
     if: needs.changes.outputs.build == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 120
-    env:
-      ARCH_JOBS: '4'
-    strategy:
-      fail-fast: false
-      matrix:
-        host: [ubuntu-24.04, debian-13]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          submodules: recursive
-          persist-credentials: false
-      - name: Build the kernel and verify the Arch packages
-        env:
-          HOST_USERSPACE: ${{ matrix.host }}
-          # The mirror can reject non-interactive pulls from hosted runners.
-          ARCH_BASE_REGISTRY: docker.io
-        run: |
-          bash scripts/ci/arch-host.sh "$HOST_USERSPACE" out/ci-arch-root
-          test -s out/ci-arch-root/generated/system/rntImage
-          test -s out/ci-arch-root/generated/system/kernel.debug
-          test -s out/ci-arch-root/kernel-install/install.bundle.json
-          # arch-build validates the archive and its consumer before publishing it here.
-          shopt -s nullglob
-          for package in paru reliefos-filesystem reliefos-st reliefos-desktop xf86-video-fbdev xf86-input-evdev xf86-input-libinput; do
-            archives=(out/ci-arch-root/packages/arch/"$package"-*.pkg.tar.zst)
-            [[ ${#archives[@]} == 1 && -s ${archives[0]} ]]
-          done
-          runtime_package=$(<out/ci-arch-root/packages/arch/libreliefos-current)
-          [[ $runtime_package =~ ^libreliefos-[0-9][A-Za-z0-9._+]*-1\.[1-9][0-9]*-x86_64\.pkg\.tar\.zst$ ]]
-          test -s "out/ci-arch-root/packages/arch/$runtime_package"
-          boot_package=$(<out/ci-arch-root/packages/arch/reliefos-boot-current)
-          [[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]]
-          test -s "out/ci-arch-root/packages/arch/$boot_package"
-          mapfile -t kernel_packages < out/ci-arch-root/packages/arch/reliefos-kernel-current
-          [[ ${#kernel_packages[@]} == 2 ]]
-          kernel_package=${kernel_packages[0]}
-          kernel_update=${kernel_packages[1]}
-          [[ $kernel_package =~ ^reliefos-kernel-[a-z0-9._+-]+-1-1-x86_64\.pkg\.tar\.zst$ ]]
-          [[ $kernel_update =~ ^reliefos-kernel-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]]
-          test -s "out/ci-arch-root/packages/arch/$kernel_package"
-          test -s "out/ci-arch-root/packages/arch/$kernel_update"
-          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
-          image=reliefos-arch-build:${recipe_id%% *}
-          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
-            --cap-drop=ALL --security-opt=no-new-privileges \
-            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
-            --mount "type=bind,src=$PWD/out/ci-arch-root/arch-kernel/stage,dst=/stage,readonly" \
-            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_package,dst=/package.pkg.tar.zst,readonly" \
-            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$kernel_update,dst=/update.pkg.tar.zst,readonly" \
-            --mount "type=bind,src=$PWD/tests/integration/arch-kernel-package.sh,dst=/check.sh,readonly" \
-            "$image" bash /check.sh /stage /package.pkg.tar.zst /update.pkg.tar.zst
-          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
-            --cap-drop=ALL --cap-add=SYS_CHROOT --cap-add=CHOWN --cap-add=FOWNER --cap-add=DAC_OVERRIDE \
-            --security-opt=no-new-privileges --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
-            --mount "type=bind,src=$PWD/out/ci-arch-root/packages/arch/$boot_package,dst=/package.pkg.tar.zst,readonly" \
-            --mount "type=bind,src=$PWD/tests/integration/arch-boot-hook.sh,dst=/check.sh,readonly" \
-            "$image" bash /check.sh /package.pkg.tar.zst
-      - name: Verify bounded kernel package history
-        if: matrix.host == 'ubuntu-24.04'
-        run: |
-          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
-          image=reliefos-arch-build:${recipe_id%% *}
-          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
-            --cap-drop=ALL --security-opt=no-new-privileges \
-            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
-            --mount "type=bind,src=$PWD,dst=/src,readonly" --workdir /src \
-            "$image" python3 -m unittest discover -s tools/tests -p test_ci_rpr_kernel_history.py -v
-      - name: Verify bootloader publication with the built GRUB tools
-        if: matrix.host == 'ubuntu-24.04'
-        run: |
-          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
-          image=reliefos-arch-build:${recipe_id%% *}
-          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
-            --cap-drop=ALL --security-opt=no-new-privileges \
-            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
-            --user "$(id -u):$(id -g)" --env HOME=/tmp --env GRUB_HOST_ROOT=/build/grub-host \
-            --env PYTHONDONTWRITEBYTECODE=1 \
-            --mount "type=bind,src=$PWD,dst=/source,readonly" \
-            --mount "type=bind,src=$PWD/out/ci-arch-root,dst=/build,readonly" \
-            --workdir /source "$image" python3 tools/test_bootloader_install.py
-      - name: Install guest verification tools
-        if: matrix.host == 'ubuntu-24.04'
-        run: bash scripts/ci/install.sh smoke
-      - name: Verify old kernel cleanup with real pacman
-        if: matrix.host == 'ubuntu-24.04'
-        run: bash tests/integration/arch-kernel-prune-container.sh
-      - name: Verify the temporary signed RPR and assemble the rootfs and installer
-        if: matrix.host == 'ubuntu-24.04'
-        run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
-      - name: Compose the BIOS and UEFI disk
-        if: matrix.host == 'ubuntu-24.04'
-        run: make O=out/ci-arch-root image-vmdk
-      - name: Boot the installer and installed system on BIOS and UEFI
-        if: matrix.host == 'ubuntu-24.04'
-        run: bash scripts/ci/smoke.sh out/ci-arch-root
-      - name: Verify signed kernel upgrades, module reload and boot fallback
-        if: matrix.host == 'ubuntu-24.04'
-        env:
-          RELIEFOS_QMP_DIR: ${{ runner.temp }}
-          TMPDIR: /dev/shm
-        run: bash tests/integration/arch-kernel-upgrade-build.sh out/ci-arch-root --parallel-firmwares
-      - name: Pack the verified release inputs
-        if: >-
-          matrix.host == 'ubuntu-24.04' && github.ref == 'refs/heads/main' &&
-          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages))
-        id: pack_release
-        run: bash scripts/ci/pages-inputs.sh pack out/ci-arch-root "$RUNNER_TEMP/release-inputs"
-      - name: Upload the verified release inputs
-        if: steps.pack_release.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: reliefos-release-inputs-${{ github.sha }}
-          path: ${{ runner.temp }}/release-inputs/
-          if-no-files-found: error
-          compression-level: 1
-          overwrite: true
-          retention-days: 7
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: matrix.host == 'ubuntu-24.04'
-        with:
-          name: reliefos-images-${{ github.sha }}
-          path: |
-            out/ci-arch-root/images/reliefos.vmdk
-            out/ci-arch-root/images/reliefos-installer.iso
-            out/ci-arch-root/kernel-install/install.bundle.json
-            out/ci-arch-root/ci/manifest.json
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
-          retention-days: 3
-      - name: Preserve signed upgrade evidence
-        if: ${{ !cancelled() && matrix.host == 'ubuntu-24.04' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: reliefos-arch-upgrade-${{ github.sha }}
-          path: out/ci-arch-root/ci/arch-kernel-upgrade
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 3
-      - name: Preserve BIOS and UEFI boot evidence
-        if: ${{ !cancelled() && matrix.host == 'ubuntu-24.04' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: reliefos-boot-${{ github.sha }}
-          path: |
-            out/ci-smoke/bios
-            out/ci-smoke/uefi
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 3
+    uses: ./.github/workflows/check-arch.yml
+    with:
+      pack_release: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish_pages)) }}
 
   ci:
     name: CI result

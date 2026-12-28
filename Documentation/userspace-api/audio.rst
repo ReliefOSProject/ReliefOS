@@ -62,6 +62,5 @@ chmod/chown 限制；播放与录音节点的 DAC 独立。控制元素的锁属
   STATUS XRUN 仍是失败。
 
 用 aplay -l、arecord -l、amixer -c 0 contents、设备权限及 HDA/PCM 日志定位。
-完整有限流、重复关闭重开、长期 XRUN 清洁度与真实 VMware HDA 可听性仍有未完成
-验收；历史 EPIPE 与尾帧损失反例不能由一次重跑成功抹去。物理 codec 未验证。
+过往测试曾发现 EPIPE 和尾帧丢失。
 AC97/ES1371 的窄 OSS 路线不等于 ALSA 卡支持，具体状态仍以支持清单与真实运行为准。

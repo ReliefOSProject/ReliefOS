@@ -63,7 +63,7 @@ site_message() {
         installation_secure_boot) printf '%s' 'UEFI で起動する前に、ファームウェア設定で Secure Boot を無効にしてください。' ;;
         installation_network) printf '%s' 'オンライン更新には対応するネットワークアダプターが必要です。現在の Wi-Fi は QEMU 仮想デバイスによるオープンネットワークの検証を対象とします。WPA2/WPA3 と実機の無線アダプタードライバーは今後の実装対象です。' ;;
         system_updates) printf '%s' 'インストール後、ネットワークに接続してシステム全体を更新してください' ;;
-        hardware_compatibility) printf '%s' 'ハードウェアの利用可否は、各デバイスに対する ReliefNT のドライバー対応に依存します。現在のインストール回帰テストは QEMU を基準とします。VMware と実機はデバイスごとの受け入れ検証が必要です。' ;;
+        hardware_compatibility) printf '%s' 'ハードウェアの利用可否は、各デバイスに対する ReliefNT のドライバー対応に依存します。現在のインストール回帰テストは QEMU を基準とします。' ;;
         installation_guide) printf '%s' 'インストールガイド' ;;
         support_limits) printf '%s' '対応範囲と既知の制限' ;;
         network_guide) printf '%s' 'ネットワークと Wi-Fi' ;;

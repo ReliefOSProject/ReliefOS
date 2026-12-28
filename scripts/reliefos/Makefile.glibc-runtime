@@ -156,9 +156,9 @@ export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFM
 
 GLIBC_CONSOLE_APPS := reliefos-sandbox driverinfo fileman-volume-helper linuxuname matrix memtest pleditor smptest snake soundctl wavplay
 GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
-GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS) -lfltk_images
+GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
-GLIBC_APP_LIBS_reliefhello := $(GLIBC_GIO_LIBS) -lfltk_images
+GLIBC_APP_LIBS_reliefhello := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_reliefdriver := -pthread
 GLIBC_APP_LIBS_reliefshare := -lmicrohttpd -lqrencode -pthread
 GLIBC_APP_LIBS_soundctl := -lasound -lm
@@ -189,7 +189,7 @@ quiet_cmd_reliefos_glibc_app_$(1) = LD      $$@
 		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
 		-o $$@.tmp $$(GLIBC_APP_OBJECTS_$(1)) -L$$(GLIBC_RUNTIME_ROOT)/lib \
 		$$(if $$(filter $(1),$$(GLIBC_STANDALONE_APPS)),,-l:libreliefos.so.2) \
-		$$(if $$(filter $(1),$$(GLIBC_CONSOLE_APPS)),,-lfltk -lX11) \
+		$$(if $$(filter $(1),$$(GLIBC_CONSOLE_APPS)),,-lfltk_images -lfltk -lX11) \
 		$$(GLIBC_APP_LIBS_$(1)) $$(if $$(filter $(1),$$(GLIBC_PNG_APPS)),-lpng); \
 	mv $$@.tmp $$@
 $$(GLIBC_RUNTIME_ROOT)/bin/$(1): $$(O)/userland/apps/$(1)/built-in.a $$(GLIBC_RUNTIME_SO) \

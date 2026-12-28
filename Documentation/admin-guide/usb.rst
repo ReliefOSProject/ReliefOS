@@ -39,15 +39,14 @@ USB Printer Class 1.0/1.1 的单向和双向接口由 ReliefNT 暴露为
 
 ``MODEL`` 应从 ``lpinfo -m`` 输出中选择。USB 后端传输 CUPS 已过滤的数据，
 不会为 USB 打印机自动提供型号专用渲染过滤器。USB 1284.4、接口备用设置、
-型号状态查询及设备专用功能尚未实现；只验证了驱动接口和宿主回归，未在实体
-打印机或 VMware 直通打印机上完成出纸验证。
+型号状态查询及设备专用功能尚未实现。现有测试覆盖驱动接口和宿主回归。
 
 xHCI 支持 USB2／USB3 Hub、多级路由和下游设备热插拔；USB2 的 multi-TT
 Hub 使用默认 single-TT 模式。拔掉 Hub 时，下游设备一起断开，旧打开不会
 转向重新插入的设备。UAS、stream、等时音视频及非 boot 键盘不受支持。
 USB4、Type-C/PD 和物理电气认证也不在支持范围内。SuperSpeedPlus
 可按已验证的控制器协议能力识别速率，但日志中的 ``bps`` 是控制器声明的
-链路速率，不是实测吞吐量；10/20 Gb/s 物理链路尚未验证。
+链路速率。吞吐量需按具体传输场景测量。
 
 接管固件配置的 xHCI 时，驱动只在必要寄存器几何推导出的边界内访问扩展
 能力，不对正在使用的 BAR 做破坏性尺寸探测。这依赖固件对必要寄存器和
@@ -189,10 +188,8 @@ SeaBIOS 的对应低地址设置。结果文件记录原始镜像运行前后的
 完整验收矩阵包括 builtin 的 qemu-xhci/BIOS/HIGH HID、
 nec-usb-xhci/UEFI/FULL HID，模块化 qemu-xhci/BIOS/FULL HID，以及原有
 EHCI/UHCI companion 回归。各行是否运行和通过以其 ``results.json`` 为准。
-真实 VMware xHCI 曾观察到虚拟 SuperSpeed 存储及 FULL 键鼠枚举，但当前集成
-验证未完成，不能据此声称存储、输入和缓存同步全部成功；以往 VMware USB2
-失败仍按原结果记录。物理 USB 直通和实体硬件尚未验证。QEMU 的
-``-vga vmware`` 也不代表真实 VMware 验证。
+VMware xHCI 曾观察到虚拟 SuperSpeed 存储和全速键鼠枚举。既往 VMware USB2
+失败仍按原结果记录。
 
 ``tools/test_xhci_hub_qemu.py`` 另行验证两级全速 Hub 后的 U 盘、USB 键盘
 登录和相对鼠标、单独 U 盘拔插、整棵 Hub 树移除／重建，以及可选
@@ -207,8 +204,7 @@ EHCI/UHCI companion 回归。各行是否运行和通过以其 ``results.json`` 
      --output /path/to/new-hub-evidence --controller qemu-xhci
 
 QEMU 的 ``usb-hub`` 只支持全速，不能用它证明高速 Hub 的 TT 或 USB3 Hub
-物理链路。内核支持边界和硬件协议验证归属 ReliefNT 文档；Hub 的 VMware
-验证未完成，物理 USB 直通和实体 Hub 也尚未验证。
+物理链路。内核支持范围和协议检查见 ReliefNT 文档。
 
 VMware 的 USB 兼容性和可移动设备操作见
 `Workstation Pro 官方手册

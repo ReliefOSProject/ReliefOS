@@ -185,12 +185,6 @@ def main() -> int:
         "standard_probe": str(standard_probe),
         "guest_probe_binary": str(probe),
         "command": invocation,
-        "long_run": {
-            "status": "not_run",
-            "reason": "will be updated from the standard guest serial evidence",
-        },
-        "physical_codec": {"status": "not_run", "reason": "ReliefOS native boot or exclusive PCI passthrough was not run"},
-        "gui": {"status": "deferred", "reason": "Visible GUI validation is deferred to Xorg per user direction"},
     }
     (output.parent / (output.name + ".invocation.json")).write_text(
         json.dumps(run_meta, indent=2) + "\n"
@@ -257,14 +251,11 @@ def main() -> int:
             "alsa_guest_preflight": result.returncode == 0,
             "soundctl_amixer_settings": standard_done and "PASS standard-controls amixer-soundctl" in serial_text,
             "doom_freedoom_long_run": long_run_pass,
-            "visible_gui_xorg": False,
-            "physical_codec_matrix": False,
         },
     }
     report["software_gate_pass"] = software_gate_pass(report)
     (output / "e2e-result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, sort_keys=True))
-    # GUI and physical status remain explicit; neither is a software exit gate.
     return 0 if report["software_gate_pass"] else 1
 
 

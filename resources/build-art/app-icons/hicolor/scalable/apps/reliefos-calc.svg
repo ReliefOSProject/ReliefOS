@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <rect x="12" y="6" width="39" height="51" fill="#343840"/>
+  <rect x="14" y="8" width="35" height="47" fill="#b7b7aa"/>
+  <path d="M14 55V8h35l-3 3H17v41z" fill="#eeeee0"/>
+  <path d="M14 55l3-3h29V11l3-3v47z" fill="#73766e"/>
+  <rect x="18" y="12" width="27" height="13" fill="#343840"/>
+  <rect x="20" y="14" width="23" height="9" fill="#aebd8e"/>
+  <path d="M35 18h5" fill="none" stroke="#586740" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="20" y="31" width="5" height="4" fill="#575c60"/>
+  <rect x="29" y="31" width="5" height="4" fill="#575c60"/>
+  <rect x="38" y="31" width="5" height="4" fill="#575c60"/>
+  <rect x="20" y="39" width="5" height="4" fill="#575c60"/>
+  <rect x="29" y="39" width="5" height="4" fill="#575c60"/>
+  <rect x="38" y="39" width="5" height="4" fill="#575c60"/>
+  <rect x="20" y="47" width="5" height="4" fill="#575c60"/>
+  <rect x="29" y="47" width="5" height="4" fill="#575c60"/>
+  <rect x="38" y="47" width="5" height="4" fill="#575c60"/>
+  <rect x="38" y="47" width="5" height="4" fill="#9b4d45"/>
+</svg>

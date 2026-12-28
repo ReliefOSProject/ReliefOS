@@ -1,10 +1,11 @@
 // Read actual X11 properties; compare every ARGB pixel with the installed
 // application's source artwork rather than trusting a screenshot alone.
-#include "app_icon_pixels.h"
 #include <FL/Fl.H>
+#include <FL/Fl_PNG_Image.H>
 #include <FL/x.H>
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,10 +20,7 @@ static bool property(Window window,Atom atom,Atom type,unsigned long limit,
 }
 static int verify(Window window,const char *app) {
     char path[512],identity[128];
-    snprintf(path,sizeof(path),"/usr/lib/reliefos/apps/%s/%s.bmp",app,app);
     snprintf(identity,sizeof(identity),"reliefos-%s",app);
-    unsigned char pixels[32*32*4];
-    if(!reliefos_fltk::read_app_icon(path,pixels)) return 2;
     XClassHint hint{};
     bool matches=XGetClassHint(fl_display,window,&hint) &&
         ((hint.res_name && !strcmp(hint.res_name,identity)) || (hint.res_class && !strcmp(hint.res_class,identity)));
@@ -36,21 +34,31 @@ static int verify(Window window,const char *app) {
     }
     unsigned long *values=reinterpret_cast<unsigned long *>(data),at=0;
     unsigned seen=0;
+    constexpr unsigned sizes[] = {16, 32, 48, 64, 128};
     while(at+2<=count) {
         unsigned long w=values[at++],h=values[at++];
-        int bit=w==16?0:w==32?1:w==48?2:w==64?3:-1;
-        if(bit<0 || h!=w || (seen&(1u<<bit)) || w*h>count-at) { XFree(data); return 5; }
-        seen|=1u<<bit;
-        for(unsigned y=0;y<h;++y) for(unsigned x=0;x<w;++x) {
-            unsigned source=((y*32/h)*32+x*32/w)*4;
+        unsigned bit = 0;
+        for (unsigned i = 0; i < sizeof(sizes)/sizeof(sizes[0]); ++i) {
+            if (sizes[i] == w) bit = 1u << i;
+        }
+        if (!bit || h != w || (seen & bit) || w*h > count-at) { XFree(data); return 5; }
+        seen |= bit;
+        snprintf(path, sizeof(path), "/usr/share/icons/hicolor/%lux%lu/apps/%s.png", w, h, identity);
+        Fl_PNG_Image image(path);
+        if (image.fail() || image.w() != int(w) || image.h() != int(h) || image.d() != 4) {
+            XFree(data);
+            return 2;
+        }
+        const auto *pixels = reinterpret_cast<const unsigned char *>(image.data()[0]);
+        for (unsigned source = 0; source < w*h*4; source += 4) {
             uint32_t expected=uint32_t(pixels[source+3])<<24 | uint32_t(pixels[source])<<16 |
                               uint32_t(pixels[source+1])<<8 | pixels[source+2];
             if(uint32_t(values[at++])!=expected) { XFree(data); return 6; }
         }
     }
     XFree(data);
-    if(at!=count || seen!=15) return 7;
-    printf("APP_ICON_PASS app=%s sizes=16,32,48,64 alpha=preserved wm_class=%s\n",app,identity);
+    if (at != count || seen != (1u << (sizeof(sizes)/sizeof(sizes[0]))) - 1) return 7;
+    printf("APP_ICON_PASS app=%s sizes=16,32,48,64,128 alpha=preserved wm_class=%s\n",app,identity);
     return 0;
 }
 int main(int argc,char **argv) {

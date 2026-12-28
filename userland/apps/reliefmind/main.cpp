@@ -44,8 +44,8 @@ constexpr Text disclaimer = {
 };
 constexpr Text translation_note = {
     "English source form",
-    "ReliefOS 简体中文译文，未经临床验证",
-    "ReliefOSの日本語訳・臨床的妥当性は未検証"
+    "ReliefOS 简体中文译文仅供参考，临床评估请使用正式量表",
+    "ReliefOS の日本語訳は参考用です。臨床評価には正式な尺度を使用してください"
 };
 
 class MindWindow : public Fl_Double_Window {

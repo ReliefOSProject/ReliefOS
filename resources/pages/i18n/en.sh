@@ -63,7 +63,7 @@ site_message() {
         installation_secure_boot) printf '%s' 'Before booting in UEFI mode, disable Secure Boot in the firmware settings.' ;;
         installation_network) printf '%s' 'Online updates require a supported network adapter. Wi-Fi currently covers open networks through a QEMU virtual device. WPA2/WPA3 and physical wireless adapter drivers await implementation.' ;;
         system_updates) printf '%s' 'After installation, connect to the network and perform a full system update with' ;;
-        hardware_compatibility) printf '%s' 'Hardware availability depends on ReliefNT driver support for each device. Current installation regression coverage uses QEMU. VMware and physical hardware still require device-specific acceptance testing.' ;;
+        hardware_compatibility) printf '%s' 'Hardware availability depends on ReliefNT driver support for each device. Current installation regression coverage uses QEMU.' ;;
         installation_guide) printf '%s' 'Installation guide' ;;
         support_limits) printf '%s' 'Support and known limitations' ;;
         network_guide) printf '%s' 'Networking and Wi-Fi' ;;

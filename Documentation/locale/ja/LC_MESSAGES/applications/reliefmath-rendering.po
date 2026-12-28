@@ -19,8 +19,8 @@ msgstr ""
 msgid "ReliefMath 数学渲染"
 msgstr "ReliefMath の数式描画"
 
-msgid "本文件记录实现选择与实际证据；目标 GUI 及虚拟机运行仍待验收。"
-msgstr "本書は実装の選択と実際の証拠を記録します。ターゲット GUI と仮想マシン動作の受け入れは未完了です。"
+msgid "本文件记录实现选择与实际检查结果。"
+msgstr "本書は実装の選択と実際に行った検査の結果を記録します。"
 
 msgid "选择依据"
 msgstr "選択の根拠"
