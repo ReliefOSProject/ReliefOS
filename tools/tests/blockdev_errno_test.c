@@ -49,11 +49,14 @@ ssize_t read(int fd, void *buffer, size_t length)
     memset(buffer, 0, length);
     if (virtio) {
         assert(read_offset >= 0 && read_offset % 4096 == 0 && length % 4096 == 0);
-        const uint8_t *fixture = partition ? fs4k : gpt4k;
-        size_t size = partition ? sizeof(fs4k) : sizeof(gpt4k);
-        if ((uint64_t)read_offset < size) {
-            assert(length <= size - (size_t)read_offset);
-            memcpy(buffer, fixture + read_offset, length);
+        const off_t root_offset = 256 * 4096;
+        int root_data = partition || read_offset >= root_offset;
+        off_t offset = !partition && root_data ? read_offset - root_offset : read_offset;
+        const uint8_t *fixture = root_data ? fs4k : gpt4k;
+        size_t size = root_data ? sizeof(fs4k) : sizeof(gpt4k);
+        if ((uint64_t)offset < size) {
+            assert(length <= size - (size_t)offset);
+            memcpy(buffer, fixture + offset, length);
         }
     }
     read_offset += (off_t)length;

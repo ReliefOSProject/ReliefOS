@@ -1297,3 +1297,11 @@ msgstr "デスクトップ環境とオプションのコンポーネントを選
 
 msgid "Install XJ380Layer"
 msgstr "XJ380Layer をインストール"
+
+#: userland/apps/installer/main.cpp
+msgid "Select an internal disk or a separate USB drive. The next steps configure its partitions."
+msgstr "内蔵ディスクまたは別の USB ドライブを選択してください。次の手順でパーティションを設定します。"
+
+#: userland/apps/installer/main.cpp
+msgid "USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."
+msgstr "USB インストールは BIOS と UEFI に対応しています。スワップファイルには AHCI、NVMe、または VirtIO-Block ストレージが必要です。"

@@ -48,6 +48,9 @@ int installer_swap_storage_supported(const char *disk_path);
  * otherwise. Exposed separately for controlled host topology fixtures.
  */
 int installer_swap_storage_supported_at(const char *sysroot,unsigned major_number,unsigned minor_number);
+/* USB bus ancestry, independent of the removable-media bit. Negative errno on failure. */
+int installer_storage_is_usb_at(const char *sysroot, unsigned major_number, unsigned minor_number);
+int installer_storage_is_usb(const char *disk_path);
 /** @brief Validate the selected payload's bundle and its CONFIG_SWAP setting.
  * @param payload Absolute selected root payload. @return Zero only when its
  * current-release identifies a fully validated swap-enabled bundle.

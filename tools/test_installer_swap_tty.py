@@ -110,6 +110,7 @@ def wizard_tests(binary, output):
         fresh.next()  # automatic plan -> system options
         fresh.key(b"\t\t ")  # select the third desktop option: console-only
         fresh.key(b"\t ")  # enable swap
+        fresh.key(b"\t")  # pass the independent XJ380Layer checkbox
         fresh.key(b"\t\x152049")  # replace suggestion
         fresh.key(b"\t\r")  # open the time zone picker
         assert "(*) UTC+00:00  Etc/UTC" in fresh.screen.read_text()
