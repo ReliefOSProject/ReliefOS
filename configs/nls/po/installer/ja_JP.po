@@ -41,10 +41,6 @@ msgstr "計画に追加"
 msgid "Administrator: root"
 msgstr "管理者: root"
 
-#: userland/apps/installer/main.cpp:558
-msgid "After installation, update ReliefOS with pacman -Syu."
-msgstr "インストール後は pacman -Syu で ReliefOS を更新します。"
-
 #: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
@@ -1305,3 +1301,11 @@ msgstr "内蔵ディスクまたは別の USB ドライブを選択してくだ�
 #: userland/apps/installer/main.cpp
 msgid "USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."
 msgstr "USB インストールは BIOS と UEFI に対応しています。スワップファイルには AHCI、NVMe、または VirtIO-Block ストレージが必要です。"
+
+#: userland/apps/installer/installer_timezone_choice.h:106
+msgid "No matching time zones"
+msgstr "一致するタイムゾーンがありません"
+
+#: userland/apps/installer/installer_timezone_choice.h:102
+msgid "Search"
+msgstr "検索"

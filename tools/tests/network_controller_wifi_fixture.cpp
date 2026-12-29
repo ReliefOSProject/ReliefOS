@@ -82,7 +82,7 @@ void progress(unsigned attempts, unsigned status_reads, unsigned connected, unsi
 /** @brief Serve the UI-only worker fixture through production packet framing.
  * @return Zero for an orderly shutdown, or a failed protocol invariant.
  */
-int worker_main() {
+int worker_main(bool) {
   unsigned attempts = 0, status_reads = 0, connected = 0, security = 0;
   bool reordered = false;
   assert(reply(Kind::Ready, 0, Text{}));

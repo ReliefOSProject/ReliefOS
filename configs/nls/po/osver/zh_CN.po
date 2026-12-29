@@ -162,3 +162,55 @@ msgstr "是"
 
 #~ msgid "System version information"
 #~ msgstr "系统版本信息"
+
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr "匿名贡献者"
+
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr "贡献者"
+
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr "未能完整加载贡献者名单。"
+
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr "无法连接 GitHub。"
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr "无法发起 GitHub 请求。"
+
+#: userland/apps/shared/project_info.cpp:94
+msgid "GitHub API returned HTTP %ld."
+msgstr "GitHub API 返回了 HTTP %ld。"
+
+#: userland/apps/shared/project_info.cpp:133
+msgid "GitHub contributors (commit counts)"
+msgstr "GitHub 贡献者（提交次数）"
+
+#: userland/apps/shared/project_info.cpp:101
+msgid "Invalid contributor data from GitHub."
+msgstr "GitHub 返回的贡献者数据无效。"
+
+#: userland/apps/osver/main.cpp:232
+msgid "License and contributors"
+msgstr "许可证和贡献者"
+
+#: userland/apps/shared/project_info.cpp:156
+msgid "Loading contributors from GitHub…"
+msgstr "正在从 GitHub 获取贡献者名单…"
+
+#: userland/apps/shared/project_info.cpp:106
+msgid "No contributors returned."
+msgstr "GitHub 未返回贡献者。"
+
+#: userland/apps/shared/project_info.cpp:204
+msgid "Refresh list"
+msgstr "刷新名单"
+
+#: userland/apps/shared/project_info.cpp:208
+msgid "The installed Apache License text could not be opened."
+msgstr "无法打开已安装的 Apache 许可证文本。"

@@ -5,6 +5,6 @@
 #include <X11/Xlib.h>
 namespace nc {
 /** @brief Paint one state-aware wireless icon in a tray window. */
-void draw_wifi_icon(Display *display, Window window, WifiLinkState state);
+void draw_wifi_icon(Display *display, Window window, WifiLinkState state, int signal_dbm);
 }
 #endif

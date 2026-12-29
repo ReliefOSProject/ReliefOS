@@ -909,3 +909,7 @@ msgstr ""
 #: userland/apps/network-controller/wifi.cpp:142
 msgid "waiting for DHCP"
 msgstr ""
+
+#: userland/apps/network-controller/wifi.cpp:287
+msgid "Waiting for authorization…"
+msgstr ""

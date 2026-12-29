@@ -42,7 +42,8 @@ bool read_operstate(const char *path, WifiLinkState &state) {
 }
 }
 
-WifiLinkState wifi_link_state(const char *class_net) {
+WifiLinkState wifi_link_state(const char *class_net, std::string *connected) {
+  if (connected) connected->clear();
   if (!class_net || !*class_net) return WifiLinkState::Unknown;
   DIR *directory = opendir(class_net);
   if (!directory) return WifiLinkState::Unknown;
@@ -71,6 +72,7 @@ WifiLinkState wifi_link_state(const char *class_net) {
     if (!read_operstate(operstate, current)) unavailable_state = true;
     else if (current == WifiLinkState::Connected) {
       result = current;
+      if (connected) *connected = entry->d_name;
       break;
     } else if (current == WifiLinkState::Connecting) result = current;
   }

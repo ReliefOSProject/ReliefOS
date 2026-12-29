@@ -14,6 +14,8 @@ NLS_MO := $(foreach lang,$(RELIEFOS_NLS_LANGS),\
     $(addsuffix .mo,$(addprefix $(NLS_DIR)/$(lang)/LC_MESSAGES/,$(RELIEFOS_NLS_DOMAINS))))
 # Shared implementations follow the same consumers as their app Kbuilds.
 RELIEFOS_NLS_SHARED_fileman := userland/apps/shared/process.cpp
+RELIEFOS_NLS_SHARED_osver := userland/apps/shared/project_info.cpp
+RELIEFOS_NLS_SHARED_reliefhello := $(RELIEFOS_NLS_SHARED_osver)
 RELIEFOS_NLS_SHARED_reliefsettings := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_service-controller := userland/apps/shared/process.cpp
 RELIEFOS_NLS_SHARED_reliefdriver := userland/apps/shared/process.cpp

@@ -1,12 +1,20 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "wifi_icon.h"
+#include <stdio.h>
 
 namespace nc {
-void draw_wifi_icon(Display *display, Window window, WifiLinkState state) {
+void draw_wifi_icon(Display *display, Window window, WifiLinkState state, int signal_dbm) {
   XWindowAttributes attributes{};
   if (!display || !window || !XGetWindowAttributes(display, window, &attributes)) return;
   const char *title = "Wi-Fi status unknown";
-  if (state == WifiLinkState::Connected) title = "Wi-Fi connected";
+  char signal_title[64];
+  if (state == WifiLinkState::Connected) {
+    if (signal_dbm == unknown_signal_dbm) title = "Wi-Fi connected";
+    else {
+      snprintf(signal_title, sizeof(signal_title), "Wi-Fi connected (%d dBm)", signal_dbm);
+      title = signal_title;
+    }
+  }
   else if (state == WifiLinkState::Connecting) title = "Wi-Fi connecting";
   else if (state == WifiLinkState::Disconnected) title = "Wi-Fi disconnected";
   else if (state == WifiLinkState::Unavailable) title = "No Wi-Fi adapter";
@@ -29,14 +37,20 @@ void draw_wifi_icon(Display *display, Window window, WifiLinkState state) {
     XDrawLine(display, window, gc, device_x + 3, device_y + 2, device_x + 8, device_y + 7);
     XDrawLine(display, window, gc, device_x + 3, device_y + 7, device_x + 8, device_y + 2);
   } else {
-    unsigned long signal_color = state == WifiLinkState::Disconnected ? 0x77818a : 0x1684c5;
+    unsigned long signal_color = state == WifiLinkState::Disconnected ||
+        state == WifiLinkState::Unknown ? 0x77818a : 0x1684c5;
     XSetForeground(display, gc, signal_color);
     XSetLineAttributes(display, gc, 2, LineSolid, CapRound, JoinRound);
     const int radii[] = {6, 11, 16};
-    for (int radius : radii)
+    int active = state == WifiLinkState::Connected ? signal_arcs(signal_dbm) : 3;
+    for (int i = 0; i < 3; ++i) {
+      int radius = radii[i];
+      XSetForeground(display, gc, i < active ? signal_color : 0xa8b6c3);
       XDrawArc(display, window, gc, x - radius, y - radius, radius * 2, radius * 2, 45 * 64, 90 * 64);
+    }
+    XSetForeground(display, gc, signal_color);
     XFillArc(display, window, gc, x - 2, y - 2, 4, 4, 0, 360 * 64);
-    if (state == WifiLinkState::Connected) {
+    if (state == WifiLinkState::Connected && signal_dbm == unknown_signal_dbm) {
       XSetForeground(display, gc, 0x249447);
       XFillArc(display, window, gc, attributes.width - 8, 1, 7, 7, 0, 360 * 64);
     } else if (state == WifiLinkState::Connecting) {

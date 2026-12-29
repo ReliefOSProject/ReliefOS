@@ -222,7 +222,7 @@ void set_status(const char *status, const char *detail)
 {
     copy_text(status_text, sizeof(status_text), status);
     copy_text(detail_text, sizeof(detail_text), detail);
-    /* The status line is the only account of why an install or update stopped,
+    /* The status line is the only account of why an install stopped,
      * and it lives in the GUI. Mirror it to the serial console so a failure can
      * be diagnosed from a log instead of a screenshot: without this, a reported
      * "mount failed ret=-22" gives no way to tell which check produced it. */

@@ -563,8 +563,6 @@ static void build_welcome_page(void)
     make_heading(T("Offline installation"), 20);
     make_label(T("Install ReliefOS using signed packages on this installation medium."),
                CONTENT_X, 62, CONTENT_W, 44, 15, 1);
-    make_label(T("After installation, update ReliefOS with pacman -Syu."),
-               CONTENT_X, 124, CONTENT_W, 44, 15, 1);
 }
 
 static void select_disk(Fl_Widget *, void *)

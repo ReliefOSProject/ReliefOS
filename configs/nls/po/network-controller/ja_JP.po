@@ -974,3 +974,7 @@ msgstr "DHCP を待機中"
 #~ "\n"
 #~ "診断は実際のネットワーク操作を行います。TCP 成功は接続を示し、TLS やアプリケーションの正常性は確認しません。手動 IPv6、Wi-Fi、VPN、およびカーネルの固定 MTU "
 #~ "の変更には対応していません。"
+
+#: userland/apps/network-controller/wifi.cpp:287
+msgid "Waiting for authorization…"
+msgstr "認証を待っています…"

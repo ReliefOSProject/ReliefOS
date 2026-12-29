@@ -14,7 +14,7 @@ license=('Apache-2.0')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
              'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman'
-             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2' 'libmicrohttpd' 'qrencode')
+             'pango' 'fontconfig' 'gdk-pixbuf2' 'curl' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2' 'libmicrohttpd' 'qrencode')
 options=('!debug' '!lto' '!strip')
 
 build() {
@@ -82,7 +82,7 @@ package_reliefos-calc() {
 
 package_reliefos-hello() {
     pkgdesc='ReliefOS desktop welcome and annual New Year animation'
-    depends+=('glib2' 'xdg-utils')
+    depends+=('glib2' 'xdg-utils' 'curl' 'json-c' 'ca-certificates')
     install_app reliefhello
     local app="$RELIEFOS_SOURCE_ROOT/userland/apps/reliefhello"
     install -Dm644 "$app/reliefhello-autostart.desktop" "$pkgdir/etc/xdg/autostart/reliefhello.desktop"
@@ -103,6 +103,7 @@ package_reliefos-fileman() {
 
 package_reliefos-osver() {
     pkgdesc='ReliefOS system information'
+    depends+=('curl' 'json-c' 'ca-certificates')
     install_app osver
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
 }

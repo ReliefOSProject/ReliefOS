@@ -1,5 +1,6 @@
 prog "File Manager" reliefos-fileman /usr/bin/fileman
 prog "ReliefOS Hello" reliefos-reliefhello /usr/bin/reliefhello
+prog "About ReliefOS" reliefos-osver /usr/bin/osver
 prog "System Settings" reliefos-reliefsettings /usr/bin/reliefsettings
 prog "Task Manager" reliefos-taskmgr /usr/bin/taskmgr
 prog "ReliefShare" reliefos-reliefshare /usr/bin/reliefshare
