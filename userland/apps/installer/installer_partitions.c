@@ -5,6 +5,7 @@
 #include "installer_partitions.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -83,25 +84,50 @@ int installer_partition_apply_default(const char *disk_path,
     struct reliefos_block_disk_info disk;
     struct installer_partition_plan expected;
     int result = reliefos_block_get_info(disk_path, &disk);
-    if (!result) result = installer_partition_plan_default(&disk, plan->boot_modes, &expected);
+    if (result < 0) {
+        fprintf(stderr, "[installer.elf] GPT geometry recheck failed disk=%s ret=%d\n",
+                disk_path, result);
+        return result;
+    }
+    result = installer_partition_plan_default(&disk, plan->boot_modes, &expected);
     if (result < 0) return result;
     if (!same_extent(&plan->bios, &expected.bios) ||
         !same_extent(&plan->esp, &expected.esp) ||
         !same_extent(&plan->root, &expected.root)) return -EINVAL;
     result = reliefos_block_gpt_initialize(disk_path, 1);
-    if (!result && plan->bios.sector_count) result = installer_partition_clear_bios(disk_path, &plan->bios);
+    if (result < 0) {
+        fprintf(stderr, "[installer.elf] GPT initialize failed disk=%s ret=%d\n", disk_path, result);
+        return result;
+    }
+    if (plan->bios.sector_count) {
+        result = installer_partition_clear_bios(disk_path, &plan->bios);
+        if (result < 0) {
+            fprintf(stderr, "[installer.elf] BIOS Boot clear failed disk=%s ret=%d\n", disk_path, result);
+            return result;
+        }
+    }
     const struct installer_partition_extent *extents[] = {&plan->bios, &plan->esp, &plan->root};
     const uint32_t filesystems[] = {RELIEFOS_BLOCK_FILESYSTEM_UNKNOWN,
         RELIEFOS_BLOCK_FILESYSTEM_FAT32, RELIEFOS_BLOCK_FILESYSTEM_EXT4};
     const uint32_t types[] = {RELIEFOS_BLOCK_GPT_BIOS_BOOT, RELIEFOS_BLOCK_GPT_ESP,
         RELIEFOS_BLOCK_GPT_LINUX};
     const char *names[] = {"RELIEFOS_BIOS", "RELIEFOS_ESP", "RELIEFOS_ROOT"};
-    for (unsigned i = plan->bios.sector_count ? 0 : 1; !result && i < 3; ++i) {
+    for (unsigned i = plan->bios.sector_count ? 0 : 1; i < 3; ++i) {
         uint32_t index;
         result = reliefos_block_gpt_create(disk_path, filesystems[i],
             (uint32_t)(extents[i]->sector_count / 2048u), names[i], &index);
         if (!result && index != extents[i]->index) result = -EIO;
-        if (!result) result = reliefos_block_gpt_set_type(disk_path, index, types[i]);
+        if (result < 0) {
+            fprintf(stderr, "[installer.elf] GPT partition create failed disk=%s name=%s ret=%d\n",
+                    disk_path, names[i], result);
+            return result;
+        }
+        result = reliefos_block_gpt_set_type(disk_path, index, types[i]);
+        if (result < 0) {
+            fprintf(stderr, "[installer.elf] GPT partition type failed disk=%s name=%s ret=%d\n",
+                    disk_path, names[i], result);
+            return result;
+        }
     }
-    return result;
+    return 0;
 }
