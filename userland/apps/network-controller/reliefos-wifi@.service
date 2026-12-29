@@ -1,10 +1,19 @@
 [Unit]
 Description=ReliefOS Wi-Fi authentication on %I
-After=systemd-udevd.service
+BindsTo=sys-subsystem-net-devices-%i.device
+After=sys-subsystem-net-devices-%i.device
 
 [Service]
 Type=simple
-RuntimeDirectory=wpa_supplicant
-RuntimeDirectoryMode=0750
-ExecStart=/usr/bin/wpa_supplicant -Dnl80211 -i%I -C/run/wpa_supplicant
+RuntimeDirectory=reliefos-wifi
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+StateDirectory=reliefos-wifi
+StateDirectoryMode=0700
+UMask=0077
+ExecCondition=/usr/bin/test ! -S /run/wpa_supplicant/%I
+ExecStart=/usr/libexec/reliefos/wifi-supplicant %I
 Restart=on-failure
+
+[Install]
+WantedBy=sys-subsystem-net-devices-%i.device

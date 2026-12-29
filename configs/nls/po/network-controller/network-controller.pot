@@ -786,8 +786,12 @@ msgstr ""
 msgid "The gateway must be a different usable address in the same subnet."
 msgstr ""
 
-#: userland/apps/network-controller/wifi.cpp:65
-msgid "The password is stored in memory."
+#: userland/apps/network-controller/wifi.cpp:68
+msgid "ReliefOS-managed networks are saved after a successful connection."
+msgstr ""
+
+#: userland/apps/network-controller/supplicant.h:9
+msgid "Cannot save this Wi-Fi network for automatic connection."
 msgstr ""
 
 #: configs/nls/messages/network-controller.c:33

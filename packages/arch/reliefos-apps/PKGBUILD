@@ -209,6 +209,8 @@ package_reliefos-network-controller() {
         "$pkgdir/etc/xdg/autostart/reliefos-wifi.desktop"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/reliefos-wifi@.service" \
         "$pkgdir/usr/lib/systemd/system/reliefos-wifi@.service"
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/wifi-supplicant" \
+        "$pkgdir/usr/libexec/reliefos/wifi-supplicant"
     install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/network-configuration" \
         "$pkgdir/usr/libexec/reliefos/network-configuration"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/org.reliefos.network.policy" \
