@@ -23,7 +23,7 @@ import tempfile
 import time
 import uuid
 
-from kernel_log import BOOT_COMPLETE, PID_ONE, component
+from kernel_log import BOOT_COMPLETE, component
 from test_installer_accounts_qemu import (
     ROOT_PASSWORD, USER_PASSWORD, assert_desktop_profile, boot,
     debugfs_output, next_page, previous_page,
@@ -597,10 +597,9 @@ def wait_terminal_prompt(probe, process, name, needle, timeout=30):
 def verify_boot(scratch, options, timeout):
     from test_dual_boot_qemu import wait_xdm
     with scratch.guest("installed-boot-" + options["firmware"], **options) as (probe, serial, process):
-        wait_log(serial, PID_ONE, process, timeout=timeout)
-        expected = "UEFI" if options["firmware"] == "uefi" else "legacy"
-        wait_log(serial, re.compile(component("boot") + "firmware=" + expected), process, timeout=timeout)
         wait_xdm(probe, process, "installed-xdm", timeout)
+        assert not BOOT_COMPLETE.search(serial.read_text(errors="replace")), \
+            "Ordinary startup still printed the informational kernel boot summary"
         # Console login expires after 60 guest seconds. Enter keys promptly
         # and OCR only the current prompt before submitting the password.
         def console_key(key):
@@ -614,6 +613,16 @@ def verify_boot(scratch, options, timeout):
         wait_terminal_prompt(probe, process, "installed-root-password", "Password:", timeout=timeout)
         probe.text(ROOT_PASSWORD)
         probe.key("ret")
+        wait_terminal_prompt(probe, process, "installed-shell", "root@", timeout=timeout)
+        probe.text("cat /proc/cmdline >/dev/ttyS0; dmesg >/dev/ttyS0")
+        probe.key("ret")
+        wait_log(serial, "loglevel=4", process, timeout=timeout)
+        expected = "UEFI" if options["firmware"] == "uefi" else "legacy"
+        wait_log(serial, re.compile(component("boot") + "firmware=" + expected), process, timeout=timeout)
+        wait_log(serial, BOOT_COMPLETE, process, timeout=timeout)
+        text = serial.read_text(errors="replace")
+        assert re.search(r"(?:^|\s)systemd\.show_status=error(?:\s|$)", text)
+        assert re.search(r"(?:^|\s)rd\.systemd\.show_status=error(?:\s|$)", text)
         token = "FLOW_ROOT_LOGIN_OK_" + uuid.uuid4().hex
         probe.text("test $(id -u) = 0 && "
                    "echo INSTALLER_USER_PRESERVE >/home/alice/installer-user-check && "

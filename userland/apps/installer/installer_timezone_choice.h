@@ -51,9 +51,12 @@ class InstallerTimezoneChoice final : public Fl_Choice {
                 list.add(label);
                 if (i == choice_.value() && terms.empty()) list.value(list.size());
             }
-            if (visible.empty()) empty.show();
-            else {
+            if (visible.empty()) {
+                list.hide();
+                empty.show();
+            } else {
                 empty.hide();
+                list.show();
                 if (!list.value()) list.value(1);
                 list.middleline(list.value());
             }
@@ -119,6 +122,8 @@ class InstallerTimezoneChoice final : public Fl_Choice {
             list.format_char(0);
             list.textfont(choice.textfont());
             list.textsize(choice.textsize());
+            empty.box(FL_FLAT_BOX);
+            empty.color(FL_BACKGROUND2_COLOR);
             list.when(FL_WHEN_RELEASE_ALWAYS);
             list.callback([](Fl_Widget *, void *data) {
                 auto *popup = static_cast<Popup *>(data);

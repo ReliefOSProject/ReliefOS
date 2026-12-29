@@ -29,7 +29,7 @@ busybox --install -s /usr/bin
 mkdir -p /run/udev /run/systemd/netif/{links,leases,lldp} /var/lib/systemd/network
 chown -R 976:976 /run/systemd/netif /var/lib/systemd/network
 /usr/lib/systemd/systemd-udevd --daemon
-udevadm trigger --action=add --subsystem-match=net
+udevadm trigger --action=add
 udevadm settle --timeout=5
 /usr/lib/systemd/systemd-networkd >/var/log/networkd.log 2>&1 &
 /xorg-wrapper :0 vt1 -keeptty -ac -nolisten tcp -logfile /var/log/Xorg.0.log </dev/tty1 >/run/xorg.log 2>&1 &
@@ -44,7 +44,10 @@ icewm >/run/icewm.log 2>&1 &
 wm=$!
 icewmbg >/run/icewmbg.log 2>&1 &
 network-controller --tray >/run/tray.log 2>&1 &
-sleep .5
+for attempt in $(seq 1 100); do
+ xwininfo -root -tree 2>/dev/null | grep -Eq '"(Wi-Fi |No Wi-Fi adapter)' && break
+ sleep .1
+done
 network-controller --tray >>/run/tray.log 2>&1
 cat /run/tray.log /run/icewm.log /run/icewmbg.log /var/log/networkd.log
 ps
@@ -63,7 +66,7 @@ while :; do
   xwininfo -id "$icon" -all
   echo '[wlan-icon-end]'
  done
- for menu in $(echo "$tree" | sed -n '/"Wi-Fi networks":.*388x398/s/^ *\\(0x[0-9a-f]*\\).*/\\1/p'); do
+ for menu in $(echo "$tree" | sed -n '/(has no name):.*388x398/s/^ *\\(0x[0-9a-f]*\\).*/\\1/p'); do
   echo "[wlan-menu $menu]"
   xwininfo -id "$menu" -all
   echo '[wlan-menu-end]'
@@ -175,6 +178,7 @@ def stage(root, secure_ui=False):
                            ("userland/apps/network-controller/reliefos-wifi-autostart.desktop",
                             "etc/xdg/autostart/reliefos-wifi.desktop")):
         shutil.copy2(ROOT / source, root / target)
+    (root / "etc/systemd/network/89-reliefos-wireless.network").chmod(0o644)
     (root / "xorg-wrapper").chmod(0o755)
     shutil.copytree(ROOT / "system/xorg/icewm", root / "etc/icewm", dirs_exist_ok=True)
     shutil.copytree(ROOT / "system/xorg/icewm/themes/light", root / "usr/share/icewm/themes/light",
@@ -215,6 +219,9 @@ def image(kernel, output, container, secure_ui=False):
         run(["docker", "cp", f"{container}:{temporary}/.", str(root)])
     finally:
         run(["docker", "exec", "-w", "/src", container, "rm", "-rf", temporary])
+    # A caller's restrictive umask must not prevent networkd's service user
+    # from traversing the root of the generated initramfs.
+    root.chmod(0o755)
     shutil.copy2(shutil.which("busybox"), root / "usr/bin/busybox")
     (root / "usr/bin/sh").symlink_to("bash")
     (root / "init").write_text(SECURE_INIT if secure_ui else INIT)
@@ -286,11 +293,13 @@ class Desktop:
         while time.monotonic() < deadline:
             tree = self.windows()
             candidates = []
-            for match in re.finditer(r'0x[0-9a-f]+ "(Wi-Fi [^"]+|No Wi-Fi adapter)"[^\n]*? (\d+)x(\d+)\+-?\d+\+-?\d+ +\+(-?\d+)\+(-?\d+)', tree):
+            for match in re.finditer(r'0x[0-9a-f]+ ("Wi-Fi [^"]+"|"No Wi-Fi adapter"|\(has no name\))[^\n]*? (\d+)x(\d+)\+-?\d+\+-?\d+ +\+(-?\d+)\+(-?\d+)', tree):
                 title, *geometry = match.groups()
                 width, height, x, y = map(int, geometry)
-                if (minimum and title == "Wi-Fi networks" and width == self.selector_width) or (
-                        not minimum and width == height == 24):
+                panel = ((width, height) == (388, 398) and title == "(has no name)" or
+                         width == self.selector_width == 720 and title == '"Wi-Fi networks"')
+                if (minimum and panel) or (not minimum and width == height == 24
+                                           and title != "(has no name)"):
                     candidates.append((x, y, width, height))
             assert len(candidates) <= 1, f"Duplicate Wi-Fi windows\n{tree}"
             if candidates:
@@ -396,7 +405,7 @@ class Desktop:
         self.probe.key("esc")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
-            if not re.search(r'"Wi-Fi networks".*388x398', self.snapshot()):
+            if not re.search(r'\(has no name\):.*388x398', self.snapshot()):
                 break
         else:
             raise AssertionError("Selector did not close")

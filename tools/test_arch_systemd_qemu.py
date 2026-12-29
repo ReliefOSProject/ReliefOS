@@ -193,19 +193,20 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
                    input=("\n".join(commands) + "\n").encode("ascii"), cwd=ROOT, check=True)
 
 
-def open_grub_prompt(probe, serial, process, timeout):
-    """Cancel GRUB's autoboot while the host recognizes the VGA menu."""
-    def require_grub():
-        if re.search(component("reliefnt") + "GRUB handoff ok", serial_text(serial)):
-            raise AssertionError(f"GRUB started the default boot before the test could take control; see {serial}")
+def require_grub(serial):
+    if re.search(component("reliefnt") + "GRUB handoff ok", serial_text(serial)):
+        raise AssertionError(f"GRUB started the default boot before the test could take control; see {serial}")
 
+
+def wait_grub_menu(probe, serial, process, timeout):
+    """Cancel GRUB's autoboot while the host recognizes the VGA menu."""
     probe.command("cont")
     with ThreadPoolExecutor(max_workers=1) as ocr:
         frame = None
 
         def menu_ready():
             nonlocal frame
-            require_grub()
+            require_grub(serial)
             # A navigation key cancels the countdown. Keep sending it while
             # OCR is pending: an already captured menu may be seconds old.
             probe.key("home")
@@ -218,10 +219,15 @@ def open_grub_prompt(probe, serial, process, timeout):
             return False
 
         wait_for(process, menu_ready, "GRUB menu", timeout)
+
+
+def open_grub_prompt(probe, serial, process, timeout):
+    """Open the command prompt after detecting the boot menu."""
+    wait_grub_menu(probe, serial, process, timeout)
     probe.key("c")
 
     def prompt_ready():
-        require_grub()
+        require_grub(serial)
         return re.search(r"\bgrub\s*>", screen_text(probe.screenshot("prompt")), re.I)
 
     wait_for(process, prompt_ready, "GRUB command prompt", timeout)
