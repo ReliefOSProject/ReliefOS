@@ -2,6 +2,7 @@
 #include "model.h"
 #include "../shared/process.h"
 #include <reliefos/bootloader.h>
+#include <reliefos/kernel_bundle.h>
 #include <gio/gio.h>
 #include <algorithm>
 #include <cerrno>
@@ -373,6 +374,65 @@ bool reset_password(const std::string &root, const std::string &user,
     return true;
 }
 
+bool bundle_digest(const std::string &name)
+{
+    return name.size() == 64 && name.find_first_not_of("0123456789abcdef") == std::string::npos;
+}
+
+std::string installed_bundle(const std::string &root, const std::string &release, const char *boot)
+{
+    // Installer and kernel updates retain the checked, machine-specific bundle
+    // under .reliefos. The pacman module directory alone has no initramfs.
+    std::string modules = "usr/lib/modules/" + release + "/";
+    std::string kernel, abi;
+    if (!read_member(root, (modules + "rntImage").c_str(), kernel, 128 * 1024 * 1024) ||
+        !read_member(root, (modules + "module.abi").c_str(), abi, 65) || abi.size() != 65 || abi.back() != '\n')
+        return {};
+    abi.pop_back();
+    gchar *hash = g_compute_checksum_for_data(G_CHECKSUM_SHA256,
+        reinterpret_cast<const guchar *>(kernel.data()), kernel.size());
+    std::string kernel_hash = hash ? hash : "";
+    g_free(hash);
+    std::string relative = ".reliefos/kernel-bundles/" + release;
+    std::string directory = root + "/" + relative;
+    auto matches = [&](const std::string &digest) {
+        if (!bundle_digest(digest)) return false;
+        reliefos_kernel_slot identity{};
+        return !reliefos_kernel_bundle_describe((directory + "/" + digest).c_str(), release.c_str(), &identity) &&
+            digest == identity.initramfs_sha256 && kernel_hash == identity.kernel_sha256 && abi == identity.module_abi;
+    };
+    reliefos_kernel_boot_status status{};
+    if (!reliefos_kernel_bundle_boot_status(boot, &status)) {
+        for (const auto *slot : {&status.latest, &status.confirmed})
+            if (release == slot->release && matches(slot->initramfs_sha256))
+                return directory + "/" + slot->initramfs_sha256;
+    }
+    int fd = open_member(root, relative.c_str(), O_RDONLY | O_DIRECTORY);
+    if (fd < 0) return {};
+    DIR *entries = fdopendir(fd);
+    if (!entries) { close(fd); return {}; }
+    std::string best;
+    struct timespec newest{};
+    std::vector<std::pair<std::string, struct timespec>> candidates;
+    while (auto *entry = readdir(entries)) {
+        struct stat candidate;
+        if (bundle_digest(entry->d_name) &&
+            !fstatat(fd, entry->d_name, &candidate, AT_SYMLINK_NOFOLLOW) && S_ISDIR(candidate.st_mode))
+            candidates.emplace_back(entry->d_name, candidate.st_mtim);
+    }
+    closedir(entries);
+    for (const auto &candidate : candidates) {
+        const auto &time = candidate.second;
+        bool preferred = best.empty() || time.tv_sec > newest.tv_sec || (time.tv_sec == newest.tv_sec &&
+            (time.tv_nsec > newest.tv_nsec || (time.tv_nsec == newest.tv_nsec && candidate.first < best)));
+        if (preferred && matches(candidate.first)) {
+            best = candidate.first;
+            newest = time;
+        }
+    }
+    return best.empty() ? std::string{} : directory + "/" + best;
+}
+
 bool repair_boot(const Device &device, const Device &esp, const std::string &root,
     const std::string &release, const std::string &modes, Result &result)
 {
@@ -392,7 +452,11 @@ bool repair_boot(const Device &device, const Device &esp, const std::string &roo
     options.install_bios = modes != "uefi";
     options.install_uefi = modes != "bios";
     options.preserve_rollback = 1;
-    if (!status) status = reliefos_boot_repair_instance_release(&options, root.c_str(), boot.directory.c_str(), release.c_str());
+    if (!status) {
+        std::string bundle = installed_bundle(root, release, instance);
+        if (bundle.empty()) return result.fail(N_("No verified boot bundle matches the installed kernel."), ENOENT);
+        status = reliefos_boot_repair_instance_release(&options, bundle.c_str(), boot.directory.c_str(), release.c_str());
+    }
     if (status) return result.fail(N_("Bootloader repair failed. See the operation details."), status);
     if (options.install_uefi) result.append("EFI loader: /EFI/ReliefOS/" + device.uuid + "/grubx64.efi\n");
     result.add("message", N_("Bootloader repaired using the installed kernel bundle."));

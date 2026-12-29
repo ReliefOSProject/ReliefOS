@@ -14,7 +14,7 @@ msgstr ""
 msgid "Add to Favorites"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:433
+#: userland/apps/reliefrescue/backend.cpp:502
 msgid "Administrator authorization is required."
 msgstr ""
 
@@ -22,7 +22,7 @@ msgstr ""
 msgid "All Files (*)"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:447
+#: userland/apps/reliefrescue/backend.cpp:516
 msgid "Another recovery operation is running."
 msgstr ""
 
@@ -30,11 +30,11 @@ msgstr ""
 msgid "Bootloader"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:391
+#: userland/apps/reliefrescue/backend.cpp:460
 msgid "Bootloader repair failed. See the operation details."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:393
+#: userland/apps/reliefrescue/backend.cpp:462
 msgid "Bootloader repaired using the installed kernel bundle."
 msgstr ""
 
@@ -54,15 +54,15 @@ msgstr ""
 msgid "Choose a new file in a writable directory."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:376
+#: userland/apps/reliefrescue/backend.cpp:441
 msgid "Choose an EFI system partition on the same disk as the installed root."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:453
+#: userland/apps/reliefrescue/backend.cpp:522
 msgid "Choose the installed system or a filesystem to recover."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:214
+#: userland/apps/reliefrescue/backend.cpp:215
 msgid "Cleanup failed. The recovery mount is still active."
 msgstr ""
 
@@ -98,7 +98,7 @@ msgstr ""
 msgid "Custom Filter"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:424
+#: userland/apps/reliefrescue/backend.cpp:493
 msgid "Diagnostic report collected. Save it to keep a copy."
 msgstr ""
 
@@ -110,7 +110,7 @@ msgstr ""
 msgid "Diagnostics"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:187
+#: userland/apps/reliefrescue/backend.cpp:188
 msgid "Disable swap on this partition before continuing."
 msgstr ""
 
@@ -138,15 +138,15 @@ msgstr ""
 msgid "File name:"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:292
+#: userland/apps/reliefrescue/backend.cpp:298
 msgid "Filesystem check completed."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:291
+#: userland/apps/reliefrescue/backend.cpp:297
 msgid "Filesystem corrected. Reboot before using this partition."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:292
+#: userland/apps/reliefrescue/backend.cpp:298
 msgid "Filesystem repair completed."
 msgstr ""
 
@@ -174,11 +174,11 @@ msgstr ""
 msgid "Installed system"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:484
+#: userland/apps/reliefrescue/backend.cpp:553
 msgid "Installed system inspected. Select a recovery operation."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:437
+#: userland/apps/reliefrescue/backend.cpp:506
 msgid "Invalid recovery request."
 msgstr ""
 
@@ -198,6 +198,10 @@ msgstr ""
 msgid "No"
 msgstr ""
 
+#: userland/apps/reliefrescue/backend.cpp:457
+msgid "No verified boot bundle matches the installed kernel."
+msgstr ""
+
 #: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr ""
@@ -206,11 +210,11 @@ msgstr ""
 msgid "Partition"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:356
+#: userland/apps/reliefrescue/backend.cpp:362
 msgid "Password reset failed."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:367
+#: userland/apps/reliefrescue/backend.cpp:373
 msgid "Password updated."
 msgstr ""
 
@@ -278,7 +282,7 @@ msgstr ""
 msgid "Save diagnostic report"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:377
+#: userland/apps/reliefrescue/backend.cpp:442
 msgid "Select a boot mode."
 msgstr ""
 
@@ -286,11 +290,11 @@ msgstr ""
 msgid "Select a filesystem partition."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:254
+#: userland/apps/reliefrescue/backend.cpp:255
 msgid "Select an installed ReliefOS root partition."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:327
+#: userland/apps/reliefrescue/backend.cpp:333
 msgid "Select an installed login account."
 msgstr ""
 
@@ -302,63 +306,63 @@ msgstr ""
 msgid "Show:"
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:436
+#: userland/apps/reliefrescue/backend.cpp:505
 msgid "Start ReliefRescue from the installer environment."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:290
+#: userland/apps/reliefrescue/backend.cpp:296
 msgid "The filesystem checker reported remaining errors."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:329
+#: userland/apps/reliefrescue/backend.cpp:335
 msgid "The installed account database is unsafe or incomplete."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:374
+#: userland/apps/reliefrescue/backend.cpp:439
 msgid "The installed kernel release record is invalid."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:175
+#: userland/apps/reliefrescue/backend.cpp:176
 msgid "The live system or installation medium uses this disk."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:153
+#: userland/apps/reliefrescue/backend.cpp:154
 msgid "The selected device is read-only."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:148
+#: userland/apps/reliefrescue/backend.cpp:149
 msgid "The selected partition is unavailable."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:273
+#: userland/apps/reliefrescue/backend.cpp:274
 msgid "This filesystem has no supported recovery checker."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:276
+#: userland/apps/reliefrescue/backend.cpp:284
 msgid "Unable to claim the unmounted partition."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:221
+#: userland/apps/reliefrescue/backend.cpp:222
 msgid "Unable to create a private recovery directory."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:232
+#: userland/apps/reliefrescue/backend.cpp:233
 msgid "Unable to mount the selected partition."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:178
+#: userland/apps/reliefrescue/backend.cpp:179
 msgid "Unable to read active swap devices."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:261
+#: userland/apps/reliefrescue/backend.cpp:262
 msgid "Unable to read installed login accounts."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:156
+#: userland/apps/reliefrescue/backend.cpp:157
 msgid "Unable to read mounted filesystems."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:76
+#: userland/apps/reliefrescue/backend.cpp:77
 msgid "Unable to read the block device inventory."
 msgstr ""
 
@@ -370,15 +374,15 @@ msgstr ""
 msgid "Unable to start the recovery helper."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:361
+#: userland/apps/reliefrescue/backend.cpp:367
 msgid "Unable to synchronize the account database."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:176
+#: userland/apps/reliefrescue/backend.cpp:177
 msgid "Unmount this partition before continuing."
 msgstr ""
 
-#: userland/apps/reliefrescue/backend.cpp:339
+#: userland/apps/reliefrescue/backend.cpp:345
 msgid "Use a nonempty password of at most 512 bytes without colon or line breaks."
 msgstr ""
 

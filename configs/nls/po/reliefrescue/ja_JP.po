@@ -31,7 +31,7 @@ msgstr "アカウントのパスワード"
 msgid "Add to Favorites"
 msgstr "お気に入りに追加"
 
-#: userland/apps/reliefrescue/backend.cpp:433
+#: userland/apps/reliefrescue/backend.cpp:502
 msgid "Administrator authorization is required."
 msgstr "管理者の認証が必要です。"
 
@@ -39,7 +39,7 @@ msgstr "管理者の認証が必要です。"
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/reliefrescue/backend.cpp:447
+#: userland/apps/reliefrescue/backend.cpp:516
 msgid "Another recovery operation is running."
 msgstr "別の復旧操作が実行中です。"
 
@@ -47,11 +47,11 @@ msgstr "別の復旧操作が実行中です。"
 msgid "Bootloader"
 msgstr "ブートローダー"
 
-#: userland/apps/reliefrescue/backend.cpp:391
+#: userland/apps/reliefrescue/backend.cpp:460
 msgid "Bootloader repair failed. See the operation details."
 msgstr "ブートローダーの修復に失敗しました。操作の詳細を確認してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:393
+#: userland/apps/reliefrescue/backend.cpp:462
 msgid "Bootloader repaired using the installed kernel bundle."
 msgstr "インストール済みカーネルを使用してブートローダーを修復しました。"
 
@@ -73,15 +73,15 @@ msgstr "ファイルシステムを検査"
 msgid "Choose a new file in a writable directory."
 msgstr "書き込み可能なフォルダーで新しいファイル名を選択してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:376
+#: userland/apps/reliefrescue/backend.cpp:441
 msgid "Choose an EFI system partition on the same disk as the installed root."
 msgstr "ルートパーティションと同じディスクの EFI システムパーティションを選択してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:453
+#: userland/apps/reliefrescue/backend.cpp:522
 msgid "Choose the installed system or a filesystem to recover."
 msgstr "復旧するインストール済みシステムまたはファイルシステムを選択してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:214
+#: userland/apps/reliefrescue/backend.cpp:215
 msgid "Cleanup failed. The recovery mount is still active."
 msgstr "後処理に失敗しました。復旧用のマウントが残っています。"
 
@@ -120,7 +120,7 @@ msgstr "新しいフォルダーを作成"
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
-#: userland/apps/reliefrescue/backend.cpp:424
+#: userland/apps/reliefrescue/backend.cpp:493
 msgid "Diagnostic report collected. Save it to keep a copy."
 msgstr "診断レポートを収集しました。ファイルに保存してください。"
 
@@ -132,7 +132,7 @@ msgstr "診断レポートを保存しました。"
 msgid "Diagnostics"
 msgstr "診断"
 
-#: userland/apps/reliefrescue/backend.cpp:187
+#: userland/apps/reliefrescue/backend.cpp:188
 msgid "Disable swap on this partition before continuing."
 msgstr "続行する前にこのパーティションのスワップを無効にしてください。"
 
@@ -160,15 +160,15 @@ msgstr "ファイルシステム"
 msgid "File name:"
 msgstr "ファイル名:"
 
-#: userland/apps/reliefrescue/backend.cpp:292
+#: userland/apps/reliefrescue/backend.cpp:298
 msgid "Filesystem check completed."
 msgstr "ファイルシステムの検査が完了しました。"
 
-#: userland/apps/reliefrescue/backend.cpp:291
+#: userland/apps/reliefrescue/backend.cpp:297
 msgid "Filesystem corrected. Reboot before using this partition."
 msgstr "ファイルシステムを修正しました。このパーティションを使用する前に再起動してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:292
+#: userland/apps/reliefrescue/backend.cpp:298
 msgid "Filesystem repair completed."
 msgstr "ファイルシステムの修復が完了しました。"
 
@@ -196,11 +196,11 @@ msgstr "先にインストール済みシステムを調査してください。
 msgid "Installed system"
 msgstr "インストール済みシステム"
 
-#: userland/apps/reliefrescue/backend.cpp:484
+#: userland/apps/reliefrescue/backend.cpp:553
 msgid "Installed system inspected. Select a recovery operation."
 msgstr "システムの調査が完了しました。復旧操作を選択してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:437
+#: userland/apps/reliefrescue/backend.cpp:506
 msgid "Invalid recovery request."
 msgstr "無効な復旧要求です。"
 
@@ -220,6 +220,10 @@ msgstr "新しいパスワード"
 msgid "No"
 msgstr "いいえ"
 
+#: userland/apps/reliefrescue/backend.cpp:457
+msgid "No verified boot bundle matches the installed kernel."
+msgstr "インストール済みカーネルと一致する検証済みの起動バンドルが見つかりません。"
+
 #: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "確認"
@@ -228,11 +232,11 @@ msgstr "確認"
 msgid "Partition"
 msgstr "パーティション"
 
-#: userland/apps/reliefrescue/backend.cpp:356
+#: userland/apps/reliefrescue/backend.cpp:362
 msgid "Password reset failed."
 msgstr "パスワードの再設定に失敗しました。"
 
-#: userland/apps/reliefrescue/backend.cpp:367
+#: userland/apps/reliefrescue/backend.cpp:373
 msgid "Password updated."
 msgstr "パスワードを更新しました。"
 
@@ -305,7 +309,7 @@ msgstr "保存"
 msgid "Save diagnostic report"
 msgstr "診断レポートを保存"
 
-#: userland/apps/reliefrescue/backend.cpp:377
+#: userland/apps/reliefrescue/backend.cpp:442
 msgid "Select a boot mode."
 msgstr "起動方式を選択してください。"
 
@@ -313,11 +317,11 @@ msgstr "起動方式を選択してください。"
 msgid "Select a filesystem partition."
 msgstr "ファイルシステムのパーティションを選択してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:254
+#: userland/apps/reliefrescue/backend.cpp:255
 msgid "Select an installed ReliefOS root partition."
 msgstr "ReliefOS がインストールされたルートパーティションを選択してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:327
+#: userland/apps/reliefrescue/backend.cpp:333
 msgid "Select an installed login account."
 msgstr "インストール済みシステムのログインアカウントを選択してください。"
 
@@ -329,63 +333,63 @@ msgstr "隠しファイルを表示"
 msgid "Show:"
 msgstr "表示:"
 
-#: userland/apps/reliefrescue/backend.cpp:436
+#: userland/apps/reliefrescue/backend.cpp:505
 msgid "Start ReliefRescue from the installer environment."
 msgstr "インストーラー環境から ReliefRescue を起動してください。"
 
-#: userland/apps/reliefrescue/backend.cpp:290
+#: userland/apps/reliefrescue/backend.cpp:296
 msgid "The filesystem checker reported remaining errors."
 msgstr "ファイルシステムの検査でエラーが残っています。"
 
-#: userland/apps/reliefrescue/backend.cpp:329
+#: userland/apps/reliefrescue/backend.cpp:335
 msgid "The installed account database is unsafe or incomplete."
 msgstr "アカウントデータベースが安全でないか、不完全です。"
 
-#: userland/apps/reliefrescue/backend.cpp:374
+#: userland/apps/reliefrescue/backend.cpp:439
 msgid "The installed kernel release record is invalid."
 msgstr "インストール済みカーネルのバージョン記録が無効です。"
 
-#: userland/apps/reliefrescue/backend.cpp:175
+#: userland/apps/reliefrescue/backend.cpp:176
 msgid "The live system or installation medium uses this disk."
 msgstr "ライブシステムまたはインストールメディアがこのディスクを使用しています。"
 
-#: userland/apps/reliefrescue/backend.cpp:153
+#: userland/apps/reliefrescue/backend.cpp:154
 msgid "The selected device is read-only."
 msgstr "選択したデバイスは読み取り専用です。"
 
-#: userland/apps/reliefrescue/backend.cpp:148
+#: userland/apps/reliefrescue/backend.cpp:149
 msgid "The selected partition is unavailable."
 msgstr "選択したパーティションを利用できません。"
 
-#: userland/apps/reliefrescue/backend.cpp:273
+#: userland/apps/reliefrescue/backend.cpp:274
 msgid "This filesystem has no supported recovery checker."
 msgstr "このファイルシステムに対応する検査ツールがありません。"
 
-#: userland/apps/reliefrescue/backend.cpp:276
+#: userland/apps/reliefrescue/backend.cpp:284
 msgid "Unable to claim the unmounted partition."
 msgstr "マウントされていないパーティションを排他的に開けません。"
 
-#: userland/apps/reliefrescue/backend.cpp:221
+#: userland/apps/reliefrescue/backend.cpp:222
 msgid "Unable to create a private recovery directory."
 msgstr "専用の復旧用フォルダーを作成できません。"
 
-#: userland/apps/reliefrescue/backend.cpp:232
+#: userland/apps/reliefrescue/backend.cpp:233
 msgid "Unable to mount the selected partition."
 msgstr "選択したパーティションをマウントできません。"
 
-#: userland/apps/reliefrescue/backend.cpp:178
+#: userland/apps/reliefrescue/backend.cpp:179
 msgid "Unable to read active swap devices."
 msgstr "使用中のスワップデバイスを読み取れません。"
 
-#: userland/apps/reliefrescue/backend.cpp:261
+#: userland/apps/reliefrescue/backend.cpp:262
 msgid "Unable to read installed login accounts."
 msgstr "インストール済みシステムのログインアカウントを読み取れません。"
 
-#: userland/apps/reliefrescue/backend.cpp:156
+#: userland/apps/reliefrescue/backend.cpp:157
 msgid "Unable to read mounted filesystems."
 msgstr "マウント済みファイルシステムの情報を読み取れません。"
 
-#: userland/apps/reliefrescue/backend.cpp:76
+#: userland/apps/reliefrescue/backend.cpp:77
 msgid "Unable to read the block device inventory."
 msgstr "ブロックデバイスの一覧を読み取れません。"
 
@@ -397,15 +401,15 @@ msgstr "診断レポートを保存できません。"
 msgid "Unable to start the recovery helper."
 msgstr "復旧ヘルパーを起動できません。"
 
-#: userland/apps/reliefrescue/backend.cpp:361
+#: userland/apps/reliefrescue/backend.cpp:367
 msgid "Unable to synchronize the account database."
 msgstr "アカウントデータベースを同期できません。"
 
-#: userland/apps/reliefrescue/backend.cpp:176
+#: userland/apps/reliefrescue/backend.cpp:177
 msgid "Unmount this partition before continuing."
 msgstr "続行する前にこのパーティションをアンマウントしてください。"
 
-#: userland/apps/reliefrescue/backend.cpp:339
+#: userland/apps/reliefrescue/backend.cpp:345
 msgid "Use a nonempty password of at most 512 bytes without colon or line breaks."
 msgstr "空でない、512 バイト以内のパスワードを使用してください。コロンと改行は使用できません。"
 
