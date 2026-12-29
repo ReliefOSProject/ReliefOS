@@ -37,7 +37,6 @@ if [[ ${1-} == --desktop ]]; then
     if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
         exec /usr/bin/dbus-run-session -- "$0" --desktop
     fi
-    /usr/lib/reliefos/plymouth-ready
     /usr/bin/icewm-session &
     window_manager=$!
     /usr/bin/network-controller --tray &

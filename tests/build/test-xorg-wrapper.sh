@@ -23,7 +23,7 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 fail() { printf '%s\n' "$1" >&2; exit 1; }
 mkdir -p "$w/dev/dri" "$w/sys/class/drm/card0/device" "$w/etc/X11" \
-    "$w/usr/bin" "$w/usr/sbin" "$w/var/log"
+    "$w/usr/bin" "$w/usr/sbin" "$w/usr/lib/reliefos" "$w/var/log"
 printf 'tty1 input\n' > "$w/dev/tty1"
 # The wrapper only probes the node type. A private alias to /dev/null gives
 # an unprivileged test a real character device without using host DRM/mknod.
@@ -35,6 +35,7 @@ sed -e "s@/dev/@$w/dev/@g" -e "s@/sys/@$w/sys/@g" \
     -e "s@/etc/@$w/etc/@g" -e "s@/run/@$w/run/@g" \
     -e "s@/usr/@$w/usr/@g" -e "s@/var/@$w/var/@g" \
     "$src/system/xorg/xorg-tty-wrapper" > "$w/wrapper"
+install -m755 "$src/system/plymouth/plymouth-ready" "$w/usr/lib/reliefos/plymouth-ready"
 cat > "$w/usr/bin/Xorg" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$@" > "$XORG_CAPTURE"
@@ -78,11 +79,8 @@ expect_exact_argv() {
     printf '%s\n' "$@" > "$w/expected"
     cmp "$w/expected" "$w/argv" || fail 'Xorg arguments differ'
 }
-expect_argv() {
-    expect_exact_argv -background none "$@"
-}
 expect_defaults() {
-    expect_argv :0 vt1
+    expect_exact_argv :0 vt1
     [ ! -d "$w/run/X11" ] || fail 'fallback generated a hardware configuration'
 }
 
@@ -93,13 +91,13 @@ for backend in virtio svga; do
     esac
     run_wrapper "$backend hardware cursor configuration" :0 vt1
     config=$w/run/X11/xorg-$backend.conf
-    expect_argv -config "$config" :0 vt1
+    expect_exact_argv -config "$config" :0 vt1
     grep -Fq 'Option "SWcursor" "false"' "$config" || fail 'hardware cursor was not enabled'
     grep -Fq "Option \"PageFlip\" \"$flip\"" "$config" || fail 'unexpected page flip policy'
     [ ! -f "$w/fbset-argv" ] || fail 'DRM backend invoked fbset'
     for option in -config -configdir; do
         run_wrapper "$backend administrator $option override" :0 "$option" 'custom config path' vt1
-        expect_argv :0 "$option" 'custom config path' vt1
+        expect_exact_argv :0 "$option" 'custom config path' vt1
         [ ! -d "$w/run/X11" ] || fail 'administrator override generated a hardware configuration'
     done
 done
@@ -107,13 +105,13 @@ done
 set_pci 0x8086 0x1916
 run_wrapper 'HD 520 software rendering and DRM damage updates' :0 vt1
 config=$w/run/X11/xorg-intel-hd520.conf
-expect_argv -config "$config" :0 vt1
+expect_exact_argv -config "$config" :0 vt1
 grep -Fq 'Driver "modesetting"' "$config" || fail 'HD 520 did not select modesetting'
 grep -Fq 'Option "AccelMethod" "none"' "$config" || fail 'HD 520 attempted glamor'
 grep -Fq 'Option "SWcursor" "true"' "$config" || fail 'HD 520 disabled its software cursor'
 grep -Fq 'Option "PageFlip" "false"' "$config" || fail 'HD 520 enabled Xorg Present flips'
 run_wrapper 'HD 520 administrator config' :0 -config '/etc/X11/custom.conf' vt1
-expect_argv :0 -config '/etc/X11/custom.conf' vt1
+expect_exact_argv :0 -config '/etc/X11/custom.conf' vt1
 [ ! -d "$w/run/X11" ] || fail 'administrator override generated a hardware configuration'
 
 set_pci 0x1af4 0xffff
@@ -140,7 +138,7 @@ expect_defaults
 ln -s /dev/null "$w/dev/fb0"
 ln -s /dev/null "$w/dev/dri/card0"
 run_wrapper 'DRM takes precedence over framebuffer' :0 vt1
-expect_argv -config "$w/run/X11/xorg-virtio.conf" :0 vt1
+expect_exact_argv -config "$w/run/X11/xorg-virtio.conf" :0 vt1
 [ ! -f "$w/fbset-argv" ] || fail 'DRM backend invoked fbset with a framebuffer present'
 rm "$w/dev/dri/card0"
 for result in 0 1; do
@@ -159,14 +157,12 @@ log=$w/var/log/reliefos-xorg-console.log
 cmp "$w/expected" "$log" || fail 'Xorg did not use the VT input and console log'
 [ "$(stat -c '%a' "$log")" = 640 ] || fail 'wrong Xorg console log permissions'
 
-sh "$src/system/plymouth/plymouth-ready" || fail 'graphical session callback failed'
-printf '%s\n' --ping 'update --status=reliefos-graphical-session' deactivate Xorg \
-    --ping 'update --status=reliefos-graphical-session' 'quit --retain-splash' > "$w/expected"
+printf '%s\n' --ping 'update --status=reliefos-graphical-session' quit Xorg > "$w/expected"
 cmp "$w/expected" "$PLYMOUTH_TRACE" || fail 'unexpected Plymouth handoff sequence'
 
 scenario='graphical session without Plymouth'
 rm -f "$PLYMOUTH_TRACE"
-PLYMOUTH_PING_STATUS=1 sh "$src/system/plymouth/plymouth-ready" || fail 'callback requires a daemon'
+PLYMOUTH_PING_STATUS=1 sh "$w/usr/lib/reliefos/plymouth-ready" || fail 'callback requires a daemon'
 printf '%s\n' --ping > "$w/expected"
 cmp "$w/expected" "$PLYMOUTH_TRACE" || fail 'callback tried to update Plymouth without a daemon'
 printf 'PASS Xorg wrapper: display backends, administrator overrides, and Plymouth handoff\n'

@@ -420,7 +420,7 @@ int reliefos_boot_probe(const char *disk_path, const char *boot_dir, uint32_t *m
 }
 
 /** @brief Validate selected disk ownership and all planned paths before any publication. */
-int reliefos_boot_validate_target(const struct reliefos_boot_install_options *options)
+static int validate_target(const struct reliefos_boot_install_options *options, int repair)
 {
     if (!options_valid(options) || (options->install_bios && !options->disk_path)) return -EINVAL;
     int root = boot_open_directory(options->boot_dir);
@@ -448,7 +448,7 @@ int reliefos_boot_validate_target(const struct reliefos_boot_install_options *op
         if (!result) result = target_root_uuid(options, uuid);
     }
     uint32_t previous;
-    if (!result) result = reliefos_boot_probe(options->disk_path, options->boot_dir, &previous);
+    if (!result && !repair) result = reliefos_boot_probe(options->disk_path, options->boot_dir, &previous);
     if (!result) result = boot_walk_payload(options, root, 0);
     if (!result) {
         int file = boot_open_file(root, "reliefos/config/root.cfg");
@@ -472,6 +472,11 @@ int reliefos_boot_validate_target(const struct reliefos_boot_install_options *op
     return result;
 }
 
+int reliefos_boot_validate_target(const struct reliefos_boot_install_options *options)
+{
+    return validate_target(options, 0);
+}
+
 /**
  * @brief Execute one preflighted installation with the boot menu published last.
  * No global environment or locks are changed. The caller owns the target and
@@ -479,17 +484,23 @@ int reliefos_boot_validate_target(const struct reliefos_boot_install_options *op
  * place; they never report a failed GRUB invocation as a successful install.
  */
 static int install_at_root(const struct reliefos_boot_install_options *options,
-                           const char *installed_root, const char *esp, const char *release)
+                           const char *installed_root, const char *esp, const char *release, int repair)
 {
     int result = release ? reliefos_boot_validate_assets(options) : reliefos_boot_validate_payload(options);
-    if (!result) result = reliefos_boot_validate_target(options);
+    if (!result) result = validate_target(options, repair);
     struct reliefos_kernel_slot identity;
     if (!result) result = checked_root(options, installed_root, release, &identity);
     if (result) return result;
     uint32_t modes = 0;
     if (options->preserve_rollback) {
         result = reliefos_boot_probe(options->disk_path, options->boot_dir, &modes);
-        if (result) return result;
+        if (result && !repair) return result;
+        if (result) {
+            /* Broken loader state is expected during rescue. Keep the A/B
+             * slots, and publish fresh mode metadata after repairing GRUB. */
+            fprintf(stderr, "[boot-install] rebuilding damaged loader state (%d)\n", result);
+            result = 0;
+        }
     }
     int root = boot_open_directory(options->boot_dir);
     if (root < 0) return root;
@@ -519,7 +530,7 @@ static int install_at_root(const struct reliefos_boot_install_options *options,
         if (!result) result = boot_install_bios(&bios_options);
     }
     if (!result && options->install_uefi && esp)
-        result = boot_install_uefi(options, esp);
+        result = boot_install_uefi(options, esp, repair);
     if (!result && fsync(root) < 0) result = -errno;
     if (!result && options->disk_path) {
         char uuid[37], config[116];
@@ -543,30 +554,38 @@ static int install_at_root(const struct reliefos_boot_install_options *options,
 
 int reliefos_boot_install_at_root(const struct reliefos_boot_install_options *options, const char *root)
 {
-    return install_at_root(options, root, NULL, NULL);
+    return install_at_root(options, root, NULL, NULL, 0);
 }
 
 /** @brief Verify the ESP instance before publishing the selected root kernel. */
 static int install_instance(const struct reliefos_boot_install_options *options, const char *root,
-                            const char *esp, const char *release)
+                            const char *esp, const char *release, int repair)
 {
     if (!esp || esp[0] != '/' || !options || !options->root_partuuid) return -EINVAL;
     int result = boot_validate_instance(options, esp);
     if (result) return result;
-    return install_at_root(options, root, esp, release);
+    return install_at_root(options, root, esp, release, repair);
 }
 
 int reliefos_boot_install_instance_at_root(const struct reliefos_boot_install_options *options,
                                          const char *root, const char *esp)
 {
-    return install_instance(options, root, esp, NULL);
+    return install_instance(options, root, esp, NULL, 0);
 }
 
 int reliefos_boot_install_instance_release(const struct reliefos_boot_install_options *options,
                                         const char *root, const char *esp, const char *release)
 {
     if (!release || !*release) return -EINVAL;
-    return install_instance(options, root, esp, release);
+    return install_instance(options, root, esp, release, 0);
+}
+
+int reliefos_boot_repair_instance_release(const struct reliefos_boot_install_options *options,
+                                         const char *root, const char *esp, const char *release)
+{
+    if (!options || !options->preserve_rollback || (!options->install_bios && !options->install_uefi) ||
+        !release || !*release) return -EINVAL;
+    return install_instance(options, root, esp, release, 1);
 }
 
 int reliefos_boot_install(const struct reliefos_boot_install_options *options)

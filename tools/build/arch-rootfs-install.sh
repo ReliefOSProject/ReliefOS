@@ -169,7 +169,9 @@ done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
     "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse pv plymouth reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-reliefdriver ladybird shared-mime-info
-    for file in usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
+    "${pacman[@]}" -Q reliefos-reliefrescue
+    for file in usr/bin/reliefrescue usr/bin/e2fsck usr/bin/fsck.fat usr/bin/chpasswd usr/bin/pkexec \
+        usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
         usr/bin/squashfuse_ll usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/bin/network-controller usr/libexec/reliefos/network-configuration \
         usr/bin/reliefdriver usr/bin/sudo usr/libexec/reliefos/reliefdriver-askpass \
@@ -181,6 +183,7 @@ if [[ $desktop == installer ]]; then
     [[ $(readlink -- "$root/usr/bin/ladybird") == /opt/ladybird/bin/ladybird ]] ||
         fail 'unexpected installer Ladybird executable link'
     for file in usr/share/applications/taskmgr.desktop usr/share/applications/reliefshare.desktop usr/share/applications/fileman.desktop usr/share/applications/reliefdriver.desktop usr/share/applications/org.ladybird.Ladybird.desktop \
+        usr/share/applications/reliefrescue.desktop usr/share/polkit-1/actions/org.reliefos.rescue.policy \
         usr/share/mime/mime.cache; do
         [[ -s $root/$file ]] || fail "missing installer desktop integration: $file"
     done

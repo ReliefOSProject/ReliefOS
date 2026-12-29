@@ -20,6 +20,7 @@ test-reliefcapture-x11.sh
 test-reliefdiagram.sh
 test-reliefdiagram-ownership.sh
 test-reliefdriver.sh
+test-reliefrescue.sh
 test-reliefexcel.sh
 test-reliefmail.sh
 test-reliefmail-detail-widget.sh

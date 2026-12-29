@@ -175,18 +175,20 @@ Plymouth 根据启动耗时估算阶段内的进度，切换根目录、启动�
 配套内核提供 framebuffer 的 sysfs 设备身份，并保持重复 ``KDSETMODE`` 调用的幂等性。
 服务使用官方 ``--no-boot-log`` 选项，启动日志保存在 journal 中。
 
-图形启动时，Xorg 启动器通过官方 ``plymouth deactivate`` 释放显示设备并保留最后一帧，
-通过 ``-background none`` 交接到 Xorg。XDM 的 setup 回调或安装器的 xinit 客户端
-在 Xorg 就绪后执行 ``plymouth quit --retain-splash``。Xorg 的标准输入保持连接 tty1，
+已安装系统如果有 ``/dev/fb0`` 且没有 DRM 显卡设备，启动脚本短暂等待该设备的
+udev 事件处理完成，让 Plymouth 用正确的设备路径绘制主题。有 DRM 显卡设备时
+使用 Plymouth 的常规设备发现。
+
+图形启动时，启动器在 Xorg 接管 tty1 之前执行 ``plymouth quit``，让 Plymouth
+停止绘制并释放显示设备。Xorg 使用自己的根窗口背景，标准输入保持连接 tty1，
 标准输出和错误写入 ``/var/log/reliefos-xorg-console.log``，服务器完整日志位于
-``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器退出 Plymouth 并恢复文本安装界面，
-XDM 停止时也会清理仍在运行的 Plymouth。
+``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器恢复文本安装界面。
 
 安装介质的图形入口在 initramfs 中使用引导 framebuffer 显示动画，随后查找介质并解包启动文件。
 早期环境通过标准 ``/etc/initrd-release`` 标识身份，Plymouth 根据该标记保留跨根目录切换的进程，
 并通过官方 ``update-root-fs`` 命令交接到实际运行根。
 发行版主题配置写入 ``/run/plymouth/plymouthd.defaults`` 并随挂载一起交接，供后续关机和重启使用。
-动画在切换到 systemd 后继续显示，直到 Xorg 就绪。若早期 framebuffer 不可用，
+动画在切换到 systemd 后继续显示，直到 Xorg 接管显示设备。若早期 framebuffer 不可用，
 systemd 会在切换根目录后尝试启动 Plymouth。
 文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
 在启动画面中按 Esc 可切换到启动详情。也可在 GRUB 的启动项内添加

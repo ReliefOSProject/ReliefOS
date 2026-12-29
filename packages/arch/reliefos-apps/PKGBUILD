@@ -35,7 +35,7 @@ package_reliefos-xj380layer() {
     url='https://github.com/ReliefOSProject/XJ380Layer'
     license=('Apache-2.0' 'ISC' 'MIT' 'LicenseRef-XJ380-Bundle')
     depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'sqlite' 'cairo' 'pango' 'fontconfig' 'gdk-pixbuf2'
-             'glib2' 'json-c' 'alsa-lib' 'librsvg' 'libpng')
+             'glib2' 'json-c' 'alsa-lib' 'librsvg' 'libpng' 'noto-fonts-cjk')
     make -C "$RELIEFOS_SOURCE_ROOT/third_party/xj380layer" O="$BUILDDIR/xj380layer" DESTDIR="$pkgdir" install
 }
 
@@ -122,6 +122,14 @@ package_reliefos-installer() {
         "$pkgdir/usr/libexec/reliefos/arch-applications.list"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-systemd-stamps.sh" \
         "$pkgdir/usr/libexec/reliefos/arch-systemd-stamps"
+}
+
+package_reliefos-reliefrescue() {
+    pkgdesc='ReliefOS installer-only system recovery utility'
+    depends+=('glib2' 'json-c' 'polkit' 'util-linux' 'e2fsprogs' 'dosfstools' 'shadow' 'systemd' 'grub')
+    install_app reliefrescue
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefrescue/org.reliefos.rescue.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.rescue.policy"
 }
 
 package_reliefos-packages() {

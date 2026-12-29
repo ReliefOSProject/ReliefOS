@@ -102,7 +102,7 @@ int boot_validate_instance(const struct reliefos_boot_install_options *options, 
     return result;
 }
 
-int boot_install_uefi(const struct reliefos_boot_install_options *options, const char *esp)
+int boot_install_uefi(const struct reliefos_boot_install_options *options, const char *esp, int repair)
 {
     if (!instance_uuid(options->root_partuuid)) return -EINVAL;
     int root = boot_open_directory(esp), instance = boot_open_directory(options->boot_dir);
@@ -144,6 +144,13 @@ int boot_install_uefi(const struct reliefos_boot_install_options *options, const
     // An existing sibling config without an executable is still foreign data.
     int sibling = boot_open_file(root, "EFI/BOOT/grub.cfg");
     int can_create = fallback_missing && sibling == -ENOENT;
+    if (repair && fallback_missing && sibling >= 0) {
+        /* A surviving, exact instance configuration identifies a missing
+         * fallback without claiming an executable owned by another loader. */
+        char existing[512];
+        can_create = !read_record(root, "EFI/BOOT/grub.cfg", existing, (size_t)n) &&
+            !memcmp(existing, config, (size_t)n);
+    }
     if (sibling >= 0) close(sibling);
     if (!result && (can_create || owned)) {
         result = boot_publish_record(options, root, "EFI/BOOT/grub.cfg", config, (size_t)n);

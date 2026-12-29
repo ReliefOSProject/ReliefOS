@@ -16,6 +16,7 @@ fi
 
 umask 027
 exec <"$tty" >/var/log/reliefos-xorg-console.log 2>&1
+/usr/lib/reliefos/plymouth-ready
 if test ! -c /dev/dri/card0 && test -c /dev/fb0 && command -v fbset >/dev/null; then
     fbset -fb /dev/fb0 -depth 32 || :
 fi
@@ -23,11 +24,9 @@ fi
 # The HD 520 modesetting driver uses software rendering with DRM damage
 # updates. An explicitly selected administrator configuration wins.
 explicit_config=false
-explicit_background=false
 for argument do
     case "$argument" in
         -config|-configdir) explicit_config=true ;;
-        -background) explicit_background=true ;;
     esac
 done
 backend= cursor= pageflip= device_options=
@@ -66,14 +65,5 @@ if test -n "$backend"; then
         rm -f "$temporary"
         exit 1
     fi
-fi
-if test "$explicit_background" = false; then
-    set -- -background none "$@"
-fi
-# Release DRM/fbdev ownership while retaining the last frame for Xorg.
-# The display manager or xinit client quits Plymouth once Xorg is ready.
-if command -v plymouth >/dev/null 2>&1 && plymouth --ping; then
-    plymouth update --status=reliefos-graphical-session || :
-    plymouth deactivate || :
 fi
 exec /usr/bin/Xorg "$@"

@@ -8,6 +8,7 @@ fileman                 reliefos-fileman                     desktop
 reliefhello             reliefos-hello                       desktop
 imageview               reliefos-imageview                   desktop
 installer               reliefos-installer                   installer
+reliefrescue            reliefos-reliefrescue                installer
 linuxuname              reliefos-linuxuname                  desktop                glibc
 leonmmcoset             reliefos-leonmmcoset                 optional
 matrix                  reliefos-matrix                      optional               glibc
