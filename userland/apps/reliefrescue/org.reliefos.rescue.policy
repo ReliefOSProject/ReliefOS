@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>ReliefOS Project</vendor>
+  <action id="org.reliefos.rescue.recover">
+    <description>Recover an installed ReliefOS system</description>
+    <description xml:lang="zh_CN">救援已安装的 ReliefOS 系统</description>
+    <description xml:lang="ja">インストール済みの ReliefOS を復旧する</description>
+    <message>Administrator authentication is required for system recovery.</message>
+    <message xml:lang="zh_CN">系统救援需要管理员身份验证。</message>
+    <message xml:lang="ja">システムの復旧には管理者認証が必要です。</message>
+    <defaults><allow_any>auth_admin</allow_any><allow_inactive>auth_admin</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/bin/reliefrescue</annotate>
+  </action>
+</policyconfig>

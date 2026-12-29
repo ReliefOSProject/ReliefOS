@@ -19,6 +19,7 @@
    ipv6
    kernel-modules
    reliefdriver
+   reliefrescue
    usb
    service-controller
    accounts

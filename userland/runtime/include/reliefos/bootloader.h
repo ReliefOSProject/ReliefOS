@@ -57,6 +57,12 @@ int reliefos_boot_install_instance_at_root(const struct reliefos_boot_install_op
  */
 int reliefos_boot_install_instance_release(const struct reliefos_boot_install_options *options,
                                         const char *root, const char *esp, const char *release);
+/** @brief Restore selected GRUB loaders using the installed package and retained slots.
+ * Damaged mode records or missing loader files are permitted. The caller
+ * selects the modes to restore and must set preserve_rollback.
+ */
+int reliefos_boot_repair_instance_release(const struct reliefos_boot_install_options *options,
+                                         const char *root, const char *esp, const char *release);
 /** @brief Create/open a UUID-named instance below a held physical ESP, rejecting links.
  * @param esp Absolute physical ESP. @param uuid Canonical root PARTUUID.
  * @param path Output absolute directory. @param capacity Output size.

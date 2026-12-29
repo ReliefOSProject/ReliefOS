@@ -1,0 +1,422 @@
+# Japanese (Japan) translations for ReliefOS.
+# Copyright (C) 2026 ReliefOS Project
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-29 14:36+0000\n"
+"PO-Revision-Date: 2026-12-29 00:00+0000\n"
+"Last-Translator: ReliefOS NLS\n"
+"Language: ja_JP\n"
+"Language-Team: ja_JP <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.8.0\n"
+
+#: userland/apps/reliefrescue/main.cpp:294
+msgid "Account"
+msgstr "アカウント"
+
+#: userland/apps/reliefrescue/main.cpp:293
+msgid "Account password"
+msgstr "アカウントのパスワード"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr "お気に入りに追加"
+
+#: userland/apps/reliefrescue/backend.cpp:433
+msgid "Administrator authorization is required."
+msgstr "管理者の認証が必要です。"
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr "すべてのファイル (*)"
+
+#: userland/apps/reliefrescue/backend.cpp:447
+msgid "Another recovery operation is running."
+msgstr "別の復旧操作が実行中です。"
+
+#: userland/apps/reliefrescue/main.cpp:30
+msgid "Bootloader"
+msgstr "ブートローダー"
+
+#: userland/apps/reliefrescue/backend.cpp:391
+msgid "Bootloader repair failed. See the operation details."
+msgstr "ブートローダーの修復に失敗しました。操作の詳細を確認してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:393
+msgid "Bootloader repaired using the installed kernel bundle."
+msgstr "インストール済みカーネルを使用してブートローダーを修復しました。"
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr "キャンセル"
+
+#: userland/apps/reliefrescue/main.cpp:287
+msgid ""
+"Check an unmounted ext2/ext3/ext4 or FAT filesystem. Repair applies corrections that the official"
+" checker can handle automatically."
+msgstr "マウントされていない ext2/ext3/ext4 または FAT を検査します。修復では公式ツールが自動修正できるエラーを処理します。"
+
+#: userland/apps/reliefrescue/main.cpp:290
+msgid "Check filesystem"
+msgstr "ファイルシステムを検査"
+
+#: userland/apps/reliefrescue/main.cpp:254
+msgid "Choose a new file in a writable directory."
+msgstr "書き込み可能なフォルダーで新しいファイル名を選択してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:376
+msgid "Choose an EFI system partition on the same disk as the installed root."
+msgstr "ルートパーティションと同じディスクの EFI システムパーティションを選択してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:453
+msgid "Choose the installed system or a filesystem to recover."
+msgstr "復旧するインストール済みシステムまたはファイルシステムを選択してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:214
+msgid "Cleanup failed. The recovery mount is still active."
+msgstr "後処理に失敗しました。復旧用のマウントが残っています。"
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr "閉じる"
+
+#: userland/apps/reliefrescue/main.cpp:250
+msgid "Collect a diagnostic report first."
+msgstr "先に診断レポートを収集してください。"
+
+#: userland/apps/reliefrescue/main.cpp:304
+msgid ""
+"Collect device information and kernel logs from the live session. After inspecting a system, its "
+"stored kernel journal is included when available. Save the report to a mounted drive or share it "
+"with ReliefShare."
+msgstr "ライブ環境のデバイス情報とカーネルログを収集します。システムを調査すると、保存済みのカーネルログも取得します。マウント済みドライブに保存するか、ReliefShare で共有できます。"
+
+#: userland/apps/reliefrescue/main.cpp:306
+msgid "Collect diagnostic report"
+msgstr "診断レポートを収集"
+
+#: userland/apps/reliefrescue/main.cpp:296
+msgid "Confirm password"
+msgstr "パスワードの確認"
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr "画像をデコードできません"
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr "新しいフォルダーを作成"
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr "カスタムフィルター"
+
+#: userland/apps/reliefrescue/backend.cpp:424
+msgid "Diagnostic report collected. Save it to keep a copy."
+msgstr "診断レポートを収集しました。ファイルに保存してください。"
+
+#: userland/apps/reliefrescue/main.cpp:268
+msgid "Diagnostic report saved."
+msgstr "診断レポートを保存しました。"
+
+#: userland/apps/reliefrescue/main.cpp:302
+msgid "Diagnostics"
+msgstr "診断"
+
+#: userland/apps/reliefrescue/backend.cpp:187
+msgid "Disable swap on this partition before continuing."
+msgstr "続行する前にこのパーティションのスワップを無効にしてください。"
+
+#: userland/apps/reliefrescue/main.cpp:32
+msgid "EFI system partition"
+msgstr "EFI システムパーティション"
+
+#: userland/apps/reliefrescue/main.cpp:220
+msgid "Enter matching, nonempty passwords without colon or line breaks (maximum 512 bytes)."
+msgstr "同じパスワードを二度入力してください。空欄、コロン、改行は使用できません（最大 512 バイト）。"
+
+#: userland/apps/reliefrescue/main.cpp:147
+msgid "Error code"
+msgstr "エラーコード"
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr "お気に入り"
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr "ファイルシステム"
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr "ファイル名:"
+
+#: userland/apps/reliefrescue/backend.cpp:292
+msgid "Filesystem check completed."
+msgstr "ファイルシステムの検査が完了しました。"
+
+#: userland/apps/reliefrescue/backend.cpp:291
+msgid "Filesystem corrected. Reboot before using this partition."
+msgstr "ファイルシステムを修正しました。このパーティションを使用する前に再起動してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:292
+msgid "Filesystem repair completed."
+msgstr "ファイルシステムの修復が完了しました。"
+
+#: userland/apps/reliefrescue/main.cpp:285
+msgid "Filesystems"
+msgstr "ファイルシステム"
+
+#: userland/apps/reliefrescue/main.cpp:33
+msgid "Firmware mode"
+msgstr "ファームウェア方式"
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr "入力が長すぎます"
+
+#: userland/apps/reliefrescue/main.cpp:28
+msgid "Inspect"
+msgstr "システムを調査"
+
+#: userland/apps/reliefrescue/main.cpp:212
+msgid "Inspect the installed system first."
+msgstr "先にインストール済みシステムを調査してください。"
+
+#: userland/apps/reliefrescue/main.cpp:27
+msgid "Installed system"
+msgstr "インストール済みシステム"
+
+#: userland/apps/reliefrescue/backend.cpp:484
+msgid "Installed system inspected. Select a recovery operation."
+msgstr "システムの調査が完了しました。復旧操作を選択してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:437
+msgid "Invalid recovery request."
+msgstr "無効な復旧要求です。"
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr "お気に入りの管理"
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr "新しいフォルダーを作成しますか?"
+
+#: userland/apps/reliefrescue/main.cpp:295
+msgid "New password"
+msgstr "新しいパスワード"
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr "いいえ"
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr "確認"
+
+#: userland/apps/reliefrescue/main.cpp:289
+msgid "Partition"
+msgstr "パーティション"
+
+#: userland/apps/reliefrescue/backend.cpp:356
+msgid "Password reset failed."
+msgstr "パスワードの再設定に失敗しました。"
+
+#: userland/apps/reliefrescue/backend.cpp:367
+msgid "Password updated."
+msgstr "パスワードを更新しました。"
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr "既存のファイルを選択してください。"
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr "プレビュー"
+
+#: userland/apps/reliefrescue/main.cpp:316
+msgid "Reading available partitions…"
+msgstr "利用可能なパーティションを読み込み中…"
+
+#: userland/apps/reliefrescue/main.cpp:167
+msgid "Recovery helper failed or authorization was cancelled."
+msgstr "復旧ヘルパーに失敗したか、認証がキャンセルされました。"
+
+#: userland/apps/reliefrescue/main.cpp:204
+msgid "Recovery operation in progress. Keep the device connected."
+msgstr "復旧処理中です。デバイスを接続したままにしてください。"
+
+#: userland/apps/reliefrescue/main.cpp:26
+msgid "Refresh"
+msgstr "更新"
+
+#: userland/apps/reliefrescue/main.cpp:244
+#, python-format
+msgid "Repair %s? The filesystem checker will write corrections to this partition."
+msgstr "%s を修復しますか？ファイルシステムの修正をこのパーティションに書き込みます。"
+
+#: userland/apps/reliefrescue/main.cpp:236
+#, python-format
+msgid "Repair boot files on %s for %s? BIOS mode also writes the bootloader to %s."
+msgstr "%s 上に %s の起動ファイルを修復しますか？BIOS 方式ではディスク %s にもブートローダーを書き込みます。"
+
+#: userland/apps/reliefrescue/main.cpp:34
+msgid "Repair bootloader"
+msgstr "ブートローダーを修復"
+
+#: userland/apps/reliefrescue/main.cpp:245
+msgid "Repair filesystem"
+msgstr "ファイルシステムを修復"
+
+#: userland/apps/reliefrescue/main.cpp:223
+msgid "Reset password"
+msgstr "パスワードを再設定"
+
+#: userland/apps/reliefrescue/main.cpp:223
+#, python-format
+msgid "Reset the password for %s on %s?"
+msgstr "%s（%s）のパスワードを再設定しますか？"
+
+#: userland/apps/reliefrescue/main.cpp:31
+msgid ""
+"Restore GRUB with the installed kernel and initramfs. Select the EFI system partition and "
+"firmware mode."
+msgstr "インストール済みカーネルと initramfs で GRUB を復元します。EFI システムパーティションと起動方式を選択してください。"
+
+#: userland/apps/reliefrescue/main.cpp:25
+msgid "Root partition"
+msgstr "ルートパーティション"
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr "保存"
+
+#: userland/apps/reliefrescue/main.cpp:251
+msgid "Save diagnostic report"
+msgstr "診断レポートを保存"
+
+#: userland/apps/reliefrescue/backend.cpp:377
+msgid "Select a boot mode."
+msgstr "起動方式を選択してください。"
+
+#: userland/apps/reliefrescue/main.cpp:243
+msgid "Select a filesystem partition."
+msgstr "ファイルシステムのパーティションを選択してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:254
+msgid "Select an installed ReliefOS root partition."
+msgstr "ReliefOS がインストールされたルートパーティションを選択してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:327
+msgid "Select an installed login account."
+msgstr "インストール済みシステムのログインアカウントを選択してください。"
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr "隠しファイルを表示"
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr "表示:"
+
+#: userland/apps/reliefrescue/backend.cpp:436
+msgid "Start ReliefRescue from the installer environment."
+msgstr "インストーラー環境から ReliefRescue を起動してください。"
+
+#: userland/apps/reliefrescue/backend.cpp:290
+msgid "The filesystem checker reported remaining errors."
+msgstr "ファイルシステムの検査でエラーが残っています。"
+
+#: userland/apps/reliefrescue/backend.cpp:329
+msgid "The installed account database is unsafe or incomplete."
+msgstr "アカウントデータベースが安全でないか、不完全です。"
+
+#: userland/apps/reliefrescue/backend.cpp:374
+msgid "The installed kernel release record is invalid."
+msgstr "インストール済みカーネルのバージョン記録が無効です。"
+
+#: userland/apps/reliefrescue/backend.cpp:175
+msgid "The live system or installation medium uses this disk."
+msgstr "ライブシステムまたはインストールメディアがこのディスクを使用しています。"
+
+#: userland/apps/reliefrescue/backend.cpp:153
+msgid "The selected device is read-only."
+msgstr "選択したデバイスは読み取り専用です。"
+
+#: userland/apps/reliefrescue/backend.cpp:148
+msgid "The selected partition is unavailable."
+msgstr "選択したパーティションを利用できません。"
+
+#: userland/apps/reliefrescue/backend.cpp:273
+msgid "This filesystem has no supported recovery checker."
+msgstr "このファイルシステムに対応する検査ツールがありません。"
+
+#: userland/apps/reliefrescue/backend.cpp:276
+msgid "Unable to claim the unmounted partition."
+msgstr "マウントされていないパーティションを排他的に開けません。"
+
+#: userland/apps/reliefrescue/backend.cpp:221
+msgid "Unable to create a private recovery directory."
+msgstr "専用の復旧用フォルダーを作成できません。"
+
+#: userland/apps/reliefrescue/backend.cpp:232
+msgid "Unable to mount the selected partition."
+msgstr "選択したパーティションをマウントできません。"
+
+#: userland/apps/reliefrescue/backend.cpp:178
+msgid "Unable to read active swap devices."
+msgstr "使用中のスワップデバイスを読み取れません。"
+
+#: userland/apps/reliefrescue/backend.cpp:261
+msgid "Unable to read installed login accounts."
+msgstr "インストール済みシステムのログインアカウントを読み取れません。"
+
+#: userland/apps/reliefrescue/backend.cpp:156
+msgid "Unable to read mounted filesystems."
+msgstr "マウント済みファイルシステムの情報を読み取れません。"
+
+#: userland/apps/reliefrescue/backend.cpp:76
+msgid "Unable to read the block device inventory."
+msgstr "ブロックデバイスの一覧を読み取れません。"
+
+#: userland/apps/reliefrescue/main.cpp:267
+msgid "Unable to save the diagnostic report."
+msgstr "診断レポートを保存できません。"
+
+#: userland/apps/reliefrescue/main.cpp:194
+msgid "Unable to start the recovery helper."
+msgstr "復旧ヘルパーを起動できません。"
+
+#: userland/apps/reliefrescue/backend.cpp:361
+msgid "Unable to synchronize the account database."
+msgstr "アカウントデータベースを同期できません。"
+
+#: userland/apps/reliefrescue/backend.cpp:176
+msgid "Unmount this partition before continuing."
+msgstr "続行する前にこのパーティションをアンマウントしてください。"
+
+#: userland/apps/reliefrescue/backend.cpp:339
+msgid "Use a nonempty password of at most 512 bytes without colon or line breaks."
+msgstr "空でない、512 バイト以内のパスワードを使用してください。コロンと改行は使用できません。"
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr "はい"
+
+#: userland/apps/reliefrescue/main.cpp:114
+msgid "mounted"
+msgstr "マウント済み"
+
+#: userland/apps/reliefrescue/main.cpp:115
+msgid "read-only"
+msgstr "読み取り専用"

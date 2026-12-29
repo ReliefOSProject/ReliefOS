@@ -124,6 +124,14 @@ package_reliefos-installer() {
         "$pkgdir/usr/libexec/reliefos/arch-systemd-stamps"
 }
 
+package_reliefos-reliefrescue() {
+    pkgdesc='ReliefOS installer-only system recovery utility'
+    depends+=('glib2' 'json-c' 'polkit' 'util-linux' 'e2fsprogs' 'dosfstools' 'shadow' 'systemd' 'grub')
+    install_app reliefrescue
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefrescue/org.reliefos.rescue.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.rescue.policy"
+}
+
 package_reliefos-packages() {
     pkgdesc='ReliefOS graphical package manager'
     depends+=('pacman' 'libalpm.so' 'polkit' 'polkit-gnome' 'openssl' 'ca-certificates-utils')
