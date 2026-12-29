@@ -22,7 +22,6 @@ class InstallerMediaTests(unittest.TestCase):
                 source = SESSION.read_text()
                 for executable in ("icewm-session", "network-controller", "installer"):
                     source = source.replace("/usr/bin/" + executable, str(work / executable))
-                source = source.replace("/usr/lib/reliefos/plymouth-ready", "/usr/bin/true")
                 entry = work / "session"
                 entry.write_text(source)
                 entry.chmod(0o755)
@@ -432,7 +431,6 @@ exit 98
             source = SESSION.read_text()
             source = source.replace("/usr/bin/icewm-session &", "sleep 30 &")
             source = source.replace("/usr/bin/installer --graphical", shlex.quote(str(installer)))
-            source = source.replace("/usr/lib/reliefos/plymouth-ready", "/usr/bin/true")
             session.write_text(source)
             session.chmod(0o755)
             environment = dict(os.environ)
@@ -564,6 +562,11 @@ systemctl() {
             ready = root / "usr/lib/reliefos/plymouth-ready"
             self.assertEqual(ready.read_bytes(), (ROOT / "system/plymouth/plymouth-ready").read_bytes())
             self.assertTrue(os.access(ready, os.X_OK))
+            launcher = root / "usr/lib/reliefos/plymouth-start"
+            self.assertEqual(launcher.read_bytes(), (ROOT / "system/plymouth/plymouth-start").read_bytes())
+            self.assertTrue(os.access(launcher, os.X_OK))
+            self.assertIn("/usr/lib/reliefos/plymouth-start",
+                          (ROOT / "system/plymouth/dracut.conf").read_text())
             units = root / "usr/lib/systemd/system"
             for unit, mode in (("start", "boot"), ("halt", "shutdown"),
                                ("poweroff", "shutdown"), ("kexec", "shutdown"),
@@ -577,8 +580,49 @@ systemctl() {
                 self.assertNotIn("@MODE@", config)
                 if unit == "start":
                     self.assertIn("ConditionPathExists=!/run/reliefos-plymouth-handoff", config)
+                    self.assertIn("ExecStart=/usr/lib/reliefos/plymouth-start", config)
                     self.assertIn("--subsystem-match=graphics --subsystem-match=drm", config)
                     self.assertNotIn("--settle", config)
+
+    def test_plymouth_boot_waits_for_fbdev_udev_only_when_no_drm_card_exists(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fbdev = root / "fb0"
+            graphics = root / "graphics"
+            graphics.mkdir()
+            (graphics / "dev").write_text("29:0\n")
+            drm = root / "drm"
+            drm.mkdir()
+            daemon = root / "plymouthd"
+            daemon.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+            daemon.chmod(0o755)
+            deadline = root / "timeout"
+            deadline.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit \"${UDEV_STATUS:-0}\"\n")
+            deadline.chmod(0o755)
+            source = (ROOT / "system/plymouth/plymouth-start").read_text()
+            for guest, host in (("/dev/fb0", fbdev), ("/sys/class/drm", drm),
+                                ("/sys/class/graphics/fb0", graphics), ("/usr/bin/timeout", deadline),
+                                ("/usr/bin/plymouthd", daemon)):
+                source = source.replace(guest, str(host))
+
+            def launch(udev_status="0"):
+                return subprocess.run(["sh", "-c", source, "test", "--mode=boot"],
+                                      capture_output=True, text=True, check=True,
+                                      env={**os.environ, "UDEV_STATUS": udev_status})
+
+            self.assertEqual(launch().stdout.splitlines(), ["--mode=boot"])
+            fbdev.symlink_to("/dev/null")
+            (drm / "card0-HDMI-A-1").mkdir()
+            expected = ["-k", "1s", "3s", "/usr/bin/udevadm", "trigger", "--action=add",
+                        "--settle", str(graphics), "--mode=boot"]
+            self.assertEqual(launch().stdout.splitlines(), expected)
+            failed = launch("124")
+            self.assertEqual(failed.stdout.splitlines(), expected)
+            self.assertIn("framebuffer udev event did not settle", failed.stderr)
+            card = drm / "card1"
+            card.mkdir()
+            (card / "dev").write_text("226:1\n")
+            self.assertEqual(launch().stdout.splitlines(), ["--mode=boot"])
 
     def test_default_iso_build_includes_root_shell_requirements(self):
         build = (ROOT / "tools/build/arch-installer-build.sh").read_text()

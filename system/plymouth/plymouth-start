@@ -1,0 +1,20 @@
+#!/bin/sh
+# Let Plymouth discover fbdev with its own device path. In automatic
+# discovery without udev a failed DRM probe can pass its path to fbdev.
+set -eu
+
+framebuffer=/sys/class/graphics/fb0
+if [ -c /dev/fb0 ] && [ -r "$framebuffer/dev" ]; then
+    for card in /sys/class/drm/card*; do
+        # Connector entries do not have a device number.
+        if [ -r "$card/dev" ]; then
+            exec /usr/bin/plymouthd "$@"
+        fi
+    done
+    # Wait for this device alone so Plymouth can use the explicit /dev/fb0
+    # devnode on its first enumeration. Keep its normal fallback on failure.
+    if ! /usr/bin/timeout -k 1s 3s /usr/bin/udevadm trigger --action=add --settle "$framebuffer"; then
+        printf '%s\n' 'reliefos: framebuffer udev event did not settle before Plymouth startup' >&2
+    fi
+fi
+exec /usr/bin/plymouthd "$@"

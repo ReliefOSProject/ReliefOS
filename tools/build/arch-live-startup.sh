@@ -25,7 +25,7 @@ chroot "$root" /usr/bin/bash -e -c '
         /usr/lib/plymouth/*.so /usr/lib/plymouth/renderers/*.so \
         /usr/lib/Xorg /usr/lib/xorg/modules/*/*.so /usr/lib/xorg/modules/*.so \
         /usr/bin/{bash,kmod,mount,umount,mountpoint,blkid,lsblk,findmnt,dmesg} \
-        /usr/bin/{cat,chmod,cmp,cp,cut,head,install,ln,ls,mkdir,mv,readlink,realpath,rm,sleep,tail} \
+        /usr/bin/{cat,chmod,cmp,cp,cut,head,install,ln,ls,mkdir,mv,readlink,realpath,rm,sleep,tail,timeout} \
         /usr/bin/{awk,find,grep,sed,agetty,login,sulogin,udevadm,systemctl,journalctl,systemd-tmpfiles,systemd-sysusers,ldconfig} \
         /usr/bin/{dbus-broker-launch,dbus-broker,dbus-run-session,dbus-daemon} \
         /usr/bin/{st,xinit,xauth,xkbcomp,icewm,icewm-session,icewmbg,icewmhint,plymouth,plymouthd} \
