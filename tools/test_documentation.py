@@ -147,7 +147,7 @@ def check_tree(directory, manuals, portal=False):
                        if path.is_relative_to(destination)), site)
         portal_page = portal and family == site
         if portal_page:
-            assets = ("assets/bootstrap.min.css", "assets/interface.js")
+            assets = ("assets/bootstrap.min.css", "assets/bootstrap.min.js", "assets/interface.js")
         else:
             assets = ("_static/manual.css", "_static/interface.css", "_static/interface.js")
         for asset in assets:

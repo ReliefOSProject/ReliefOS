@@ -193,6 +193,11 @@
 
     /** Install controls after the static document is ready. */
     function enhancePage() {
+        const toggle = document.querySelector(".navbar-toggler");
+        if (useBootstrap && window.bootstrap && toggle) {
+            document.getElementById(toggle.getAttribute("aria-controls")).classList.add("collapse");
+            toggle.hidden = false;
+        }
         enhanceNavigation();
         enhanceCopying();
         for (const link of document.querySelectorAll(".page-toc a")) {

@@ -96,6 +96,7 @@ site_install_assets() (
     source=$1 destination=$2
     mkdir -p "$destination"
     cp "$source/resources/pages/vendor/bootstrap/bootstrap.min.css" \
+        "$source/resources/pages/vendor/bootstrap/bootstrap.min.js" \
         "$source/Documentation/_static/interface.js" \
         "$source/logo.png" "$destination/"
     cp "$source/resources/pages/vendor/bootstrap/LICENSE" "$destination/bootstrap.LICENSE.txt"
@@ -116,6 +117,7 @@ site_page_begin() {
 <title>$(printf '%s' "$2" | site_html_escape)</title>
 <link rel="icon" href="$(site_asset_href logo.png)" type="image/png">
 <link rel="stylesheet" href="$(site_asset_href bootstrap.min.css)">
+<script src="$(site_asset_href bootstrap.min.js)" defer></script>
 <script src="$(site_asset_href interface.js)"></script>
 HEAD
     for site_alternate in zh-CN en ja; do
@@ -134,13 +136,17 @@ HEAD
 </head>
 <body class="bg-body-tertiary d-flex flex-column min-vh-100">
 <a class="visually-hidden-focusable position-absolute top-0 start-0 z-3 btn btn-primary" href="#main-content">$(site_text skip_to_content)</a>
-<header class="bg-body border-bottom">
-<div class="container-xl d-flex flex-wrap align-items-center gap-3 py-3">
-<a class="d-inline-flex align-items-center gap-1 text-body text-decoration-none fs-5 fw-bold" href="$site_home_href">
+<header class="navbar navbar-expand-lg bg-body border-bottom">
+<div class="container-xl">
+<a class="navbar-brand d-inline-flex align-items-center gap-1" href="$site_home_href">
 <img src="$(site_asset_href logo.png)" width="40" height="40" alt="">
 <span>ReliefOS</span>
 </a>
-<nav class="nav nav-pills gap-1" aria-label="$(site_text navigation)">
+<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-navigation" aria-controls="site-navigation" aria-expanded="false" aria-label="$(site_text toggle_navigation)" hidden>
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="navbar-collapse" id="site-navigation">
+<nav class="navbar-nav me-auto mb-2 mb-lg-0" aria-label="$(site_text navigation)">
 HEAD
     for site_nav do
         case $site_nav in
@@ -162,7 +168,7 @@ HEAD
     case "$site_language:$site_page" in
         zh-CN:index.html|zh-CN:docs/index.html) site_language_entry=true ;;
     esac
-    printf '</nav>\n<nav class="languages d-flex flex-wrap align-items-center gap-2 ms-sm-auto" aria-label="%s" data-language-entry="%s">\n' \
+    printf '</nav>\n<nav class="languages d-flex flex-wrap align-items-center gap-2 pb-2 pb-lg-0" aria-label="%s" data-language-entry="%s">\n' \
         "$(site_text language)" "$site_language_entry"
     for site_alternate in zh-CN en ja; do
         site_language_current=
@@ -173,6 +179,7 @@ HEAD
     done
     cat <<HEAD
 </nav>
+</div>
 </div>
 </header>
 <main id="main-content" class="container-xl flex-grow-1 py-4 py-lg-5" tabindex="-1">

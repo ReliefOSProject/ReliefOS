@@ -5,6 +5,7 @@ site_message() {
         download) printf '%s' 'ダウンロード' ;;
         docs) printf '%s' 'ドキュメント' ;;
         navigation) printf '%s' 'メインナビゲーション' ;;
+        toggle_navigation) printf '%s' 'ナビゲーションの切り替え' ;;
         language) printf '%s' '言語' ;;
         footer) printf '%s' 'ReliefOS プロジェクト — 自由でオープンなオペレーティングシステム。' ;;
         tagline) printf '%s' '自由でオープンなオペレーティングシステム。' ;;

@@ -44,11 +44,17 @@ class Page(HTMLParser):
         self.alternates = {}
         self.assets = []
         self.tables = []
+        self.toggles = []
+        self.ids = {}
         self.text = []
         self.feed(path.read_text())
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids[attrs["id"]] = attrs
+        if tag == "button" and attrs.get("data-bs-toggle") == "collapse":
+            self.toggles.append(attrs)
         if tag == "html":
             self.language = attrs.get("lang")
         elif tag == "nav":
@@ -124,7 +130,7 @@ class SiteI18n(unittest.TestCase):
                         self.assertEqual(self.resolve(current, switch["href"]), other_prefix + logical)
                         self.assertEqual(switch.get("aria-current"), "page" if other == language else None)
                     self.assertEqual(self.resolve(current, page.alternates["x-default"]), logical)
-                    navigation = [attrs for nav, attrs in page.anchors if "nav-pills" in nav]
+                    navigation = [attrs for nav, attrs in page.anchors if "navbar-nav" in nav]
                     self.assertEqual([self.resolve(current, item["href"]) for item in navigation],
                                      [prefix + "index.html", prefix + "download/index.html",
                                       prefix + "rpr/index.html", f"docs/{prefix}index.html"])
@@ -157,9 +163,25 @@ class SiteI18n(unittest.TestCase):
                 with self.subTest(page=current):
                     self.assertEqual([self.resolve(current, item) for item in page.assets],
                                      [f"docs/assets/{asset}" for asset in
-                                      ("logo.png", "bootstrap.min.css", "interface.js")])
+                                      ("logo.png", "bootstrap.min.css", "bootstrap.min.js", "interface.js")])
                     for asset in page.assets:
                         self.assertTrue((self.site / self.resolve(current, asset)).is_file())
+
+    def test_navbar_uses_bootstrap_collapse_with_localized_accessibility(self):
+        labels = {"zh-CN": "展开或收起导航菜单", "en": "Toggle navigation", "ja": "ナビゲーションの切り替え"}
+        for language, prefix in LANGUAGES.items():
+            for logical in PAGES:
+                with self.subTest(language=language, page=logical):
+                    page = Page(self.site / (prefix + logical))
+                    toggle, = page.toggles
+                    self.assertEqual(toggle["type"], "button")
+                    self.assertEqual(toggle["aria-label"], labels[language])
+                    self.assertEqual(toggle["aria-expanded"], "false")
+                    self.assertEqual(toggle["data-bs-target"], "#" + toggle["aria-controls"])
+                    self.assertIn("hidden", toggle)
+                    menu = page.ids[toggle["aria-controls"]]
+                    self.assertIn("navbar-collapse", menu["class"].split())
+                    self.assertNotIn("collapse", menu["class"].split())
 
     def test_download_configurations_and_installation_guidance(self):
         captions = {
