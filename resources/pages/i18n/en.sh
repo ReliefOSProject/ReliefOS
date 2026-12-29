@@ -10,10 +10,9 @@ site_message() {
         tagline) printf '%s' 'A free and open operating system.' ;;
         latest_version) printf '%s' 'Latest version' ;;
         version) printf '%s' 'Version' ;;
-        latest_release) printf '%s' 'Latest release' ;;
         get_started) printf '%s' 'Get started' ;;
         packages) printf '%s' 'Packages' ;;
-        rpr_summary) printf '%s' 'The Remote Package Repository.' ;;
+        rpr_summary) printf '%s' 'Browse ReliefOS packages, dependencies and recent source changes.' ;;
         rpr_source_commit) printf '%s' 'Git commit at repository generation' ;;
         rpr_source_commit_missing) printf '%s' 'Not recorded' ;;
         rpr_download_size) printf '%s' 'Download size' ;;
@@ -61,15 +60,21 @@ site_message() {
         installation_backup) printf '%s' 'Back up the target disk before installing. Automatic partitioning erases the selected disk. To preserve other systems, use manual partitioning and review the final installation summary.' ;;
         installation_storage) printf '%s' 'Partitioning and formatting require 512-byte logical sectors. Use AHCI SATA, NVMe or VirtIO-Block storage. The default layout creates GPT, a FAT32 ESP and an ext4 root partition.' ;;
         installation_secure_boot) printf '%s' 'Before booting in UEFI mode, disable Secure Boot in the firmware settings.' ;;
-        installation_network) printf '%s' 'Online updates require a supported network adapter. Wi-Fi currently covers open networks through a QEMU virtual device. WPA2/WPA3 and physical wireless adapter drivers await implementation.' ;;
+        installation_network) printf '%s' 'Online updates require a supported network adapter. See the networking and Wi-Fi guide for wireless adapters and WPA2/WPA3 support.' ;;
         system_updates) printf '%s' 'After installation, connect to the network and perform a full system update with' ;;
         hardware_compatibility) printf '%s' 'Hardware availability depends on ReliefNT driver support for each device. Current installation regression coverage uses QEMU.' ;;
         installation_guide) printf '%s' 'Installation guide' ;;
         support_limits) printf '%s' 'Support and known limitations' ;;
         network_guide) printf '%s' 'Networking and Wi-Fi' ;;
         manuals_description) printf '%s' "Separate manuals, maintained and built from each product's own source repository." ;;
-        os_manual) printf '%s' 'ReliefOS system and application manuals' ;;
-        nt_manual) printf '%s' 'ReliefNT kernel manuals' ;;
+        os_manual) printf '%s' 'Installation, desktop, applications and system builds' ;;
+        nt_manual) printf '%s' 'Kernel boot, subsystems, drivers and UAPI' ;;
+        docs_title) printf '%s' 'Documentation' ;;
+        skip_to_content) printf '%s' 'Skip to main content' ;;
+        verify_download) printf '%s' 'Verify your download' ;;
+        rpr_title) printf '%s' 'ReliefOS Package Repository' ;;
+        rpr_details) printf '%s' 'Repository information' ;;
+        rpr_files) printf '%s' 'Repository files' ;;
         *) printf 'unknown site message: %s\n' "$1" >&2; return 1 ;;
     esac
 }

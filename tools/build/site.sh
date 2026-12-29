@@ -33,11 +33,8 @@ fi
 (cd "$snapshot" && sha256sum --strict --quiet -c SHA256SUMS)
 
 pages=$work/pages
-mkdir -p "$pages"/{rpr,css,js,download}
+mkdir -p "$pages"/{rpr,download}
 cp -a -- "$snapshot/." "$pages/rpr/"
-cp -- "$source_root/resources/pages/css/reliefos.css" "$pages/css/"
-cp -- "$source_root/Documentation/_static/interface.css" "$pages/css/"
-cp -- "$source_root/Documentation/_static/interface.js" "$pages/js/"
 if [[ -z ${PAGES_INSTALLER_URL:-} ]]; then
     cp --reflink=auto -- "$iso" "$pages/download/"
 fi
@@ -47,7 +44,7 @@ printf '#define RELIEFOS_KERNEL_VERSION "%s"\n' "$version" > "$work/build_info.h
 sh "$source_root/tools/build/download-page.sh" "$iso" "$work/build_info.h" "$pages"
 sh "$source_root/tools/build/home-page.sh" "$work/build_info.h" "$pages"
 sh "$source_root/tools/build/docs-page.sh" "$source_root/Documentation" \
-    "$source_root/kernel/reliefnt/Documentation" "$pages/docs"
+    "$source_root/kernel/reliefnt/Documentation" "$pages/docs" --website
 sh "$source_root/tools/build/rpr-index.sh" "$pages" "$fingerprint"
 
 : > "$pages/.nojekyll"
