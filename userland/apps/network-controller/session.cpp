@@ -72,8 +72,8 @@ bool Session::launch(Auth auth) {
     if (dup2(in[0], 0) < 0 || dup2(out[1], 1) < 0 || dup2(err[1], 2) < 0)
       _exit(125);
     cleanup();
-    if (auth == Auth::Direct)
-      _exit(worker_main());
+    if (auth != Auth::Polkit)
+      _exit(worker_main(auth == Auth::Observe));
     execl("/usr/bin/pkexec", "pkexec", "--disable-internal-agent", WorkerPath, (char *)nullptr);
     dprintf(2, "Cannot start system authentication: %s\n", strerror(errno));
     _exit(127);

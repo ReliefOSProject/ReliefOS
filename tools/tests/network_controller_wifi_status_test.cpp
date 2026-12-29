@@ -38,13 +38,17 @@ int main() {
   interface(root, "wlan0", true, "down\n");
   assert(nc::wifi_link_state(root) == nc::WifiLinkState::Disconnected);
   interface(root, "wlan1", true, "up\n");
+  std::string connected;
   assert(nc::wifi_link_state(root) == nc::WifiLinkState::Connected);
+  assert(nc::wifi_link_state(root, &connected) == nc::WifiLinkState::Connected && connected == "wlan1");
+  assert(nc::signal_arcs(-80) == 1 && nc::signal_arcs(-65) == 2 && nc::signal_arcs(-60) == 3);
+  assert(nc::signal_arcs(nc::unknown_signal_dbm) == 0);
   char path[512];
   int length = snprintf(path, sizeof(path), "%s/wlan1/operstate", root);
   assert(length > 0 && static_cast<size_t>(length) < sizeof(path));
   FILE *file = fopen(path, "w");
   assert(file && fputs("dormant\n", file) >= 0 && fclose(file) == 0);
-  assert(nc::wifi_link_state(root) == nc::WifiLinkState::Connecting);
+  assert(nc::wifi_link_state(root, &connected) == nc::WifiLinkState::Connecting && connected.empty());
   file = fopen(path, "w");
   assert(file && fputs("up\n", file) >= 0 && fclose(file) == 0);
   assert(unlink(path) == 0);

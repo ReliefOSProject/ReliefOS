@@ -89,11 +89,10 @@ def main():
                 probe = Probe(qmp, OUTPUT)
                 time.sleep(5)
                 print("early:", repr(ocr(probe.frame("early"))[:300]), flush=True)
-                wait_log(serial, "boot complete:", process, timeout=100)
                 if TEXT_ONLY:
-                    wait_text(probe, process, "tty1-text", "login:")
+                    wait_text(probe, process, "tty1-text", "login:", timeout=100)
                 else:
-                    wait_graphical(probe, process, "tty1-desktop")
+                    wait_graphical(probe, process, "tty1-desktop", timeout=100)
                     wait_text(probe, process, "tty1-login-ui", "root")
                 for number in range(2, 7):
                     probe.key(f"ctrl-alt-f{number}")

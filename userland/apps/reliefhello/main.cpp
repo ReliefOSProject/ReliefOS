@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "../fltk_support.h"
+#include "../shared/project_info.h"
 #include "../taskmgr/autostart.h"
 #include <FL/Fl_Box.H>
 #include <FL/Fl_Check_Button.H>
@@ -73,7 +74,7 @@ int welcome(bool at_login)
 
     constexpr Fl_Color ink = 0x17284000u, blue = 0x1e59b500u;
     Fl_PNG_Image logo("/usr/share/icons/hicolor/128x128/apps/reliefos-reliefhello.png");
-    Fl_Double_Window window(480, 336, "ReliefOS Hello");
+    Fl_Double_Window window(480, 378, "ReliefOS Hello");
     window.xclass("reliefos-reliefhello");
     window.color(fl_rgb_color(247, 250, 255));
     Fl_Box emblem(176, 16, 128, 128);
@@ -98,7 +99,10 @@ int welcome(bool at_login)
     startup.value(entry && !entry->hidden);
     if (!entry) startup.deactivate();
     else startup.callback(toggle_startup);
-    Fl_Button close(347, 282, 98, 35, T("Close"));
+    static char license[] = "/usr/share/licenses/reliefos-hello/LICENSE";
+    Fl_Button project(35, 324, 210, 35, T("License and contributors"));
+    project.callback(show_project_info, license);
+    Fl_Button close(347, 324, 98, 35, T("Close"));
     close.callback([](Fl_Widget *, void *data) { static_cast<Fl_Window *>(data)->hide(); }, &window);
     window.end();
     reliefos_fltk::style(&window);

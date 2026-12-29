@@ -13,6 +13,7 @@ import time
 import uuid
 
 from kernel_log import BOOT_COMPLETE, PID_ONE, component
+from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import (Probe, install_gui, install_tty,
                                         USER_PASSWORD, ROOT_PASSWORD, login_tty)
 from test_vt_qemu import wait_text
@@ -211,7 +212,6 @@ def wait_installer_language(probe, serial, process, timeout):
         time.sleep(.5)
     raise AssertionError("Installer language page did not appear")
 
-
 def boot_matrix(args, output):
     """Reach the kernel and corresponding user environment on each same media."""
     results = []
@@ -224,6 +224,8 @@ def boot_matrix(args, output):
                 with boot(output / name, firmware,
                           disk=copy_disk(disk, output / f"{name}.raw") if medium == "disk" else None,
                           iso=args.images / f"reliefos-{medium}.iso" if medium != "disk" else None) as (probe, serial, process):
+                    if medium == "disk":
+                        select_serial_diagnostics(probe, serial, process, args.timeout)
                     wait_for(serial, process, lambda text: boot_evidence(text, firmware, args.expected_release, cpus=2),
                              f"{name} kernel/PID1", args.timeout)
                     if medium == "installer":
@@ -359,6 +361,7 @@ def install_matrix(args, output):
                 boot_disk = copy_disk(disk, output / f"{name}-{target}.raw")
                 with boot(output / f"{name}-{target}", target, disk=boot_disk) as (probe, serial, process):
                     if expected:
+                        select_serial_diagnostics(probe, serial, process, args.timeout)
                         wait_for(serial, process, lambda text: boot_evidence(text, target, args.expected_release, cpus=2),
                                  f"installed {name}/{target}", args.timeout)
                         if frontend == "gui":

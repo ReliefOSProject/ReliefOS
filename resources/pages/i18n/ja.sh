@@ -5,15 +5,15 @@ site_message() {
         download) printf '%s' 'ダウンロード' ;;
         docs) printf '%s' 'ドキュメント' ;;
         navigation) printf '%s' 'メインナビゲーション' ;;
+        toggle_navigation) printf '%s' 'ナビゲーションの切り替え' ;;
         language) printf '%s' '言語' ;;
         footer) printf '%s' 'ReliefOS プロジェクト — 自由でオープンなオペレーティングシステム。' ;;
         tagline) printf '%s' '自由でオープンなオペレーティングシステム。' ;;
         latest_version) printf '%s' '最新バージョン' ;;
         version) printf '%s' 'バージョン' ;;
-        latest_release) printf '%s' '最新リリース' ;;
         get_started) printf '%s' 'はじめに' ;;
         packages) printf '%s' 'パッケージ' ;;
-        rpr_summary) printf '%s' 'リモートパッケージリポジトリ。' ;;
+        rpr_summary) printf '%s' 'ReliefOS のパッケージ、依存関係、最近のソース変更を確認できます。' ;;
         rpr_source_commit) printf '%s' 'リポジトリ生成時の Git コミット' ;;
         rpr_source_commit_missing) printf '%s' '記録なし' ;;
         rpr_download_size) printf '%s' 'ダウンロードサイズ' ;;
@@ -61,15 +61,21 @@ site_message() {
         installation_backup) printf '%s' 'インストール前に対象ディスクをバックアップしてください。自動パーティション設定は選択したディスクを消去します。他のシステムを残す場合は手動設定を選び、最後のインストール概要を確認してください。' ;;
         installation_storage) printf '%s' 'パーティション設定とフォーマットには 512 バイトの論理セクターが必要です。AHCI SATA、NVMe または VirtIO-Block を使用してください。標準構成では GPT、FAT32 ESP、ext4 ルートパーティションを作成します。' ;;
         installation_secure_boot) printf '%s' 'UEFI で起動する前に、ファームウェア設定で Secure Boot を無効にしてください。' ;;
-        installation_network) printf '%s' 'オンライン更新には対応するネットワークアダプターが必要です。現在の Wi-Fi は QEMU 仮想デバイスによるオープンネットワークの検証を対象とします。WPA2/WPA3 と実機の無線アダプタードライバーは今後の実装対象です。' ;;
+        installation_network) printf '%s' 'オンライン更新には対応ネットワークアダプターが必要です。無線アダプターと WPA2/WPA3 の対応状況については、ネットワークと Wi-Fi のガイドを参照してください。' ;;
         system_updates) printf '%s' 'インストール後、ネットワークに接続してシステム全体を更新してください' ;;
         hardware_compatibility) printf '%s' 'ハードウェアの利用可否は、各デバイスに対する ReliefNT のドライバー対応に依存します。現在のインストール回帰テストは QEMU を基準とします。' ;;
         installation_guide) printf '%s' 'インストールガイド' ;;
         support_limits) printf '%s' '対応範囲と既知の制限' ;;
         network_guide) printf '%s' 'ネットワークと Wi-Fi' ;;
         manuals_description) printf '%s' '各製品のソースリポジトリで個別に保守、ビルドされるマニュアルです。' ;;
-        os_manual) printf '%s' 'ReliefOS システムとアプリケーションのマニュアル' ;;
-        nt_manual) printf '%s' 'ReliefNT カーネルマニュアル' ;;
+        os_manual) printf '%s' 'インストール、デスクトップ、アプリケーション、システムビルド' ;;
+        nt_manual) printf '%s' 'カーネル起動、サブシステム、ドライバー、UAPI' ;;
+        docs_title) printf '%s' 'ドキュメント' ;;
+        skip_to_content) printf '%s' 'メインコンテンツに移動' ;;
+        verify_download) printf '%s' 'ダウンロードしたイメージを検証' ;;
+        rpr_title) printf '%s' 'ReliefOS パッケージリポジトリ' ;;
+        rpr_details) printf '%s' 'リポジトリ情報' ;;
+        rpr_files) printf '%s' 'リポジトリファイル' ;;
         *) printf 'unknown site message: %s\n' "$1" >&2; return 1 ;;
     esac
 }

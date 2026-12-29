@@ -14,7 +14,6 @@ import test_fltk_apps_qemu as fltk
 import test_vdso_qemu as vdso
 import test_xorg_vm_qemu as xorg
 from test_reliefexcel_qemu import Session as BaseSession
-from test_installer_window_qemu import wait_log
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out/arch-root/x86_64/release'
@@ -125,7 +124,6 @@ class Session(BaseSession):
             return result
         self.probe.command=command
     def login(self):
-        wait_log(self.serial,'boot complete:',self.process,120)
         # This debug kernel and disk log every Xorg startup stage; require the
         # actual greeter before using the shared login helper's short timeout.
         xorg.wait_greeter_stage(self.probe,self.process,'login','tty1-greeter',timeout=180)

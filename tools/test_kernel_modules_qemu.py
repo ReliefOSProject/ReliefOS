@@ -21,7 +21,6 @@ import uuid
 
 from kernel_log import SGR, SYSLOG_CONSOLE, TIMESTAMP, component
 from test_installer_accounts_qemu import Probe
-from test_installer_window_qemu import wait_log
 from test_vt_qemu import wait_text, ocr
 from test_xorg_vm_qemu import collect, greeter_login, wait_greeter_stage, wait_session, session_st_bounds
 
@@ -258,10 +257,6 @@ def main():
                 raise RuntimeError("owned QEMU did not create QMP; see qemu.log")
             time.sleep(.1)
         probe = Probe(socket_path, output)
-        wait_log(serial, "boot complete:", process, timeout=args.timeout)
-        if "version=" + release not in serial.read_text(errors="replace"):
-            raise AssertionError("actual boot release differs from supplied install manifest")
-        print("BOOT", release, args.firmware, args.transport, args.cpus, flush=True)
         wait_greeter_stage(probe, process, "login", "xdm-greeter", timeout=args.timeout)
         result["greeter_seconds"] = round(time.monotonic() - started, 3)
         # No debug-only VT trace is required in a release kernel. A fresh shell
@@ -278,6 +273,7 @@ def main():
         lines = identity.strip().splitlines()
         if len(lines) < 2 or lines[:2] != [release, "0"]:
             raise AssertionError("typed normal TTY session has a wrong kernel or root identity")
+        print("BOOT", release, args.firmware, args.transport, args.cpus, flush=True)
         modules = "\n".join(lines[2:])
         (output / "modules.txt").write_text(modules + "\n")
         if enabled:

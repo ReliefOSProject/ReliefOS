@@ -630,8 +630,8 @@ int dispatch(const Request &r, unsigned id, Text &input, bool &quit) {
   return 126;
 }
 } // namespace
-int worker_main() {
-  if (geteuid() != 0) {
+int worker_main(bool observe_only) {
+  if (!observe_only && geteuid() != 0) {
     fputs("Root authentication required.\n", stderr);
     return 126;
   }
@@ -671,7 +671,11 @@ int worker_main() {
       done(p.id, 126);
       continue;
     }
-    int code = dispatch(r, p.id, input, quit);
+    int code;
+    if (observe_only && r.op != Op::Snapshot && r.op != Op::WifiStatus && r.op != Op::Quit) {
+      output(p.id, "This network worker only reads Wi-Fi status.\n");
+      code = 126;
+    } else code = dispatch(r, p.id, input, quit);
     if (!quit && !done(p.id, code))
       break;
   }

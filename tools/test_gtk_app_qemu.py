@@ -16,7 +16,6 @@ import sys
 import time
 
 from test_xorg_vm_qemu import boot, collect, greeter_login, wait_session, st_marker
-from test_installer_window_qemu import wait_log
 from test_installer_accounts_qemu import Probe
 from qemu_control import qmp_quit
 
@@ -69,10 +68,7 @@ def main() -> int:
                 raise RuntimeError("QEMU exited before QMP became ready")
             time.sleep(.1)
         probe = Probe(qmp, OUTPUT)
-        wait_log(serial, "boot complete:", process, timeout=120)
-        print("gtk-qemu: boot complete", flush=True)
-
-        greeter_login(probe, process)
+        greeter_login(probe, process, timeout=120)
         wait_session(probe, process, "tty1-session")
         st_marker(probe, serial, process, "GTK-ST-READY")
         print("gtk-qemu: session ready", flush=True)

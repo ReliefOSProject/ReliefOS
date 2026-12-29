@@ -34,9 +34,11 @@ IPv6 和 DNS 自动配置见 :doc:`ipv6`。
 Wi-Fi 热点选择
 ==============
 
-运行 ``network-controller --wifi``，或点击 IceWM 托盘中的无线图标，打开
-FLTK 热点列表。Network Controller 的 Network 菜单也提供此入口。
-托盘进程通过 XEmbed 接入桌面，管理员认证在打开选择窗口时进行。
+点击 IceWM 托盘中的无线图标可在任务栏旁打开热点菜单。单击菜单外或按 Esc
+即可收起。菜单先读取已有扫描记录，扫描、连接或断开时按需请求管理权限。
+已连接时，图标根据 nl80211 返回的 dBm 读数点亮一至三道弧线。网卡缺少读数时，
+仍可从图标确认连接状态。
+``network-controller --wifi`` 和 Network Controller 的 Network 菜单提供独立窗口。
 ``network-controller --tray`` 可手动启动托盘入口，软件包同时提供
 ``/etc/xdg/autostart/reliefos-wifi.desktop``。
 

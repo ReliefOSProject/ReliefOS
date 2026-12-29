@@ -5,15 +5,15 @@ site_message() {
         download) printf '%s' '下载' ;;
         docs) printf '%s' '文档' ;;
         navigation) printf '%s' '主导航' ;;
+        toggle_navigation) printf '%s' '展开或收起导航菜单' ;;
         language) printf '%s' '语言' ;;
         footer) printf '%s' 'ReliefOS 项目 — 自由开放的操作系统。' ;;
         tagline) printf '%s' '自由开放的操作系统。' ;;
         latest_version) printf '%s' '最新版本' ;;
         version) printf '%s' '版本' ;;
-        latest_release) printf '%s' '最新发行版' ;;
         get_started) printf '%s' '开始使用' ;;
         packages) printf '%s' '软件包' ;;
-        rpr_summary) printf '%s' '远程软件包仓库。' ;;
+        rpr_summary) printf '%s' '浏览 ReliefOS 软件包、依赖和近期源码更新。' ;;
         rpr_source_commit) printf '%s' '仓库生成时的 Git 提交' ;;
         rpr_source_commit_missing) printf '%s' '未记录' ;;
         rpr_download_size) printf '%s' '下载大小' ;;
@@ -61,15 +61,21 @@ site_message() {
         installation_backup) printf '%s' '安装前备份目标磁盘。自动分区会清除所选整盘的数据，保留其他系统时请选择手动分区，并核对最终安装摘要。' ;;
         installation_storage) printf '%s' '安装器分区和格式化要求磁盘的逻辑扇区为 512 字节。可选 AHCI SATA、NVMe 或 VirtIO-Block，默认创建 GPT、FAT32 ESP 和 ext4 根分区。' ;;
         installation_secure_boot) printf '%s' 'UEFI 启动前，请在固件设置中关闭 Secure Boot。' ;;
-        installation_network) printf '%s' '联网更新需使用受支持的网卡。Wi-Fi 当前通过 QEMU 虚拟设备验证开放热点，WPA2/WPA3 和实机无线网卡驱动仍待实现。' ;;
+        installation_network) printf '%s' '联网更新需要受支持的网卡。关于无线网卡及 WPA2/WPA3 的支持情况，请参阅网络与 Wi-Fi 指南。' ;;
         system_updates) printf '%s' '安装完成后，联网执行全量更新命令' ;;
         hardware_compatibility) printf '%s' '硬件可用性取决于 ReliefNT 对具体设备的驱动支持。当前安装回归以 QEMU 为基准。' ;;
         installation_guide) printf '%s' '安装指南' ;;
         support_limits) printf '%s' '支持范围与已知限制' ;;
         network_guide) printf '%s' '网络与 Wi-Fi' ;;
         manuals_description) printf '%s' '两套独立手册分别在各产品的源码仓库中维护和构建。' ;;
-        os_manual) printf '%s' 'ReliefOS 系统与应用手册' ;;
-        nt_manual) printf '%s' 'ReliefNT 内核手册' ;;
+        os_manual) printf '%s' '安装、桌面、应用和系统构建' ;;
+        nt_manual) printf '%s' '内核启动、子系统、驱动与 UAPI' ;;
+        docs_title) printf '%s' '文档中心' ;;
+        skip_to_content) printf '%s' '跳到主要内容' ;;
+        verify_download) printf '%s' '验证镜像完整性' ;;
+        rpr_title) printf '%s' 'RPR 软件包仓库' ;;
+        rpr_details) printf '%s' '仓库信息' ;;
+        rpr_files) printf '%s' '仓库文件' ;;
         *) printf 'unknown site message: %s\n' "$1" >&2; return 1 ;;
     esac
 }

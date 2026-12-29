@@ -12,7 +12,6 @@ import test_fltk_apps_qemu as fltk
 import test_vdso_qemu as vdso
 import test_xorg_vm_qemu as xorg
 from test_installer_accounts_qemu import Probe as AccountsProbe
-from test_installer_window_qemu import wait_log
 from qmp_terminal_smoke import text_keys
 from qemu_control import qmp_quit
 
@@ -108,8 +107,7 @@ class Session:
         self.probe=Probe(self.qmp,output)
 
     def login(self):
-        wait_log(self.serial,'boot complete:',self.process,120)
-        xorg.greeter_login(self.probe,self.process)
+        xorg.greeter_login(self.probe,self.process,timeout=120)
         xorg.wait_session(self.probe,self.process,'icewm-ready')
 
     def launch(self, argument=''):

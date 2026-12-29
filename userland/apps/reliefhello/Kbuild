@@ -1,10 +1,12 @@
 RELIEFOS_APP_NAME := reliefhello
-RELIEFOS_APP_OBJECTS := main.o fireworks.o autostart.o
+RELIEFOS_APP_OBJECTS := main.o fireworks.o autostart.o project_info.o
 RELIEFOS_APP_C_OBJECTS :=
 RELIEFOS_APP_CXX_OBJECTS := $(RELIEFOS_APP_OBJECTS)
 RELIEFOS_APP_ASM_OBJECTS :=
 ifneq ($(RELIEFOS_CAPTURE_APP_KBUILD),1)
 include $(srctree)/scripts/reliefos/Makefile.app-kbuild
 $(obj)/autostart.o: $(srctree)/userland/apps/taskmgr/autostart.cpp FORCE
+	$(call if_changed_dep,cxx_o_cpp)
+$(obj)/project_info.o: $(srctree)/userland/apps/shared/project_info.cpp FORCE
 	$(call if_changed_dep,cxx_o_cpp)
 endif

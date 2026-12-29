@@ -117,3 +117,55 @@ msgstr ""
 #: userland/apps/fltk_support.h:27
 msgid "Yes"
 msgstr ""
+
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:94
+msgid "GitHub API returned HTTP %ld."
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:133
+msgid "GitHub contributors (commit counts)"
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:101
+msgid "Invalid contributor data from GitHub."
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:103
+msgid "License and contributors"
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:156
+msgid "Loading contributors from GitHub…"
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:106
+msgid "No contributors returned."
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:204
+msgid "Refresh list"
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:208
+msgid "The installed Apache License text could not be opened."
+msgstr ""

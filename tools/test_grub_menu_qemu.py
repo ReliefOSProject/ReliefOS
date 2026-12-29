@@ -197,10 +197,12 @@ def check(args, firmware, iso, index, fallback):
             assert f"/versions/{release}/{digest}/initramfs.cpio" in compact, compact
             assert f"reliefos.boot_slot={slot}" in compact, compact
             if index < 0:
-                assert "systemd.show_status=yes" in compact, compact
-                assert "rd.systemd.show_status=yes" in compact, compact
+                assert "loglevel=4" in compact, compact
+                assert "systemd.show_status=error" in compact, compact
+                assert "rd.systemd.show_status=error" in compact, compact
             else:
                 assert OPTIONS[index] in compact, compact
+                assert "loglevel=4" not in compact, compact
             assert "log=screen,serial" in compact, compact
             print(f"PASS {firmware}: {name}: navigation, theme, selected kernel and boot arguments", flush=True)
         finally:

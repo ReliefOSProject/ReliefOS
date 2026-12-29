@@ -29,7 +29,7 @@ busybox --install -s /usr/bin
 mkdir -p /run/udev /run/systemd/netif/{links,leases,lldp} /var/lib/systemd/network
 chown -R 976:976 /run/systemd/netif /var/lib/systemd/network
 /usr/lib/systemd/systemd-udevd --daemon
-udevadm trigger --action=add --subsystem-match=net
+udevadm trigger --action=add
 udevadm settle --timeout=5
 /usr/lib/systemd/systemd-networkd >/var/log/networkd.log 2>&1 &
 /xorg-wrapper :0 vt1 -keeptty -ac -nolisten tcp -logfile /var/log/Xorg.0.log </dev/tty1 >/run/xorg.log 2>&1 &
@@ -44,7 +44,10 @@ icewm >/run/icewm.log 2>&1 &
 wm=$!
 icewmbg >/run/icewmbg.log 2>&1 &
 network-controller --tray >/run/tray.log 2>&1 &
-sleep .5
+for attempt in $(seq 1 100); do
+ xwininfo -root -tree 2>/dev/null | grep -Eq '"(Wi-Fi |No Wi-Fi adapter)' && break
+ sleep .1
+done
 network-controller --tray >>/run/tray.log 2>&1
 cat /run/tray.log /run/icewm.log /run/icewmbg.log /var/log/networkd.log
 ps
@@ -58,10 +61,15 @@ while :; do
  tree=$(xwininfo -root -tree)
  printf '%s\\n' "$tree"
  xprop -root _NET_SUPPORTING_WM_CHECK
- for icon in $(echo "$tree" | sed -n '/"Wi-Fi networks":.*24x24/s/^ *\\(0x[0-9a-f]*\\).*/\\1/p'); do
+ for icon in $(echo "$tree" | sed -nE '/"(Wi-Fi [^"]*|No Wi-Fi adapter)":.*24x24/s/^ *(0x[0-9a-f]*).*/\\1/p'); do
   echo "[wlan-icon $icon]"
   xwininfo -id "$icon" -all
   echo '[wlan-icon-end]'
+ done
+ for menu in $(echo "$tree" | sed -n '/(has no name):.*388x398/s/^ *\\(0x[0-9a-f]*\\).*/\\1/p'); do
+  echo "[wlan-menu $menu]"
+  xwininfo -id "$menu" -all
+  echo '[wlan-menu-end]'
  done
  printf '%s\\n%s\\n' "$link" "$address"
  iw dev wlan0 scan dump
@@ -170,6 +178,7 @@ def stage(root, secure_ui=False):
                            ("userland/apps/network-controller/reliefos-wifi-autostart.desktop",
                             "etc/xdg/autostart/reliefos-wifi.desktop")):
         shutil.copy2(ROOT / source, root / target)
+    (root / "etc/systemd/network/89-reliefos-wireless.network").chmod(0o644)
     (root / "xorg-wrapper").chmod(0o755)
     shutil.copytree(ROOT / "system/xorg/icewm", root / "etc/icewm", dirs_exist_ok=True)
     shutil.copytree(ROOT / "system/xorg/icewm/themes/light", root / "usr/share/icewm/themes/light",
@@ -210,6 +219,9 @@ def image(kernel, output, container, secure_ui=False):
         run(["docker", "cp", f"{container}:{temporary}/.", str(root)])
     finally:
         run(["docker", "exec", "-w", "/src", container, "rm", "-rf", temporary])
+    # A caller's restrictive umask must not prevent networkd's service user
+    # from traversing the root of the generated initramfs.
+    root.chmod(0o755)
     shutil.copy2(shutil.which("busybox"), root / "usr/bin/busybox")
     (root / "usr/bin/sh").symlink_to("bash")
     (root / "init").write_text(SECURE_INIT if secure_ui else INIT)
@@ -237,6 +249,8 @@ def image(kernel, output, container, secure_ui=False):
 
 class Desktop:
     """Inspect real X11 geometry and drive the displayed widgets through QMP."""
+
+    selector_width = 388
 
     def __init__(self, qemu, qmp, output):
         """Connect only to this test VM's private control endpoints."""
@@ -279,9 +293,13 @@ class Desktop:
         while time.monotonic() < deadline:
             tree = self.windows()
             candidates = []
-            for match in re.finditer(r'0x[0-9a-f]+ "Wi-Fi networks"[^\n]*? (\d+)x(\d+)\+-?\d+\+-?\d+ +\+(-?\d+)\+(-?\d+)', tree):
-                width, height, x, y = map(int, match.groups())
-                if (width >= 700) == minimum:
+            for match in re.finditer(r'0x[0-9a-f]+ ("Wi-Fi [^"]+"|"No Wi-Fi adapter"|\(has no name\))[^\n]*? (\d+)x(\d+)\+-?\d+\+-?\d+ +\+(-?\d+)\+(-?\d+)', tree):
+                title, *geometry = match.groups()
+                width, height, x, y = map(int, geometry)
+                panel = ((width, height) == (388, 398) and title == "(has no name)" or
+                         width == self.selector_width == 720 and title == '"Wi-Fi networks"')
+                if (minimum and panel) or (not minimum and width == height == 24
+                                           and title != "(has no name)"):
                     candidates.append((x, y, width, height))
             assert len(candidates) <= 1, f"Duplicate Wi-Fi windows\n{tree}"
             if candidates:
@@ -306,11 +324,11 @@ class Desktop:
     def select(self, row):
         """Click a real row and require a new AP request for that exact BSSID."""
         x, y, _, _ = self.window(True)
-        self.click(x + 120, y + 139 + row * 30)
+        self.click(x + 95, y + 141 + row * 27)
         ap = self.output / "ap.log"
         request_start = len(ap.read_text())
         mark = self.mark()
-        self.click(x + 635, y + 419)
+        self.click(x + 320, y + 367)
         request = f"connect bssid=02:51:41:00:00:{row + 1:02x} "
         deadline = time.monotonic() + 8
         while time.monotonic() < deadline:
@@ -335,10 +353,13 @@ class Desktop:
         (self.output / "desktop-tree.txt").write_text(self.windows())
         x, y, width, height = self.window(False)
         self.click(x + width // 2, y + height // 2)
-        self.window(True)
+        _, panel_y, _, panel_height = self.window(True)
+        assert panel_y + panel_height <= y, "Menu must open next to the bottom tray"
         time.sleep(1)
         self.probe.frame("icewm-wifi-networks")
         scan = self.snapshot()
+        menu = re.search(r'(?ms)^\[wlan-menu .*?\]\r?\n(.*?)^\[wlan-menu-end\]', scan)
+        assert menu and "Override Redirect State: yes" in menu.group(1), scan
         assert all(name in scan for name in ("ReliefQA", "ReliefDeny", "ReliefWait")), scan
         self.select(1)
         time.sleep(1)
@@ -360,10 +381,12 @@ class Desktop:
         assert "wlan0: DHCPv4 address 10.0.2.15/24 acquired" in network, "networkd did not acquire the DHCP address"
         assert "wlan0: DHCPv4 address and routes set." in network, "networkd did not finish IPv4 configuration"
         time.sleep(4)
+        assert re.search(r'"Wi-Fi connected \(-\d+ dBm\)".*24x24', self.snapshot()), \
+            "The tray did not display the measured association RSSI"
         self.probe.frame("icewm-wifi-connected")
         x, y, _, _ = self.window(True)
         mark = self.mark()
-        self.click(x + 490, y + 419)
+        self.click(x + 206, y + 367)
         self.association(False, after=mark)
         time.sleep(1)
         self.probe.frame("icewm-wifi-disconnected")
@@ -378,11 +401,11 @@ class Desktop:
         sample = self.snapshot()
         manager = re.search(r'_NET_SUPPORTING_WM_CHECK.*window id # (0x[0-9a-f]+)', sample)
         assert manager, "Restarted IceWM did not publish its manager identity"
-        selector_x, selector_y, selector_width, _ = self.window(True)
-        self.click(selector_x + selector_width - 14, selector_y - 10)
+        self.window(True)
+        self.probe.key("esc")
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
-            if not re.search(r'"Wi-Fi networks".*720x450', self.snapshot()):
+            if not re.search(r'\(has no name\):.*388x398', self.snapshot()):
                 break
         else:
             raise AssertionError("Selector did not close")
@@ -398,6 +421,8 @@ class Desktop:
 
 class SecureDesktop(Desktop):
     """Drive production credential widgets using a deterministic UI-only worker."""
+
+    selector_width = 720
 
     def snapshot(self, after=None):
         """Wait for a complete widget and fixture observation after an action."""
