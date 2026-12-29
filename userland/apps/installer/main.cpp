@@ -1338,7 +1338,10 @@ static void show_page(void)
     update_sidebar();
     update_footer();
     refresh_status_widgets();
-    if (main_window) main_window->redraw();
+    // FLTK hides the pointer while typing. Clearing the page can destroy
+    // the input before it receives the event that restores the cursor.
+    main_window->cursor(FL_CURSOR_DEFAULT);
+    main_window->redraw();
 }
 
 static int app_event_handler(int event)
