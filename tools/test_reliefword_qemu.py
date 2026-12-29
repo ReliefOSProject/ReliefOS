@@ -12,7 +12,6 @@ import test_fltk_apps_qemu as fltk
 import test_vdso_qemu as vdso
 import test_xorg_vm_qemu as xorg
 from test_reliefexcel_qemu import Session as BaseSession
-from test_installer_window_qemu import wait_log
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'out/arch-root/x86_64/release'
@@ -296,7 +295,6 @@ def main():
     session=None
     try:
         session=Session(output)
-        wait_log(session.serial,'boot complete:',session.process,120)
         xorg.wait_greeter_stage(session.probe,session.process,'login','word-greeter',timeout=120)
         session.login(); expected=exercise(session)+exercise_imports(session)+exercise_branch(session)
         if args.recovery: expected+=exercise_recovery(session)

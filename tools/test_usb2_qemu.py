@@ -19,6 +19,7 @@ import time
 import uuid
 
 from kernel_log import component
+from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
 from test_kernel_modules_qemu import digest, root_login
@@ -571,7 +572,7 @@ def main():
                '-vga', 'std', '-netdev', 'user,id=n', '-device', 'e1000,netdev=n',
                '-drive', f'file={image},format=raw,if=none,id=osdisk,snapshot=on',
                '-device', 'nvme,drive=osdisk,serial=usb2qa,bootindex=1',
-               '-qmp', f'unix:{socket},server=on,wait=off', '-no-reboot', '-no-shutdown']
+               '-qmp', f'unix:{socket},server=on,wait=off', '-no-reboot', '-no-shutdown', '-S']
     command += fw_options
     bus, devices = topology_devices(args.topology, args.hid_usb_version, sticks)
     for device in devices:
@@ -594,6 +595,7 @@ def main():
                         raise RuntimeError('owned QEMU startup failed')
                     time.sleep(.1)
                 probe = Probe(socket, output)
+                select_serial_diagnostics(probe, serial, process, timeout=180)
                 wait_log(serial, 'boot complete:', process, timeout=180)
                 wait_root(serial, process)
                 wait_greeter_stage(probe, process, 'login', 'greeter', timeout=180)

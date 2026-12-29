@@ -15,6 +15,7 @@ import time
 import uuid
 
 from kernel_log import component
+from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import Probe
 from test_kernel_modules_qemu import digest
 from test_vt_qemu import wait_text
@@ -206,7 +207,7 @@ def main():
                '-drive', f'file={image},format=raw,if=none,id=os,snapshot=on',
                '-device', 'nvme,drive=os,serial=xhcihub,bootindex=1',
                '-drive', f'file={stick},format=raw,if=none,id=stick',
-               '-qmp', f'unix:{socket},server=on,wait=off', '-no-reboot', '-no-shutdown',
+               '-qmp', f'unix:{socket},server=on,wait=off', '-no-reboot', '-no-shutdown', '-S',
                *firmware_options(args.firmware)]
     for device in tree_devices(args.controller):
         command += ['-device', device]
@@ -224,6 +225,7 @@ def main():
                         raise RuntimeError('owned QEMU startup failed')
                     time.sleep(.1)
                 probe = Probe(socket, output)
+                select_serial_diagnostics(probe, serial, process, timeout=180)
                 wait_log(serial, 'boot complete:', process, timeout=180)
                 wait_root(serial, process)
                 probe.key('ctrl-alt-f2')

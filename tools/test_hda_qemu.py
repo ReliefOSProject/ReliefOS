@@ -13,6 +13,7 @@ from pathlib import Path
 
 from arch_guest import systemd_oneshot, systemd_paths
 from kernel_log import BOOT_COMPLETE
+from test_arch_systemd_qemu import Probe, select_serial_diagnostics, wait_for
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO_UNIT, AUDIO_LINK = systemd_paths("reliefos-audio-qa")
@@ -288,7 +289,7 @@ def main() -> int:
          '-bios','/usr/share/edk2/x64/OVMF.4m.fd','-display','none','-serial',f'file:{serial}',
          '-drive',f'file={boot_image},if=none,id=disk0,format={image_format},snapshot={"on" if a.boot_only else "off"}','-device','ich9-ahci,id=ahci',
          '-device','ide-hd,drive=disk0,bus=ahci.0','-qmp',f'unix:{qmp},server=on,wait=off',
-         '-no-reboot','-no-shutdown']+sound
+         '-no-reboot','-no-shutdown','-S']+sound
     (out/'run.json').write_text(json.dumps({'command':cmd,'image':str(image),'image_sha256':original_hash,
         'boot_image':str(boot_image),'snapshot':a.boot_only,'private_full_copy':not a.boot_only,
         'audio_backend':a.audio_backend,'pcm_backend':pcm_backend,
@@ -304,6 +305,12 @@ def main() -> int:
     deadline=time.monotonic()+a.timeout
     done_marker = '[u6-standard] DONE failures=' if a.standard_probe else '[audio-qa] DONE failures='
     try:
+        wait_for(proc, qmp.exists, 'HDA test monitor', a.timeout)
+        monitor = Probe(qmp, out)
+        try:
+            select_serial_diagnostics(monitor, serial, proc, a.timeout)
+        finally:
+            monitor.close()
         while proc.poll() is None and time.monotonic()<deadline:
             time.sleep(.25)
             text=serial.read_text(errors='replace') if serial.exists() else ''

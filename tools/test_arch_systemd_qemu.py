@@ -221,6 +221,13 @@ def wait_grub_menu(probe, serial, process, timeout):
         wait_for(process, menu_ready, "GRUB menu", timeout)
 
 
+def select_serial_diagnostics(probe, serial, process, timeout):
+    """Boot the advanced entry with detailed serial logs and no splash."""
+    wait_grub_menu(probe, serial, process, timeout)
+    for key in ("down", "ret", "down", "ret"):
+        probe.key(key)
+
+
 def open_grub_prompt(probe, serial, process, timeout):
     """Open the command prompt after detecting the boot menu."""
     wait_grub_menu(probe, serial, process, timeout)

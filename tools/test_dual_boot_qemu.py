@@ -13,6 +13,7 @@ import time
 import uuid
 
 from kernel_log import BOOT_COMPLETE, PID_ONE, component
+from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import (Probe, install_gui, install_tty,
                                         USER_PASSWORD, ROOT_PASSWORD, login_tty)
 from test_vt_qemu import wait_text
@@ -210,14 +211,6 @@ def wait_installer_language(probe, serial, process, timeout):
             return
         time.sleep(.5)
     raise AssertionError("Installer language page did not appear")
-
-def select_serial_diagnostics(probe, serial, process, timeout):
-    from test_arch_systemd_qemu import wait_grub_menu
-    wait_grub_menu(probe, serial, process, timeout)
-    # Advanced options > Start without kernel log colors.
-    for key in ("down", "ret", "down", "ret"):
-        probe.key(key)
-
 
 def boot_matrix(args, output):
     """Reach the kernel and corresponding user environment on each same media."""

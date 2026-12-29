@@ -1907,7 +1907,6 @@ def main() -> int:
                 raise RuntimeError("QEMU exited before its QMP socket was ready")
             time.sleep(.1)
         probe_qmp = xorg.Probe(qmp, output)
-        xorg.wait_log(serial, "boot complete:", process, timeout=args.boot_timeout)
         xorg.wait_greeter_stage(probe_qmp, process, "login", "fltk-greeter-login",
                                 timeout=min(args.boot_timeout, 120))
         xorg.greeter_login(probe_qmp, process)

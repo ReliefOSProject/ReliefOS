@@ -8,7 +8,6 @@ import test_fltk_apps_qemu as fltk
 import test_xorg_vm_qemu as xorg
 from arch_guest import compile_guest
 from test_reliefexcel_qemu import Session
-from test_installer_window_qemu import wait_log
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/arch-root/x86_64/release'
@@ -77,9 +76,7 @@ def main():
     passed = []
     try:
         session = Session(output)
-        wait_log(session.serial,'boot complete:',session.process,120)
-        # Xorg/Fontconfig may still be starting long after the console boot
-        # marker, especially while another validation VM is using the host.
+        # Xorg/Fontconfig can take longer when another validation VM is running.
         xorg.wait_greeter_stage(session.probe,session.process,'login','icon-greeter',timeout=120)
         session.login()
         for app in args.apps:
