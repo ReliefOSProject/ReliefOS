@@ -129,7 +129,7 @@ else:
         includes = [dracut[index + 1:index + 3]
                     for index, value in enumerate(dracut) if value == "--include"]
         console_policy = "/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf"
-        self.assertIn([console_policy, console_policy], includes)
+        self.assertNotIn([console_policy, console_policy], includes)
         include = dracut.index("--include")
         self.assertEqual(dracut[include + 1:include + 3], [
             "/usr/lib/reliefos/initramfs/59-reliefos-block-state.rules",

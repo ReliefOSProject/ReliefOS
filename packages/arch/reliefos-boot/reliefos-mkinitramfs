@@ -173,10 +173,8 @@ else
         compression=(--gzip)
     fi
     rule=59-reliefos-block-state.rules
-    console_policy=/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf
     dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
         --include "/usr/lib/reliefos/initramfs/$rule" "/usr/lib/udev/rules.d/$rule" \
-        --include "$console_policy" "$console_policy" \
         "${cpio_format[@]}" "${compression[@]}" --no-early-microcode "$archive" || fail 'dracut generation failed'
 fi
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'

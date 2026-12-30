@@ -73,13 +73,21 @@ and LICENSES/kbuild/COPYING. Project compiler-policy adapters are separate
 files. These build-tool terms do not relabel the ReliefOS-owned application
 or operating-system source.
 
-The libreliefos package's Linux VirtGPU and sync_file headers come from ReliefNT's installed
-UAPI. Their original notices remain in the headers. The package also includes
-ReliefNT's NOTICE, GPL version 2 text and Linux-syscall-note exception in
-/usr/share/licenses/libreliefos/reliefnt/. See kernel/reliefnt/NOTICE for the pinned upstream
-revision and the BSD, MIT and GPL-1.0-or-later WITH Linux-syscall-note terms.
+The headers_install export includes Linux 6.12 linux/dma-buf.h
+(Copyright 2015 Intel Ltd, GPL-2.0 WITH Linux-syscall-note), linux/pci_regs.h
+(GPL-2.0 WITH Linux-syscall-note), linux/input-event-codes.h
+(GPL-2.0-only WITH Linux-syscall-note) and DRM, VirtGPU and sync_file headers
+from ReliefNT. The Linux 6.12 drm/drm_fourcc.h header retains Intel Corporation's
+2011 copyright and MIT-style permission notice. See kernel/reliefnt/NOTICE for
+the upstream revisions and the BSD, MIT and GPL-1.0-or-later WITH Linux-syscall-note
+terms. The Linux 6.12 netlink.h and genetlink.h headers retain GPL-2.0 WITH
+Linux-syscall-note. The wireless nl80211.h header includes its original permissive
+license and copyright notices. The libreliefos package installs ReliefNT's
+LICENSE, NOTICE, THIRD-PARTY.txt, GPLv2, LGPLv2 and Linux-syscall-note under
+/usr/share/licenses/libreliefos/reliefnt/. Arch's linux-api-headers package
+provides the system DRM headers.
 
-The package also includes VMware's vmwgfx_drm.h under its MIT license option.
+The UAPI export includes VMware's vmwgfx_drm.h under its MIT license option.
 ReliefNT's VMware SVGA II backend uses VMware's public SVGA protocol headers
 under their MIT option and adapts VMware host messaging and statistics code
 under MIT. The headers and sources retain VMware's copyright and permission

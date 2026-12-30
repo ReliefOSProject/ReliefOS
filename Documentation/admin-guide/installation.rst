@@ -66,27 +66,19 @@ ext4 分区。全新安装同样受 512 字节逻辑块要求限制。
 安装介质布局
 ============
 
-GRUB 为安装器 ISO 加载小型 CPIO initramfs。早期用户态识别并只读挂载安装介质，
-用官方 squashfuse 挂载 ``/install/root.sfs`` 中的完整 SquashFS 运行环境。
-``/install/live.tzst`` 将启动 systemd 和安装器所需的文件与可写配置解包到 tmpfs。
-加载时显示 SquashFS 挂载阶段和启动文件加载进度。启动文件的百分比来自 ``pv``
-读取压缩归档的实际字节数，解包和配对检查完成后才进入主系统。即使 GRUB 菜单使用
-文本模式，引导器也会在启动内核时请求图形模式。图形入口使用 Plymouth 进度条。
-如果固件没有提供可用的 framebuffer，早期启动会报告原因并显示文本进度条。
-控制台和诊断入口始终显示文本进度条。
-其余文件随用随读，比如浏览器和固件。util-linux 的 ``switch_root`` 切换到这个运行环境并启动 systemd。
-udev 外部辅助程序及其动态库、tmpfiles 的 factory 模板和动态链接器缓存更新工具
-同时进入 tmpfs，供启动服务和设备冷插拔直接读取。加载进度每秒采样，跳过重复
-百分比，限制早期图形客户端的进程创建开销。
-早期 Plymouth 保留官方生成工具选择的 XKB 键盘数据，在存储模块加载后重新检查
-尚未就绪的 framebuffer。GRUB 请求图形模式时也覆盖 800×600 和 640×480。
-早期动画的设备就绪记录位于 ``/run/reliefos-plymouth-early.log``，切根后仍可查看。
-小型 CPIO 根据内核配置优先使用 Zstandard，其次使用 gzip 或原始 CPIO。
+GRUB 加载内核和 dracut 生成的 initramfs。图形入口启用 Plymouth，
+控制台和诊断入口使用文本输出。systemd 将 tmpfs 挂载到 ``/sysroot``。
+
+``reliefos-live-root.service`` 只读挂载安装介质，通过 squashfuse 挂载
+``/install/root.sfs``，再把 ``/install/live.tzst`` 解包到 ``/sysroot``。
+核对镜像标识和 systemd 可执行文件后，由 systemd 完成根目录切换。
+Plymouth 使用发行版提供的启动、切根和退出单元。
+
 安装器重启后，内存中的修改会消失。
 
 ``/install/live.id`` 将启动包与介质中的运行环境配对。安装介质需要保持连接，直至关机或
-重启完成；关闭安装器不会卸载承载运行环境的介质。早期挂载或切根失败时会显示错误并
-进入 Bash 救援终端，可检查 ``/proc/mounts`` 和 ``/var/log/installer-media.log``。
+重启完成；关闭安装器不会卸载承载运行环境的介质。早期挂载失败时，可在紧急模式下检查
+``journalctl -b -u reliefos-live-root.service`` 和 ``/proc/mounts``。
 
 ISO 只读挂载，包含引导资源、软件包索引以及三个安装配置所需的全部软件包和签名。
 安装期间可以断开网络。安装器在格式化前验证 RPR 数据库签名，解析所选配置的依赖，

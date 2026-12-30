@@ -16,10 +16,6 @@ fi
 
 umask 027
 exec <"$tty" >/var/log/reliefos-xorg-console.log 2>&1
-/usr/lib/reliefos/plymouth-ready
-if test ! -c /dev/dri/card0 && test -c /dev/fb0 && command -v fbset >/dev/null; then
-    fbset -fb /dev/fb0 -depth 32 || :
-fi
 # SVGA and VirtIO use hardware cursors, and VirtIO uses fenced page flips.
 # The HD 520 modesetting driver uses software rendering with DRM damage
 # updates. An explicitly selected administrator configuration wins.

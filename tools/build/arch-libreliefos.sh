@@ -33,6 +33,7 @@ expected=$version-1.$sequence
     exit 1
 }
 bash "$source_root/tests/integration/arch-runtime-package.sh" "$archive" "$builddir"
+python3 "$source_root/tools/check_licenses.py" "$archive"
 target=$packages/${archive##*/}
 if [[ -e $target || -L $target ]]; then
     if [[ ! -f $target || -L $target ]] || ! cmp -s -- "$archive" "$target"; then

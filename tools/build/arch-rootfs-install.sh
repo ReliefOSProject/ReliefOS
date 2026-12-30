@@ -168,7 +168,7 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
-    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse pv plymouth reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-reliefdriver ladybird shared-mime-info
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse plymouth reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-reliefdriver ladybird shared-mime-info
     "${pacman[@]}" -Q reliefos-reliefrescue
     for file in usr/bin/reliefrescue usr/bin/e2fsck usr/bin/fsck.fat usr/bin/chpasswd usr/bin/pkexec \
         usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
@@ -296,6 +296,20 @@ fi
 # shellcheck source=/dev/null
 source /systemd-stamps.sh
 reliefos_mark_systemd_updated "$root" "$work/pacman.log" "$work/transaction.log"
+# Generate the installer initrd here, while dracut has procfs, sysfs and
+# /dev/fd. The image assembler only compresses this completed archive.
+if [[ $desktop == installer ]]; then
+    install -d "$root/etc/reliefos"
+    {
+        printf '%s\n' "$RELIEFOS_LIVE_REVISION" "$SOURCE_DATE_EPOCH" "$release"
+        pacman --root "$root" -Q
+    } | sha256sum | cut -d ' ' -f1 > "$root/etc/reliefos/live-image"
+    install -Dm755 /source/system/installer/installer-session "$root/usr/libexec/reliefos/installer-session"
+    install -Dm755 /ventoy-media "$root/usr/libexec/reliefos/ventoy-media"
+    sh /source/tools/build/install-plymouth-theme.sh /source "$root"
+    chroot "$root" /usr/bin/plymouth-set-default-theme reliefos
+    bash /source/tools/build/arch-live-initramfs.sh /source "$root" "$root/install/early.cpio"
+fi
 umount "$root/dev" "$root/run" "$root/sys" "$root/proc"
 tar --sort=name --numeric-owner --acls --xattrs --xattrs-include='*' --one-file-system \
     --zstd -C "$root" -cf - . >&3

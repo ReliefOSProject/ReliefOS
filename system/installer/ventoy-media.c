@@ -253,7 +253,10 @@ int main(int argc, char **argv)
     int source = find_disk(map, source_path);
     int result = RETRY_LATER;
     if (source < 0) {
-        if (errno != ENODEV && errno != ENOENT && errno != EAGAIN) {
+        if (errno == ENODEV || errno == ENOENT || errno == EAGAIN) {
+            fprintf(stderr, "Ventoy: no readable disk matches the ISO map (expected disk bytes: %" PRIu64 ")\n",
+                    map->disk_bytes);
+        } else {
             perror("Ventoy: identify backing disk");
             result = 1;
         }

@@ -155,12 +155,8 @@ ROOT 须含完整来宾运行库；宿主只提供 EGL/GLES2/GBM 头文件，链
 控制台
 ======
 
-控制台使用 ReliefNT 的 UTF-8 字体渲染与内建键盘映射。
-``reliefos-boot`` 为 ``systemd-vconsole-setup.service`` 安装设备条件，
-仅在内核提供真实 ``/dev/vcsN`` 屏幕设备时执行上游字体及键位配置，
-同一条件也进入 dracut initramfs。当前内核尚未提供这些屏幕设备以及完整
-Linux VT 字体、键位配置接口，因此使用内建控制台设置。X11 键位与输入法
-由桌面会话配置。
+控制台使用内建字体和键盘映射。系统直接运行上游 ``systemd-vconsole-setup.service``。
+部分 VT 字体和键位配置接口仍不完整，服务可能报错。X11 键位与输入法由桌面会话配置。
 
 启动画面
 ========
@@ -168,35 +164,27 @@ Linux VT 字体、键位配置接口，因此使用内建控制台设置。X11 �
 IceWM 和 Xfce 使用 Arch 官方 ``extra/plymouth`` 软件包。启动画面采用深蓝背景、
 居中的 ReliefOS 蓝色叶子 Logo 和屏幕顶部的细进度条。Logo 下方的 ``Starting...``
 以每秒 30 帧显示从左到右的灰白文字扫光，约 1.6 秒循环一次。
-Plymouth 根据启动耗时估算阶段内的进度，切换根目录、启动系统服务和交接图形会话时更新阶段。
+主题通过 ``Plymouth.SetBootProgressFunction`` 接收启动进度。
 关机和重启沿用相同排版，分别显示 ``Shutting down...`` 和 ``Restarting...``，
 顶部使用移动指示条表示正在处理退出工作。
 主题使用 Plymouth 的 script 插件，画面由用户态通过 DRM 或 fbdev 绘制。
-配套内核提供 framebuffer 的 sysfs 设备身份，并保持重复 ``KDSETMODE`` 调用的幂等性。
-服务使用官方 ``--no-boot-log`` 选项，启动日志保存在 journal 中。
+内核通过 ``sysfb`` 注册固件帧缓冲。``simpledrm`` 提供固定模式的 DRM 设备，
+原生显卡驱动可在加载时接管。Plymouth 通过 udev 发现设备。
+固件提供的分辨率过低时，Plymouth 可能跳过 ``simpledrm``。
 
-已安装系统如果有 ``/dev/fb0`` 且没有 DRM 显卡设备，启动脚本短暂等待该设备的
-udev 事件处理完成，让 Plymouth 用正确的设备路径绘制主题。有 DRM 显卡设备时
-使用 Plymouth 的常规设备发现。
+dracut 将发行版提供的 Plymouth 和 systemd 单元装入 initramfs。
+``plymouth-start.service`` 启动动画，``plymouth-switch-root.service`` 通知守护进程切换根目录。
+``plymouth-quit.service`` 负责退出。XDM 和图形安装器都在该单元之后启动。
 
-图形启动时，启动器在 Xorg 接管 tty1 之前执行 ``plymouth quit``，让 Plymouth
-停止绘制并释放显示设备。Xorg 使用自己的根窗口背景，标准输入保持连接 tty1，
-标准输出和错误写入 ``/var/log/reliefos-xorg-console.log``，服务器完整日志位于
-``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器恢复文本安装界面。
+Xorg 的标准输入连接 tty1，输出写入 ``/var/log/reliefos-xorg-console.log``，
+服务器日志位于 ``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器恢复文本界面。
 
-安装介质的图形入口在 initramfs 中使用引导 framebuffer 显示动画，随后查找介质并解包启动文件。
-早期环境通过标准 ``/etc/initrd-release`` 标识身份，Plymouth 根据该标记保留跨根目录切换的进程，
-并通过官方 ``update-root-fs`` 命令交接到实际运行根。
-发行版主题配置写入 ``/run/plymouth/plymouthd.defaults`` 并随挂载一起交接，供后续关机和重启使用。
-动画在切换到 systemd 后继续显示，直到 Xorg 接管显示设备。若早期 framebuffer 不可用，
-systemd 会在切换根目录后尝试启动 Plymouth。
 文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
 在启动画面中按 Esc 可切换到启动详情。也可在 GRUB 的启动项内添加
 ``plymouth.enable=0``，或选择高级菜单的诊断入口。
 使用旧 GRUB 配置的桌面系统升级后，可在默认启动项的内核参数补上
-``splash plymouth.graphical``。
-主题文件安装在 ``/usr/share/plymouth/themes/reliefos/``，发行版默认配置位于
-``/usr/share/reliefos/plymouth/plymouthd.defaults``。管理员可在
+``splash plymouth.use-simpledrm=1``。
+主题文件安装在 ``/usr/share/plymouth/themes/reliefos/``。管理员可在
 ``/etc/plymouth/plymouthd.conf`` 选择其他主题，更新后运行 ``reliefos-boot-update / /boot``
 将配置写入下一次启动使用的 initramfs。
 通过 pacman 安装、升级或移除 Plymouth 和桌面配置包时，软件包钩子会自动更新 initramfs。

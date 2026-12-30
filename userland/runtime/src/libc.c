@@ -4,7 +4,6 @@
 #include <reliefos/system.h>
 #include <reliefos/http.h>
 #include <reliefos/net.h>
-#include <reliefos/pty.h>
 #include <reliefos/stdio.h>
 #include <reliefos/syscall.h>
 #include <reliefos/text.h>
@@ -21,7 +20,6 @@
 #include <termios.h>
 #include <time.h>
 #include <pty.h>
-#include <linux/tty.h>
 #include <unistd.h>
 #include <reliefos/layout.h>
 

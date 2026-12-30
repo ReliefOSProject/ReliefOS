@@ -35,7 +35,6 @@ sed -e "s@/dev/@$w/dev/@g" -e "s@/sys/@$w/sys/@g" \
     -e "s@/etc/@$w/etc/@g" -e "s@/run/@$w/run/@g" \
     -e "s@/usr/@$w/usr/@g" -e "s@/var/@$w/var/@g" \
     "$src/system/xorg/xorg-tty-wrapper" > "$w/wrapper"
-install -m755 "$src/system/plymouth/plymouth-ready" "$w/usr/lib/reliefos/plymouth-ready"
 cat > "$w/usr/bin/Xorg" <<'EOF'
 #!/bin/sh
 printf '%s\n' "$@" > "$XORG_CAPTURE"
@@ -141,28 +140,17 @@ run_wrapper 'DRM takes precedence over framebuffer' :0 vt1
 expect_exact_argv -config "$w/run/X11/xorg-virtio.conf" :0 vt1
 [ ! -f "$w/fbset-argv" ] || fail 'DRM backend invoked fbset with a framebuffer present'
 rm "$w/dev/dri/card0"
-for result in 0 1; do
-    export FBSET_STATUS=$result
-    run_wrapper "fbdev fallback with fbset exit $result" :0 vt1
-    expect_defaults
-    printf '%s\n' -fb "$w/dev/fb0" -depth 32 > "$w/expected"
-    cmp "$w/expected" "$w/fbset-argv" || fail 'fbdev depth setup arguments differ'
-done
+run_wrapper 'fbdev fallback leaves mode selection to Xorg' :0 vt1
+expect_defaults
+[ ! -f "$w/fbset-argv" ] || fail 'wrapper forced a framebuffer mode'
 
-export PLYMOUTH_PING_STATUS=0 PLYMOUTH_UPDATE_STATUS=1
-run_wrapper 'Plymouth hands the VT to Xorg' :0 vt1 -background black
+run_wrapper 'Xorg after plymouth-quit.service' :0 vt1 -background black
 expect_exact_argv :0 vt1 -background black
 printf '%s\n' 'tty1 input' 'Xorg diagnostic' > "$w/expected"
 log=$w/var/log/reliefos-xorg-console.log
 cmp "$w/expected" "$log" || fail 'Xorg did not use the VT input and console log'
 [ "$(stat -c '%a' "$log")" = 640 ] || fail 'wrong Xorg console log permissions'
 
-printf '%s\n' --ping 'update --status=reliefos-graphical-session' quit Xorg > "$w/expected"
-cmp "$w/expected" "$PLYMOUTH_TRACE" || fail 'unexpected Plymouth handoff sequence'
-
-scenario='graphical session without Plymouth'
-rm -f "$PLYMOUTH_TRACE"
-PLYMOUTH_PING_STATUS=1 sh "$w/usr/lib/reliefos/plymouth-ready" || fail 'callback requires a daemon'
-printf '%s\n' --ping > "$w/expected"
-cmp "$w/expected" "$PLYMOUTH_TRACE" || fail 'callback tried to update Plymouth without a daemon'
-printf 'PASS Xorg wrapper: display backends, administrator overrides, and Plymouth handoff\n'
+printf '%s\n' Xorg > "$w/expected"
+cmp "$w/expected" "$PLYMOUTH_TRACE" || fail 'Xorg wrapper controlled Plymouth'
+printf 'PASS Xorg wrapper, display backends and administrator overrides\n'
