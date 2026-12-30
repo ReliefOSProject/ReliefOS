@@ -276,9 +276,10 @@ msgstr ""
 "settings in ``~/.icewm/``. Helpers for the terminal and About dialog are "
 "under ``/etc/reliefos/icewm/``."
 
-msgid "IceWM 的系统默认主题是 ``default/default.theme``。用户自己选择的主题优先。"
+msgid "IceWM 的系统默认主题是 ``light/default.theme``，采用 ReliefOS 的浅色 Arc 风格。用户自己选择的主题优先。"
 msgstr ""
-"The system default IceWM theme is ``default/default.theme``. A theme "
+"The system default IceWM theme is ``light/default.theme`` in ReliefOS's light "
+"Arc style. A theme "
 "selected by the user takes precedence."
 
 msgid ""
