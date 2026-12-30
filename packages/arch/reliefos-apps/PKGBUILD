@@ -106,6 +106,8 @@ package_reliefos-osver() {
     depends+=('curl' 'json-c' 'ca-certificates')
     install_app osver
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/osver/reliefos-kernel-notice.desktop" \
+        "$pkgdir/etc/xdg/autostart/reliefos-kernel-notice.desktop"
 }
 
 package_reliefos-installer() {
