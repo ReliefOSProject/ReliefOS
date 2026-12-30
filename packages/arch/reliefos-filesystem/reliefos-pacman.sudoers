@@ -1,1 +1,1 @@
-%wheel ALL=(root) /usr/bin/pacman
+%wheel ALL=(ALL:ALL) ALL
