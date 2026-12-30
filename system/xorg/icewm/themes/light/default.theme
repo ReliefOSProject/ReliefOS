@@ -5,6 +5,12 @@ ThemeDescription="ReliefOS light Arc-inspired theme"
 ThemeAuthor="ReliefOS"
 Look=flat
 
+# Desktop
+DesktopBackgroundImage="wallpaper.jpg"
+DesktopBackgroundScaled=1
+DesktopBackgroundCenter=0
+DesktopBackgroundColor=#4385DB
+
 # Taskbar
 ColorDefaultTaskBar=#F4F7FB
 ColorNormalTaskBarApp=#F4F7FB
@@ -29,6 +35,8 @@ TitleButtonsLeft="s"
 TitleButtonsRight="xmi"
 
 # Window borders
+# IceWM's flat look draws black fallback edges unless all frame tiles exist.
+# The frame and dframe tiles use these shades for windows and dialogs.
 BorderSizeX=1
 BorderSizeY=1
 DlgBorderSizeX=1
