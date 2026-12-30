@@ -58,7 +58,8 @@ pacman=(pacman --config "$work/pacman.conf" --root "$work/root" --dbpath "$work/
     --hookdir "$work/hooks" --noconfirm)
 assumed_dependencies=(--assume-installed cpio --assume-installed cups --assume-installed cups-filters
     --assume-installed dracut --assume-installed ghostscript --assume-installed noto-fonts-cjk
-    --assume-installed polkit --assume-installed polkit-gnome --assume-installed shared-mime-info)
+    --assume-installed polkit --assume-installed polkit-gnome --assume-installed shared-mime-info
+    --assume-installed zsh)
 
 wrong=0${fingerprint:1}
 [[ $wrong != "$fingerprint" ]] || wrong=1${fingerprint:1}
