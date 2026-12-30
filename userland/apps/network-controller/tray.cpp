@@ -57,7 +57,8 @@ class Tray {
     while (!monitor_stopped_) {
       lock.unlock();
       std::string device;
-      LinkSample sample{wifi_link_state("/sys/class/net", &device), unknown_signal_dbm};
+      LinkSample sample{WifiLinkState::Wired, unknown_signal_dbm};
+      if (!wired_default_route()) sample.link = wifi_link_state("/sys/class/net", &device);
       if (!device.empty()) sample.dbm = wireless_signal(device.c_str());
       status_.store(sample);
       lock.lock();
