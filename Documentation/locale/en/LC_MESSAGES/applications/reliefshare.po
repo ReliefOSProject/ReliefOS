@@ -37,6 +37,9 @@ msgstr ""
 " folder and a network interface with a LAN IPv4 address, then start sharing. The application runs"
 " as the current user, binds the selected IPv4 address and uses a system-assigned port."
 
+msgid "如果在 ReliefShare 打开时切换了网络，开始共享前请点击「刷新网络列表」。如果原来选择的地址仍可用，刷新后会保留该选择。"
+msgstr "If you connect to a different network while ReliefShare is open, click Refresh networks before starting sharing. The current selection is kept if its address is still available."
+
 msgid "使用手机相机或浏览器扫描二维码。也可以复制专用链接到手机浏览器。链接中的随机凭据允许读取共享文件夹和上传文件，请仅交给预期的接收者。每次重新开始共享都会生成新凭据，停止共享或退出应用后连接随即关闭。"
 msgstr ""
 "Scan the QR code with the phone camera or browser. You can also copy the private link into the "
