@@ -34,8 +34,8 @@ bundle=$work/usr/libexec/reliefos/kernel-bundle
 [[ -x $work/usr/bin/reliefos-mkbundle && ! -L $work/usr/bin/reliefos-mkbundle ]]
 cmp -- "$work/usr/lib/dracut/dracut.conf.d/40-reliefos-early-firmware.conf" \
     "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/40-reliefos-early-firmware.conf"
-grep -Fxq 'SUBSYSTEM=="block", OPTIONS+="db_persist"' \
-    "$work/usr/lib/reliefos/initramfs/59-reliefos-block-state.rules"
+cmp -- "$work/usr/lib/reliefos/initramfs/59-reliefos-block-state.rules" \
+    "$(dirname -- "${BASH_SOURCE[0]}")/../../packages/arch/reliefos-boot/59-reliefos-block-state.rules"
 [[ -x $work/usr/bin/reliefos-boot-preflight && ! -L $work/usr/bin/reliefos-boot-preflight ]]
 [[ -x $work/usr/bin/reliefos-boot-update && ! -L $work/usr/bin/reliefos-boot-update ]]
 [[ -x $work/usr/bin/reliefos-kernel-prune && ! -L $work/usr/bin/reliefos-kernel-prune ]]
