@@ -2457,3 +2457,7 @@ msgstr "最初の段落の開始位置が無効です"
 
 #~ msgid "Usage: reliefword [document.rword | text.txt | page.html]"
 #~ msgstr "使い方: reliefword [document.rword | text.txt | page.html]"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "アプリを起動しています…"

@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "window.h"
 #include <stdio.h>
 namespace {
@@ -44,6 +45,7 @@ int main(int argc, char **argv) {
     path = argv[n];
   }
   reliefos_fltk::init("reliefdiagram");
+  reliefos_fltk::StartupSplash splash("reliefdiagram", "ReliefDiagram", 0x237e8500u);
   setlocale(LC_NUMERIC, "C");
   rd::DiagramWindow window;
   reliefos_fltk::style(&window);
@@ -51,6 +53,7 @@ int main(int argc, char **argv) {
   previous_dispatch = Fl::event_dispatch();
   Fl::event_dispatch(dispatch);
   window.show();
+  splash.finish();
   Startup startup{&window, path};
   Fl::add_timeout(.2, ready, &startup);
   int status = Fl::run();

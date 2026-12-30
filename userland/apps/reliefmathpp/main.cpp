@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "window.h"
 #include <stdio.h>
 namespace {
@@ -30,10 +31,12 @@ int main(int argc, char **argv) {
     path = argv[n];
   }
   reliefos_fltk::init("reliefmathpp");
+  reliefos_fltk::StartupSplash splash("reliefmathpp", "ReliefMath++", 0x6346a600u);
   setlocale(LC_NUMERIC, "C");
   rmp::MathWindow window;
   reliefos_fltk::style(&window);
   window.show();
+  splash.finish();
   Startup startup{&window, path};
   Fl::add_timeout(.2, ready, &startup);
   return Fl::run();

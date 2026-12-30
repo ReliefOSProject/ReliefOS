@@ -2620,3 +2620,7 @@ msgstr ""
 
 #~ msgid "SUMIF(range, criteria, sum_range)"
 #~ msgstr "SUMIF(条件区域, 条件, 求和区域)"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "正在启动应用…"

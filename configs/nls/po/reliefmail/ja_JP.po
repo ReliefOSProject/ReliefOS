@@ -8392,3 +8392,7 @@ msgstr "最初の段落の開始位置はゼロである必要があります"
 #: configs/nls/messages/reliefmail.c:1187
 msgid "首段起点无效"
 msgstr "最初の段落の開始位置が無効です"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "アプリを起動しています…"
