@@ -93,6 +93,9 @@ msgstr ""
 "browser. Clearing “Show at sign-in” saves an XDG autostart override for that "
 "account. Open the window again from the application menu to re-enable it."
 
+msgid "点击“交互式桌面教程”可以练习鼠标单击、双击、右击、滚动和拖动，以及常见的标签页、 下拉菜单和复选框。教程中的选项只影响练习预览。"
+msgstr "Open Interactive Desktop Tutorial to practise clicking, double-clicking, right-clicking, scrolling and dragging, along with tabs, drop-down lists and checkboxes. Tutorial options only affect the practice preview."
+
 msgid ""
 "ReliefOS Hello 和“关于 ReliefOS”（``osver``）都可打开“许可证和贡献者”。 许可证页显示随软件包安装的 Apache"
 " 2.0 原文。贡献者页在打开时通过 GitHub API 读取 ReliefOS 与 ReliefNT 仓库的名单和提交次数，可手动刷新。 离线或 "

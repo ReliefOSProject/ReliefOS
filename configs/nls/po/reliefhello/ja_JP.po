@@ -21,25 +21,61 @@ msgstr "お気に入りに追加"
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr "匿名の貢献者"
+
+#: userland/apps/reliefhello/tutorial.cpp:224
+msgid "Back"
+msgstr "戻る"
+
 #: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr "キャンセル"
+
+#: userland/apps/reliefhello/tutorial.cpp:219
+msgid "Change the options, then open Preview to see the result."
+msgstr "オプションを変更し、「プレビュー」で結果を確認します。"
+
+#: userland/apps/reliefhello/tutorial.cpp:178
+msgid "Click and open menus"
+msgstr "クリックとメニュー"
+
+#: userland/apps/reliefhello/tutorial.cpp:179
+msgid "Click once to select. Click twice quickly to open. Right-click to see actions for the item."
+msgstr "クリックで選択、すばやく2回クリックして開きます。右クリックで項目の操作を表示します。"
 
 #: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "閉じる"
 
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr "貢献者"
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "画像をデコードできません"
 
-#: userland/apps/reliefhello/main.cpp:38
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr "貢献者一覧を最後まで読み込めませんでした。"
+
+#: userland/apps/reliefhello/main.cpp:40
 msgid "Could not open the link in your default browser."
 msgstr "既定のブラウザーでリンクを開けませんでした。"
 
-#: userland/apps/reliefhello/main.cpp:60
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr "GitHub に接続できませんでした。"
+
+#: userland/apps/reliefhello/main.cpp:62
 msgid "Could not save the startup preference."
 msgstr "自動起動の設定を保存できませんでした。"
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr "GitHub へのリクエストを開始できませんでした。"
 
 #: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
@@ -48,6 +84,14 @@ msgstr "新しいフォルダーを作成"
 #: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
+
+#: userland/apps/reliefhello/tutorial.cpp:56
+msgid "Double-click received."
+msgstr "ダブルクリックできました。"
+
+#: userland/apps/reliefhello/tutorial.cpp:90
+msgid "Drag"
+msgstr "ドラッグ"
 
 #: userland/apps/fltk_support.h:33
 msgid "Favorites"
@@ -61,93 +105,13 @@ msgstr "ファイルシステム"
 msgid "File name:"
 msgstr "ファイル名:"
 
-#: userland/apps/reliefhello/fireworks.cpp:83
-msgid "Happy New Year!"
-msgstr "明けましておめでとうございます！"
+#: userland/apps/reliefhello/tutorial.cpp:164
+msgid "Finish"
+msgstr "完了"
 
-#: userland/apps/fltk_files.h:23
-msgid "Input is too long"
-msgstr "入力が長すぎます"
-
-#: userland/apps/fltk_support.h:36
-msgid "Manage Favorites"
-msgstr "お気に入りの管理"
-
-#: userland/apps/fltk_support.h:37
-msgid "New Directory?"
-msgstr "新しいフォルダーを作成しますか?"
-
-#: userland/apps/fltk_support.h:28
-msgid "No"
-msgstr "いいえ"
-
-#: userland/apps/fltk_support.h:24
-msgid "OK"
-msgstr "OK"
-
-#: userland/apps/reliefhello/main.cpp:88
-msgid "Official website"
-msgstr "公式ウェブサイト"
-
-#: userland/apps/fltk_support.h:32
-msgid "Please choose an existing file!"
-msgstr "既存のファイルを選択してください。"
-
-#: userland/apps/fltk_support.h:39
-msgid "Preview"
-msgstr "プレビュー"
-
-#: userland/apps/fltk_support.h:40
-msgid "Save"
-msgstr "保存"
-
-#: userland/apps/reliefhello/main.cpp:97
-msgid "Show at sign-in"
-msgstr "ログイン時に表示"
-
-#: userland/apps/fltk_support.h:42
-msgid "Show hidden files"
-msgstr "隠しファイルを表示"
-
-#: userland/apps/fltk_support.h:41
-msgid "Show:"
-msgstr "表示:"
-
-#: userland/apps/reliefhello/main.cpp:92
-msgid "Source repository"
-msgstr "ソースコードリポジトリ"
-
-#: userland/apps/reliefhello/main.cpp:30
-msgid "The startup entry is unavailable."
-msgstr "自動起動の項目が見つかりません。"
-
-#: userland/apps/reliefhello/main.cpp:82
-msgid "Welcome to ReliefOS!"
-msgstr "ReliefOS へようこそ！"
-
-#: userland/apps/fltk_support.h:27
-msgid "Yes"
-msgstr "はい"
-
-#: userland/apps/shared/project_info.cpp:68
-msgid "Anonymous contributor"
-msgstr "匿名の貢献者"
-
-#: userland/apps/shared/project_info.cpp:200
-msgid "Contributors"
-msgstr "貢献者"
-
-#: userland/apps/shared/project_info.cpp:110
-msgid "Could not finish loading contributors."
-msgstr "貢献者一覧を最後まで読み込めませんでした。"
-
-#: userland/apps/shared/project_info.cpp:91
-msgid "Could not reach GitHub."
-msgstr "GitHub に接続できませんでした。"
-
-#: userland/apps/shared/project_info.cpp:138
-msgid "Could not start the GitHub request."
-msgstr "GitHub へのリクエストを開始できませんでした。"
+#: userland/apps/reliefhello/tutorial.cpp:137
+msgid "Getting started with ReliefOS"
+msgstr "ReliefOS デスクトップ入門"
 
 #: userland/apps/shared/project_info.cpp:94
 msgid "GitHub API returned HTTP %ld."
@@ -157,11 +121,27 @@ msgstr "GitHub API が HTTP %ld を返しました。"
 msgid "GitHub contributors (commit counts)"
 msgstr "GitHub の貢献者（コミット数）"
 
+#: userland/apps/reliefhello/fireworks.cpp:83
+msgid "Happy New Year!"
+msgstr "明けましておめでとうございます！"
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr "入力が長すぎます"
+
+#: userland/apps/reliefhello/main.cpp:99
+msgid "Interactive desktop tutorial"
+msgstr "デスクトップの体験ガイド"
+
 #: userland/apps/shared/project_info.cpp:101
 msgid "Invalid contributor data from GitHub."
 msgstr "GitHub の貢献者データが無効です。"
 
-#: userland/apps/reliefhello/main.cpp:103
+#: userland/apps/reliefhello/tutorial.cpp:199
+msgid "Large"
+msgstr "大"
+
+#: userland/apps/reliefhello/main.cpp:108
 msgid "License and contributors"
 msgstr "ライセンスと貢献者"
 
@@ -169,14 +149,166 @@ msgstr "ライセンスと貢献者"
 msgid "Loading contributors from GitHub…"
 msgstr "GitHub から貢献者一覧を取得しています…"
 
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr "お気に入りの管理"
+
+#: userland/apps/reliefhello/tutorial.cpp:198
+msgid "Medium"
+msgstr "中"
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr "新しいフォルダーを作成しますか?"
+
+#: userland/apps/reliefhello/tutorial.cpp:164
+msgid "Next"
+msgstr "次へ"
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr "いいえ"
+
 #: userland/apps/shared/project_info.cpp:106
 msgid "No contributors returned."
 msgstr "GitHub から貢献者が返されませんでした。"
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr "OK"
+
+#: userland/apps/reliefhello/main.cpp:90
+msgid "Official website"
+msgstr "公式ウェブサイト"
+
+#: userland/apps/reliefhello/tutorial.cpp:195
+msgid "Options"
+msgstr "オプション"
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr "既存のファイルを選択してください。"
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr "プレビュー"
 
 #: userland/apps/shared/project_info.cpp:204
 msgid "Refresh list"
 msgstr "一覧を更新"
 
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr "保存"
+
+#: userland/apps/reliefhello/tutorial.cpp:185
+msgid "Scroll and drag"
+msgstr "スクロールとドラッグ"
+
+#: userland/apps/reliefhello/tutorial.cpp:186
+msgid "Scroll over the practice area. Hold the left mouse button to move the blue tile onto the outlined square."
+msgstr "練習領域でスクロールします。左ボタンを押したまま青いタイルを点線の枠まで移動します。"
+
+#: userland/apps/reliefhello/tutorial.cpp:80
+msgid "Scroll position %d of %d"
+msgstr "スクロール位置 %d / %d"
+
+#: userland/apps/reliefhello/main.cpp:103
+msgid "Show at sign-in"
+msgstr "ログイン時に表示"
+
+#: userland/apps/reliefhello/tutorial.cpp:201
+msgid "Show example tips"
+msgstr "ヒントの例を表示"
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr "隠しファイルを表示"
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr "表示:"
+
+#: userland/apps/reliefhello/tutorial.cpp:40
+msgid "Single click received."
+msgstr "クリックできました。"
+
+#: userland/apps/reliefhello/tutorial.cpp:197
+msgid "Small"
+msgstr "小"
+
+#: userland/apps/reliefhello/main.cpp:94
+msgid "Source repository"
+msgstr "ソースコードリポジトリ"
+
+#: userland/apps/reliefhello/tutorial.cpp:160
+msgid "Step %u of %u"
+msgstr "ステップ %u / %u"
+
+#: userland/apps/reliefhello/tutorial.cpp:193
+msgid "Tabs switch sections, checkboxes toggle options, and a drop-down lets you choose one value."
+msgstr "タブで表示を切り替え、チェックボックスで設定のオンとオフを切り替え、ドロップダウンで値を選びます。"
+
+#: userland/apps/reliefhello/tutorial.cpp:196
+msgid "Text size"
+msgstr "文字サイズ"
+
 #: userland/apps/shared/project_info.cpp:208
 msgid "The installed Apache License text could not be opened."
 msgstr "インストール済みの Apache ライセンス本文を開けませんでした。"
+
+#: userland/apps/reliefhello/main.cpp:32
+msgid "The startup entry is unavailable."
+msgstr "自動起動の項目が見つかりません。"
+
+#: userland/apps/reliefhello/tutorial.cpp:126
+msgid "The tile moved. Try dropping it on the outlined square."
+msgstr "タイルが移動しました。点線の枠に置いてみてください。"
+
+#: userland/apps/reliefhello/tutorial.cpp:101
+msgid "The wheel moves content up or down."
+msgstr "ホイールで内容を上下に移動できます。"
+
+#: userland/apps/reliefhello/tutorial.cpp:216
+msgid "This text uses the selected size."
+msgstr "この文章は選んだ文字サイズで表示されています。"
+
+#: userland/apps/reliefhello/tutorial.cpp:215
+msgid "Tip: Tab moves to the next control. Space toggles a checkbox."
+msgstr "ヒント：Tab キーで次の項目へ移動し、Space キーでチェックを切り替えます。"
+
+#: userland/apps/reliefhello/tutorial.cpp:33
+msgid "Try clicking here"
+msgstr "ここをクリック"
+
+#: userland/apps/reliefhello/tutorial.cpp:48
+msgid "Try this menu item"
+msgstr "この項目を選ぶ"
+
+#: userland/apps/reliefhello/tutorial.cpp:180
+msgid "Use the practice button to try all three gestures."
+msgstr "練習用のボタンで3種類のクリックを試してください。"
+
+#: userland/apps/reliefhello/tutorial.cpp:192
+msgid "Use window controls"
+msgstr "ウィンドウの操作"
+
+#: userland/apps/reliefhello/main.cpp:84
+msgid "Welcome to ReliefOS!"
+msgstr "ReliefOS へようこそ！"
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr "はい"
+
+#: userland/apps/reliefhello/tutorial.cpp:187
+msgid "You can also scroll with two fingers on a touchpad."
+msgstr "タッチパッドでは2本指でもスクロールできます。"
+
+#: userland/apps/reliefhello/tutorial.cpp:124
+msgid "You dropped the tile on its target."
+msgstr "タイルを目標位置に置けました。"
+
+#: userland/apps/reliefhello/tutorial.cpp:50
+msgid "You opened the context menu and selected an item."
+msgstr "コンテキストメニューを開いて、項目を選択できました。"

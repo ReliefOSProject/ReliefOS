@@ -21,25 +21,61 @@ msgstr "添加到收藏夹"
 msgid "All Files (*)"
 msgstr "所有文件 (*)"
 
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr "匿名贡献者"
+
+#: userland/apps/reliefhello/tutorial.cpp:224
+msgid "Back"
+msgstr "上一步"
+
 #: userland/apps/fltk_support.h:25
 msgid "Cancel"
 msgstr "取消"
+
+#: userland/apps/reliefhello/tutorial.cpp:219
+msgid "Change the options, then open Preview to see the result."
+msgstr "更改选项，然后打开「预览」查看效果。"
+
+#: userland/apps/reliefhello/tutorial.cpp:178
+msgid "Click and open menus"
+msgstr "点击与打开菜单"
+
+#: userland/apps/reliefhello/tutorial.cpp:179
+msgid "Click once to select. Click twice quickly to open. Right-click to see actions for the item."
+msgstr "单击可以选中，快速双击可以打开，右击可以查看此项目的可用操作。"
 
 #: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "关闭"
 
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr "贡献者"
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "无法解码图像"
 
-#: userland/apps/reliefhello/main.cpp:38
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr "未能完整加载贡献者名单。"
+
+#: userland/apps/reliefhello/main.cpp:40
 msgid "Could not open the link in your default browser."
 msgstr "无法通过默认浏览器打开链接。"
 
-#: userland/apps/reliefhello/main.cpp:60
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr "无法连接 GitHub。"
+
+#: userland/apps/reliefhello/main.cpp:62
 msgid "Could not save the startup preference."
 msgstr "无法保存自启动设置。"
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr "无法发起 GitHub 请求。"
 
 #: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
@@ -48,6 +84,14 @@ msgstr "创建新目录"
 #: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
 msgstr "自定义筛选器"
+
+#: userland/apps/reliefhello/tutorial.cpp:56
+msgid "Double-click received."
+msgstr "已检测到双击。"
+
+#: userland/apps/reliefhello/tutorial.cpp:90
+msgid "Drag"
+msgstr "拖动"
 
 #: userland/apps/fltk_support.h:33
 msgid "Favorites"
@@ -61,93 +105,13 @@ msgstr "文件系统"
 msgid "File name:"
 msgstr "文件名："
 
-#: userland/apps/reliefhello/fireworks.cpp:83
-msgid "Happy New Year!"
-msgstr "新年快乐！"
+#: userland/apps/reliefhello/tutorial.cpp:164
+msgid "Finish"
+msgstr "完成"
 
-#: userland/apps/fltk_files.h:23
-msgid "Input is too long"
-msgstr "输入内容过长"
-
-#: userland/apps/fltk_support.h:36
-msgid "Manage Favorites"
-msgstr "管理收藏夹"
-
-#: userland/apps/fltk_support.h:37
-msgid "New Directory?"
-msgstr "新建目录？"
-
-#: userland/apps/fltk_support.h:28
-msgid "No"
-msgstr "否"
-
-#: userland/apps/fltk_support.h:24
-msgid "OK"
-msgstr "确定"
-
-#: userland/apps/reliefhello/main.cpp:88
-msgid "Official website"
-msgstr "官方网站"
-
-#: userland/apps/fltk_support.h:32
-msgid "Please choose an existing file!"
-msgstr "请选择已存在的文件！"
-
-#: userland/apps/fltk_support.h:39
-msgid "Preview"
-msgstr "预览"
-
-#: userland/apps/fltk_support.h:40
-msgid "Save"
-msgstr "保存"
-
-#: userland/apps/reliefhello/main.cpp:97
-msgid "Show at sign-in"
-msgstr "登录时显示"
-
-#: userland/apps/fltk_support.h:42
-msgid "Show hidden files"
-msgstr "显示隐藏文件"
-
-#: userland/apps/fltk_support.h:41
-msgid "Show:"
-msgstr "显示："
-
-#: userland/apps/reliefhello/main.cpp:92
-msgid "Source repository"
-msgstr "源代码仓库"
-
-#: userland/apps/reliefhello/main.cpp:30
-msgid "The startup entry is unavailable."
-msgstr "找不到自启动项目。"
-
-#: userland/apps/reliefhello/main.cpp:82
-msgid "Welcome to ReliefOS!"
-msgstr "欢迎使用 ReliefOS！"
-
-#: userland/apps/fltk_support.h:27
-msgid "Yes"
-msgstr "是"
-
-#: userland/apps/shared/project_info.cpp:68
-msgid "Anonymous contributor"
-msgstr "匿名贡献者"
-
-#: userland/apps/shared/project_info.cpp:200
-msgid "Contributors"
-msgstr "贡献者"
-
-#: userland/apps/shared/project_info.cpp:110
-msgid "Could not finish loading contributors."
-msgstr "未能完整加载贡献者名单。"
-
-#: userland/apps/shared/project_info.cpp:91
-msgid "Could not reach GitHub."
-msgstr "无法连接 GitHub。"
-
-#: userland/apps/shared/project_info.cpp:138
-msgid "Could not start the GitHub request."
-msgstr "无法发起 GitHub 请求。"
+#: userland/apps/reliefhello/tutorial.cpp:137
+msgid "Getting started with ReliefOS"
+msgstr "ReliefOS 桌面入门"
 
 #: userland/apps/shared/project_info.cpp:94
 msgid "GitHub API returned HTTP %ld."
@@ -157,11 +121,27 @@ msgstr "GitHub API 返回了 HTTP %ld。"
 msgid "GitHub contributors (commit counts)"
 msgstr "GitHub 贡献者（提交次数）"
 
+#: userland/apps/reliefhello/fireworks.cpp:83
+msgid "Happy New Year!"
+msgstr "新年快乐！"
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr "输入内容过长"
+
+#: userland/apps/reliefhello/main.cpp:99
+msgid "Interactive desktop tutorial"
+msgstr "交互式桌面教程"
+
 #: userland/apps/shared/project_info.cpp:101
 msgid "Invalid contributor data from GitHub."
 msgstr "GitHub 返回的贡献者数据无效。"
 
-#: userland/apps/reliefhello/main.cpp:103
+#: userland/apps/reliefhello/tutorial.cpp:199
+msgid "Large"
+msgstr "大"
+
+#: userland/apps/reliefhello/main.cpp:108
 msgid "License and contributors"
 msgstr "许可证和贡献者"
 
@@ -169,14 +149,166 @@ msgstr "许可证和贡献者"
 msgid "Loading contributors from GitHub…"
 msgstr "正在从 GitHub 获取贡献者名单…"
 
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr "管理收藏夹"
+
+#: userland/apps/reliefhello/tutorial.cpp:198
+msgid "Medium"
+msgstr "中"
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr "新建目录？"
+
+#: userland/apps/reliefhello/tutorial.cpp:164
+msgid "Next"
+msgstr "下一步"
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr "否"
+
 #: userland/apps/shared/project_info.cpp:106
 msgid "No contributors returned."
 msgstr "GitHub 未返回贡献者。"
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr "确定"
+
+#: userland/apps/reliefhello/main.cpp:90
+msgid "Official website"
+msgstr "官方网站"
+
+#: userland/apps/reliefhello/tutorial.cpp:195
+msgid "Options"
+msgstr "选项"
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr "请选择已存在的文件！"
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr "预览"
 
 #: userland/apps/shared/project_info.cpp:204
 msgid "Refresh list"
 msgstr "刷新名单"
 
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr "保存"
+
+#: userland/apps/reliefhello/tutorial.cpp:185
+msgid "Scroll and drag"
+msgstr "滚动与拖动"
+
+#: userland/apps/reliefhello/tutorial.cpp:186
+msgid "Scroll over the practice area. Hold the left mouse button to move the blue tile onto the outlined square."
+msgstr "在练习区域滚动。按住鼠标左键，把蓝色方块拖到虚线方框中。"
+
+#: userland/apps/reliefhello/tutorial.cpp:80
+msgid "Scroll position %d of %d"
+msgstr "滚动位置 %d / %d"
+
+#: userland/apps/reliefhello/main.cpp:103
+msgid "Show at sign-in"
+msgstr "登录时显示"
+
+#: userland/apps/reliefhello/tutorial.cpp:201
+msgid "Show example tips"
+msgstr "显示示例提示"
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr "显示隐藏文件"
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr "显示："
+
+#: userland/apps/reliefhello/tutorial.cpp:40
+msgid "Single click received."
+msgstr "已检测到单击。"
+
+#: userland/apps/reliefhello/tutorial.cpp:197
+msgid "Small"
+msgstr "小"
+
+#: userland/apps/reliefhello/main.cpp:94
+msgid "Source repository"
+msgstr "源代码仓库"
+
+#: userland/apps/reliefhello/tutorial.cpp:160
+msgid "Step %u of %u"
+msgstr "第 %u 步，共 %u 步"
+
+#: userland/apps/reliefhello/tutorial.cpp:193
+msgid "Tabs switch sections, checkboxes toggle options, and a drop-down lets you choose one value."
+msgstr "标签页用来切换区域，复选框用来开关选项，下拉菜单用来选择一个值。"
+
+#: userland/apps/reliefhello/tutorial.cpp:196
+msgid "Text size"
+msgstr "文字大小"
+
 #: userland/apps/shared/project_info.cpp:208
 msgid "The installed Apache License text could not be opened."
 msgstr "无法打开已安装的 Apache 许可证文本。"
+
+#: userland/apps/reliefhello/main.cpp:32
+msgid "The startup entry is unavailable."
+msgstr "找不到自启动项目。"
+
+#: userland/apps/reliefhello/tutorial.cpp:126
+msgid "The tile moved. Try dropping it on the outlined square."
+msgstr "方块已移动。试着把它放进虚线方框。"
+
+#: userland/apps/reliefhello/tutorial.cpp:101
+msgid "The wheel moves content up or down."
+msgstr "滚轮可以上下移动内容。"
+
+#: userland/apps/reliefhello/tutorial.cpp:216
+msgid "This text uses the selected size."
+msgstr "这段文字使用你选定的大小。"
+
+#: userland/apps/reliefhello/tutorial.cpp:215
+msgid "Tip: Tab moves to the next control. Space toggles a checkbox."
+msgstr "提示：Tab 键移到下一个控件，空格键切换复选框。"
+
+#: userland/apps/reliefhello/tutorial.cpp:33
+msgid "Try clicking here"
+msgstr "在这里练习点击"
+
+#: userland/apps/reliefhello/tutorial.cpp:48
+msgid "Try this menu item"
+msgstr "试试这个菜单项"
+
+#: userland/apps/reliefhello/tutorial.cpp:180
+msgid "Use the practice button to try all three gestures."
+msgstr "用下面的按钮练习单击、双击和右击。"
+
+#: userland/apps/reliefhello/tutorial.cpp:192
+msgid "Use window controls"
+msgstr "使用窗口控件"
+
+#: userland/apps/reliefhello/main.cpp:84
+msgid "Welcome to ReliefOS!"
+msgstr "欢迎使用 ReliefOS！"
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr "是"
+
+#: userland/apps/reliefhello/tutorial.cpp:187
+msgid "You can also scroll with two fingers on a touchpad."
+msgstr "你也可以在触摸板上用双指滚动。"
+
+#: userland/apps/reliefhello/tutorial.cpp:124
+msgid "You dropped the tile on its target."
+msgstr "你把方块拖到了目标位置。"
+
+#: userland/apps/reliefhello/tutorial.cpp:50
+msgid "You opened the context menu and selected an item."
+msgstr "你打开了右键菜单，并选择了其中一个项目。"

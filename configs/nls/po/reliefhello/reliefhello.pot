@@ -10,24 +10,60 @@ msgstr ""
 msgid "All Files (*)"
 msgstr ""
 
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:224
+msgid "Back"
+msgstr ""
+
 #: userland/apps/fltk_support.h:25
 msgid "Cancel"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:219
+msgid "Change the options, then open Preview to see the result."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:178
+msgid "Click and open menus"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:179
+msgid "Click once to select. Click twice quickly to open. Right-click to see actions for the item."
 msgstr ""
 
 #: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr ""
 
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr ""
+
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr ""
 
-#: userland/apps/reliefhello/main.cpp:38
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:40
 msgid "Could not open the link in your default browser."
 msgstr ""
 
-#: userland/apps/reliefhello/main.cpp:60
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:62
 msgid "Could not save the startup preference."
+msgstr ""
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
 msgstr ""
 
 #: userland/apps/fltk_support.h:38
@@ -36,6 +72,14 @@ msgstr ""
 
 #: userland/apps/fltk_support.h:31
 msgid "Custom Filter"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:56
+msgid "Double-click received."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:90
+msgid "Drag"
 msgstr ""
 
 #: userland/apps/fltk_support.h:33
@@ -50,92 +94,12 @@ msgstr ""
 msgid "File name:"
 msgstr ""
 
-#: userland/apps/reliefhello/fireworks.cpp:83
-msgid "Happy New Year!"
+#: userland/apps/reliefhello/tutorial.cpp:164
+msgid "Finish"
 msgstr ""
 
-#: userland/apps/fltk_files.h:23
-msgid "Input is too long"
-msgstr ""
-
-#: userland/apps/fltk_support.h:36
-msgid "Manage Favorites"
-msgstr ""
-
-#: userland/apps/fltk_support.h:37
-msgid "New Directory?"
-msgstr ""
-
-#: userland/apps/fltk_support.h:28
-msgid "No"
-msgstr ""
-
-#: userland/apps/fltk_support.h:24
-msgid "OK"
-msgstr ""
-
-#: userland/apps/reliefhello/main.cpp:88
-msgid "Official website"
-msgstr ""
-
-#: userland/apps/fltk_support.h:32
-msgid "Please choose an existing file!"
-msgstr ""
-
-#: userland/apps/fltk_support.h:39
-msgid "Preview"
-msgstr ""
-
-#: userland/apps/fltk_support.h:40
-msgid "Save"
-msgstr ""
-
-#: userland/apps/reliefhello/main.cpp:97
-msgid "Show at sign-in"
-msgstr ""
-
-#: userland/apps/fltk_support.h:42
-msgid "Show hidden files"
-msgstr ""
-
-#: userland/apps/fltk_support.h:41
-msgid "Show:"
-msgstr ""
-
-#: userland/apps/reliefhello/main.cpp:92
-msgid "Source repository"
-msgstr ""
-
-#: userland/apps/reliefhello/main.cpp:30
-msgid "The startup entry is unavailable."
-msgstr ""
-
-#: userland/apps/reliefhello/main.cpp:82
-msgid "Welcome to ReliefOS!"
-msgstr ""
-
-#: userland/apps/fltk_support.h:27
-msgid "Yes"
-msgstr ""
-
-#: userland/apps/shared/project_info.cpp:68
-msgid "Anonymous contributor"
-msgstr ""
-
-#: userland/apps/shared/project_info.cpp:200
-msgid "Contributors"
-msgstr ""
-
-#: userland/apps/shared/project_info.cpp:110
-msgid "Could not finish loading contributors."
-msgstr ""
-
-#: userland/apps/shared/project_info.cpp:91
-msgid "Could not reach GitHub."
-msgstr ""
-
-#: userland/apps/shared/project_info.cpp:138
-msgid "Could not start the GitHub request."
+#: userland/apps/reliefhello/tutorial.cpp:137
+msgid "Getting started with ReliefOS"
 msgstr ""
 
 #: userland/apps/shared/project_info.cpp:94
@@ -146,11 +110,27 @@ msgstr ""
 msgid "GitHub contributors (commit counts)"
 msgstr ""
 
+#: userland/apps/reliefhello/fireworks.cpp:83
+msgid "Happy New Year!"
+msgstr ""
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:99
+msgid "Interactive desktop tutorial"
+msgstr ""
+
 #: userland/apps/shared/project_info.cpp:101
 msgid "Invalid contributor data from GitHub."
 msgstr ""
 
-#: userland/apps/reliefhello/main.cpp:103
+#: userland/apps/reliefhello/tutorial.cpp:199
+msgid "Large"
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:108
 msgid "License and contributors"
 msgstr ""
 
@@ -158,14 +138,166 @@ msgstr ""
 msgid "Loading contributors from GitHub…"
 msgstr ""
 
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:198
+msgid "Medium"
+msgstr ""
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:164
+msgid "Next"
+msgstr ""
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr ""
+
 #: userland/apps/shared/project_info.cpp:106
 msgid "No contributors returned."
+msgstr ""
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:90
+msgid "Official website"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:195
+msgid "Options"
+msgstr ""
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr ""
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
 msgstr ""
 
 #: userland/apps/shared/project_info.cpp:204
 msgid "Refresh list"
 msgstr ""
 
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:185
+msgid "Scroll and drag"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:186
+msgid "Scroll over the practice area. Hold the left mouse button to move the blue tile onto the outlined square."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:80
+msgid "Scroll position %d of %d"
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:103
+msgid "Show at sign-in"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:201
+msgid "Show example tips"
+msgstr ""
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr ""
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:40
+msgid "Single click received."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:197
+msgid "Small"
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:94
+msgid "Source repository"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:160
+msgid "Step %u of %u"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:193
+msgid "Tabs switch sections, checkboxes toggle options, and a drop-down lets you choose one value."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:196
+msgid "Text size"
+msgstr ""
+
 #: userland/apps/shared/project_info.cpp:208
 msgid "The installed Apache License text could not be opened."
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:32
+msgid "The startup entry is unavailable."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:126
+msgid "The tile moved. Try dropping it on the outlined square."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:101
+msgid "The wheel moves content up or down."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:216
+msgid "This text uses the selected size."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:215
+msgid "Tip: Tab moves to the next control. Space toggles a checkbox."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:33
+msgid "Try clicking here"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:48
+msgid "Try this menu item"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:180
+msgid "Use the practice button to try all three gestures."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:192
+msgid "Use window controls"
+msgstr ""
+
+#: userland/apps/reliefhello/main.cpp:84
+msgid "Welcome to ReliefOS!"
+msgstr ""
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:187
+msgid "You can also scroll with two fingers on a touchpad."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:124
+msgid "You dropped the tile on its target."
+msgstr ""
+
+#: userland/apps/reliefhello/tutorial.cpp:50
+msgid "You opened the context menu and selected an item."
 msgstr ""
