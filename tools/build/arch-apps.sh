@@ -38,6 +38,14 @@ if [[ ! -f $opl/opl3.c || ! -f $opl/opl3.h || ! -f $opl/LICENSE ]]; then
     done
 fi
 export RELIEFOS_OPL3_DIR=$opl
+# The split package extracts these verified source tarballs without networking.
+for input in novnc websockify; do
+    archive=$("$deps" --lock "$lock" --id "$input" --print url)
+    case $input in
+        novnc) export RELIEFOS_NOVNC_ARCHIVE=$cache/${archive##*/} ;;
+        websockify) export RELIEFOS_WEBSOCKIFY_ARCHIVE=$cache/${archive##*/} ;;
+    esac
+done
 export RELIEFOS_SOURCE_ROOT=$source_root RELIEFOS_PACKAGE_PROFILE=$profile
 export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git -C "$source_root" show -s --format=%ct HEAD)}
 makepkg --dir "$source_root/packages/arch/reliefos-apps" --nocolor --nosign --nodeps \

@@ -13,7 +13,7 @@ reliefos_application_packages() {
         [[ $app =~ ^[a-z][a-z0-9-]*$ && $package =~ ^reliefos-[a-z][a-z0-9-]*$ && -z $extra ]] || return 2
         case $profile in base|desktop|installer|optional) ;; *) return 2 ;; esac
         case $runtime in ''|glibc) ;; *) return 2 ;; esac
-        case $origin in ''|submodule) ;; *) return 2 ;; esac
+        case $origin in ''|submodule|script) ;; *) return 2 ;; esac
         if [[ $selected == all || $selected == "$profile" ]]; then
             application_packages+=("$package")
             if [[ $runtime == glibc ]]; then glibc_only_packages+=("$package"); fi

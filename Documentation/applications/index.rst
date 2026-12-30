@@ -22,6 +22,7 @@
    reliefcapture
    reliefclipboard
    reliefshare
+   reliefremote
    reliefmind
    reliefmath-rendering
    reliefmath-commands

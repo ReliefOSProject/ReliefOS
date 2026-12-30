@@ -249,6 +249,37 @@ package_reliefos-reliefshare() {
     install_app reliefshare
 }
 
+package_reliefos-reliefremote() {
+    pkgdesc='Browser access to the local X11 desktop'
+    license=('Apache-2.0' 'MPL-2.0' 'LGPL-3.0-or-later' 'BSD-2-Clause' 'BSD-3-Clause'
+             'OFL-1.1' 'CC-BY-SA-3.0' 'MIT')
+    depends=('python' 'python-gobject' 'gtk3' 'iproute2' 'openssl' 'tigervnc')
+    local source="$RELIEFOS_SOURCE_ROOT/userland/apps/reliefremote"
+    local dest="$pkgdir/usr/lib/reliefos/remote" licenses="$pkgdir/usr/share/licenses/$pkgname"
+    local locale
+    install -Dm755 "$source/reliefremote.py" "$dest/reliefremote.py"
+    install -Dm644 "$source/session.py" "$dest/session.py"
+    install -Dm644 "$source/reliefremote.desktop" "$pkgdir/usr/share/applications/reliefremote.desktop"
+    install -d "$pkgdir/usr/bin" "$dest/web" "$dest/python" "$licenses/novnc" "$licenses/websockify"
+    ln -s ../lib/reliefos/remote/reliefremote.py "$pkgdir/usr/bin/reliefremote"
+
+    local novnc="$srcdir/reliefremote-web" proxy="$srcdir/reliefremote-proxy"
+    install -d "$novnc" "$proxy"
+    tar -xf "${RELIEFOS_NOVNC_ARCHIVE:?}" -C "$novnc" --strip-components=1 --no-same-permissions --no-same-owner
+    tar -xf "${RELIEFOS_WEBSOCKIFY_ARCHIVE:?}" -C "$proxy" --strip-components=1 --no-same-permissions --no-same-owner
+    cp -r -- "$novnc/app" "$novnc/core" "$novnc/vendor" "$novnc/vnc.html" \
+        "$novnc/defaults.json" "$novnc/mandatory.json" "$dest/web"
+    cp -r -- "$proxy/websockify" "$dest/python"
+    install -m644 -t "$licenses/novnc" "$novnc/LICENSE.txt" "$novnc/AUTHORS" "$novnc"/docs/LICENSE.*
+    install -Dm644 "$novnc/vendor/pako/LICENSE" "$licenses/novnc/pako-LICENSE"
+    install -m644 "$proxy/COPYING" "$licenses/websockify/COPYING"
+    install -m644 -t "$licenses" "$RELIEFOS_SOURCE_ROOT/LICENSE" "$RELIEFOS_SOURCE_ROOT/NOTICE"
+    for locale in zh_CN ja_JP; do
+        install -d "$pkgdir/usr/share/locale/$locale/LC_MESSAGES"
+        msgfmt -c -o "$pkgdir/usr/share/locale/$locale/LC_MESSAGES/reliefremote.mo" "$source/$locale.po"
+    done
+}
+
 package_reliefos-diskmgr() {
     pkgdesc='ReliefOS disk and partition manager'
     depends+=('polkit' 'polkit-gnome' 'e2fsprogs' 'dosfstools' 'reliefos-ntfs')
