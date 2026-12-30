@@ -1,0 +1,426 @@
+# Chinese (Simplified, China) translations for ReliefOS.
+# Copyright (C) 2026 ReliefOS Project
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-29 14:36+0000\n"
+"PO-Revision-Date: 2026-12-29 00:00+0000\n"
+"Last-Translator: ReliefOS NLS\n"
+"Language: zh_CN\n"
+"Language-Team: zh_CN <LL@li.org>\n"
+"Plural-Forms: nplurals=1; plural=0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.8.0\n"
+
+#: userland/apps/reliefrescue/main.cpp:294
+msgid "Account"
+msgstr "账户"
+
+#: userland/apps/reliefrescue/main.cpp:293
+msgid "Account password"
+msgstr "账户密码"
+
+#: userland/apps/fltk_support.h:29
+msgid "Add to Favorites"
+msgstr "添加到收藏夹"
+
+#: userland/apps/reliefrescue/backend.cpp:502
+msgid "Administrator authorization is required."
+msgstr "需要管理员授权。"
+
+#: userland/apps/fltk_support.h:30
+msgid "All Files (*)"
+msgstr "所有文件 (*)"
+
+#: userland/apps/reliefrescue/backend.cpp:516
+msgid "Another recovery operation is running."
+msgstr "另一个救援操作正在运行。"
+
+#: userland/apps/reliefrescue/main.cpp:30
+msgid "Bootloader"
+msgstr "引导修复"
+
+#: userland/apps/reliefrescue/backend.cpp:460
+msgid "Bootloader repair failed. See the operation details."
+msgstr "引导修复失败，请查看操作详情。"
+
+#: userland/apps/reliefrescue/backend.cpp:462
+msgid "Bootloader repaired using the installed kernel bundle."
+msgstr "已使用安装系统的内核包完成引导修复。"
+
+#: userland/apps/fltk_support.h:25
+msgid "Cancel"
+msgstr "取消"
+
+#: userland/apps/reliefrescue/main.cpp:287
+msgid ""
+"Check an unmounted ext2/ext3/ext4 or FAT filesystem. Repair applies corrections that the official"
+" checker can handle automatically."
+msgstr "检查未挂载的 ext2/ext3/ext4 或 FAT 文件系统。修复功能使用官方检查工具自动纠正可处理的错误。"
+
+#: userland/apps/reliefrescue/main.cpp:290
+msgid "Check filesystem"
+msgstr "检查文件系统"
+
+#: userland/apps/reliefrescue/main.cpp:254
+msgid "Choose a new file in a writable directory."
+msgstr "请在可写目录中选择一个新文件名。"
+
+#: userland/apps/reliefrescue/backend.cpp:441
+msgid "Choose an EFI system partition on the same disk as the installed root."
+msgstr "请选择与系统根分区位于同一磁盘的 EFI 系统分区。"
+
+#: userland/apps/reliefrescue/backend.cpp:522
+msgid "Choose the installed system or a filesystem to recover."
+msgstr "请选择要救援的已安装系统或文件系统。"
+
+#: userland/apps/reliefrescue/backend.cpp:215
+msgid "Cleanup failed. The recovery mount is still active."
+msgstr "清理失败，救援挂载仍在使用中。"
+
+#: userland/apps/fltk_support.h:26
+msgid "Close"
+msgstr "关闭"
+
+#: userland/apps/reliefrescue/main.cpp:250
+msgid "Collect a diagnostic report first."
+msgstr "请先收集诊断报告。"
+
+#: userland/apps/reliefrescue/main.cpp:304
+msgid ""
+"Collect device information and kernel logs from the live session. After inspecting a system, its "
+"stored kernel journal is included when available. Save the report to a mounted drive or share it "
+"with ReliefShare."
+msgstr "收集当前安装环境的设备信息和内核日志。检测已安装系统后，还会读取其中可用的内核日志。可将报告保存到已挂载磁盘，或使用 ReliefShare 分享。"
+
+#: userland/apps/reliefrescue/main.cpp:306
+msgid "Collect diagnostic report"
+msgstr "收集诊断报告"
+
+#: userland/apps/reliefrescue/main.cpp:296
+msgid "Confirm password"
+msgstr "确认密码"
+
+#: userland/apps/fltk_png_app.h:46
+msgid "Could not decode image"
+msgstr "无法解码图像"
+
+#: userland/apps/fltk_support.h:38
+msgid "Create a new directory"
+msgstr "创建新目录"
+
+#: userland/apps/fltk_support.h:31
+msgid "Custom Filter"
+msgstr "自定义筛选器"
+
+#: userland/apps/reliefrescue/backend.cpp:493
+msgid "Diagnostic report collected. Save it to keep a copy."
+msgstr "诊断报告已收集，请保存一份副本。"
+
+#: userland/apps/reliefrescue/main.cpp:268
+msgid "Diagnostic report saved."
+msgstr "诊断报告已保存。"
+
+#: userland/apps/reliefrescue/main.cpp:302
+msgid "Diagnostics"
+msgstr "诊断报告"
+
+#: userland/apps/reliefrescue/backend.cpp:188
+msgid "Disable swap on this partition before continuing."
+msgstr "请先停用此分区上的交换空间。"
+
+#: userland/apps/reliefrescue/main.cpp:32
+msgid "EFI system partition"
+msgstr "EFI 系统分区"
+
+#: userland/apps/reliefrescue/main.cpp:220
+msgid "Enter matching, nonempty passwords without colon or line breaks (maximum 512 bytes)."
+msgstr "请输入两次一致的非空密码，不能包含冒号或换行，最多 512 字节。"
+
+#: userland/apps/reliefrescue/main.cpp:147
+msgid "Error code"
+msgstr "错误码"
+
+#: userland/apps/fltk_support.h:33
+msgid "Favorites"
+msgstr "收藏夹"
+
+#: userland/apps/fltk_support.h:35
+msgid "File Systems"
+msgstr "文件系统"
+
+#: userland/apps/fltk_support.h:34
+msgid "File name:"
+msgstr "文件名："
+
+#: userland/apps/reliefrescue/backend.cpp:298
+msgid "Filesystem check completed."
+msgstr "文件系统检查完成。"
+
+#: userland/apps/reliefrescue/backend.cpp:297
+msgid "Filesystem corrected. Reboot before using this partition."
+msgstr "文件系统已修正，请重启后再使用此分区。"
+
+#: userland/apps/reliefrescue/backend.cpp:298
+msgid "Filesystem repair completed."
+msgstr "文件系统修复完成。"
+
+#: userland/apps/reliefrescue/main.cpp:285
+msgid "Filesystems"
+msgstr "文件系统"
+
+#: userland/apps/reliefrescue/main.cpp:33
+msgid "Firmware mode"
+msgstr "固件启动模式"
+
+#: userland/apps/fltk_files.h:23
+msgid "Input is too long"
+msgstr "输入内容过长"
+
+#: userland/apps/reliefrescue/main.cpp:28
+msgid "Inspect"
+msgstr "检测系统"
+
+#: userland/apps/reliefrescue/main.cpp:212
+msgid "Inspect the installed system first."
+msgstr "请先检测已安装的系统。"
+
+#: userland/apps/reliefrescue/main.cpp:27
+msgid "Installed system"
+msgstr "已安装系统"
+
+#: userland/apps/reliefrescue/backend.cpp:553
+msgid "Installed system inspected. Select a recovery operation."
+msgstr "系统检测完成，请选择救援操作。"
+
+#: userland/apps/reliefrescue/backend.cpp:506
+msgid "Invalid recovery request."
+msgstr "无效的救援请求。"
+
+#: userland/apps/fltk_support.h:36
+msgid "Manage Favorites"
+msgstr "管理收藏夹"
+
+#: userland/apps/fltk_support.h:37
+msgid "New Directory?"
+msgstr "新建目录？"
+
+#: userland/apps/reliefrescue/main.cpp:295
+msgid "New password"
+msgstr "新密码"
+
+#: userland/apps/fltk_support.h:28
+msgid "No"
+msgstr "否"
+
+#: userland/apps/reliefrescue/backend.cpp:457
+msgid "No verified boot bundle matches the installed kernel."
+msgstr "找不到与已安装内核匹配且通过校验的启动文件包。"
+
+#: userland/apps/fltk_support.h:24
+msgid "OK"
+msgstr "确定"
+
+#: userland/apps/reliefrescue/main.cpp:289
+msgid "Partition"
+msgstr "分区"
+
+#: userland/apps/reliefrescue/backend.cpp:362
+msgid "Password reset failed."
+msgstr "密码重置失败。"
+
+#: userland/apps/reliefrescue/backend.cpp:373
+msgid "Password updated."
+msgstr "密码已更新。"
+
+#: userland/apps/fltk_support.h:32
+msgid "Please choose an existing file!"
+msgstr "请选择已存在的文件！"
+
+#: userland/apps/fltk_support.h:39
+msgid "Preview"
+msgstr "预览"
+
+#: userland/apps/reliefrescue/main.cpp:316
+msgid "Reading available partitions…"
+msgstr "正在读取可用分区…"
+
+#: userland/apps/reliefrescue/main.cpp:167
+msgid "Recovery helper failed or authorization was cancelled."
+msgstr "救援后端失败，或授权已取消。"
+
+#: userland/apps/reliefrescue/main.cpp:204
+msgid "Recovery operation in progress. Keep the device connected."
+msgstr "正在执行救援操作，请保持设备连接。"
+
+#: userland/apps/reliefrescue/main.cpp:26
+msgid "Refresh"
+msgstr "刷新"
+
+#: userland/apps/reliefrescue/main.cpp:244
+#, python-format
+msgid "Repair %s? The filesystem checker will write corrections to this partition."
+msgstr "修复 %s？文件系统检查工具将向该分区写入修正。"
+
+#: userland/apps/reliefrescue/main.cpp:236
+#, python-format
+msgid "Repair boot files on %s for %s? BIOS mode also writes the bootloader to %s."
+msgstr "在 %s 上修复 %s 的引导文件？BIOS 模式还会向磁盘 %s 写入引导程序。"
+
+#: userland/apps/reliefrescue/main.cpp:34
+msgid "Repair bootloader"
+msgstr "修复引导"
+
+#: userland/apps/reliefrescue/main.cpp:245
+msgid "Repair filesystem"
+msgstr "修复文件系统"
+
+#: userland/apps/reliefrescue/main.cpp:223
+msgid "Reset password"
+msgstr "重置密码"
+
+#: userland/apps/reliefrescue/main.cpp:223
+#, python-format
+msgid "Reset the password for %s on %s?"
+msgstr "重置 %s 在 %s 上的账户密码？"
+
+#: userland/apps/reliefrescue/main.cpp:31
+msgid ""
+"Restore GRUB with the installed kernel and initramfs. Select the EFI system partition and "
+"firmware mode."
+msgstr "使用已安装系统的内核和 initramfs 恢复 GRUB。请选择 EFI 系统分区和固件启动模式。"
+
+#: userland/apps/reliefrescue/main.cpp:25
+msgid "Root partition"
+msgstr "系统根分区"
+
+#: userland/apps/fltk_support.h:40
+msgid "Save"
+msgstr "保存"
+
+#: userland/apps/reliefrescue/main.cpp:251
+msgid "Save diagnostic report"
+msgstr "保存诊断报告"
+
+#: userland/apps/reliefrescue/backend.cpp:442
+msgid "Select a boot mode."
+msgstr "请选择启动模式。"
+
+#: userland/apps/reliefrescue/main.cpp:243
+msgid "Select a filesystem partition."
+msgstr "请选择文件系统分区。"
+
+#: userland/apps/reliefrescue/backend.cpp:255
+msgid "Select an installed ReliefOS root partition."
+msgstr "请选择已安装 ReliefOS 的系统根分区。"
+
+#: userland/apps/reliefrescue/backend.cpp:333
+msgid "Select an installed login account."
+msgstr "请选择已安装系统中的登录账户。"
+
+#: userland/apps/fltk_support.h:42
+msgid "Show hidden files"
+msgstr "显示隐藏文件"
+
+#: userland/apps/fltk_support.h:41
+msgid "Show:"
+msgstr "显示："
+
+#: userland/apps/reliefrescue/backend.cpp:505
+msgid "Start ReliefRescue from the installer environment."
+msgstr "请从 installer 安装环境启动 ReliefRescue。"
+
+#: userland/apps/reliefrescue/backend.cpp:296
+msgid "The filesystem checker reported remaining errors."
+msgstr "文件系统检查工具报告仍有错误。"
+
+#: userland/apps/reliefrescue/backend.cpp:335
+msgid "The installed account database is unsafe or incomplete."
+msgstr "已安装系统的账户数据库不安全或不完整。"
+
+#: userland/apps/reliefrescue/backend.cpp:439
+msgid "The installed kernel release record is invalid."
+msgstr "已安装系统的内核版本记录无效。"
+
+#: userland/apps/reliefrescue/backend.cpp:176
+msgid "The live system or installation medium uses this disk."
+msgstr "当前运行系统或安装介质正在使用此磁盘。"
+
+#: userland/apps/reliefrescue/backend.cpp:154
+msgid "The selected device is read-only."
+msgstr "所选设备为只读。"
+
+#: userland/apps/reliefrescue/backend.cpp:149
+msgid "The selected partition is unavailable."
+msgstr "所选分区不可用。"
+
+#: userland/apps/reliefrescue/backend.cpp:274
+msgid "This filesystem has no supported recovery checker."
+msgstr "暂不支持检查此文件系统。"
+
+#: userland/apps/reliefrescue/backend.cpp:284
+msgid "Unable to claim the unmounted partition."
+msgstr "无法独占访问未挂载分区。"
+
+#: userland/apps/reliefrescue/backend.cpp:222
+msgid "Unable to create a private recovery directory."
+msgstr "无法创建私有救援目录。"
+
+#: userland/apps/reliefrescue/backend.cpp:233
+msgid "Unable to mount the selected partition."
+msgstr "无法挂载所选分区。"
+
+#: userland/apps/reliefrescue/backend.cpp:179
+msgid "Unable to read active swap devices."
+msgstr "无法读取活动交换设备。"
+
+#: userland/apps/reliefrescue/backend.cpp:262
+msgid "Unable to read installed login accounts."
+msgstr "无法读取已安装系统的登录账户。"
+
+#: userland/apps/reliefrescue/backend.cpp:157
+msgid "Unable to read mounted filesystems."
+msgstr "无法读取已挂载文件系统信息。"
+
+#: userland/apps/reliefrescue/backend.cpp:77
+msgid "Unable to read the block device inventory."
+msgstr "无法读取块设备列表。"
+
+#: userland/apps/reliefrescue/main.cpp:267
+msgid "Unable to save the diagnostic report."
+msgstr "无法保存诊断报告。"
+
+#: userland/apps/reliefrescue/main.cpp:194
+msgid "Unable to start the recovery helper."
+msgstr "无法启动救援后端。"
+
+#: userland/apps/reliefrescue/backend.cpp:367
+msgid "Unable to synchronize the account database."
+msgstr "无法同步账户数据库。"
+
+#: userland/apps/reliefrescue/backend.cpp:177
+msgid "Unmount this partition before continuing."
+msgstr "请先卸载此分区再继续。"
+
+#: userland/apps/reliefrescue/backend.cpp:345
+msgid "Use a nonempty password of at most 512 bytes without colon or line breaks."
+msgstr "密码不能为空，最多 512 字节，且不能包含冒号或换行。"
+
+#: userland/apps/fltk_support.h:27
+msgid "Yes"
+msgstr "是"
+
+#: userland/apps/reliefrescue/main.cpp:114
+msgid "mounted"
+msgstr "已挂载"
+
+#: userland/apps/reliefrescue/main.cpp:115
+msgid "read-only"
+msgstr "只读"

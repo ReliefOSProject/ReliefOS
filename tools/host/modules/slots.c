@@ -59,7 +59,7 @@ static int valid_slot(int root, char name, struct reliefos_kernel_slot *slot)
     snprintf(path, sizeof(path), "reliefos/state/kernel-%c.sha256", name);
     if (read_small(root, path, checksum, (size_t)length) || memcmp(checksum, expected, (size_t)length)) return -1;
     if (reliefos_kernel_boot_directory(slot, version, sizeof(version))) return -1;
-    snprintf(path, sizeof(path), "%s/kernel.sys", version);
+    snprintf(path, sizeof(path), "%s/rntImage", version);
     if (member_hash(root, path, digest) || strcmp(digest, slot->kernel_sha256)) return -1;
     snprintf(path, sizeof(path), "%s/initramfs.cpio", version);
     if (member_hash(root, path, digest) || strcmp(digest, slot->initramfs_sha256)) return -1;
@@ -69,7 +69,7 @@ static int valid_slot(int root, char name, struct reliefos_kernel_slot *slot)
         template.generation != 1 || member_hash(root, path, digest)) return -1;
     template.generation = slot->generation;
     if (!reliefos_kernel_slot_equal(&template, slot)) return -1;
-    length = snprintf(expected, sizeof(expected), "%s  kernel.sys\n%s  initramfs.cpio\n%s  boot.env\n",
+    length = snprintf(expected, sizeof(expected), "%s  rntImage\n%s  initramfs.cpio\n%s  boot.env\n",
                       slot->kernel_sha256, slot->initramfs_sha256, digest);
     snprintf(path, sizeof(path), "%s/SHA256SUMS", version);
     return read_small(root, path, checksum, (size_t)length) || memcmp(checksum, expected, (size_t)length) ? -1 : 0;

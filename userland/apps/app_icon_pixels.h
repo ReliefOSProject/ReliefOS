@@ -28,11 +28,5 @@ inline bool read_app_icon(const char *path,unsigned char *rgba) {
     }
     return true;
 }
-inline void scale_app_icon(const unsigned char *rgba,unsigned char *output,unsigned size) {
-    for(unsigned y=0;y<size;++y) for(unsigned x=0;x<size;++x) {
-        unsigned source=((y*32/size)*32+x*32/size)*4,target=(y*size+x)*4;
-        for(unsigned channel=0;channel<4;++channel) output[target+channel]=rgba[source+channel];
-    }
-}
 }
 #endif

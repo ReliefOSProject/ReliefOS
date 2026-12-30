@@ -14,7 +14,7 @@ license=('Apache-2.0')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
              'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman'
-             'pango' 'fontconfig' 'gdk-pixbuf2' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2')
+             'pango' 'fontconfig' 'gdk-pixbuf2' 'curl' 'json-c' 'librsvg' 'libcups' 'libarchive' 'libxml2' 'libmicrohttpd' 'qrencode')
 options=('!debug' '!lto' '!strip')
 
 build() {
@@ -35,7 +35,7 @@ package_reliefos-xj380layer() {
     url='https://github.com/ReliefOSProject/XJ380Layer'
     license=('Apache-2.0' 'ISC' 'MIT' 'LicenseRef-XJ380-Bundle')
     depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'sqlite' 'cairo' 'pango' 'fontconfig' 'gdk-pixbuf2'
-             'glib2' 'json-c' 'alsa-lib' 'librsvg' 'libpng')
+             'glib2' 'json-c' 'alsa-lib' 'librsvg' 'libpng' 'noto-fonts-cjk')
     make -C "$RELIEFOS_SOURCE_ROOT/third_party/xj380layer" O="$BUILDDIR/xj380layer" DESTDIR="$pkgdir" install
 }
 
@@ -51,8 +51,12 @@ install_command() {
 }
 
 install_app() {
+    install_command "$1"
+    install_app_files "$1"
+}
+
+install_app_files() {
     local app=$1 root=${RELIEFOS_SOURCE_ROOT:?} icon icon_path
-    install_command "$app"
     install -Dm644 "$root/userland/apps/$app/$app.desktop" "$pkgdir/usr/share/applications/$app.desktop"
     if [[ -f $root/resources/build-art/app-icons/$app.bmp ]]; then
         install -Dm644 "$root/resources/build-art/app-icons/$app.bmp" \
@@ -61,6 +65,10 @@ install_app() {
             icon_path=${icon#*/hicolor/}
             install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${icon_path%/*}/reliefos-$app.png"
         done
+        icon="$root/resources/build-art/app-icons/hicolor/scalable/apps/reliefos-$app.svg"
+        if [[ -f $icon ]]; then
+            install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/scalable/apps/reliefos-$app.svg"
+        fi
     fi
     if [[ -f $root/userland/apps/$app/$app.xml ]]; then
         install -Dm644 "$root/userland/apps/$app/$app.xml" "$pkgdir/usr/share/mime/packages/$app.xml"
@@ -72,10 +80,21 @@ package_reliefos-calc() {
     install_app calc
 }
 
+package_reliefos-hello() {
+    pkgdesc='ReliefOS desktop welcome and annual New Year animation'
+    depends+=('glib2' 'xdg-utils' 'curl' 'json-c' 'ca-certificates')
+    install_app reliefhello
+    local app="$RELIEFOS_SOURCE_ROOT/userland/apps/reliefhello"
+    install -Dm644 "$app/reliefhello-autostart.desktop" "$pkgdir/etc/xdg/autostart/reliefhello.desktop"
+    install -Dm644 "$app/reliefhello-fireworks-autostart.desktop" "$pkgdir/etc/xdg/autostart/reliefhello-fireworks.desktop"
+}
+
 package_reliefos-fileman() {
     pkgdesc='ReliefOS file manager'
     depends+=('glib2' 'polkit' 'polkit-gnome' 'reliefos-ntfs')
     install_app fileman
+    install -Dm644 -t "$pkgdir/usr/share/reliefos/fileman/icons" \
+        "$RELIEFOS_SOURCE_ROOT"/resources/build-art/fileman-icons/*.png
     install -Dm755 "$BUILDDIR/kbuild/glibc/bin/fileman-volume-helper" \
         "$pkgdir/usr/libexec/reliefos/fileman-volume-helper"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/fileman-volume-helper/org.reliefos.fileman.policy" \
@@ -84,6 +103,7 @@ package_reliefos-fileman() {
 
 package_reliefos-osver() {
     pkgdesc='ReliefOS system information'
+    depends+=('curl' 'json-c' 'ca-certificates')
     install_app osver
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
 }
@@ -102,6 +122,14 @@ package_reliefos-installer() {
         "$pkgdir/usr/libexec/reliefos/arch-applications.list"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/tools/build/arch-systemd-stamps.sh" \
         "$pkgdir/usr/libexec/reliefos/arch-systemd-stamps"
+}
+
+package_reliefos-reliefrescue() {
+    pkgdesc='ReliefOS installer-only system recovery utility'
+    depends+=('glib2' 'json-c' 'polkit' 'util-linux' 'e2fsprogs' 'dosfstools' 'shadow' 'systemd' 'grub')
+    install_app reliefrescue
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefrescue/org.reliefos.rescue.policy" \
+        "$pkgdir/usr/share/polkit-1/actions/org.reliefos.rescue.policy"
 }
 
 package_reliefos-packages() {
@@ -203,9 +231,23 @@ package_reliefos-service-controller() {
     install_app service-controller
 }
 
+package_reliefos-reliefdriver() {
+    pkgdesc='ReliefOS hardware inventory and kernel driver manager'
+    depends+=('sudo' 'kmod' 'hwdata' 'systemd')
+    install_app reliefdriver
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/reliefdriver/reliefdriver-askpass" \
+        "$pkgdir/usr/libexec/reliefos/reliefdriver-askpass"
+}
+
+package_reliefos-reliefshare() {
+    pkgdesc='ReliefOS local network file sharing with a phone browser'
+    depends+=('libmicrohttpd' 'qrencode')
+    install_app reliefshare
+}
+
 package_reliefos-diskmgr() {
     pkgdesc='ReliefOS disk and partition manager'
-    depends+=('polkit' 'polkit-gnome' 'e2fsprogs' 'reliefos-ntfs')
+    depends+=('polkit' 'polkit-gnome' 'e2fsprogs' 'dosfstools' 'reliefos-ntfs')
     install_app diskmgr
     install -Dm755 "$BUILDDIR/kbuild/glibc/bin/diskmgr-helper" \
         "$pkgdir/usr/libexec/reliefos/diskmgr-helper"
@@ -249,6 +291,16 @@ package_reliefos-reliefmathpp() {
     pkgdesc='ReliefOS interactive geometry editor'
     depends+=('libpng' 'shared-mime-info')
     install_app reliefmathpp
+}
+
+package_reliefos-reliefmind() {
+    pkgdesc='ReliefOS psychological questionnaires and local score history'
+    depends=('glibc' 'gcc-libs' 'fltk' 'libx11' 'noto-fonts-cjk' 'sqlite' 'xdg-utils')
+    local root=${RELIEFOS_SOURCE_ROOT:?}
+    install -Dm755 "$BUILDDIR/kbuild/glibc/bin/reliefmind" "$pkgdir/usr/bin/reliefmind"
+    install_app_files reliefmind
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+    install -Dm644 "$root/Documentation/applications/reliefmind.rst" "$pkgdir/usr/share/doc/reliefmind/reliefmind.rst"
 }
 
 package_reliefos-reliefplayer() {

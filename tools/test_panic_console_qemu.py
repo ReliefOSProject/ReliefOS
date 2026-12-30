@@ -114,7 +114,7 @@ def main():
     output.mkdir(parents=True)
     (ROOT/'out/tmp').mkdir(parents=True, exist_ok=True)
     os.environ['TMPDIR'] = str(ROOT/'out/tmp')
-    kernel = build/'generated/system/kernel.sys'
+    kernel = build/'generated/system/rntImage'
     symbols = build/'reliefnt/generated/system/kernel.unstripped'
     source_hash = digest(source)
     metadata = {'mode': args.mode, 'platform': 'QEMU/KVM q35 standard VGA, 2 CPUs, 4 GiB',
@@ -142,7 +142,6 @@ def main():
             if process.poll() is not None or time.monotonic()>deadline: raise RuntimeError('QEMU startup failed')
             time.sleep(.1)
         probe = Probe(qmp, output)
-        wait_log(serial, 'boot complete:', process, 120)
         xorg.wait_greeter_stage(probe, process, 'login', 'xdm-ready', timeout=120)
         if args.mode == 'tty':
             xorg.switch_vt(probe, serial, process, 2)

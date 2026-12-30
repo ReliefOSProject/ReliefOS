@@ -13,11 +13,11 @@ GLIBC_RUNTIME_DEPENDENCIES += fltk libx11
 endif
 ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
 GLIBC_RUNTIME_DEPENDENCIES += pacman glib2 sqlite cairo freetype2 pango ffmpeg alsa-lib libcups
-GLIBC_RUNTIME_DEPENDENCIES += libarchive libxml2
-GLIBC_RUNTIME_PC_MODULES += libarchive libxml-2.0
+GLIBC_RUNTIME_DEPENDENCIES += libarchive libxml2 libmicrohttpd qrencode curl json-c
+GLIBC_RUNTIME_PC_MODULES += libarchive libxml-2.0 libmicrohttpd libqrencode
 endif
 ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
-GLIBC_RUNTIME_DEPENDENCIES += ncurses
+GLIBC_RUNTIME_DEPENDENCIES += ncurses glib2 json-c
 endif
 
 ifeq ($(RELIEFOS_INSPECT),)
@@ -39,11 +39,21 @@ ifneq ($(.SHELLSTATUS),0)
 $(error glibc-apps cannot resolve FLTK headers with fltk-config)
 endif
 endif
-ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
+ifneq ($(filter glibc-apps glibc-installer,$(MAKECMDGOALS)),)
 GLIBC_GIO_CFLAGS := $(shell pkg-config --cflags gio-unix-2.0)
 GLIBC_GIO_LIBS := $(shell pkg-config --libs gio-unix-2.0)
 ifneq ($(.SHELLSTATUS),0)
 $(error glibc-apps cannot resolve GIO development files)
+endif
+GLIBC_RESCUE_CFLAGS := $(shell pkg-config --cflags json-c)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-installer cannot resolve json-c development files)
+endif
+endif
+ifneq ($(filter glibc-apps,$(MAKECMDGOALS)),)
+GLIBC_PROJECT_INFO_CFLAGS := $(shell pkg-config --cflags libcurl json-c)
+ifneq ($(.SHELLSTATUS),0)
+$(error glibc-apps cannot resolve the GitHub client development packages)
 endif
 GLIBC_FFMPEG_MODULES := libavformat libavcodec libavutil libswresample libswscale
 GLIBC_FFMPEG_CFLAGS := $(shell pkg-config --cflags $(GLIBC_FFMPEG_MODULES))
@@ -131,7 +141,7 @@ endif
 endif
 endif
 ifneq ($(filter glibc-installer,$(MAKECMDGOALS)),)
-GLIBC_APPS += installer
+GLIBC_APPS += $(shell awk '$$3 == "installer" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 endif
 ifneq ($(filter glibc-sandbox,$(MAKECMDGOALS)),)
 GLIBC_APPS += reliefos-sandbox
@@ -141,6 +151,10 @@ USERLAND_CXX_FLAGS := $(filter-out -std=%,$(USERLAND_FLAGS)) -std=c++17 \
 	-fno-exceptions -fno-rtti -I$(RELIEFOS_SRC)/userland/apps $(GLIBC_APPS_FLTK_CFLAGS)
 USERLAND_CXX_EXTRA_fileman := $(GLIBC_GIO_CFLAGS)
 USERLAND_CXX_EXTRA_taskmgr := $(GLIBC_GIO_CFLAGS)
+USERLAND_CXX_EXTRA_osver := $(GLIBC_PROJECT_INFO_CFLAGS)
+USERLAND_CXX_EXTRA_reliefhello := $(GLIBC_GIO_CFLAGS) $(GLIBC_PROJECT_INFO_CFLAGS)
+USERLAND_CXX_EXTRA_reliefrescue := $(GLIBC_GIO_CFLAGS) $(GLIBC_RESCUE_CFLAGS)
+USERLAND_CXX_EXTRA_reliefshare := $(shell pkg-config --cflags libmicrohttpd libqrencode)
 USERLAND_CXX_EXTRA_reliefword := $(GLIBC_WORD_PDF_CFLAGS)
 USERLAND_CXX_EXTRA_reliefexcel := $(GLIBC_WORD_PDF_CFLAGS)
 USERLAND_CXX_EXTRA_reliefppt := $(GLIBC_WORD_PDF_CFLAGS)
@@ -148,6 +162,8 @@ USERLAND_EXTRA_doom := -I$(RELIEFOS_SRC)/third_party/doomgeneric/doomgeneric -I$
 USERLAND_EXTRA_reliefplayer := $(GLIBC_FFMPEG_CFLAGS) -I$(RELIEFOS_SRC)/third_party/minimp3
 RELIEFMATH_WORKER_FLAGS := $(USERLAND_CXX_FLAGS) $(GLIBC_MATH_CFLAGS)
 export USERLAND_FLAGS USERLAND_CXX_FLAGS USERLAND_CXX_EXTRA_fileman USERLAND_CXX_EXTRA_taskmgr
+export USERLAND_CXX_EXTRA_reliefshare USERLAND_CXX_EXTRA_reliefhello USERLAND_CXX_EXTRA_osver
+export USERLAND_CXX_EXTRA_reliefrescue
 export USERLAND_CXX_EXTRA_reliefword USERLAND_CXX_EXTRA_reliefexcel USERLAND_CXX_EXTRA_reliefppt
 export USERLAND_EXTRA_doom RELIEFOS_OPL3_DIR USERLAND_EXTRA_reliefplayer RELIEFMATH_WORKER_FLAGS
 
@@ -155,10 +171,17 @@ GLIBC_CONSOLE_APPS := reliefos-sandbox driverinfo fileman-volume-helper linuxuna
 GLIBC_STANDALONE_APPS := $(shell awk '$$4 == "glibc" && $$5 != "submodule" {print $$1}' "$(RELIEFOS_SRC)/tools/build/arch-applications.list")
 GLIBC_APP_LIBS_fileman := $(GLIBC_GIO_LIBS)
 GLIBC_APP_LIBS_taskmgr := $(GLIBC_GIO_LIBS)
+GLIBC_APP_LIBS_osver := -lcurl -ljson-c -pthread
+GLIBC_APP_LIBS_reliefhello := $(GLIBC_GIO_LIBS) $(GLIBC_APP_LIBS_osver)
+GLIBC_APP_LIBS_reliefrescue := $(GLIBC_GIO_LIBS) -ljson-c
+GLIBC_APP_LIBS_network-controller := -pthread
+GLIBC_APP_LIBS_reliefdriver := -pthread
+GLIBC_APP_LIBS_reliefshare := -lmicrohttpd -lqrencode -pthread
 GLIBC_APP_LIBS_soundctl := -lasound -lm
 GLIBC_APP_LIBS_installer := -lncursesw
 GLIBC_APP_LIBS_reliefpackages := -lalpm
 GLIBC_APP_LIBS_reliefmail := -lsqlite3 $(filter -L% -lmbed%,$(GLIBC_RUNTIME_DEP_LIBS))
+GLIBC_APP_LIBS_reliefmind := -lsqlite3
 GLIBC_APP_LIBS_reliefplayer := $(GLIBC_FFMPEG_LIBS)
 GLIBC_OFFICE_LIBS := -Wl,--push-state,--as-needed $(GLIBC_WORD_PDF_LIBS) -larchive -lxml2 -lcups -pthread -Wl,--pop-state
 GLIBC_APP_LIBS_reliefword := $(GLIBC_OFFICE_LIBS)
@@ -182,7 +205,7 @@ quiet_cmd_reliefos_glibc_app_$(1) = LD      $$@
 		-Wl,--no-undefined,-z,relro,-z,now,-z,noexecstack \
 		-o $$@.tmp $$(GLIBC_APP_OBJECTS_$(1)) -L$$(GLIBC_RUNTIME_ROOT)/lib \
 		$$(if $$(filter $(1),$$(GLIBC_STANDALONE_APPS)),,-l:libreliefos.so.2) \
-		$$(if $$(filter $(1),$$(GLIBC_CONSOLE_APPS)),,-lfltk -lX11) \
+		$$(if $$(filter $(1),$$(GLIBC_CONSOLE_APPS)),,-lfltk_images -lfltk -lX11) \
 		$$(GLIBC_APP_LIBS_$(1)) $$(if $$(filter $(1),$$(GLIBC_PNG_APPS)),-lpng); \
 	mv $$@.tmp $$@
 $$(GLIBC_RUNTIME_ROOT)/bin/$(1): $$(O)/userland/apps/$(1)/built-in.a $$(GLIBC_RUNTIME_SO) \
@@ -220,7 +243,7 @@ endif
 
 .PHONY: glibc-apps glibc-installer
 glibc-apps: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,$(GLIBC_APPS)) $(GLIBC_APP_HELPERS)
-glibc-installer: $(GLIBC_RUNTIME_ROOT)/bin/installer
+glibc-installer: $(addprefix $(GLIBC_RUNTIME_ROOT)/bin/,$(GLIBC_APPS))
 endif
 
 .PHONY: glibc-sandbox

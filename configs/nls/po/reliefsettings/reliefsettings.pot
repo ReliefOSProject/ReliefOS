@@ -14,7 +14,7 @@ msgstr ""
 msgid "All Files (*)"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:270
+#: userland/apps/reliefsettings/window.cpp:278
 msgid "All users"
 msgstr ""
 
@@ -22,24 +22,20 @@ msgstr ""
 msgid "Application language"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:647
+#: userland/apps/reliefsettings/window.cpp:688
 msgid "Application started."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:269
+#: userland/apps/reliefsettings/window.cpp:277
 msgid "Apply"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:117
+#: userland/apps/reliefsettings/window.cpp:125
 msgid "Apply a layout, then type in the test field. Chinese text input is provided by your input method."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:487
+#: userland/apps/reliefsettings/window.cpp:502
 msgid "Applying…"
-msgstr ""
-
-#: userland/apps/reliefsettings/window.cpp:107
-msgid "Available modes are reported by the X server and graphics driver. Confirmed settings are restored at your next sign-in."
 msgstr ""
 
 #: userland/apps/fltk_support.h:25
@@ -54,19 +50,19 @@ msgstr ""
 msgid "Cannot read the current keyboard layout."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:647
+#: userland/apps/reliefsettings/window.cpp:688
 msgid "Cannot start the application."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:487
+#: userland/apps/reliefsettings/window.cpp:502
 msgid "Cannot start the settings worker."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:370
+#: userland/apps/reliefsettings/window.cpp:385
 msgid "Cannot start xrandr."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:426
+#: userland/apps/reliefsettings/window.cpp:441
 msgid "Choose a time zone."
 msgstr ""
 
@@ -86,7 +82,7 @@ msgstr ""
 msgid "Current mode"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:142
+#: userland/apps/reliefsettings/window.cpp:150
 msgid "Current user"
 msgstr ""
 
@@ -94,7 +90,7 @@ msgstr ""
 msgid "Custom Filter"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:331
+#: userland/apps/reliefsettings/window.cpp:346
 msgid "Custom localtime file or UTC default"
 msgstr ""
 
@@ -102,8 +98,12 @@ msgstr ""
 msgid "Date and time"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:341
+#: userland/apps/reliefsettings/window.cpp:356
 msgid "Default"
+msgstr ""
+
+#: userland/apps/reliefsettings/window.cpp:106
+msgid "Desktop scale"
 msgstr ""
 
 #: configs/nls/messages/reliefsettings.c:7
@@ -134,7 +134,7 @@ msgstr ""
 msgid "Find a time zone"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:651
+#: userland/apps/reliefsettings/window.cpp:692
 msgid "Finish or cancel administrator authentication before closing."
 msgstr ""
 
@@ -146,7 +146,7 @@ msgstr ""
 msgid "Input is too long"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:134
+#: userland/apps/reliefsettings/window.cpp:142
 msgid "Inspect services, start or stop them and manage whether they start at boot."
 msgstr ""
 
@@ -174,11 +174,11 @@ msgstr ""
 msgid "Invalid time zone."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:500
+#: userland/apps/reliefsettings/window.cpp:538
 msgid "Keep"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:492
+#: userland/apps/reliefsettings/window.cpp:530
 msgid "Keep these display settings?"
 msgstr ""
 
@@ -190,7 +190,7 @@ msgstr ""
 msgid "Keyboard information is too large."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:112
+#: userland/apps/reliefsettings/window.cpp:120
 msgid "Keyboard layout"
 msgstr ""
 
@@ -198,11 +198,11 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:581
+#: userland/apps/reliefsettings/window.cpp:619
 msgid "Language saved. Sign out and sign in to use it."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:114
+#: userland/apps/reliefsettings/window.cpp:122
 msgid "Layout variant"
 msgstr ""
 
@@ -210,7 +210,7 @@ msgstr ""
 msgid "Manage Favorites"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:127
+#: userland/apps/reliefsettings/window.cpp:135
 msgid "Manage network adapters, automatic or static addressing, DNS and connection diagnostics."
 msgstr ""
 
@@ -234,11 +234,11 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:124
+#: userland/apps/reliefsettings/window.cpp:132
 msgid "Open Network Controller"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:132
+#: userland/apps/reliefsettings/window.cpp:140
 msgid "Open Service Controller"
 msgstr ""
 
@@ -246,7 +246,7 @@ msgstr ""
 msgid "Out of memory."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:393
+#: userland/apps/reliefsettings/window.cpp:408
 msgid "Output is disabled"
 msgstr ""
 
@@ -258,11 +258,11 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:579
+#: userland/apps/reliefsettings/window.cpp:617
 msgid "Previous display mode restored."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:143
+#: userland/apps/reliefsettings/window.cpp:151
 msgid "Reload"
 msgstr ""
 
@@ -270,11 +270,11 @@ msgstr ""
 msgid "Resolution and refresh rate"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:497
+#: userland/apps/reliefsettings/window.cpp:535
 msgid "Restore"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:519
+#: userland/apps/reliefsettings/window.cpp:557
 msgid "Restoring the previous display mode…"
 msgstr ""
 
@@ -282,19 +282,31 @@ msgstr ""
 msgid "Save"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:518
+#: userland/apps/reliefsettings/window.cpp:114
+msgid "Save scale"
+msgstr ""
+
+#: userland/apps/reliefsettings/window.cpp:556
 msgid "Saving display settings…"
+msgstr ""
+
+#: userland/apps/reliefsettings/window.cpp:621
+msgid "Scale saved. Sign out and sign in to use it."
+msgstr ""
+
+#: userland/apps/reliefsettings/window.cpp:116
+msgid "Scale takes effect at your next sign-in. Individual applications may use their own scaling settings."
 msgstr ""
 
 #: configs/nls/messages/reliefsettings.c:22
 msgid "Services"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:582
+#: userland/apps/reliefsettings/window.cpp:623
 msgid "Settings applied."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:576
+#: userland/apps/reliefsettings/window.cpp:614
 msgid "Settings applied. Storage synchronization failed."
 msgstr ""
 
@@ -302,11 +314,11 @@ msgstr ""
 msgid "Settings are being saved by another program. Try again."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:573
+#: userland/apps/reliefsettings/window.cpp:611
 msgid "Settings could not be applied."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:199
+#: userland/apps/reliefsettings/window.cpp:207
 msgid "Settings diagnostic"
 msgstr ""
 
@@ -322,7 +334,7 @@ msgstr ""
 msgid "System default"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:120
+#: userland/apps/reliefsettings/window.cpp:128
 msgid "System default clears your saved override and takes effect at your next sign-in."
 msgstr ""
 
@@ -330,11 +342,11 @@ msgstr ""
 msgid "System time zone"
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:558
+#: userland/apps/reliefsettings/window.cpp:596
 msgid "System time zone updated."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:115
+#: userland/apps/reliefsettings/window.cpp:123
 msgid "Test your keyboard here"
 msgstr ""
 
@@ -358,15 +370,15 @@ msgstr ""
 msgid "The language is used the next time you sign in. Save your work before signing out."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:555
+#: userland/apps/reliefsettings/window.cpp:593
 msgid "The operation failed."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:596
+#: userland/apps/reliefsettings/window.cpp:637
 msgid "The previous display mode will be restored in %d seconds."
 msgstr ""
 
-#: userland/apps/reliefsettings/window.cpp:630
+#: userland/apps/reliefsettings/window.cpp:671
 msgid "The requested application exited with an error."
 msgstr ""
 

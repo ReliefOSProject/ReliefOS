@@ -17,6 +17,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Iterable
 
+from kernel_log import normalize_diagnostic
 
 SEVERITY_ORDER = {"信息": 0, "警告": 1, "错误": 2, "致命": 3}
 EXCEPTION_NAMES = {
@@ -264,7 +265,7 @@ def _deduplicate(findings: Iterable[Finding]) -> tuple[Finding, ...]:
 
 def analyze_lines(raw_lines: Iterable[str], context: int = 1) -> LogAnalysis:
     """Analyze a sequence of raw log lines and return a structured diagnosis."""
-    lines = [line.rstrip("\r\n") for line in raw_lines]
+    lines = [normalize_diagnostic(line.rstrip("\r\n")) for line in raw_lines]
     components: dict[str, int] = {}
     for line in lines:
         match = COMPONENT.match(line)
@@ -336,9 +337,10 @@ def _self_test() -> int:
 [bugcheck] detail=Unhandled CPU exception
 """
     expected = {"ELF-HEADER", "ELF-MAP", "TASK-EXIT-127", "CPU-EXCEPTION", "BUGCHECK"}
-    # Both kernel log prefixes must parse: [ntclks] is the pre-rename spelling.
+    printk = sample.replace("[ntclks] ", "<6>[    1.123456] reliefnt: ")
     for lines in (sample.splitlines(),
-                  sample.replace("[ntclks]", "[reliefnt]").splitlines()):
+                  sample.replace("[ntclks]", "[reliefnt]").splitlines(),
+                  printk.splitlines()):
         analysis = analyze_lines(lines)
         identifiers = {finding.identifier for finding in analysis.findings}
         missing = expected - identifiers

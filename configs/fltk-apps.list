@@ -5,11 +5,13 @@ doomlauncher
 fileman
 imageview
 installer
+reliefrescue
 leonmmcoset
 minesweeper
 osver
 paint
 reliefcapture
+reliefdriver
 reliefclipboard
 reliefdiagram
 reliefexcel
@@ -26,3 +28,5 @@ network-controller
 service-controller
 taskmgr
 xiaobai
+reliefshare
+reliefhello

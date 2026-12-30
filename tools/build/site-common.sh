@@ -51,10 +51,11 @@ site_use_language() {
 site_text() { site_message "$1" | site_html_escape; }
 
 site_page_path() (
-    case $1 in
-        zh-CN) printf '%s\n' "$2" ;;
-        en|ja) printf '%s/%s\n' "$1" "$2" ;;
-        *) return 1 ;;
+    case "$1:$2" in
+        zh-CN:*) printf '%s\n' "$2" ;;
+        en:docs/index.html|ja:docs/index.html) printf 'docs/%s/index.html\n' "$1" ;;
+        en:*|ja:*) printf '%s/%s\n' "$1" "$2" ;;
+        *) exit 1 ;;
     esac
 )
 
@@ -91,55 +92,83 @@ site_language_name() {
     case $1 in zh-CN) printf '%s' '简体中文' ;; en) printf '%s' 'English' ;; ja) printf '%s' '日本語' ;; esac
 }
 
-# site_page_begin <logical-page-without-language-prefix> <title> <heading>
-# Every alternate and language switch uses the same logical page, including
-# package detail pages. Titles and headings are plain text, escaped here.
+site_install_assets() (
+    source=$1 destination=$2
+    mkdir -p "$destination"
+    cp "$source/resources/pages/vendor/bootstrap/bootstrap.min.css" \
+        "$source/resources/pages/vendor/bootstrap/bootstrap.min.js" \
+        "$source/Documentation/_static/interface.js" \
+        "$source/logo.png" "$destination/"
+    cp "$source/resources/pages/vendor/bootstrap/LICENSE" "$destination/bootstrap.LICENSE.txt"
+)
+
+site_asset_href() { site_href "docs/assets/$1"; }
+
+# site_page_begin <logical-page-without-language-prefix> <title> [portal-only]
 site_page_begin() {
     site_page=$1
     site_current_path=$(site_page_path "$site_language" "$site_page")
     cat <<HEAD
 <!doctype html>
-<html lang="$site_language">
+<html lang="$site_language" data-bs-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>$(printf '%s' "$2" | site_html_escape)</title>
-<link rel="stylesheet" href="$(site_href css/reliefos.css)">
-<link rel="stylesheet" href="$(site_href css/interface.css)">
-<script src="$(site_href js/interface.js)"></script>
+<link rel="icon" href="$(site_asset_href logo.png)" type="image/png">
+<link rel="stylesheet" href="$(site_asset_href bootstrap.min.css)">
+<script src="$(site_asset_href bootstrap.min.js)" defer></script>
+<script src="$(site_asset_href interface.js)"></script>
 HEAD
     for site_alternate in zh-CN en ja; do
         printf '<link rel="alternate" hreflang="%s" href="%s">\n' \
             "$site_alternate" "$(site_href "$(site_page_path "$site_alternate" "$site_page")")"
     done
+    site_home_href=$(site_ui_href index.html)
+    if [ "${3:-false}" = true ]; then
+        site_home_href=$(site_ui_href docs/index.html)
+        set -- docs/index.html
+    else
+        set -- index.html download/index.html rpr/index.html docs/index.html
+    fi
     cat <<HEAD
 <link rel="alternate" hreflang="x-default" href="$(site_href "$site_page")">
 </head>
-<body>
-<div class="page">
-<header class="site">
-<h1>$(printf '%s' "$3" | site_html_escape)</h1>
-</header>
-<nav class="site" aria-label="$(site_text navigation)">
+<body class="bg-body-tertiary d-flex flex-column min-vh-100">
+<a class="visually-hidden-focusable position-absolute top-0 start-0 z-3 btn btn-primary" href="#main-content">$(site_text skip_to_content)</a>
+<header class="navbar navbar-expand-lg bg-body border-bottom">
+<div class="container-xl">
+<a class="navbar-brand d-inline-flex align-items-center gap-1" href="$site_home_href">
+<img src="$(site_asset_href logo.png)" width="40" height="40" alt="">
+<span>ReliefOS</span>
+</a>
+<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#site-navigation" aria-controls="site-navigation" aria-expanded="false" aria-label="$(site_text toggle_navigation)" hidden>
+<span class="navbar-toggler-icon"></span>
+</button>
+<div class="navbar-collapse" id="site-navigation">
+<nav class="navbar-nav me-auto mb-2 mb-lg-0" aria-label="$(site_text navigation)">
 HEAD
-    for site_nav in index.html download/index.html rpr/index.html docs/index.html; do
+    for site_nav do
         case $site_nav in
             index.html) site_nav_label=$(site_text home) ;;
             download/index.html) site_nav_label=$(site_text download) ;;
             rpr/index.html) site_nav_label=RPR ;;
             docs/index.html) site_nav_label=$(site_text docs) ;;
         esac
+        site_nav_class=nav-link
         site_nav_current=
-        [ "$site_nav" != "$site_page" ] || site_nav_current=' aria-current="page"'
-        if [ "$site_nav" = docs/index.html ]; then site_nav_href=$(site_docs_href)
-        else site_nav_href=$(site_ui_href "$site_nav"); fi
-        printf '<a href="%s"%s>%s</a>\n' "$site_nav_href" "$site_nav_current" "$site_nav_label"
+        if [ "$site_nav" = "$site_page" ]; then
+            site_nav_class='nav-link active'
+            site_nav_current=' aria-current="page"'
+        fi
+        printf '<a class="%s" href="%s"%s>%s</a>\n' \
+            "$site_nav_class" "$(site_ui_href "$site_nav")" "$site_nav_current" "$site_nav_label"
     done
     site_language_entry=false
-    if [ "$site_page" = index.html ] && [ "$site_language" = zh-CN ]; then
-        site_language_entry=true
-    fi
-    printf '</nav>\n<nav class="languages" aria-label="%s" data-language-entry="%s">\n' \
+    case "$site_language:$site_page" in
+        zh-CN:index.html|zh-CN:docs/index.html) site_language_entry=true ;;
+    esac
+    printf '</nav>\n<nav class="languages d-flex flex-wrap align-items-center gap-2 pb-2 pb-lg-0" aria-label="%s" data-language-entry="%s">\n' \
         "$(site_text language)" "$site_language_entry"
     for site_alternate in zh-CN en ja; do
         site_language_current=
@@ -150,18 +179,28 @@ HEAD
     done
     cat <<HEAD
 </nav>
-<main>
+</div>
+</div>
+</header>
+<main id="main-content" class="container-xl flex-grow-1 py-4 py-lg-5" tabindex="-1">
 HEAD
+}
+
+site_intro() {
+    printf '<div class="mb-4 mb-lg-5">\n<h1 class="display-5 fw-bold">%s</h1>\n<p class="lead text-body-secondary mb-0">%s</p>\n</div>\n' \
+        "$(site_text "$1")" "$(site_text "$2")"
 }
 
 # site_page_end: close <main>, emit the shared footer and finish the document.
 site_page_end() {
     cat <<FOOT
 </main>
-<footer class="site">
-$(site_text footer)
-</footer>
+<footer class="bg-body border-top">
+<div class="container-xl d-flex flex-wrap justify-content-between gap-2 py-4 small text-body-secondary">
+<p class="mb-0">$(site_text footer)</p>
+<a class="link-body-emphasis" href="https://github.com/ReliefOSProject/ReliefOS">GitHub</a>
 </div>
+</footer>
 </body>
 </html>
 FOOT

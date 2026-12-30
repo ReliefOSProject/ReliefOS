@@ -1,4 +1,3 @@
-
 msgid ""
 msgstr ""
 "Project-Id-Version:  ReliefOS\n"
@@ -28,7 +27,7 @@ msgstr "適用後、15 秒以内に「保持」を選択してください。確
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/reliefsettings/window.cpp:270
+#: userland/apps/reliefsettings/window.cpp:278
 msgid "All users"
 msgstr "すべてのユーザー"
 
@@ -36,29 +35,23 @@ msgstr "すべてのユーザー"
 msgid "Application language"
 msgstr "アプリケーションの言語"
 
-#: userland/apps/reliefsettings/window.cpp:647
+#: userland/apps/reliefsettings/window.cpp:688
 msgid "Application started."
 msgstr "アプリケーションを起動しました。"
 
-#: userland/apps/reliefsettings/window.cpp:269
+#: userland/apps/reliefsettings/window.cpp:277
 msgid "Apply"
 msgstr "適用"
 
-#: userland/apps/reliefsettings/window.cpp:117
+#: userland/apps/reliefsettings/window.cpp:125
 msgid ""
 "Apply a layout, then type in the test field. Chinese text input is provided by your input "
 "method."
 msgstr "レイアウトを適用してから、テスト欄に入力してください。中国語の入力は入力メソッドが提供します。"
 
-#: userland/apps/reliefsettings/window.cpp:487
+#: userland/apps/reliefsettings/window.cpp:502
 msgid "Applying…"
 msgstr "適用中…"
-
-#: userland/apps/reliefsettings/window.cpp:107
-msgid ""
-"Available modes are reported by the X server and graphics driver. Confirmed settings are "
-"restored at your next sign-in."
-msgstr "利用可能なモードは X サーバーとグラフィックスドライバーが提供します。確認済みの設定は次回のサインイン時に復元されます。"
 
 #: userland/apps/fltk_support.h:25
 msgid "Cancel"
@@ -72,19 +65,19 @@ msgstr "一時設定ファイルを作成できません。"
 msgid "Cannot read the current keyboard layout."
 msgstr "現在のキーボードレイアウトを読み取れません。"
 
-#: userland/apps/reliefsettings/window.cpp:647
+#: userland/apps/reliefsettings/window.cpp:688
 msgid "Cannot start the application."
 msgstr "アプリケーションを起動できません。"
 
-#: userland/apps/reliefsettings/window.cpp:487
+#: userland/apps/reliefsettings/window.cpp:502
 msgid "Cannot start the settings worker."
 msgstr "設定用のワーカープロセスを起動できません。"
 
-#: userland/apps/reliefsettings/window.cpp:370
+#: userland/apps/reliefsettings/window.cpp:385
 msgid "Cannot start xrandr."
 msgstr "xrandr を起動できません。"
 
-#: userland/apps/reliefsettings/window.cpp:426
+#: userland/apps/reliefsettings/window.cpp:441
 msgid "Choose a time zone."
 msgstr "タイムゾーンを選択してください。"
 
@@ -104,7 +97,7 @@ msgstr "新しいフォルダーを作成"
 msgid "Current mode"
 msgstr "現在のモード"
 
-#: userland/apps/reliefsettings/window.cpp:142
+#: userland/apps/reliefsettings/window.cpp:150
 msgid "Current user"
 msgstr "現在のユーザー"
 
@@ -112,7 +105,7 @@ msgstr "現在のユーザー"
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
-#: userland/apps/reliefsettings/window.cpp:331
+#: userland/apps/reliefsettings/window.cpp:346
 msgid "Custom localtime file or UTC default"
 msgstr "カスタム localtime ファイル、または既定の UTC"
 
@@ -120,9 +113,13 @@ msgstr "カスタム localtime ファイル、または既定の UTC"
 msgid "Date and time"
 msgstr "日付と時刻"
 
-#: userland/apps/reliefsettings/window.cpp:341
+#: userland/apps/reliefsettings/window.cpp:356
 msgid "Default"
 msgstr "既定"
+
+#: userland/apps/reliefsettings/window.cpp:106
+msgid "Desktop scale"
+msgstr "デスクトップの拡大率"
 
 #: configs/nls/messages/reliefsettings.c:7
 msgid "Display"
@@ -152,7 +149,7 @@ msgstr "ファイル名:"
 msgid "Find a time zone"
 msgstr "タイムゾーンを検索"
 
-#: userland/apps/reliefsettings/window.cpp:651
+#: userland/apps/reliefsettings/window.cpp:692
 msgid "Finish or cancel administrator authentication before closing."
 msgstr "閉じる前に管理者認証を完了するか、キャンセルしてください。"
 
@@ -164,7 +161,7 @@ msgstr "HOME は絶対パスである必要があります。"
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/reliefsettings/window.cpp:134
+#: userland/apps/reliefsettings/window.cpp:142
 msgid "Inspect services, start or stop them and manage whether they start at boot."
 msgstr "サービスを確認、起動、停止し、起動時の自動開始を管理します。"
 
@@ -192,11 +189,11 @@ msgstr "設定ファイルが無効か、大きすぎます。"
 msgid "Invalid time zone."
 msgstr "無効なタイムゾーンです。"
 
-#: userland/apps/reliefsettings/window.cpp:500
+#: userland/apps/reliefsettings/window.cpp:538
 msgid "Keep"
 msgstr "保持"
 
-#: userland/apps/reliefsettings/window.cpp:492
+#: userland/apps/reliefsettings/window.cpp:530
 msgid "Keep these display settings?"
 msgstr "このディスプレイ設定を保持しますか?"
 
@@ -208,7 +205,7 @@ msgstr "キーボード"
 msgid "Keyboard information is too large."
 msgstr "キーボード情報が大きすぎます。"
 
-#: userland/apps/reliefsettings/window.cpp:112
+#: userland/apps/reliefsettings/window.cpp:120
 msgid "Keyboard layout"
 msgstr "キーボードレイアウト"
 
@@ -216,11 +213,11 @@ msgstr "キーボードレイアウト"
 msgid "Language"
 msgstr "言語"
 
-#: userland/apps/reliefsettings/window.cpp:581
+#: userland/apps/reliefsettings/window.cpp:619
 msgid "Language saved. Sign out and sign in to use it."
 msgstr "保存しました。再ログインで反映されます。"
 
-#: userland/apps/reliefsettings/window.cpp:114
+#: userland/apps/reliefsettings/window.cpp:122
 msgid "Layout variant"
 msgstr "レイアウトのバリエーション"
 
@@ -228,7 +225,7 @@ msgstr "レイアウトのバリエーション"
 msgid "Manage Favorites"
 msgstr "お気に入りの管理"
 
-#: userland/apps/reliefsettings/window.cpp:127
+#: userland/apps/reliefsettings/window.cpp:135
 msgid "Manage network adapters, automatic or static addressing, DNS and connection diagnostics."
 msgstr "ネットワークアダプター、自動または固定アドレス、DNS、接続診断を管理します。"
 
@@ -252,11 +249,11 @@ msgstr "XKB キーボードレイアウトがインストールされていま�
 msgid "OK"
 msgstr "OK"
 
-#: userland/apps/reliefsettings/window.cpp:124
+#: userland/apps/reliefsettings/window.cpp:132
 msgid "Open Network Controller"
 msgstr "ネットワークコントローラーを開く"
 
-#: userland/apps/reliefsettings/window.cpp:132
+#: userland/apps/reliefsettings/window.cpp:140
 msgid "Open Service Controller"
 msgstr "サービスコントローラーを開く"
 
@@ -264,7 +261,7 @@ msgstr "サービスコントローラーを開く"
 msgid "Out of memory."
 msgstr "メモリが不足しています。"
 
-#: userland/apps/reliefsettings/window.cpp:393
+#: userland/apps/reliefsettings/window.cpp:408
 msgid "Output is disabled"
 msgstr "出力は無効です"
 
@@ -276,11 +273,11 @@ msgstr "既存のファイルを選択してください。"
 msgid "Preview"
 msgstr "プレビュー"
 
-#: userland/apps/reliefsettings/window.cpp:579
+#: userland/apps/reliefsettings/window.cpp:617
 msgid "Previous display mode restored."
 msgstr "以前のディスプレイモードに戻しました。"
 
-#: userland/apps/reliefsettings/window.cpp:143
+#: userland/apps/reliefsettings/window.cpp:151
 msgid "Reload"
 msgstr "再読み込み"
 
@@ -288,11 +285,11 @@ msgstr "再読み込み"
 msgid "Resolution and refresh rate"
 msgstr "解像度とリフレッシュレート"
 
-#: userland/apps/reliefsettings/window.cpp:497
+#: userland/apps/reliefsettings/window.cpp:535
 msgid "Restore"
 msgstr "元に戻す"
 
-#: userland/apps/reliefsettings/window.cpp:519
+#: userland/apps/reliefsettings/window.cpp:557
 msgid "Restoring the previous display mode…"
 msgstr "以前のディスプレイモードに戻しています…"
 
@@ -300,19 +297,31 @@ msgstr "以前のディスプレイモードに戻しています…"
 msgid "Save"
 msgstr "保存"
 
-#: userland/apps/reliefsettings/window.cpp:518
+#: userland/apps/reliefsettings/window.cpp:114
+msgid "Save scale"
+msgstr "拡大率を保存"
+
+#: userland/apps/reliefsettings/window.cpp:556
 msgid "Saving display settings…"
 msgstr "ディスプレイ設定を保存中…"
+
+#: userland/apps/reliefsettings/window.cpp:621
+msgid "Scale saved. Sign out and sign in to use it."
+msgstr "拡大率を保存しました。次回ログイン時に適用されます。"
+
+#: userland/apps/reliefsettings/window.cpp:116
+msgid "Scale takes effect at your next sign-in. Individual applications may use their own scaling settings."
+msgstr "拡大率は次回ログイン時に適用されます。アプリによっては独自の設定を使用します。"
 
 #: configs/nls/messages/reliefsettings.c:22
 msgid "Services"
 msgstr "サービス"
 
-#: userland/apps/reliefsettings/window.cpp:582
+#: userland/apps/reliefsettings/window.cpp:623
 msgid "Settings applied."
 msgstr "設定を適用しました。"
 
-#: userland/apps/reliefsettings/window.cpp:576
+#: userland/apps/reliefsettings/window.cpp:614
 msgid "Settings applied. Storage synchronization failed."
 msgstr "設定を適用しました。ストレージの同期に失敗しました。"
 
@@ -320,11 +329,11 @@ msgstr "設定を適用しました。ストレージの同期に失敗しまし
 msgid "Settings are being saved by another program. Try again."
 msgstr "別のプログラムが設定を保存中です。もう一度お試しください。"
 
-#: userland/apps/reliefsettings/window.cpp:573
+#: userland/apps/reliefsettings/window.cpp:611
 msgid "Settings could not be applied."
 msgstr "設定を適用できませんでした。"
 
-#: userland/apps/reliefsettings/window.cpp:199
+#: userland/apps/reliefsettings/window.cpp:207
 msgid "Settings diagnostic"
 msgstr "設定の診断情報"
 
@@ -340,7 +349,7 @@ msgstr "表示:"
 msgid "System default"
 msgstr "システムの既定値"
 
-#: userland/apps/reliefsettings/window.cpp:120
+#: userland/apps/reliefsettings/window.cpp:128
 msgid "System default clears your saved override and takes effect at your next sign-in."
 msgstr "「システムの既定値」は保存した個人設定を解除します。次回のサインイン時に反映されます。"
 
@@ -348,11 +357,11 @@ msgstr "「システムの既定値」は保存した個人設定を解除しま
 msgid "System time zone"
 msgstr "システムのタイムゾーン"
 
-#: userland/apps/reliefsettings/window.cpp:558
+#: userland/apps/reliefsettings/window.cpp:596
 msgid "System time zone updated."
 msgstr "システムのタイムゾーンを更新しました。"
 
-#: userland/apps/reliefsettings/window.cpp:115
+#: userland/apps/reliefsettings/window.cpp:123
 msgid "Test your keyboard here"
 msgstr "ここでキーボードをテストしてください"
 
@@ -376,16 +385,16 @@ msgstr "ディスプレイモードが変更されました。再読み込みし
 msgid "The language is used the next time you sign in. Save your work before signing out."
 msgstr "言語は次回のサインイン時に反映されます。サインアウトする前に作業を保存してください。"
 
-#: userland/apps/reliefsettings/window.cpp:555
+#: userland/apps/reliefsettings/window.cpp:593
 msgid "The operation failed."
 msgstr "操作に失敗しました。"
 
-#: userland/apps/reliefsettings/window.cpp:596
+#: userland/apps/reliefsettings/window.cpp:637
 #, python-format
 msgid "The previous display mode will be restored in %d seconds."
 msgstr "%d 秒後に以前のディスプレイモードに戻ります。"
 
-#: userland/apps/reliefsettings/window.cpp:630
+#: userland/apps/reliefsettings/window.cpp:671
 msgid "The requested application exited with an error."
 msgstr "指定したアプリケーションがエラーで終了しました。"
 
@@ -420,3 +429,8 @@ msgstr "はい"
 #: userland/apps/reliefsettings/window.cpp:81
 msgid "Your choice applies to this account. Other users keep their own language settings."
 msgstr "この選択は現在のアカウントに適用されます。他のユーザーはそれぞれの言語設定を使用します。"
+
+#~ msgid ""
+#~ "Available modes are reported by the X server and graphics driver. Confirmed settings are "
+#~ "restored at your next sign-in."
+#~ msgstr "利用可能なモードは X サーバーとグラフィックスドライバーが提供します。確認済みの設定は次回のサインイン時に復元されます。"

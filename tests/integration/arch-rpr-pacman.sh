@@ -139,12 +139,21 @@ setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs \
     env HOME="$work/user" "$work/root/usr/bin/paru" --version | grep -E '^paru v.+ - libalpm v[0-9]'
 
 test ! -e "$work/root/usr/bin/xj380"
-"${pacman[@]}" --cachedir "$work/cache-good" -S --noscriptlet reliefos-xj380layer
+"${pacman[@]}" --cachedir "$work/cache-good" -S "${assumed_dependencies[@]}" --noscriptlet reliefos-xj380layer
 for binary in xj380 xj380-gui; do
     test -x "$work/root/usr/bin/$binary"
     [[ $("${pacman[@]}" -Qoq -- "$work/root/usr/bin/$binary") == reliefos-xj380layer ]]
 done
 test -s "$work/root/usr/share/applications/xj380layer.desktop"
+for locale in zh_CN ja; do
+    catalog=$work/root/usr/share/locale/$locale/LC_MESSAGES/xj380layer.mo
+    test -s "$catalog"
+    [[ $("${pacman[@]}" -Qoq -- "$catalog") == reliefos-xj380layer ]]
+done
+xj380_archives=("$served"/reliefos-xj380layer-*.pkg.tar.zst)
+[[ ${#xj380_archives[@]} == 1 ]]
+bsdtar -xOf "${xj380_archives[0]}" .PKGINFO > "$work/xj380layer.metadata"
+grep -Fxq 'depend = noto-fonts-cjk' "$work/xj380layer.metadata"
 cc -nostdlib -static -no-pie -Wl,-Ttext=0x200000 -o "$work/user/xj380-entry.elf" /xj380-entry.S
 xj380=(setpriv --reuid=65534 --regid=65534 --clear-groups --no-new-privs env
     "HOME=$work/user" "XDG_DATA_HOME=$work/user" "$work/root/usr/bin/xj380")
@@ -159,7 +168,7 @@ output=$("${xj380[@]}" --offline --guest /user/xj380-entry.elf '' ' "literal"') 
     awk '$2 == "fmanager.elf" || $2 == "shell.elf"' \
         "$work/root/usr/share/licenses/xj380layer/SHA256SUMS" | sha256sum --check
 )
-printf 'testing RPR: optional XJ380Layer package, persistent ELF and bundled applications verified\n'
+printf 'testing RPR: optional XJ380Layer package, translations, font dependency, persistent ELF and bundled applications verified\n'
 
 test -s "$work/root/usr/lib/libreliefos.so.2"
 for app in calc fileman osver installer imageview minesweeper paint relieftodo \
@@ -209,7 +218,7 @@ updates=("$served"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
 dependency=$(bsdtar -xOf "${updates[0]}" .PKGINFO | sed -n 's/^depend = //p')
 [[ $dependency == reliefos-kernel-*=1-1 ]]
 "${pacman[@]}" -Q "${dependency%=*}" reliefos-kernel-previous
-test -s "$work/root/usr/lib/modules/previous/kernel.sys"
+test -s "$work/root/usr/lib/modules/previous/rntImage"
 keyrings=$work/root/usr/share/pacman/keyrings
 cmp -- "/rpr/$repo.gpg" "$keyrings/$keyring.gpg"
 grep -Fxq "$fingerprint:4:" "$keyrings/$keyring-trusted"

@@ -7,6 +7,7 @@ doomlauncher
 fileman
 imageview
 installer
+reliefrescue
 leonmmcoset
 minesweeper
 network-controller
@@ -14,6 +15,7 @@ osver
 paint
 reliefpackages
 reliefcapture
+reliefdriver
 reliefclipboard
 reliefexcel
 reliefmath
@@ -26,3 +28,6 @@ reliefword
 reliefppt
 taskmgr
 xiaobai
+reliefshare
+reliefhello
+reliefmind

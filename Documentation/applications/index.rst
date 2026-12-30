@@ -21,5 +21,7 @@
    reliefplayer
    reliefcapture
    reliefclipboard
+   reliefshare
+   reliefmind
    reliefmath-rendering
    reliefmath-commands

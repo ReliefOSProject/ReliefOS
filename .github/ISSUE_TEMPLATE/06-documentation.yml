@@ -1,0 +1,44 @@
+name: 文档与翻译 / Documentation
+description: 手册、发布说明、命令示例、链接或翻译问题。
+title: '[Docs] '
+labels:
+- documentation
+body:
+- type: markdown
+  attributes:
+    value: |-
+      可用简体中文、English 或日本語填写。先搜索已有议题。
+
+      提交前请移除密码、令牌、Cookie、私钥和可识别个人的信息。
+      截图和日志可以拖入文本框，提供与问题相关的片段即可。
+- type: input
+  id: page
+  attributes:
+    label: 页面或文件 / Page or file
+    description: 填写 URL 或仓库路径。
+  validations:
+    required: true
+- type: dropdown
+  id: language
+  attributes:
+    label: 语言 / Language
+    description: 选择需要更新的版本。
+    options:
+    - 简体中文
+    - English
+    - 日本語
+    - 全部 / All
+  validations:
+    required: true
+- type: textarea
+  id: problem
+  attributes:
+    label: 具体问题 / Problem
+    description: 指出段落、命令、链接或有误的译文，说明读者会遇到什么问题。
+  validations:
+    required: true
+- type: textarea
+  id: suggestion
+  attributes:
+    label: 建议修改 / Suggested change
+    description: 可给出修订文字、来源或实际命令输出。

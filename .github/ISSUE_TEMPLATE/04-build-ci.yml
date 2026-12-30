@@ -1,0 +1,46 @@
+name: 构建、测试与 CI / Build and CI
+description: 本地构建、测试目标、依赖获取或 GitHub Actions 作业异常。
+title: '[Build/CI] '
+labels:
+- bug
+body:
+- type: markdown
+  attributes:
+    value: |-
+      可用简体中文、English 或日本語填写。先搜索已有议题。
+
+      提交前请移除密码、令牌、Cookie、私钥和可识别个人的信息。
+      截图和日志可以拖入文本框，提供与问题相关的片段即可。
+- type: input
+  id: version
+  attributes:
+    label: 系统构建 / ReliefOS build
+    description: 填写 Release、ISO 构建号、下载链接或提交号。可附 /etc/os-release 和 uname -r。
+  validations:
+    required: true
+- type: textarea
+  id: build
+  attributes:
+    label: 构建环境与入口 / Build environment and command
+    description: 填写宿主发行版、Docker 版本、构建 profile 和执行的 make 命令。GitHub Actions 只需给出受影响的工作流、作业和步骤。
+  validations:
+    required: true
+- type: textarea
+  id: actual
+  attributes:
+    label: 实际行为 / Actual behavior
+    description: 写明失败阶段、界面提示、具体错误码或其他观察。
+  validations:
+    required: true
+- type: textarea
+  id: diagnostics
+  attributes:
+    label: 日志与链接 / Logs or job URL
+    description: 粘贴首条失败命令及附近输出，或给出 Actions 作业和失败步骤链接。
+  validations:
+    required: true
+- type: textarea
+  id: regression
+  attributes:
+    label: 回退对照 / Regression range
+    description: 如有对照，填写最后一个正常版本、首个出错版本或相关提交，并写明测试条件。

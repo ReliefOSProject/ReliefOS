@@ -971,3 +971,7 @@ msgstr "正在等待 DHCP"
 #~ "静态模式需要自定义或 Cloudflare DNS。多个自定义 DNS 地址以空格分隔。保存时检测外部更改并保留原配置。\n"
 #~ "\n"
 #~ "诊断执行真实网络操作。TCP 成功表示连接已建立，不能确认 TLS 或应用健康状态。暂不支持手动配置 IPv6、Wi-Fi、VPN 或修改内核固定 MTU。"
+
+#: userland/apps/network-controller/wifi.cpp:287
+msgid "Waiting for authorization…"
+msgstr "正在等待身份验证…"

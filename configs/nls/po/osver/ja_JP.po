@@ -162,3 +162,55 @@ msgstr "はい"
 
 #~ msgid "System version information"
 #~ msgstr "システムのバージョン情報"
+
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr "匿名の貢献者"
+
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr "貢献者"
+
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr "貢献者一覧を最後まで読み込めませんでした。"
+
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr "GitHub に接続できませんでした。"
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr "GitHub へのリクエストを開始できませんでした。"
+
+#: userland/apps/shared/project_info.cpp:94
+msgid "GitHub API returned HTTP %ld."
+msgstr "GitHub API が HTTP %ld を返しました。"
+
+#: userland/apps/shared/project_info.cpp:133
+msgid "GitHub contributors (commit counts)"
+msgstr "GitHub の貢献者（コミット数）"
+
+#: userland/apps/shared/project_info.cpp:101
+msgid "Invalid contributor data from GitHub."
+msgstr "GitHub の貢献者データが無効です。"
+
+#: userland/apps/osver/main.cpp:232
+msgid "License and contributors"
+msgstr "ライセンスと貢献者"
+
+#: userland/apps/shared/project_info.cpp:156
+msgid "Loading contributors from GitHub…"
+msgstr "GitHub から貢献者一覧を取得しています…"
+
+#: userland/apps/shared/project_info.cpp:106
+msgid "No contributors returned."
+msgstr "GitHub から貢献者が返されませんでした。"
+
+#: userland/apps/shared/project_info.cpp:204
+msgid "Refresh list"
+msgstr "一覧を更新"
+
+#: userland/apps/shared/project_info.cpp:208
+msgid "The installed Apache License text could not be opened."
+msgstr "インストール済みの Apache ライセンス本文を開けませんでした。"

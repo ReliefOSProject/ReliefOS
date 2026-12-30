@@ -3,6 +3,7 @@
     "use strict";
 
     const root = document.documentElement;
+    const useBootstrap = root.hasAttribute("data-bs-theme");
     const language = root.lang.replace("_", "-");
     const messages = {
         "zh-CN": {
@@ -54,8 +55,13 @@
     /** Apply the selected or system theme before the page content is painted. */
     function applyTheme() {
         const dark = theme === "dark" || (theme === "system" && darkMode.matches);
-        root.dataset.theme = dark ? "dark" : "light";
-        root.style.colorScheme = root.dataset.theme;
+        const appearance = dark ? "dark" : "light";
+        if (useBootstrap) {
+            root.dataset.bsTheme = appearance;
+        } else {
+            root.dataset.theme = appearance;
+            root.style.colorScheme = appearance;
+        }
     }
 
     applyTheme();
@@ -72,11 +78,14 @@
     /** Add a native, keyboard-accessible select with a visible label. */
     function addSelect(container, id, text, options) {
         const label = document.createElement("label");
-        label.className = "interface-control";
+        label.className = useBootstrap
+            ? "d-inline-flex align-items-center gap-2 small text-body-secondary"
+            : "interface-control";
         label.htmlFor = id;
         label.append(document.createTextNode(text));
         const select = document.createElement("select");
         select.id = id;
+        if (useBootstrap) select.className = "form-select form-select-sm w-auto";
         for (const [value, name] of options) {
             const option = document.createElement("option");
             option.value = value;
@@ -98,7 +107,7 @@
             window.location.replace(translatedURL(saved));
             return;
         }
-        navigation.classList.add("interface-toolbar");
+        if (!useBootstrap) navigation.classList.add("interface-toolbar");
         const select = addSelect(navigation, "site-language", labels.language,
             links.map(link => [link.hreflang, link.textContent.trim()]));
         select.value = language;
@@ -124,7 +133,7 @@
     /** Add copy actions that retain the original selectable code and checksum text. */
     function enhanceCopying() {
         const status = document.createElement("span");
-        status.className = "interface-status";
+        status.className = useBootstrap ? "visually-hidden" : "interface-status";
         status.setAttribute("role", "status");
         document.body.append(status);
         for (const target of document.querySelectorAll("pre, [data-copy]")) {
@@ -133,17 +142,24 @@
             const text = content.textContent;
             const button = document.createElement("button");
             button.type = "button";
-            button.className = "copy-button";
+            button.className = useBootstrap ? "btn btn-outline-secondary btn-sm" : "copy-button";
             button.textContent = labels.copy;
             button.setAttribute("aria-label", target.dataset.copy
                 ? labels.copy + " " + target.dataset.copy : labels.copyCode);
             if (target.tagName === "PRE") {
                 const wrapper = document.createElement("div");
-                wrapper.className = "copy-block";
                 target.before(wrapper);
-                wrapper.append(button, target);
+                if (useBootstrap) {
+                    wrapper.className = "d-flex justify-content-between align-items-center gap-2 border rounded bg-body-tertiary p-2 mb-3";
+                    target.classList.add("m-0");
+                    button.classList.add("flex-shrink-0");
+                    wrapper.append(target, button);
+                } else {
+                    wrapper.className = "copy-block";
+                    wrapper.append(button, target);
+                }
             } else {
-                button.classList.add("copy-inline-button");
+                button.classList.add(useBootstrap ? "ms-2" : "copy-inline-button");
                 target.after(button);
             }
             let reset;
@@ -177,6 +193,11 @@
 
     /** Install controls after the static document is ready. */
     function enhancePage() {
+        const toggle = document.querySelector(".navbar-toggler");
+        if (useBootstrap && window.bootstrap && toggle) {
+            document.getElementById(toggle.getAttribute("aria-controls")).classList.add("collapse");
+            toggle.hidden = false;
+        }
         enhanceNavigation();
         enhanceCopying();
         for (const link of document.querySelectorAll(".page-toc a")) {

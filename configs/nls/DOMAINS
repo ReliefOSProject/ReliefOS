@@ -6,6 +6,7 @@ driverinfo
 fileman
 imageview
 installer
+reliefrescue
 leonmmcoset
 matrix
 memtest
@@ -16,6 +17,7 @@ osver
 paint
 reliefpackages
 reliefcapture
+reliefdriver
 reliefclipboard
 reliefdiagram
 reliefexcel
@@ -33,3 +35,5 @@ soundctl
 taskmgr
 wavplay
 xiaobai
+reliefshare
+reliefhello

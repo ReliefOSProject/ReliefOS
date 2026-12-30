@@ -1,0 +1,143 @@
+name: Check Arch products
+
+on:
+  workflow_call:
+    inputs:
+      pack_release:
+        description: Hand verified build inputs to the production publisher
+        type: boolean
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    name: Arch build root (${{ matrix.host }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      ARCH_JOBS: '4'
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, debian-13]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+      - name: Build the kernel and Arch packages
+        env:
+          HOST_USERSPACE: ${{ matrix.host }}
+          ARCH_BASE_REGISTRY: docker.io
+        run: |
+          mkdir -p out
+          bash scripts/ci/arch-host.sh "$HOST_USERSPACE" out/ci-arch-root 2>&1 | tee out/ci-arch-build.log
+      - name: Check kernel and package outputs
+        run: bash scripts/ci/arch-packages.sh out/ci-arch-root
+      - name: Verify bounded kernel package history
+        if: matrix.host == 'ubuntu-24.04'
+        run: |
+          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
+          image=reliefos-arch-build:${recipe_id%% *}
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --mount "type=bind,src=$PWD,dst=/src,readonly" --workdir /src \
+            "$image" python3 -m unittest discover -s tools/tests -p test_ci_rpr_kernel_history.py -v
+      - name: Verify bootloader publication with the built GRUB tools
+        if: matrix.host == 'ubuntu-24.04'
+        run: |
+          recipe_id=$(sha256sum tools/build/arch-root.Dockerfile)
+          image=reliefos-arch-build:${recipe_id%% *}
+          docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
+            --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777 \
+            --user "$(id -u):$(id -g)" --env HOME=/tmp --env GRUB_HOST_ROOT=/build/grub-host \
+            --env PYTHONDONTWRITEBYTECODE=1 \
+            --mount "type=bind,src=$PWD,dst=/source,readonly" \
+            --mount "type=bind,src=$PWD/out/ci-arch-root,dst=/build,readonly" \
+            --workdir /source "$image" python3 tools/test_bootloader_install.py
+      - name: Install guest verification tools
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash scripts/ci/install.sh smoke
+      - name: Verify old kernel cleanup with real pacman
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash tests/integration/arch-kernel-prune-container.sh
+      - name: Verify the temporary signed RPR and assemble the rootfs and installer
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash tests/integration/arch-rpr-testing.sh out/ci-arch-root --with-rootfs
+      - name: Compose the BIOS and UEFI disk
+        if: matrix.host == 'ubuntu-24.04'
+        run: make O=out/ci-arch-root image-vmdk
+      - name: Boot the installer and installed system on BIOS and UEFI
+        if: matrix.host == 'ubuntu-24.04'
+        run: bash scripts/ci/smoke.sh out/ci-arch-root
+      - name: Verify signed kernel upgrades, module reload and boot fallback
+        if: matrix.host == 'ubuntu-24.04'
+        env:
+          RELIEFOS_QMP_DIR: ${{ runner.temp }}
+          TMPDIR: /dev/shm
+        run: bash tests/integration/arch-kernel-upgrade-build.sh out/ci-arch-root --parallel-firmwares
+      - name: Pack the verified release inputs
+        if: matrix.host == 'ubuntu-24.04' && inputs.pack_release
+        id: pack_release
+        run: bash scripts/ci/pages-inputs.sh pack out/ci-arch-root "$RUNNER_TEMP/release-inputs"
+      - name: Upload the verified release inputs
+        if: steps.pack_release.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reliefos-release-inputs-${{ github.sha }}
+          path: ${{ runner.temp }}/release-inputs/
+          if-no-files-found: error
+          compression-level: 1
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.host == 'ubuntu-24.04'
+        with:
+          name: reliefos-images-${{ github.sha }}
+          path: |
+            out/ci-arch-root/images/reliefos.vmdk
+            out/ci-arch-root/images/reliefos-installer.iso
+            out/ci-arch-root/kernel-install/install.bundle.json
+            out/ci-arch-root/ci/manifest.json
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 3
+      - name: Preserve signed upgrade evidence
+        if: ${{ !cancelled() && matrix.host == 'ubuntu-24.04' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reliefos-arch-upgrade-${{ github.sha }}
+          path: out/ci-arch-root/ci/arch-kernel-upgrade
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 3
+      - name: Preserve BIOS and UEFI boot evidence
+        if: ${{ !cancelled() && matrix.host == 'ubuntu-24.04' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reliefos-boot-${{ github.sha }}
+          path: |
+            out/ci-smoke/bios
+            out/ci-smoke/uefi
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 3
+
+      - name: Preserve the Arch build log on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arch-build-${{ matrix.host }}-diagnostics
+          path: out/ci-arch-build.log
+          if-no-files-found: ignore
+          retention-days: 3

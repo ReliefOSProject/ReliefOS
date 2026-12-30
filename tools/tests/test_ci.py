@@ -24,6 +24,12 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(self.select(["Documentation/index.rst", "Documentation/locale/en/index.po"]),
                          dict(build=False, docs=True))
 
+    def test_templates_and_workflow_guide_use_repository_checks(self):
+        self.assertEqual(self.select([".github/ISSUE_TEMPLATE/01-bug.yml",
+                                      ".github/PULL_REQUEST_TEMPLATE.md", ".github/CI.md",
+                                      "tools/check_github_forms.py"]),
+                         dict(build=False, docs=False))
+
     def test_unknown_and_removed_source_paths_require_a_build(self):
         for path in ("userland/new.cpp", "old-source.c", "tools/ci.py", "scripts/ci/smoke.sh"):
             with self.subTest(path=path):
@@ -38,8 +44,8 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(self.select(["Documentation/index.rst", "userland/app.c"]),
                          dict(build=True, docs=True))
 
-    def test_push_and_manual_dispatch_require_all_checks(self):
-        for event in ("push", "workflow_dispatch"):
+    def test_push_merge_queue_and_manual_dispatch_require_all_checks(self):
+        for event in ("push", "merge_group", "workflow_dispatch"):
             with self.subTest(event=event):
                 self.assertEqual(ci.select_checks([], event=event), dict(build=True, docs=True))
 
@@ -52,7 +58,8 @@ class ScopeTests(unittest.TestCase):
                     "git", "-c", "user.name=CI fixture", "-c", "user.email=ci@example.invalid", *args],
                     cwd=root, text=True, stderr=subprocess.PIPE).strip()
 
-            git("init", "-q", "-b", "main")
+            base_branch = "release/maintenance"
+            git("init", "-q", "-b", base_branch)
             (root / "Documentation").mkdir()
             (root / "Documentation/removed.rst").write_text("old manual")
             (root / "old-source.c").write_text("source")
@@ -63,7 +70,7 @@ class ScopeTests(unittest.TestCase):
             git("add", "-A")
             git("commit", "-q", "-m", "remove manual")
             event, output = root / "event.json", root / "output"
-            event.write_text(json.dumps({"pull_request": {"base": {"sha": base, "ref": "rewrite/new-os"}}}))
+            event.write_text(json.dumps({"pull_request": {"base": {"sha": base, "ref": base_branch}}}))
 
             def selected():
                 output.write_text("")
@@ -139,6 +146,96 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Symlinked artifact"):
             ci.verify_manifest(self.root, SHA)
 
+    def test_boot_failure_keeps_other_boot_checks_and_checksums(self):
+        checkout = Path(ci.__file__).resolve().parents[1]
+        work = Path(self.work.name)
+        trace = work / "calls"
+        compiler = work / "cc"
+        compiler.write_text("#!/bin/sh\nexit 0\n")
+        compiler.chmod(0o755)
+        python = work / "python3"
+        python.write_text(
+            '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CI_TRACE"\n'
+            'case "$*" in\n'
+            '  "tools/ci.py "*) script=$1; shift; exec "$CI_PYTHON" "$CI_CHECKOUT/$script" "$@" ;;\n'
+            '  *" --media usb "*)\n'
+            '    if [ "$CI_DAMAGE_IMAGE" = yes ]; then printf x >> "$3"; fi ;;\n'
+            '  "tools/test_arch_installer_iso.py "*) exit 17 ;;\n'
+            'esac\n'
+        )
+        python.chmod(0o755)
+
+        for damage in ("no", "yes"):
+            with self.subTest(damage=damage):
+                trace.write_text("")
+                result = subprocess.run(
+                    ["bash", checkout / "scripts/ci/smoke.sh", self.root], cwd=work,
+                    env=dict(os.environ, PATH=f"{work}:{os.environ['PATH']}", SMOKE_FIRMWARE="uefi",
+                             GITHUB_SHA=SHA, CI_TRACE=str(trace), CI_PYTHON=sys.executable,
+                             CI_CHECKOUT=str(checkout), CI_DAMAGE_IMAGE=damage),
+                    capture_output=True, text=True)
+                calls = trace.read_text().splitlines()
+                self.assertEqual([call.split()[:2] for call in calls],
+                                 [["tools/ci.py", "manifest"],
+                                  ["tools/test_arch_installer_iso.py", "--iso"],
+                                  ["tools/test_arch_systemd_qemu.py", "--disk"],
+                                  ["tools/test_arch_installer_iso.py", "--iso"],
+                                  ["tools/ci.py", "verify"]])
+                self.assertIn("--media usb", calls[3])
+                if damage == "yes":
+                    self.assertIn("Artifact checksum or size mismatch", result.stderr)
+                    self.assertNotEqual(result.returncode, 0)
+                else:
+                    self.assertEqual(result.returncode, 17, result.stderr)
+
+
+class ArchPackageTests(unittest.TestCase):
+    def test_archives_are_checked_before_their_consumers_run(self):
+        checkout = Path(ci.__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            root = work / "build products"
+            archives = root / "packages/arch"
+            archives.mkdir(parents=True)
+            for name in ("generated/system/rntImage", "generated/system/kernel.debug",
+                         "kernel-install/install.bundle.json"):
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name)
+            for name in ("paru", "reliefos-filesystem", "reliefos-st", "reliefos-desktop",
+                         "xf86-video-fbdev", "xf86-input-evdev", "xf86-input-libinput"):
+                (archives / f"{name}-1-1-x86_64.pkg.tar.zst").write_text(name)
+            for name, packages in {
+                "libreliefos": ["libreliefos-5.4.1-1.1-x86_64.pkg.tar.zst"],
+                "reliefos-boot": ["reliefos-boot-1.1-1-x86_64.pkg.tar.zst"],
+                "reliefos-kernel": ["reliefos-kernel-5.4.1-test-1-1-x86_64.pkg.tar.zst",
+                                    "reliefos-kernel-1.1-1-x86_64.pkg.tar.zst"],
+            }.items():
+                (archives / f"{name}-current").write_text("\n".join(packages) + "\n")
+                for package in packages:
+                    (archives / package).write_text(package)
+
+            docker = work / "docker"
+            docker.write_text("#!/bin/sh\nprintf 'package consumer\\n'\n")
+            docker.chmod(0o755)
+
+            def check():
+                return subprocess.run(["bash", "scripts/ci/arch-packages.sh", root],
+                                      cwd=checkout, capture_output=True, text=True,
+                                      env=dict(os.environ, PATH=f"{work}:{os.environ['PATH']}"))
+
+            result = check()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), ["package consumer"] * 2)
+            (archives / "paru-2-1-x86_64.pkg.tar.zst").write_text("duplicate")
+            result = check()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("expected one paru archive, found 2", result.stderr)
+            self.assertEqual(result.stdout, "")
+            (root / "generated/system/rntImage").unlink()
+            result = check()
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing or empty generated/system/rntImage", result.stderr)
 
 
 class ReleaseInputsTests(unittest.TestCase):
@@ -242,6 +339,13 @@ class GateTests(unittest.TestCase):
     def test_successful_full_and_documentation_only_runs(self):
         for build, docs in ((True, True), (True, False), (False, True), (False, False)):
             self.assertTrue(ci.summary(self.needs(build, docs))[0])
+
+    def test_summary_lists_only_checks_run_or_required(self):
+        passed, summary = ci.summary(self.needs(build=False, docs=True))
+        self.assertTrue(passed)
+        self.assertIn("| Documentation | yes | success |", summary)
+        self.assertNotIn("Arch products", summary)
+        self.assertNotIn("Native regressions", summary)
 
     def test_failed_cancelled_or_skipped_required_stage_fails_gate(self):
         for stage in ci.STAGES:

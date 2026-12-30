@@ -15,8 +15,8 @@ import time
 
 from PIL import Image, ImageChops, ImageDraw
 
+from kernel_log import component
 from test_installer_accounts_qemu import Probe
-from test_installer_window_qemu import wait_log
 from test_vt_qemu import ocr, wait_text
 from qemu_control import qmp_quit
 
@@ -427,13 +427,10 @@ def main() -> int:
                 raise RuntimeError("QEMU exited before QMP became ready")
             time.sleep(.1)
         probe = Probe(qmp, OUTPUT)
-        wait_log(serial, "boot complete:", process, timeout=120)
-        print("xorg-vm: boot complete", flush=True)
-
         # The greeter stage is scoped to the large white xlogin panel.  This
         # avoids the permanent wait caused by full-screen OCR missing the
         # serif Password label, while retaining the screenshot as evidence.
-        wait_greeter_stage(probe, process, "login", "tty1-graphical", timeout=90)
+        wait_greeter_stage(probe, process, "login", "tty1-graphical", timeout=120)
 
         # Establish a root shell on tty2 before authentication so the final
         # XDM log can be compared with a byte-for-byte pre-session snapshot.
@@ -581,7 +578,8 @@ def main() -> int:
         qmp.unlink(missing_ok=True)
 
     serial_text = serial.read_text(errors="replace") if serial.exists() else ""
-    handoff = [line for line in serial_text.splitlines() if "[reliefnt] VT " in line]
+    vt = re.compile(component("reliefnt") + "VT ")
+    handoff = [line for line in serial_text.splitlines() if vt.search(line)]
     (OUTPUT / "vt-handoff.log").write_text("\n".join(handoff) + "\n")
     try:
         require_vt_handshake(serial_text)

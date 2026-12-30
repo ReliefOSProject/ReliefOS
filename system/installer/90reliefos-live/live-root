@@ -1,0 +1,26 @@
+#!/bin/bash
+# systemd has mounted the tmpfs root. Populate it from the installation medium.
+set -euo pipefail
+export LC_ALL=C
+mkdir -p /var/log /run/reliefoslive
+/usr/libexec/reliefos/installer-session --mount-media
+
+# The @ prefix identifies an initramfs storage daemon to systemd-shutdown.
+# Load unwind support before switch-root removes the initramfs files.
+(
+    LD_PRELOAD=/usr/lib/libgcc_s.so.1 exec -a @squashfuse_ll /usr/bin/squashfuse_ll \
+        -f -o ro,allow_other,default_permissions,subtype=squashfuse_ll \
+        /run/reliefosmedia/install/root.sfs /run/reliefoslive
+) &
+server=$!
+for ((attempt=0; attempt<100; ++attempt)); do
+    mountpoint -q /run/reliefoslive && break
+    kill -0 "$server"
+    sleep 0.1
+done
+mountpoint -q /run/reliefoslive
+cmp /etc/reliefos/live-image /run/reliefoslive/etc/reliefos/live-image
+
+tar --zstd -xf /run/reliefosmedia/install/live.tzst -C /sysroot
+cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
+[[ -x /sysroot/usr/lib/systemd/systemd ]]

@@ -34,9 +34,11 @@ IPv6 和 DNS 自动配置见 :doc:`ipv6`。
 Wi-Fi 热点选择
 ==============
 
-运行 ``network-controller --wifi``，或点击 IceWM 托盘中的无线图标，打开
-FLTK 热点列表。Network Controller 的 Network 菜单也提供此入口。
-托盘进程通过 XEmbed 接入桌面，管理员认证在打开选择窗口时进行。
+点击 IceWM 托盘中的无线图标可在任务栏旁打开热点菜单。单击菜单外或按 Esc
+即可收起。菜单先读取已有扫描记录，扫描、连接或断开时按需请求管理权限。
+已连接时，图标根据 nl80211 返回的 dBm 读数点亮一至三道弧线。网卡缺少读数时，
+仍可从图标确认连接状态。
+``network-controller --wifi`` 和 Network Controller 的 Network 菜单提供独立窗口。
 ``network-controller --tray`` 可手动启动托盘入口，软件包同时提供
 ``/etc/xdg/autostart/reliefos-wifi.desktop``。
 
@@ -62,15 +64,26 @@ WPA3 接受 1–255 字节口令。取消密码窗口会结束本次连接操作
 
 AC 9462 开发驱动已提供 WPA2-PSK/CCMP、WPA3-SAE 外部认证、PMF 和密钥接口。
 这些安全路径已有宿主协议回归，图形界面的密码与状态处理已有 QEMU 夹具回归。
-真实 AC 9462 的射频互通仍待验收。系统挂起恢复依赖平台电源生命周期，仍待实现。
+系统挂起恢复依赖平台电源生命周期，仍待实现。
 
 系统软件包清单包含 ``linux-firmware-intel``、``iw``、``wpa_supplicant``
-和 ``wpa_cli``，根文件系统组装检查 API-46 固件与工具的安装情况。
+和提供 ``iwctl`` 的官方 ``iwd`` 软件包，根文件系统组装检查 API-46 固件、
+``wpa_cli``、``iwctl``、iwd 守护进程和服务文件的安装情况。
 AC 9462 使用 ``iwlwifi-9000-pu-b0-jf-b0-46.ucode`` 或其 ``.zst`` 文件。
+
+``iwctl`` 通过 iwd 的 D-Bus 服务管理无线连接。上游 iwd 在启动时检查
+Linux ``AF_ALG`` 加密接口，当前 ReliefNT 缺少该接口，iwd 会在自检时退出。
+运行 ``iwctl --help`` 可核对工具安装，``pacman -Q iwd`` 可查看软件包版本。
 
 Installer ISO 的运行环境也包含这些工具、固件和 Network Controller，
 专用 IceWM 会话自动启动 Wi-Fi 托盘，任务栏提供 ``Wi-Fi`` 入口。
 关闭安装器时会回收该会话启动的托盘进程。安装期间连接的临时网络随运行环境重启清除。
+
+内置 AC 9462 驱动在早期用户态启动前请求固件，因此安装介质的小型 initramfs
+和安装系统的 dracut 归档都需要包含 API-46 固件，以及发行版固件符号链接的目标。
+``40-reliefos-early-firmware.conf`` 为两种归档提供相同的文件清单。
+若日志出现 ``firmware-request result=-2``，说明此时固件路径无法访问。
+内置驱动随内核初始化，可直接通过 ``dmesg | grep -i iwl`` 查看结果。
 
 无线关联成功后，systemd-networkd 根据
 ``89-reliefos-wireless.network`` 的 ``Type=wlan`` 匹配接口，自动获取 DHCP
@@ -111,10 +124,10 @@ Arch 构建容器中安装 IceWM、Xorg、FLTK、iw、systemd、``xorg-xwininfo`
 将当前源码复制至容器 ``/src``，应用构建输出指定为 ``/build-wifi`` 后运行::
 
     python3 tools/test_wlan_qemu.py \
-        --kernel out/wlan/generated/system/kernel.sys \
+        --kernel out/wlan/generated/system/rntImage \
         --output out/wlan-headless
     python3 tools/test_wlan_desktop_qemu.py \
-        --kernel out/wlan/generated/system/kernel.sys \
+        --kernel out/wlan/generated/system/rntImage \
         --container reliefos-wlan-desktop-qa \
         --output out/wlan-desktop
 
@@ -126,9 +139,9 @@ Arch 构建容器中安装 IceWM、Xorg、FLTK、iw、systemd、``xorg-xwininfo`
 桌面测试使用独立的内存根文件系统与 QEMU 进程，验证托盘、扫描、拒绝、
 超时、关联、自动 DHCP、绑定无线接口的 TCP 回显、断开和窗口管理器重启，
 并在输出目录保存串口日志、真实屏幕截图与传输计数。
-QEMU 结果覆盖虚拟设备及桌面集成。VMware 与实机无线连接尚待验收。
+QEMU 结果覆盖虚拟设备及桌面集成。
 
 为桌面测试增加 ``--secure-ui`` 可运行真实 FLTK 密码窗口与 Session 协议，
 使用独立的用户态 worker 夹具验证密码遮罩、长度校验、取消、失败提示、
 连接期间的列表刷新和 WPA2/WPA3 过渡策略。夹具的连接状态使用确定性回复，
-验证范围为图形控件和用户态协议。射频认证与加密数据通信需要真实网卡验收。
+验证范围为图形控件和用户态协议。

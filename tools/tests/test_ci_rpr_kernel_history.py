@@ -73,7 +73,7 @@ class KernelHistoryTests(unittest.TestCase):
 
     def test_rebuilt_kernel_keeps_published_bytes_only_when_package_contents_match(self):
         published_members = {".BUILDINFO": "old environment", ".MTREE": "old index",
-                             "usr/kernel.sys": "kernel", "usr/.BUILDINFO": "installed file"}
+                             "usr/rntImage": "kernel", "usr/.BUILDINFO": "installed file"}
         current = self.payload("current", 1, members=published_members)
         published = current.read_bytes()
         previous = self.update(current, 1, previous=True)
@@ -91,7 +91,7 @@ class KernelHistoryTests(unittest.TestCase):
         self.assertIn("cannot read rebuilt kernel package", result.stderr)
         self.assertEqual(current.read_bytes(), published)
 
-        for members, extra in (({**rebuilt_members, "usr/kernel.sys": "changed kernel"}, ""),
+        for members, extra in (({**rebuilt_members, "usr/rntImage": "changed kernel"}, ""),
                                ({**rebuilt_members, "usr/.BUILDINFO": "changed file"}, ""),
                                (rebuilt_members, "provides = another-package\n")):
             with self.subTest(members=members, metadata=extra):

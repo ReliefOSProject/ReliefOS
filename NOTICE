@@ -26,6 +26,9 @@ Runtime, libraries, and applications
   kmod, Xorg and desktop dependencies, carry their upstream license
   metadata and notices. Package versions and ownership are recorded by
   pacman. Source recipes are available at https://gitlab.archlinux.org/archlinux/packaging/packages.
+* ReliefShare links to the official libmicrohttpd (LGPL-2.1-or-later for the
+  library) and qrencode (LGPL-2.1-or-later) packages. Their upstream notices
+  and source distribution terms accompany those packages.
 * Paru: GPL-3.0-or-later. See packages/arch/paru/PKGBUILD for the pinned
   source commit and checksum, and /usr/share/licenses/paru/LICENSE.
 * st: MIT/X Consortium License. See packages/arch/reliefos-st/PKGBUILD and

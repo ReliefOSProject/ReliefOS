@@ -30,10 +30,6 @@ msgstr ""
 msgid "Administrator: root"
 msgstr ""
 
-#: userland/apps/installer/main.cpp:558
-msgid "After installation, update ReliefOS with pacman -Syu."
-msgstr ""
-
 #: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr ""
@@ -1217,4 +1213,20 @@ msgid "Choose the desktop and optional components."
 msgstr ""
 
 msgid "Install XJ380Layer"
+msgstr ""
+
+#: userland/apps/installer/main.cpp
+msgid "Select an internal disk or a separate USB drive. The next steps configure its partitions."
+msgstr ""
+
+#: userland/apps/installer/main.cpp
+msgid "USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."
+msgstr ""
+
+#: userland/apps/installer/installer_timezone_choice.h:106
+msgid "No matching time zones"
+msgstr ""
+
+#: userland/apps/installer/installer_timezone_choice.h:102
+msgid "Search"
 msgstr ""

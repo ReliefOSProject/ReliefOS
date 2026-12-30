@@ -409,7 +409,7 @@ def main():
     if output == ROOT / 'out' or not output.is_relative_to(ROOT / 'out'):
         parser.error('output must be a fresh repository out subdirectory')
     build_dir = args.build_dir.resolve()
-    kernel = args.kernel.resolve() if args.kernel else build_dir / 'generated/system/kernel.sys'
+    kernel = args.kernel.resolve() if args.kernel else build_dir / 'generated/system/rntImage'
     metadata = prepare(args.image.resolve(), kernel, output, build_dir)
     s = None
     try:

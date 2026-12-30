@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from arch_guest import ARCH_RECIPE, GLIBC_INTERPRETER, compile_guest, systemd_oneshot, systemd_paths
+from kernel_log import SYSLOG_CONSOLE
 from qemu_control import qmp_quit
 import test_vdso_qemu as disk
 
@@ -179,7 +180,7 @@ def validate_cohort(root: Path, esp: Path, selected_kernel: Path) -> dict:
             raise ValueError("invalid cohort release")
         prefix = f"usr/lib/reliefos/kernel/{release}"
         moddir = f"usr/lib/modules/{release}"
-        kernel_name = f"{prefix}/kernel.sys"
+        kernel_name = f"{prefix}/rntImage"
         initramfs_name = f"{prefix}/initramfs.cpio"
         sum_name = f"{prefix}/SHA256SUMS"
         abi = checked_member(root, f"{moddir}/module.abi").read_text().strip()
@@ -226,9 +227,9 @@ def validate_cohort(root: Path, esp: Path, selected_kernel: Path) -> dict:
                 raise ValueError("boot environment identity mismatch")
         env_sha = hashlib.sha256(env).hexdigest()
         version_sums = sums(checked_member(esp, f"{version}/SHA256SUMS"))
-        if version_sums != {"kernel.sys": ksha, "initramfs.cpio": isha, "boot.env": env_sha}:
+        if version_sums != {"rntImage": ksha, "initramfs.cpio": isha, "boot.env": env_sha}:
             raise ValueError("ESP checksum manifest mismatch")
-        esp_files = [f"{version}/{name}" for name in ("kernel.sys", "initramfs.cpio", "boot.env", "boot.json", "SHA256SUMS")]
+        esp_files = [f"{version}/{name}" for name in ("rntImage", "initramfs.cpio", "boot.env", "boot.json", "SHA256SUMS")]
         for name, digest in version_sums.items():
             if sha256(checked_member(esp, f"{version}/{name}")) != digest:
                 raise ValueError("ESP version payload mismatch")
@@ -380,6 +381,11 @@ def parse_serial(serial: str, nonce: str, release: str, modes: list[str],
     for raw in serial.splitlines(keepends=True):
         complete = raw.endswith("\n")
         line = raw.rstrip("\r\n")
+        syslog = SYSLOG_CONSOLE.fullmatch(line)
+        if syslog:
+            priority = int(syslog[1])
+            if not complete or (priority < 8 and (priority == 0 or (started and not done and priority <= 3))):
+                raise ValueError("guest native severity failure or truncated printk record")
         if prefix := NATIVE_LEVEL.match(line):
             severity = line[prefix.end():]
             levels = ("DEBUG", "INFO", "WARN", "ERROR", "FATAL")
@@ -391,7 +397,8 @@ def parse_serial(serial: str, nonce: str, release: str, modes: list[str],
         if not complete and (line.startswith("SMP_") or (line and "SMP_".startswith(line))):
             raise ValueError("truncated marker")
         if (active_key is not None or active_version is not None) and complete and \
-                "SMP_" not in line and KERNEL_CONSOLE.fullmatch(line):
+                "SMP_" not in line and (KERNEL_CONSOLE.fullmatch(line) or
+                                        (syslog and 5 <= int(syslog[1]) <= 7)):
             continue
         if active_version is not None and not line.startswith("SMP_VERSION_"):
             raise ValueError("interrupted version output")
@@ -662,6 +669,20 @@ def prepare(args, out: Path, nonce: str) -> dict:
         run(["e2fsck", "-fn", fs], stdout=log, stderr=log)
         disk.put_root_back(raw, fs, layout)
         image_arg = f'{raw}@@{int(esp["first"]) * 512}'
+        # Keep numeric severity on the private QA boot console.
+        grub_path = "::/grub/grub.cfg"
+        grub = out / "guest-grub.cfg"
+        run(["mcopy", "-i", image_arg, grub_path, grub], stdout=log, stderr=log)
+        config, entries = re.subn(r"(?m)^([ \t]*multiboot2 \$reliefos_kernel[^\n]*)$",
+                                  r"\1 console_msg_format=syslog", grub.read_text())
+        if not entries:
+            raise ValueError("private GRUB configuration has no ReliefOS kernel entry")
+        grub.write_text(config)
+        run(["mcopy", "-o", "-i", image_arg, grub, grub_path], stdout=log, stderr=log)
+        grub_readback = out / "guest-grub-readback.cfg"
+        run(["mcopy", "-i", image_arg, grub_path, grub_readback], stdout=log, stderr=log)
+        if grub_readback.read_bytes() != grub.read_bytes():
+            raise ValueError("private GRUB configuration readback failed")
         created = set()
         for member in cohort["esp_files"]:
             parent = Path(member).parent
@@ -816,7 +837,7 @@ def main() -> int:
     parser.add_argument("--release")
     parser.add_argument("--image", type=Path, help="source raw or VMDK; never modified")
     parser.add_argument("--source-sha256", help="expected SHA-256 of the source image")
-    parser.add_argument("--kernel", type=Path, help="selected kernel.sys")
+    parser.add_argument("--kernel", type=Path, help="selected rntImage")
     parser.add_argument("--kernel-payload", type=Path, help="controller-built root kernel-payload directory")
     parser.add_argument("--boot-payload", type=Path, help="matching controller-built ESP directory")
     parser.add_argument("--out", type=Path, help="new output directory")

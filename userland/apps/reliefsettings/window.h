@@ -16,10 +16,10 @@ class App {
     Fl_Hold_Browser *navigation_, *zone_list_;
     Fl_Group *pages_[6];
     Fl_Box *status_, *clock_, *preview_text_, *scope_;
-    Fl_Choice *language_, *output_, *mode_, *layout_, *variant_;
+    Fl_Choice *language_, *output_, *mode_, *scale_, *layout_, *variant_;
     Fl_Input *zone_search_, *keyboard_test_;
     Fl_Output *timezone_, *current_mode_, *config_path_;
-    Fl_Button *apply_, *refresh_, *network_, *services_;
+    Fl_Button *apply_, *save_scale_, *refresh_, *network_, *services_;
     Fl_Double_Window *preview_ = nullptr;
     Fl_Double_Window *error_window_ = nullptr;
     Fl_Text_Buffer error_buffer_;
@@ -32,7 +32,7 @@ class App {
     Job job_;
     relief::Process process_;
     enum { Idle, QueryDisplay, Timezone } process_kind_ = Idle;
-    enum { Nothing, Language, Keyboard, Display } job_kind_ = Nothing;
+    enum { Nothing, Language, Keyboard, Display, Scale } job_kind_ = Nothing;
     bool config_ok_ = false, locale_ok_ = false;
     double countdown_ = 0, operation_started_ = 0;
     int last_second_ = -1;
@@ -48,6 +48,7 @@ class App {
     void fill_variants();
     void filter_zones();
     void apply();
+    void save_scale();
     void confirm_display();
     void decide(bool);
     void launch(unsigned);

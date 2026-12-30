@@ -59,7 +59,7 @@ identity={'runtime_sha256':digest(changes[1][0]),'template':str(source),'templat
 (out/'sources.json').write_text(json.dumps(identity,indent=2)+'\n')
 esp=next(p for p in table['partitions'] if p['type'].lower()=='c12a7328-f81f-11d2-ba4b-00a0c93ec93b')
 medium=str(system)+'@@'+str(esp['start']*512)
-identity['kernel_sha256']=digest(build/'generated/system/kernel.sys')
+identity['kernel_sha256']=digest(build/'generated/system/rntImage')
 (out/'sources.json').write_text(json.dumps(identity,indent=2)+'\n')
 print('PREPARED '+str(out),flush=True)
 state={'geometry':None,'app':False}

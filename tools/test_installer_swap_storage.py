@@ -37,6 +37,18 @@ def fixture(root,kind):
             (parent/"vendor").write_text("0x1af4\n")
             device = "0x1042\n" if kind == "virtio" else "0x1043\n"
             (parent/"device").write_text(device)
+    if kind.startswith("usb-"):
+        # USB flash drives and fixed-media USB SSDs share USB ancestry.
+        (root/"bus/usb").mkdir(parents=True)
+        usb = parent/"usb1/1-2"
+        usb.mkdir(parents=True)
+        (usb/"subsystem").symlink_to(os.path.relpath(root/"bus/usb", usb))
+        disk = usb/"1-2:1.0/host0/target0:0:0/0:0:0:0/block/sda"
+        disk.mkdir(parents=True)
+        (disk/"removable").write_text("0\n" if kind=="usb-fixed" else "1\n")
+        (parent/"class").write_text("0x0c0330\n")
+        (parent/"vendor").write_text("0x8086\n")
+        (parent/"device").write_text("0xa36d\n")
     target=os.path.relpath(disk,root/"dev/block")
     if kind=="escape":target="/etc"
     (root/"dev/block/8:0").symlink_to(target)
@@ -59,10 +71,10 @@ def main():
     result=run(command)
     if result:return result
     failures=0
-    for name in ("ahci", "nvme", "virtio", "virtio-unknown", "virtual", "missing", "escape"):
+    for name in ("ahci", "nvme", "virtio", "virtio-unknown", "virtual", "missing", "escape", "usb-flash", "usb-fixed"):
         root=args.output/name/"sys";fixture(root,name)
         supported = name in ("ahci", "nvme", "virtio")
-        failures+=bool(run([binary,str(root),"yes" if supported else "no",name]))
+        failures+=bool(run([binary,str(root),"yes" if supported else "no",name,"yes" if name.startswith("usb-") else "no"]))
     return 1 if failures else 0
 
 

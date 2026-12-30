@@ -40,7 +40,7 @@ class Page(HTMLParser):
         attributes = dict(attrs)
         if tag == "html":
             self.language = attributes.get("lang")
-        if tag == "nav" and "language-switcher" in attributes.get("class", "").split():
+        if tag == "nav" and {"language-switcher", "languages"}.intersection(attributes.get("class", "").split()):
             self.in_language_navigation = True
             if not attributes.get("aria-label"):
                 self.errors.append("language navigation has no accessible label")
@@ -75,14 +75,20 @@ class Page(HTMLParser):
             self.current_language_link["label"] += data
 
 
-def check_languages(path, page, family, errors):
+def check_languages(path, page, family, errors, *, portal=False):
     relative = path.relative_to(family)
     language = relative.parts[0] if relative.parts[0] in {"en", "ja"} else ""
     document = Path(*relative.parts[1:]) if language else relative
     expected_tag = LANGUAGES[language][0]
     if page.language != expected_tag:
         errors.append(f"{path}: expected HTML lang={expected_tag}, got {page.language}")
-    for links, navigation in ((page.language_links, True), (page.alternates, False)):
+    alternates = page.alternates
+    if portal:
+        defaults = [item for item in alternates if item.get("hreflang") == "x-default"]
+        if len(defaults) != 1 or (path.parent / defaults[0].get("href", "")).resolve() != family / document:
+            errors.append(f"{path}: x-default must link to the default-language portal")
+        alternates = [item for item in alternates if item.get("hreflang") != "x-default"]
+    for links, navigation in ((page.language_links, True), (alternates, False)):
         if len(links) != len(LANGUAGES):
             errors.append(f"{path}: expected three {'navigation' if navigation else 'alternate'} language links")
         for prefix, (tag, label) in LANGUAGES.items():
@@ -105,6 +111,7 @@ def check_languages(path, page, family, errors):
 
 def check_tree(directory, manuals, portal=False):
     site = directory.resolve()
+    link_root = site.parent if portal and (site.parent / ".site-complete").is_file() else site
     errors = []
     for manual, (destination, source) in manuals.items():
         if not (source / "index.rst").is_file():
@@ -136,15 +143,18 @@ def check_tree(directory, manuals, portal=False):
     for path, page in pages.items():
         name = path.relative_to(site)
         errors.extend(f"{name}: {error}" for error in page.errors)
-        if not any(urlsplit(href).path.endswith("_static/manual.css") for href in page.links):
-            errors.append(f"{name}: missing static manual navigation stylesheet")
-        for asset in ("_static/interface.css", "_static/interface.js"):
-            if not any(urlsplit(href).path.endswith(asset) for href in page.links):
-                errors.append(f"{name}: missing shared interaction asset {asset}")
         family = next((destination for destination, source in manuals.values()
                        if path.is_relative_to(destination)), site)
-        check_languages(path, page, family, errors)
-        if portal and family == site:
+        portal_page = portal and family == site
+        if portal_page:
+            assets = ("assets/bootstrap.min.css", "assets/bootstrap.min.js", "assets/interface.js")
+        else:
+            assets = ("_static/manual.css", "_static/interface.css", "_static/interface.js")
+        for asset in assets:
+            if not any(urlsplit(href).path.endswith(asset) for href in page.links):
+                errors.append(f"{name}: missing shared interaction asset {asset}")
+        check_languages(path, page, family, errors, portal=portal_page)
+        if portal_page:
             language = name.parts[0] if name.parts[0] in {"en", "ja"} else ""
             targets = {(path.parent / unquote(urlsplit(href).path)).resolve() for href in page.links}
             for destination, source in manuals.values():
@@ -162,7 +172,7 @@ def check_tree(directory, manuals, portal=False):
                 errors.append(f"{name}: link depends on the website root: {href}")
                 continue
             target = (path.parent / unquote(url.path)).resolve() if url.path else path
-            if not target.is_relative_to(site):
+            if not target.is_relative_to(link_root if portal_page else site):
                 errors.append(f"{name}: link escapes the documentation portal: {href}")
                 continue
             if target.is_dir():

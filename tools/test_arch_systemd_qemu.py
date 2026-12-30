@@ -16,6 +16,7 @@ import uuid
 from PIL import Image
 
 from qmp_terminal_smoke import text_keys
+from kernel_log import component
 from test_installer_accounts_qemu import Probe as AccountProbe
 from test_installer_window_qemu import firmware_arguments, qemu_acceleration
 
@@ -167,7 +168,7 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
     selection = ["reliefos_prepare_boot"]
     if previous:
         selection = [
-            "set reliefos_kernel=$reliefos_previous_directory/kernel.sys",
+            "set reliefos_kernel=$reliefos_previous_directory/rntImage",
             "set reliefos_initramfs=$reliefos_previous_directory/initramfs.cpio",
             "set reliefos_selected=$reliefos_previous_slot",
             "set reliefos_selected_generation=$reliefos_previous_generation",
@@ -192,19 +193,20 @@ def stage_grub_boot(fixture, *, previous=False, extra_arguments="", action="syst
                    input=("\n".join(commands) + "\n").encode("ascii"), cwd=ROOT, check=True)
 
 
-def open_grub_prompt(probe, serial, process, timeout):
-    """Cancel GRUB's autoboot while the host recognizes the VGA menu."""
-    def require_grub():
-        if "[reliefnt] GRUB handoff ok" in serial_text(serial):
-            raise AssertionError(f"GRUB started the default boot before the test could take control; see {serial}")
+def require_grub(serial):
+    if re.search(component("reliefnt") + "GRUB handoff ok", serial_text(serial)):
+        raise AssertionError(f"GRUB started the default boot before the test could take control; see {serial}")
 
+
+def wait_grub_menu(probe, serial, process, timeout):
+    """Cancel GRUB's autoboot while the host recognizes the VGA menu."""
     probe.command("cont")
     with ThreadPoolExecutor(max_workers=1) as ocr:
         frame = None
 
         def menu_ready():
             nonlocal frame
-            require_grub()
+            require_grub(serial)
             # A navigation key cancels the countdown. Keep sending it while
             # OCR is pending: an already captured menu may be seconds old.
             probe.key("home")
@@ -217,10 +219,22 @@ def open_grub_prompt(probe, serial, process, timeout):
             return False
 
         wait_for(process, menu_ready, "GRUB menu", timeout)
+
+
+def select_serial_diagnostics(probe, serial, process, timeout):
+    """Boot the advanced entry with detailed serial logs and no splash."""
+    wait_grub_menu(probe, serial, process, timeout)
+    for key in ("down", "ret", "down", "ret"):
+        probe.key(key)
+
+
+def open_grub_prompt(probe, serial, process, timeout):
+    """Open the command prompt after detecting the boot menu."""
+    wait_grub_menu(probe, serial, process, timeout)
     probe.key("c")
 
     def prompt_ready():
-        require_grub()
+        require_grub(serial)
         return re.search(r"\bgrub\s*>", screen_text(probe.screenshot("prompt")), re.I)
 
     wait_for(process, prompt_ready, "GRUB command prompt", timeout)
@@ -253,8 +267,8 @@ def launch_system(args, firmware, probe, serial, process):
                  "systemd PID 1", args.timeout)
     expected = "UEFI" if firmware == "uefi" else "legacy"
     text = serial_text(serial)
-    assert f"[boot] firmware={expected}" in text, "Unexpected firmware entry"
-    assert re.search(r"\[boot\] selecting root source=initramfs(?:\s|$)", text), "Unexpected initial root"
+    assert re.search(component("boot") + f"firmware={expected}", text), "Unexpected firmware entry"
+    assert re.search(component("boot") + r"selecting root source=initramfs(?:\s|$)", text), "Unexpected initial root"
     failure = r"Failed to mount [^\r\n]*(?:/sysroot|/boot|/run/archcheck)|Timed out waiting for device"
     wait_for(process, lambda: re.search(
             r"\[arch-test\] (?:target=(?:graphical|multi-user)\.target active|failed\b)|" + failure,

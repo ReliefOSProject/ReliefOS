@@ -1,5 +1,6 @@
 #include "../fltk_support.h"
 #include "../fltk_pixels.h"
+#include "../shared/project_info.h"
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Double_Window.H>
 #include <FL/Fl_Box.H>
@@ -223,10 +224,13 @@ int main()
     copyright_label->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
     copyright_label->labelsize(11);
 
-    Fl_Box *status = new Fl_Box(28, 379, 380, 26);
+    Fl_Box *status = new Fl_Box(28, 379, 160, 26);
     status->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
     status->labelsize(12);
 
+    static char license[] = "/usr/share/licenses/reliefos-osver/LICENSE";
+    auto *project = new Fl_Button(192, 376, 217, 30, T("License and contributors"));
+    project->callback(show_project_info, license);
     CopyContext copy_context{&report, status};
     Fl_Button *copy = new Fl_Button(420, 376, 145, 30, T("Copy details"));
     copy->callback([](Fl_Widget *, void *data) {

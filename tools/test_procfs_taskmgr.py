@@ -25,7 +25,7 @@ class ProcfsTaskmgrTests(unittest.TestCase):
 
     def test_procfs_cpu_runtime_consumer(self):
         libc = (ROOT / "userland/runtime/src/procsys.c").read_text()
-        self.assertIn('ps_read_file("/proc/stat"', libc)
+        self.assertIn('fopen("/proc/stat"', libc)
 
     def test_taskmgr_presents_initial_snapshot(self):
         source = (ROOT / "userland/apps/taskmgr/main.cpp").read_text()

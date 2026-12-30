@@ -8,6 +8,8 @@
 #include <FL/Fl_Hold_Browser.H>
 #include <FL/Fl_Return_Button.H>
 #include <FL/Fl_Secret_Input.H>
+#include <algorithm>
+#include <memory>
 #include <stdio.h>
 #include <time.h>
 #include <unistd.h>
@@ -84,9 +86,28 @@ public:
     return accepted_;
   }
 };
+
+/** @brief Let the adapter list own the pointer while its menu is open. */
+class MenuChoice final : public Fl_Choice {
+  int handle(int event) override {
+    auto *panel = Fl::grab();
+    if (!panel || (event != FL_PUSH && event != FL_KEYDOWN && event != FL_SHORTCUT))
+      return Fl_Choice::handle(event);
+    Fl::grab(nullptr);
+    int handled = Fl_Choice::handle(event);
+    if (panel->shown()) Fl::grab(panel);
+    return handled;
+  }
+public:
+  using Fl_Choice::Fl_Choice;
+};
+
 /** @brief A wireless window whose I/O runs exclusively through the worker. */
 class WifiWindow : public Fl_Double_Window {
-  Session &session_;
+  Session *session_;
+  std::unique_ptr<Session> authorization_;
+  const bool popup_;
+  bool observe_only_;
   Fl_Choice *devices_;
   Fl_Button *scan_, *connect_, *disconnect_, *reload_;
   Fl_Hold_Browser *networks_;
@@ -96,9 +117,37 @@ class WifiWindow : public Fl_Double_Window {
   Text selected_, selected_bssid_, response_;
   Op operation_ = Op::Snapshot;
   Request pending_request_;
+  Request authorized_request_;
   unsigned id_ = 0;
   bool busy_ = false, closing_ = false, snapshot_pending_ = false, request_pending_ = false;
+  bool authorizing_ = false, entering_password_ = false;
   double refreshed_ = 0;
+
+  void grab_panel() {
+    if (popup_ && shown()) Fl::grab(this);
+  }
+
+  void release_panel() {
+    if (Fl::grab() == this) Fl::grab(nullptr);
+  }
+
+  void dismiss() {
+    closing_ = true;
+    release_panel();
+    session_->stop();
+    if (authorization_) authorization_->stop();
+    hide();
+  }
+
+  int handle(int event) override {
+    if (popup_ && !authorizing_ && !entering_password_ &&
+        ((event == FL_PUSH && !Fl::event_inside(0, 0, w(), h())) ||
+         ((event == FL_KEYDOWN || event == FL_SHORTCUT) && Fl::event_key() == FL_Escape))) {
+      dismiss();
+      return 1;
+    }
+    return Fl_Double_Window::handle(event);
+  }
 
   /** @brief Identify a read-only observation that can precede a queued user action.
    * @return True for adapter or wireless status queries.
@@ -107,7 +156,8 @@ class WifiWindow : public Fl_Double_Window {
 
   /** @brief Refresh enabled actions from the actual selection and worker state. */
   void controls() {
-    bool usable = session_.ready() && session_.alive() && !request_pending_ && (!busy_ || observing());
+    bool usable = session_->ready() && session_->alive() && !authorizing_ && !request_pending_ &&
+                  (!busy_ || observing());
     devices_->deactivate();
     scan_->deactivate();
     connect_->deactivate();
@@ -163,9 +213,15 @@ class WifiWindow : public Fl_Double_Window {
     for (size_t n = 0; n < rows_.size(); ++n) {
       const auto &row = rows_[n];
       char text[512];
-      snprintf(text, sizeof(text), "%s\t%.0f dBm\t%s\t%s", row.ssid.c_str(),
-               row.signal_mbm / 100.0, T(wireless_security_name(row.security)),
-               row.associated ? T("Connected") : "");
+      if (popup_) {
+        snprintf(text, sizeof(text), "%s\t%.0f dBm\t%s", row.ssid.c_str(),
+                 row.signal_mbm / 100.0,
+                 row.associated ? T("Connected") : T(wireless_security_name(row.security)));
+      } else {
+        snprintf(text, sizeof(text), "%s\t%.0f dBm\t%s\t%s", row.ssid.c_str(),
+                 row.signal_mbm / 100.0, T(wireless_security_name(row.security)),
+                 row.associated ? T("Connected") : "");
+      }
       networks_->add(text);
       if (row.bssid == selected_bssid_ || (selected_bssid_.empty() && row.associated)) networks_->value(n + 1);
     }
@@ -176,7 +232,7 @@ class WifiWindow : public Fl_Double_Window {
    * @param request Copied adapter and BSS identity. @return True when sent.
    */
   bool submit(const Request &request) {
-    if (!session_.send(request, ++id_)) {
+    if (!session_->send(request, ++id_)) {
       message(T("Cannot send the Wi-Fi operation."));
       controls();
       return false;
@@ -194,7 +250,7 @@ class WifiWindow : public Fl_Double_Window {
    * @param op Operation. @return True when sent or retained for the next worker turn.
    */
   bool start(Op op) {
-    if (request_pending_ || (busy_ && !observing()) || !session_.ready()) return false;
+    if (authorizing_ || request_pending_ || (busy_ && !observing()) || !session_->ready()) return false;
     Request request;
     request.op = op;
     if (op != Op::Snapshot) request.a = selected_;
@@ -210,9 +266,27 @@ class WifiWindow : public Fl_Double_Window {
       if (row.security == WirelessSecurity::Unsupported) return false;
       request.security = row.security == WirelessSecurity::Wpa2Wpa3 ? WirelessSecurity::Wpa3Sae : row.security;
       if (request.security != WirelessSecurity::Open) {
+        release_panel();
+        entering_password_ = true;
         PasswordWindow prompt(request, row.ssid.c_str());
-        if (!prompt.ask()) return false;
+        const bool accepted = prompt.ask();
+        entering_password_ = false;
+        grab_panel();
+        if (!accepted) return false;
       }
+    }
+    if (observe_only_ && op != Op::Snapshot && op != Op::WifiStatus) {
+      authorization_ = std::make_unique<Session>();
+      if (!authorization_->launch(Auth::Polkit)) {
+        message(T("Could not authorize network management."));
+        return false;
+      }
+      authorized_request_ = request;
+      authorizing_ = true;
+      release_panel();
+      message(T("Waiting for authorization…"));
+      controls();
+      return true;
     }
     if (busy_) {
       pending_request_ = request;
@@ -230,7 +304,7 @@ class WifiWindow : public Fl_Double_Window {
     refreshed_ = seconds();
     if (code) {
       message(response_.empty() ? T("Wi-Fi operation failed.") : response_.c_str());
-      snapshot_pending_ = false;
+      snapshot_pending_ = operation_ == Op::WifiStatus;
     } else if (operation_ == Op::Snapshot) {
       Array<Interface> next;
       Text gateway, dns;
@@ -254,11 +328,12 @@ class WifiWindow : public Fl_Double_Window {
         bool changed = device != selected_;
         selected_ = device;
         state();
+        if (selected_.empty()) message("");
         if (changed) {
           selected_bssid_.clear();
           rows_.clear();
           populate();
-          if (!selected_.empty()) start(Op::WifiScan);
+          if (!selected_.empty()) start(observe_only_ ? Op::WifiStatus : Op::WifiScan);
         }
       }
     } else {
@@ -271,7 +346,7 @@ class WifiWindow : public Fl_Double_Window {
           selected_bssid_ = rows_[selected].bssid;
         rows_.swap(next);
         populate();
-        if (operation_ == Op::WifiScan)
+        if (operation_ == Op::WifiScan || (operation_ == Op::WifiStatus && observe_only_))
           message(rows_.empty() ? T("No networks found. Scan again to retry.") : T("Select a network to connect."));
         if (operation_ == Op::WifiConnect) message(T("Connected."));
         if (operation_ == Op::WifiDisconnect) message(T("Disconnected."));
@@ -282,13 +357,31 @@ class WifiWindow : public Fl_Double_Window {
   }
   /** @brief Consume bounded worker packets, committing list updates after mouse release. */
   void pump() {
-    if (Fl::pushed()) return;
-    session_.pump();
-    for (size_t n = 0; n < session_.events.size(); ++n) {
-      const auto &packet = session_.events[n];
+    if (Fl::pushed() || (Fl::grab() && Fl::grab() != this)) return;
+    if (authorizing_) {
+      authorization_->pump();
+      if (!authorization_->ready() && authorization_->alive() && authorization_->problem.empty()) return;
+      authorizing_ = false;
+      grab_panel();
+      Request request = authorized_request_;
+      authorized_request_ = Request{};
+      if (authorization_->ready() && authorization_->alive()) {
+        session_->stop();
+        session_ = authorization_.get();
+        observe_only_ = busy_ = request_pending_ = snapshot_pending_ = false;
+        submit(request);
+      } else {
+        message(T("Could not authorize network management."));
+        controls();
+      }
+      return;
+    }
+    session_->pump();
+    for (size_t n = 0; n < session_->events.size(); ++n) {
+      const auto &packet = session_->events[n];
       if (!busy_ || packet.id != id_) continue;
       if (packet.kind == Kind::Output && !append(response_, packet.body.c_str(), packet.body.size())) {
-        session_.stop();
+        session_->stop();
         message(T("Wi-Fi response is too large."));
         break;
       }
@@ -305,8 +398,8 @@ class WifiWindow : public Fl_Double_Window {
         }
       }
     }
-    session_.events.clear();
-    if (!session_.alive()) {
+    session_->events.clear();
+    if (!session_->alive()) {
       busy_ = false;
       message(T("Network worker disconnected. Reopen Wi-Fi to authenticate."));
       controls();
@@ -327,9 +420,7 @@ class WifiWindow : public Fl_Double_Window {
   static void action(Fl_Widget *widget, void *context) {
     auto *window = static_cast<WifiWindow *>(context);
     if (widget == window) {
-      window->closing_ = true;
-      window->session_.stop();
-      window->hide();
+      window->dismiss();
     } else if (widget == window->networks_) {
       window->details();
     } else if (!window->busy_ || window->observing()) {
@@ -340,7 +431,7 @@ class WifiWindow : public Fl_Double_Window {
         window->selected_bssid_.clear();
         window->networks_->clear();
         window->rows_.clear();
-        window->start(Op::WifiScan);
+        window->start(window->observe_only_ ? Op::WifiStatus : Op::WifiScan);
       } else if (widget == window->reload_) window->start(Op::Snapshot);
       else if (widget == window->scan_) window->start(Op::WifiScan);
       else if (widget == window->connect_) window->start(Op::WifiConnect);
@@ -349,56 +440,117 @@ class WifiWindow : public Fl_Double_Window {
   }
 public:
   /** @brief Construct the compact wireless selector. @param session Borrowed ready worker. */
-  explicit WifiWindow(Session &session) : Fl_Double_Window(720, 450, T("Wi-Fi networks")), session_(session) {
+  WifiWindow(Session &session, const WifiAnchor *anchor, bool observe_only)
+      : Fl_Double_Window(anchor ? 388 : 720, anchor ? 398 : 450, T("Wi-Fi networks")),
+        session_(&session), popup_(anchor != nullptr), observe_only_(observe_only) {
     xclass("reliefos-wifi");
     callback(action, this);
-    devices_ = new Fl_Choice(88, 14, 208, 30, T("Adapter"));
-    reload_ = new Fl_Button(308, 14, 120, 30, T("Adapters"));
-    scan_ = new Fl_Button(580, 14, 124, 30, T("Scan"));
-    connection_ = new Fl_Box(16, 56, 688, 32, T("Reading adapters…"));
-    connection_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-    auto *network_header = new Fl_Box(24, 96, 240, 24, T("Network"));
-    auto *signal_header = new Fl_Box(270, 96, 90, 24, T("Signal"));
-    auto *security_header = new Fl_Box(360, 96, 200, 24, T("Security"));
-    auto *status_header = new Fl_Box(560, 96, 134, 24, T("Status"));
-    Fl_Box *headers[] = {network_header, signal_header, security_header, status_header};
-    for (auto *header : headers) header->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-    networks_ = new Fl_Hold_Browser(16, 122, 688, 180);
-    static const int columns[] = {250, 90, 200, 0};
-    networks_->column_widths(columns);
-    networks_->format_char(0);
-    networks_->textsize(15);
-    networks_->linespacing(12);
-    detail_ = new Fl_Box(16, 310, 688, 26);
-    detail_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
-    message_ = new Fl_Box(16, 342, 688, 48, T("Reading Wi-Fi state…"));
-    message_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
-    disconnect_ = new Fl_Button(436, 404, 128, 30, T("Disconnect"));
-    connect_ = new Fl_Button(576, 404, 128, 30, T("Connect"));
+    if (popup_) {
+      set_override();
+      set_menu_window();
+      const int screen = Fl::screen_num(anchor->x, anchor->y);
+      const float scale = Fl::screen_scale(screen);
+      int x, y, width, height;
+      Fl::screen_work_area(x, y, width, height, screen);
+      const int top = std::clamp(int(anchor->y / scale), y, y + height);
+      const int bottom = std::clamp(int((anchor->y + anchor->height) / scale), y, y + height);
+      const int right = int((anchor->x + anchor->width) / scale);
+      const bool below = (y + height - bottom >= h()) || (y + height - bottom > top - y);
+      position(std::clamp(right - w(), x, std::max(x, x + width - w())),
+               std::clamp(below ? bottom : top - h(), y, std::max(y, y + height - h())));
+      box(FL_BORDER_BOX);
+      color(fl_rgb_color(246, 249, 253));
+      auto *heading = new Fl_Box(16, 12, 240, 28, T("Wi-Fi networks"));
+      heading->labelfont(FL_HELVETICA_BOLD);
+      heading->labelsize(18);
+      heading->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+      scan_ = new Fl_Button(284, 12, 88, 28, T("Scan"));
+      devices_ = new MenuChoice(92, 48, 170, 28, T("Adapter"));
+      reload_ = new Fl_Button(270, 48, 102, 28, T("Adapters"));
+      connection_ = new Fl_Box(16, 83, 356, 39, T("Reading adapters…"));
+      networks_ = new Fl_Hold_Browser(16, 126, 356, 152);
+      static const int columns[] = {163, 77, 0};
+      networks_->column_widths(columns);
+      networks_->format_char(0);
+      networks_->textsize(14);
+      networks_->linespacing(10);
+      detail_ = new Fl_Box(16, 281, 356, 20);
+      message_ = new Fl_Box(16, 306, 356, 40, T("Reading Wi-Fi state…"));
+      disconnect_ = new Fl_Button(154, 352, 104, 30, T("Disconnect"));
+      connect_ = new Fl_Button(268, 352, 104, 30, T("Connect"));
+    } else {
+      devices_ = new Fl_Choice(88, 14, 208, 30, T("Adapter"));
+      reload_ = new Fl_Button(308, 14, 120, 30, T("Adapters"));
+      scan_ = new Fl_Button(580, 14, 124, 30, T("Scan"));
+      connection_ = new Fl_Box(16, 56, 688, 32, T("Reading adapters…"));
+      auto *network_header = new Fl_Box(24, 96, 240, 24, T("Network"));
+      auto *signal_header = new Fl_Box(270, 96, 90, 24, T("Signal"));
+      auto *security_header = new Fl_Box(360, 96, 200, 24, T("Security"));
+      auto *status_header = new Fl_Box(560, 96, 134, 24, T("Status"));
+      Fl_Box *headers[] = {network_header, signal_header, security_header, status_header};
+      for (auto *header : headers) header->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+      networks_ = new Fl_Hold_Browser(16, 122, 688, 180);
+      static const int columns[] = {250, 90, 200, 0};
+      networks_->column_widths(columns);
+      networks_->format_char(0);
+      networks_->textsize(15);
+      networks_->linespacing(12);
+      detail_ = new Fl_Box(16, 310, 688, 26);
+      message_ = new Fl_Box(16, 342, 688, 48, T("Reading Wi-Fi state…"));
+      disconnect_ = new Fl_Button(436, 404, 128, 30, T("Disconnect"));
+      connect_ = new Fl_Button(576, 404, 128, 30, T("Connect"));
+    }
+    connection_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_CLIP);
+    detail_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_CLIP);
+    message_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP | FL_ALIGN_CLIP);
     Fl_Widget *actions[] = {devices_, reload_, scan_, networks_, connect_, disconnect_};
     for (auto *widget : actions) widget->callback(action, this);
     end();
-    resizable(networks_);
-    size_range(720, 450);
+    if (!popup_) {
+      resizable(networks_);
+      size_range(720, 450);
+    }
     reliefos_fltk::style(this);
+    controls();
     start(Op::Snapshot);
     Fl::add_timeout(.05, timer, this);
   }
   /** @brief Remove callbacks before the worker and widgets are destroyed. */
-  ~WifiWindow() override { Fl::remove_timeout(timer, this); }
+  ~WifiWindow() override {
+    release_panel();
+    Fl::remove_timeout(timer, this);
+  }
+
+  void open() {
+    show();
+    Fl::flush();
+    grab_panel();
+    if (popup_) Fl::focus(networks_);
+  }
 };
 }
 /** @copydoc wifi_window */
-int wifi_window(Session &session) {
-  WifiWindow window(session);
-  window.show();
+int wifi_window(Session &session, const WifiAnchor *anchor, bool observe_only) {
+  WifiWindow window(session, anchor, observe_only);
+  window.open();
   return Fl::run();
 }
 /** @copydoc open_wifi_selector */
-pid_t open_wifi_selector() {
+pid_t open_wifi_selector(const WifiAnchor *anchor) {
+  char values[4][16];
+  if (anchor) {
+    snprintf(values[0], sizeof(values[0]), "%d", anchor->x);
+    snprintf(values[1], sizeof(values[1]), "%d", anchor->y);
+    snprintf(values[2], sizeof(values[2]), "%d", anchor->width);
+    snprintf(values[3], sizeof(values[3]), "%d", anchor->height);
+  }
   pid_t child = fork();
   if (!child) {
-    execl("/usr/bin/network-controller", "network-controller", "--wifi", static_cast<char *>(nullptr));
+    if (anchor)
+      execl("/usr/bin/network-controller", "network-controller", "--wifi-menu",
+            values[0], values[1], values[2], values[3], static_cast<char *>(nullptr));
+    else
+      execl("/usr/bin/network-controller", "network-controller", "--wifi", static_cast<char *>(nullptr));
     _exit(127);
   }
   return child;

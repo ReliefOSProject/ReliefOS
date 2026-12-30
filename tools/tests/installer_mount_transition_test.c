@@ -215,6 +215,12 @@ static void assert_format_args(void)
             assert(strstr(features, "64bit"));
             assert(strstr(features, "metadata_csum"));
             assert(strstr(features, "has_journal"));
+            assert(strstr(features, "sparse_super"));
+        } else if (!strcmp(spawn_args[i], "-E")) {
+            const char *options = spawn_args[i + 1];
+            assert(strstr(options, "nodiscard"));
+            assert(strstr(options, "lazy_itable_init=1"));
+            assert(strstr(options, "lazy_journal_init=0"));
         }
     }
     assert(seen_f && seen_b && seen_i && seen_o && !seen_d);

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <path d="M8 37l5-8V14l4-4h8l4 4v10h6V14l4-4h8l4 4v15l5 8v11l-7 7H15l-7-7z" fill="#eceae2" stroke="#697279" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M10 46l6 3h33l5-4v3l-6 5H16z" fill="#b9c0bb"/>
+  <path d="M17 14h7v13h-7zm23 0h7v13h-7z" fill="#d69aa7"/>
+  <rect x="20" y="34" width="5" height="5" fill="#49596c"/>
+  <rect x="39" y="34" width="5" height="5" fill="#49596c"/>
+  <path d="M28 43l4 3 4-3" fill="none" stroke="#876676" stroke-width="2.8" stroke-linejoin="round"/>
+</svg>

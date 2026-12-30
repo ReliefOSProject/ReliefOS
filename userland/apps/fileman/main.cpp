@@ -4,6 +4,7 @@
 #include "selection.h"
 #include "watch.h"
 #include "volume_ui.h"
+#include "row_icons.h"
 
 extern "C" {
 #include <reliefos/launch_result.h>
@@ -693,6 +694,8 @@ void search_tick(void *data)
         }
         line[at] = 0;
         state->results->add(line);
+        state->results->icon(state->results->size(), fm::row_icon(
+            result->directory ? fm::RowIcon::Folder : fm::file_icon(result->path)));
     }
     search_status(state);
     if (state->search.running()) Fl::repeat_timeout(.01, search_tick, state);
@@ -913,6 +916,7 @@ void refresh_tree()
         memset(line, ' ', indent);
         snprintf(line + indent, sizeof(line) - indent, "%s %s", marker, tree_items[i].label);
         folders->add(line);
+        folders->icon(folders->size(), fm::row_icon(fm::RowIcon::Folder));
         if (text_eq(current_path, tree_path_for_id(tree_items[i].id)))
             folders->value((int)i + 1);
     }
@@ -940,12 +944,17 @@ void refresh_files()
             } else display_name[at++] = (char)*p;
         }
         display_name[at] = 0;
-        const char *kind = entries[i].type == RELIEFOS_FS_TYPE_DIR ? T("Folder") :
-            fileman_entry_is_device(i) ? T("Device") :
-            (entries[i].type == RELIEFOS_FS_TYPE_SYMLINK || ends_with(entries[i].name, ".desktop")) ? T("Shortcut") : T("File");
+        auto icon = fm::file_icon(entries[i].name);
+        if (entries[i].type == RELIEFOS_FS_TYPE_DIR) icon = fm::RowIcon::Folder;
+        else if (fileman_entry_is_device(i)) icon = fm::RowIcon::Device;
+        else if (entries[i].type == RELIEFOS_FS_TYPE_SYMLINK) icon = fm::RowIcon::Shortcut;
+        const char *kind = icon == fm::RowIcon::Folder ? T("Folder") :
+            icon == fm::RowIcon::Device ? T("Device") :
+            icon == fm::RowIcon::Shortcut ? T("Shortcut") : T("File");
         char line[sizeof(display_name) + 128];
         snprintf(line, sizeof(line), "%s\t%s", display_name, kind);
         files->add(line);
+        files->icon(files->size(), fm::row_icon(icon));
         if (fileman_entry_marked(i)) files->select((int)i + 1, 1);
     }
     if (!selected_mask && selected_entry_valid()) {

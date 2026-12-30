@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefRescue
+GenericName=System Recovery
+GenericName[zh_CN]=系统救援
+GenericName[ja]=システム復旧
+Comment=Repair bootloaders, check filesystems, reset passwords and export diagnostics
+Comment[zh_CN]=修复引导、检查文件系统、重置密码并导出诊断
+Comment[ja]=ブートローダーの修復、ファイルシステムの検査、パスワードの再設定、診断の保存
+Exec=/usr/bin/reliefrescue
+TryExec=/usr/bin/reliefrescue
+Icon=reliefos-reliefrescue
+Terminal=false
+Categories=System;Utility;
+StartupWMClass=reliefos-reliefrescue

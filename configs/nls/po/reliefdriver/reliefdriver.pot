@@ -1,0 +1,365 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add to Favorites"
+msgstr ""
+
+msgid "All Files (*)"
+msgstr ""
+
+msgid "All binding states"
+msgstr ""
+
+msgid "All categories"
+msgstr ""
+
+msgid "Allow runtime power saving"
+msgstr ""
+
+msgid "An operation is active. Close the window after it finishes?"
+msgstr ""
+
+msgid "Apply this device operation?"
+msgstr ""
+
+msgid "Ask the PCI bus to discover additional hardware?"
+msgstr ""
+
+msgid "Audio"
+msgstr ""
+
+msgid "Authorize"
+msgstr ""
+
+msgid "Auto refresh"
+msgstr ""
+
+msgid "Available actions follow the kernel's exported sysfs controls."
+msgstr ""
+
+msgid "Bind registered driver…"
+msgstr ""
+
+msgid "Binding information unavailable"
+msgstr ""
+
+msgid "Bluetooth"
+msgstr ""
+
+msgid "Bound devices"
+msgstr ""
+
+msgid "Bus"
+msgstr ""
+
+msgid "Cameras"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Choose an existing driver with a bind control on this device bus."
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Continue"
+msgstr ""
+
+msgid "Copy details"
+msgstr ""
+
+msgid "Could not save the hardware report."
+msgstr ""
+
+msgid "Could not scan devices."
+msgstr ""
+
+msgid "Could not start the command."
+msgstr ""
+
+msgid "Create a new directory"
+msgstr ""
+
+msgid "Custom Filter"
+msgstr ""
+
+msgid "Details copied."
+msgstr ""
+
+msgid "Device"
+msgstr ""
+
+msgid "Device actions"
+msgstr ""
+
+msgid "Device bus unavailable"
+msgstr ""
+
+msgid "Devices"
+msgstr ""
+
+msgid "Devices and kernel drivers"
+msgstr ""
+
+msgid "Display adapters"
+msgstr ""
+
+msgid "Driver"
+msgstr ""
+
+msgid "Driver bound"
+msgstr ""
+
+msgid "Drivers"
+msgstr ""
+
+msgid "Enter your password to authorize this driver operation."
+msgstr ""
+
+msgid "Export hardware report"
+msgstr ""
+
+msgid "Export report…"
+msgstr ""
+
+msgid "Favorites"
+msgstr ""
+
+msgid "File Systems"
+msgstr ""
+
+msgid "File name:"
+msgstr ""
+
+msgid "Find matching modules"
+msgstr ""
+
+msgid "Hardware report saved."
+msgstr ""
+
+msgid "Identifier"
+msgstr ""
+
+msgid "Input devices"
+msgstr ""
+
+msgid "Invalid module name."
+msgstr ""
+
+msgid "Keep runtime power on"
+msgstr ""
+
+msgid "Kernel driver"
+msgstr ""
+
+msgid "Kernel interface"
+msgstr ""
+
+msgid "Kernel log…"
+msgstr ""
+
+msgid "Load module…"
+msgstr ""
+
+msgid "Load this module using the system modprobe configuration?"
+msgstr ""
+
+msgid "Loaded module"
+msgstr ""
+
+msgid "Manage Favorites"
+msgstr ""
+
+msgid "Modalias"
+msgstr ""
+
+msgid "Module"
+msgstr ""
+
+msgid "Module actions"
+msgstr ""
+
+msgid "Module interface"
+msgstr ""
+
+msgid "Module metadata"
+msgstr ""
+
+msgid "Module name"
+msgstr ""
+
+msgid "Network adapters"
+msgstr ""
+
+msgid "New Directory?"
+msgstr ""
+
+msgid "No"
+msgstr ""
+
+msgid "No additional information is available."
+msgstr ""
+
+msgid "No bound driver"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Operation completed."
+msgstr ""
+
+msgid "Operation failed. See the system output below."
+msgstr ""
+
+msgid "Operation output"
+msgstr ""
+
+msgid "Other devices"
+msgstr ""
+
+msgid "Output was truncated."
+msgstr ""
+
+msgid "Overview"
+msgstr ""
+
+msgid "Please choose an existing file!"
+msgstr ""
+
+msgid "Power and batteries"
+msgstr ""
+
+msgid "Preview"
+msgstr ""
+
+msgid "Printers"
+msgstr ""
+
+msgid "Probe for a driver"
+msgstr ""
+
+msgid "Processors"
+msgstr ""
+
+msgid "Properties"
+msgstr ""
+
+msgid "Reading system information…"
+msgstr ""
+
+msgid "Refresh"
+msgstr ""
+
+msgid "Registered driver name"
+msgstr ""
+
+msgid "Replace the existing report file?"
+msgstr ""
+
+msgid "Rescan PCI…"
+msgstr ""
+
+msgid "Resource information is unavailable for this device."
+msgstr ""
+
+msgid "Resources"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Scanning hardware…"
+msgstr ""
+
+msgid "Search"
+msgstr ""
+
+msgid "Select a device or driver to inspect its details."
+msgstr ""
+
+msgid "Select a loadable module to inspect its metadata. Built-in drivers are managed by the kernel."
+msgstr ""
+
+msgid "Show hidden files"
+msgstr ""
+
+msgid "Show virtual devices"
+msgstr ""
+
+msgid "Show:"
+msgstr ""
+
+msgid "Some hardware interfaces are unavailable. See Overview."
+msgstr ""
+
+msgid "Status"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "Sysfs path"
+msgstr ""
+
+msgid "System devices"
+msgstr ""
+
+msgid "The inventory contains devices exposed by the running kernel through sysfs."
+msgstr ""
+
+msgid "The kernel reports no bound driver. Some system devices operate without a dedicated driver."
+msgstr ""
+
+msgid "The kernel's binding information is unavailable for this device."
+msgstr ""
+
+msgid "The sysfs device inventory is unavailable."
+msgstr ""
+
+msgid "Type"
+msgstr ""
+
+msgid "USB devices"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "Unbind driver…"
+msgstr ""
+
+msgid "Unbinding may interrupt storage, networking or input. Continue with this device?"
+msgstr ""
+
+msgid "Unload module…"
+msgstr ""
+
+msgid "Unload this module? The kernel will reject removal while it is in use."
+msgstr ""
+
+msgid "Waiting for sudo authorization or the driver operation…"
+msgstr ""
+
+msgid "Waiting for the active operation to finish…"
+msgstr ""
+
+msgid "Working…"
+msgstr ""
+
+msgid "Yes"
+msgstr ""
+
+msgid "devices"
+msgstr ""
+
+msgid "drivers"
+msgstr ""
+
+msgid "items shown"
+msgstr ""

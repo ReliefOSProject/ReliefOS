@@ -3,7 +3,7 @@
 #include "model.h"
 #include <sys/types.h>
 namespace nc {
-enum class Auth { Direct, Polkit };
+enum class Auth { Direct, Polkit, Observe };
 class Session {
   pid_t pid_ = -1;
   int input_ = -1, output_ = -1, errors_ = -1;

@@ -1,0 +1,77 @@
+# English translations for ReliefOS.
+# Copyright (C) 2026 ReliefOS contributors
+# This file is distributed under the same license as the ReliefOS project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2026-12-29 14:45+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language: en\n"
+"Language-Team: en <LL@li.org>\n"
+"Plural-Forms: nplurals=2; plural=(n != 1)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.8.0\n"
+
+msgid "ReliefRescue 系统救援"
+msgstr "ReliefRescue system recovery"
+
+msgid ""
+"用 Installer ISO 启动桌面会话，在 IceWM 应用菜单打开 ReliefRescue。救援工具只随 Installer ISO "
+"提供。操作前确认设备路径和容量。写入操作需要在窗口内确认。"
+msgstr ""
+"Boot the desktop session from the Installer ISO and open ReliefRescue "
+"from the IceWM applications menu. ReliefRescue is included only on the "
+"Installer ISO. Verify the device path and size before proceeding. Changes"
+" to disk require confirmation in the window."
+
+msgid "修复引导和账户"
+msgstr "Repair bootloaders and accounts"
+
+msgid "选择已安装的 ReliefOS 根分区，点击“识别系统”。"
+msgstr "Select the installed ReliefOS root partition and click “Inspect”."
+
+msgid ""
+"修复 GRUB 时，选择同一磁盘的 EFI 系统分区与固件模式。工具使用已安装系统的 内核和 initramfs，并保留 A/B "
+"回退记录。BIOS 模式需要 GPT BIOS 引导分区。 如果共享 EFI 分区已有其他引导程序，保留该程序，并在操作详情列出 ReliefOS"
+" 专用 EFI 路径。"
+msgstr ""
+"To repair GRUB, select the EFI system partition on the same disk and "
+"choose the firmware mode. The tool uses the installed kernel and "
+"initramfs and retains A/B rollback records. BIOS mode requires a GPT BIOS"
+" boot partition. On a shared EFI partition, the tool preserves other "
+"bootloaders and lists the dedicated ReliefOS EFI path in the operation "
+"details."
+
+msgid ""
+"重置密码时，选择本地账户并输入两遍新密码。密码通过标准输入交给 Shadow 的 "
+"``chpasswd``，由它更新离线系统的账户数据库。此操作只修改登录密码。"
+msgstr ""
+"To reset a password, select a local account and enter the new password "
+"twice. The tool supplies the password to Shadow’s ``chpasswd`` through "
+"standard input. Shadow updates the offline account database. This "
+"operation changes the login password only."
+
+msgid "检查文件系统和导出日志"
+msgstr "Check filesystems and export logs"
+
+msgid ""
+"在“文件系统”页选择未挂载的 ext2、ext3、ext4 或 FAT 分区。先做只读检查， 再根据结果决定是否自动修复。工具使用 "
+"``e2fsck`` 或 ``fsck.fat``，显示工具 输出和完成状态。"
+msgstr ""
+"On the Filesystems tab, select an unmounted ext2, ext3, ext4 or FAT "
+"partition. Run a read-only check first, then use the result to decide "
+"whether to apply automatic repairs. The tool runs ``e2fsck`` or "
+"``fsck.fat`` and displays the checker output and result."
+
+msgid "在“诊断”页收集磁盘信息和本次启动的内核日志。识别已安装系统后，如果能读到 其持久化内核日志，也会纳入报告。保存时选择新文件或已挂载的外部磁盘。"
+msgstr ""
+"On the Diagnostics tab, collect disk information and kernel messages from"
+" the current boot. After inspecting an installed system, the report "
+"includes its persistent kernel journal when available. Choose a new "
+"filename or a mounted external drive when saving."

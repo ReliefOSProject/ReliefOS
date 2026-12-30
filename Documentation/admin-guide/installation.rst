@@ -13,6 +13,31 @@
 安装器运行时和安装后的系统是不同的根文件系统。
 只有实际安装并移除 ISO 后启动成功，才能证明安装后的系统可用。
 
+安装到 U 盘或 USB 移动硬盘
+--------------------------
+
+安装器的图形和控制台向导均可将完整系统安装到独立的 USB 存储设备。
+准备一个安装介质和另一个目标 U 盘，启动安装器后连接目标盘并刷新磁盘列表。
+列表显示设备路径、容量，以及 sysfs 提供的磁盘型号和 USB 总线标记 ``[USB]``。
+USB 判定使用总线层级，可识别 ``removable`` 为零的移动固态硬盘。
+内核尚未导出对应 sysfs 信息时，型号显示为 ``Block Disk``，请用路径和容量核对目标。
+
+选择目标后，按需要选择 BIOS、UEFI 或两者，再选择自动分区或手动分区。
+自动分区会清空该目标盘，建立所选引导方式需要的 GPT 分区、FAT32 ESP 和 ext4 根。
+容量由安装器根据软件包和所选组件计算。使用磁盘路径、型号和容量核对目标。
+承载正在运行的安装环境或 ISO 的磁盘受到安装介质保护。
+
+系统选项页仅为已识别的 AHCI、NVMe 和 VirtIO-Block 目标开放交换文件，
+USB 和拓扑信息不足的目标关闭该选项。安装前的检查继续验证实际存储拓扑。
+切换目标盘后需重新核对选项。
+
+新系统通过 ``PARTUUID`` 识别根和 ESP，不依赖 ``/dev/sda`` 等枚举顺序。
+全新 ESP 的 UEFI 安装写入标准 ``/EFI/BOOT/BOOTX64.EFI`` 后备入口，
+BIOS 安装将 GRUB 写入所选目标盘及其 BIOS Boot 分区，系统无需安装介质即可启动。
+手动复用 ESP 时会保留已有的其他引导器，固件可选择对应 ReliefOS EFI 入口。
+安装完成后正常关机，拔出安装介质，保留系统 U 盘，并在固件启动菜单选择它。
+运行期间保持系统 U 盘连接，拔盘前正常关机。换到另一台电脑时仍需其硬件受内核支持。
+
 QEMU/KVM 的 VirtIO 磁盘
 -----------------------
 
@@ -35,15 +60,26 @@ QEMU/KVM 的 VirtIO 磁盘
 
 安装器新建或修改分区及格式化时仍要求目标磁盘的逻辑块为 512 字节。
 4Kn 磁盘支持现有 GPT 分区的查询和文件系统探测，可挂载预先准备好的
-ext4 分区；这不等同于安装器支持在 4Kn 磁盘上全新安装，也不等同于
-固件或引导器已从该磁盘启动。
-这不是 VMware PVSCSI；VMware 验证未完成。
+ext4 分区。全新安装同样受 512 字节逻辑块要求限制。
+此路径使用 VirtIO Block 设备。
 
 安装介质布局
 ============
 
-安装器 ISO 通过 ReliefNT 加载 CPIO initramfs，由 systemd 启动可写的安装环境。
-构建时根据镜像内核配置优先选择 Zstandard，其次选择 gzip 或原始 CPIO。
+GRUB 加载内核和 dracut 生成的 initramfs。图形入口启用 Plymouth，
+控制台和诊断入口使用文本输出。systemd 将 tmpfs 挂载到 ``/sysroot``。
+
+``reliefos-live-root.service`` 只读挂载安装介质，通过 squashfuse 挂载
+``/install/root.sfs``，再把 ``/install/live.tzst`` 解包到 ``/sysroot``。
+核对镜像标识和 systemd 可执行文件后，由 systemd 完成根目录切换。
+Plymouth 使用发行版提供的启动、切根和退出单元。
+
+安装器重启后，内存中的修改会消失。
+
+``/install/live.id`` 将启动包与介质中的运行环境配对。安装介质需要保持连接，直至关机或
+重启完成；关闭安装器不会卸载承载运行环境的介质。早期挂载失败时，可在紧急模式下检查
+``journalctl -b -u reliefos-live-root.service`` 和 ``/proc/mounts``。
+
 ISO 只读挂载，包含引导资源、软件包索引以及三个安装配置所需的全部软件包和签名。
 安装期间可以断开网络。安装器在格式化前验证 RPR 数据库签名，解析所选配置的依赖，
 并让 pacman 检查所需软件包的完整性和签名。pacman 从介质读取软件包并安装到目标磁盘。
@@ -56,6 +92,9 @@ Normal Mode 或 GRUB2 Mode。引导程序在 ACPI 表中交接 ISO 区段，安�
 校验区段和源磁盘，再通过内核的只读块映射读取软件包。介质挂载期间，承载 ISO
 的磁盘受只读保护。安装完成前请保持该磁盘连接。
 只读介质不会出现在可选安装目标中。
+
+发行版通过 ``os-release`` 的 ``DEFAULT_HOSTNAME=reliefos`` 提供默认主机名。
+安装环境与未设置静态主机名的系统使用 ``reliefos``；已有 ``/etc/hostname`` 的设置优先。
 
 新系统使用自己的 pacman 信任数据库和在线软件源。联网后运行 ``sudo pacman -Syu``
 可完成全量更新。并行下载数可以通过 ``/etc/pacman.conf`` 中的
@@ -73,6 +112,13 @@ seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离�
 语言、许可证、离线安装说明、目标磁盘、引导方式、分区方案、系统选项、账户、
 安装摘要、安装进度和结果。安装器只负责全新安装；安装后请用 pacman 更新。
 
+图形向导可在系统选项中打开时区列表，按城市、IANA 时区名称或 UTC 偏移搜索。
+例如输入 ``shanghai`` 或 ``UTC+08:00``，用方向键浏览匹配项，按 Enter 确认。
+
+安装后的 GRUB 默认条目在文字控制台显示内核错误和 systemd 单元启动失败。
+可以通过高级选项显示详细启动日志，也可以启动后用 ``journalctl -b``
+和 ``sudo dmesg`` 查看已记录的诊断信息。
+
 安装 ISO 的图形入口由 systemd 启动 Xorg，在专用 IceWM 会话中运行安装器，
 提供窗口边框、移动、缩放和任务栏，不经过 XDM 登录界面。
 关闭安装器会结束该图形会话；选择目标系统的桌面不会改变安装环境的 IceWM 会话。
@@ -81,9 +127,13 @@ seccomp 过滤。软件包签名策略由 ``SigLevel`` 管理。应用级隔离�
 BusyBox、pacman、less 和 strace，可以在离线状态下使用常用命令和查询已装包。
 需要 BusyBox 的命令时，可以显式调用，例如 ``busybox df``。
 
-安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、Intel 无线固件和
+安装环境内置 ``iw``、``wpa_supplicant``、``wpa_cli``、``iwctl``、Intel 无线固件和
 Network Controller。图形会话自动启动 Wi-Fi 托盘，点击无线图标或任务栏的
 ``Wi-Fi`` 可打开热点选择器，也可运行 ``network-controller --wifi``。
+安装介质的应用菜单提供 ``Task Manager``，也可在终端运行 ``taskmgr``。
+它显示进程、CPU 与内存使用量，并通过标准进程信号执行任务操作。
+IceWM 任务栏同时显示 CPU、内存和网络图表，使用 ``/proc`` 实时统计。
+
 已识别的有线网卡和成功关联的无线网卡由 systemd-networkd 配置 DHCP 和 IPv6，
 systemd-resolved 提供 DNS，systemd-timesyncd 同步网络时间。
 
@@ -247,4 +297,4 @@ BIOS 安装会替换所选整盘的主引导代码；只需 UEFI 共存时可取
 先解决报错，再以管理员身份运行 ``reliefos-boot-update / /boot`` 重试。
 需要恢复时，可从 GRUB 选择仍保留的上一版内核。回退内核不会回退其他软件包。
 
-运行验证和未覆盖范围见 :doc:`limitations`。
+运行记录和已知限制见 :doc:`limitations`。

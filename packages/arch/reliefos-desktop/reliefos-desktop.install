@@ -1,0 +1,10 @@
+# Use the upstream theme selector and preserve administrator choices.
+post_install() {
+    if ! grep -Eq '^[[:space:]]*Theme[[:space:]]*=' /etc/plymouth/plymouthd.conf; then
+        plymouth-set-default-theme reliefos
+    fi
+}
+
+post_upgrade() {
+    post_install
+}

@@ -3,13 +3,11 @@
 from pathlib import Path
 import argparse
 import json
-import os
-import subprocess
 import time
 import test_fltk_apps_qemu as fltk
 import test_xorg_vm_qemu as xorg
+from arch_guest import compile_guest
 from test_reliefexcel_qemu import Session
-from test_installer_window_qemu import wait_log
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'out/arch-root/x86_64/release'
@@ -18,16 +16,10 @@ APPS = (*(app for app in fltk.APP_NAMES if app != 'doom'), 'reliefexcel', 'relie
 
 def prepare(image, kernel, output):
     output.mkdir(parents=True, exist_ok=False)
-    probe = fltk.target_compile_probe(output)
-    commands = json.loads((output/'probe-build.command.json').read_text())
-    commands['compile'][-3] = str(ROOT/'tools/tests/x11_app_icon_probe.cpp')
-    commands['compile'][-1] = str(output/'icon_probe.o')
-    commands['link'][commands['link'].index(str(output/'fltk_ui_probe.o'))] = str(output/'icon_probe.o')
-    commands['link'][commands['link'].index(str(probe))] = str(output/'icon_probe.elf')
-    with (output/'icon-probe-build.log').open('w') as log:
-        for command in commands.values():
-            subprocess.run(command, cwd=ROOT, env={**os.environ,'TMPDIR':str(ROOT/'out/tmp')},
-                           stdout=log, stderr=log, check=True)
+    compile_guest(output/'icon_probe.elf', [
+        '-O2', '-std=c++17', '-Wall', '-Wextra',
+        ROOT/'tools/tests/x11_app_icon_probe.cpp', '-lfltk_images', '-lfltk', '-lX11',
+    ], compiler='g++')
     runner = output/'icon-test'
     runner.write_text('''#!/bin/sh
 export LC_ALL=zh_CN.UTF-8 LANG=zh_CN.UTF-8
@@ -58,8 +50,10 @@ echo "ICON_APP_EXIT app=$app" >/dev/ttyS0
         ])
         image_file = ROOT/f'userland/apps/{app}/{app}.png'
         if image_file.exists(): payload.append((image_file,f'/usr/lib/reliefos/apps/{app}/{app}.png',0o100644))
-    for path in sorted((ROOT/'resources/build-art/app-icons/hicolor').rglob('*.png')):
-        payload.append((path,'/usr/share/icons/hicolor/'+str(path.relative_to(ROOT/'resources/build-art/app-icons/hicolor')),0o100644))
+    theme = ROOT/'resources/build-art/app-icons/hicolor'
+    for path in sorted(theme.glob('*/*/*')):
+        if path.suffix in ('.png', '.svg'):
+            payload.append((path,'/usr/share/icons/hicolor/'+str(path.relative_to(theme)),0o100644))
     for name in ('menu','toolbar'):
         payload.append((ROOT/'system/xorg/icewm'/name,'/etc/reliefos/icewm/'+name,0o100644))
     payload.append((ROOT/'third_party/doomgeneric/freedoom1.wad','/usr/share/games/doom/freedoom1.wad',0o100644))
@@ -82,9 +76,7 @@ def main():
     passed = []
     try:
         session = Session(output)
-        wait_log(session.serial,'boot complete:',session.process,120)
-        # Xorg/Fontconfig may still be starting long after the console boot
-        # marker, especially while another validation VM is using the host.
+        # Xorg/Fontconfig can take longer when another validation VM is running.
         xorg.wait_greeter_stage(session.probe,session.process,'login','icon-greeter',timeout=120)
         session.login()
         for app in args.apps:
@@ -106,8 +98,7 @@ def main():
     unchanged = fltk.sha256(args.image)==metadata['source_image_sha256_before']
     if not unchanged: raise AssertionError('Source disk image changed')
     result = {'passed':True,'applications':passed,'source_image_unchanged':True,
-              'window_sizes':[16,32,48,64],'pixel_comparison':'exact RGBA to _NET_WM_ICON ARGB',
-              'vmware_verified':False}
+              'window_sizes':[16,32,48,64,128],'pixel_comparison':'exact RGBA to _NET_WM_ICON ARGB'}
     (output/'result.json').write_text(json.dumps(result,indent=2)+'\n')
     print(json.dumps(result,indent=2))
 

@@ -18,6 +18,8 @@ import threading
 import time
 import uuid
 
+from kernel_log import component
+from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
 from test_kernel_modules_qemu import digest, root_login
@@ -132,16 +134,19 @@ def qmp_usb_devices(text):
     return devices
 
 
+USB = component("usb")
+
+
 def xhci_guest_devices(text):
     """Parse exact xHCI device lines, including negotiated PSI provenance."""
     pattern = re.compile(
-        r'\[usb\] xHCI device slot=(\d+) address=(\d+) root_port=(\d+) '
+        USB + r'xHCI device slot=(\d+) address=(\d+) root_port=(\d+) '
         r'psi=(\d+) speed=(FULL|LOW|HIGH|SUPER|SUPER_PLUS) bps=(\d+) '
         r'psi_raw=([0-9a-fA-F]{8}) psi_source=(explicit|implied) '
         r'vid=([0-9a-fA-F]{4}) pid=([0-9a-fA-F]{4})(?:\s|$)')
     devices = []
     for line in text.splitlines():
-        if '[usb] xHCI device ' not in line:
+        if not re.search(USB + 'xHCI device ', line):
             continue
         match = pattern.search(line)
         if not match:
@@ -212,7 +217,7 @@ def validate_xhci_evidence(usb, qtree, serial, topology, hid_version, *, replug=
         if len(boundaries) != 1:
             raise AssertionError('missing or duplicate module unload boundary')
         epoch = ''.join(lines[boundaries[0] + 1:])
-    ready = re.findall(r'\[usb\] xHCI pci=(\d+):(\d+)\.(\d+) ports=(\d+)\b', epoch)
+    ready = re.findall(USB + r'xHCI pci=(\d+):(\d+)\.(\d+) ports=(\d+)\b', epoch)
     if not any(tuple(map(int, row[:3])) == pci and int(row[3]) >= 16 for row in ready):
         raise AssertionError('guest xHCI controller identity or root-port count missing')
     qemu = qmp_usb_devices(usb)
@@ -248,7 +253,7 @@ def validate_xhci_evidence(usb, qtree, serial, topology, hid_version, *, replug=
 def validate_guest_output(serial, nonce, release, probe_hash, modular, firmware):
     """Require the current run's exact success, identity and lifecycle markers."""
     lines = [line.strip() for line in serial.splitlines()]
-    boots = re.findall(r'\[boot\] firmware=(legacy|UEFI)\b', serial)
+    boots = re.findall(component('boot') + r'firmware=(legacy|UEFI)\b', serial)
     if boots != [('legacy' if firmware == 'bios' else 'UEFI')]:
         raise AssertionError('guest firmware identity mismatch')
     replug = [line.split(':', 1)[1] for line in lines if line.startswith('USB_REPLUG_DEVICE:')]
@@ -475,7 +480,7 @@ def wait_xhci_reload(probe, serial, process, output, topology, hid_version, *, t
 
     def enumeration_lines(value):
         return [line for line in value.splitlines()
-                if '[usb] xHCI device ' in line or '[usb] xHCI pci=' in line or
+                if re.search(USB + r'xHCI (?:device |pci=)', line) or
                 line.strip() == 'USB_MODULE_UNLOADED']
 
     while True:
@@ -567,7 +572,7 @@ def main():
                '-vga', 'std', '-netdev', 'user,id=n', '-device', 'e1000,netdev=n',
                '-drive', f'file={image},format=raw,if=none,id=osdisk,snapshot=on',
                '-device', 'nvme,drive=osdisk,serial=usb2qa,bootindex=1',
-               '-qmp', f'unix:{socket},server=on,wait=off', '-no-reboot', '-no-shutdown']
+               '-qmp', f'unix:{socket},server=on,wait=off', '-no-reboot', '-no-shutdown', '-S']
     command += fw_options
     bus, devices = topology_devices(args.topology, args.hid_usb_version, sticks)
     for device in devices:
@@ -590,6 +595,7 @@ def main():
                         raise RuntimeError('owned QEMU startup failed')
                     time.sleep(.1)
                 probe = Probe(socket, output)
+                select_serial_diagnostics(probe, serial, process, timeout=180)
                 wait_log(serial, 'boot complete:', process, timeout=180)
                 wait_root(serial, process)
                 wait_greeter_stage(probe, process, 'login', 'greeter', timeout=180)

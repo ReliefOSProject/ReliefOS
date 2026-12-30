@@ -11,7 +11,7 @@ Xorg、XDM 与 IceWM
 QEMU/KVM 的 BIOS 路径已验证普通用户 XDM 登录、IceWM、st、XDG 自启动、
 用户 systemd 与 D-Bus、中英日 UTF-8 locale，以及注销后再次登录。
 普通用户执行 ``systemctl reboot`` 后，系统重新进入 XDM 登录界面。
-实验性 Xfce 也已通过普通用户 XDM 登录检查。VMware 验证尚未完成。
+实验性 Xfce 也已通过普通用户 XDM 登录检查。
 
 图形配置安装 testing RPR 的 ``reliefos-desktop`` 和 ``reliefos-st``，依赖官方
 Arch ``xorg-xdm``、Xorg 和 IceWM 包。装配时启用官方 ``xdm.service``，
@@ -36,6 +36,25 @@ XDM 使用官方包的 ``/etc/pam.d/xdm`` 完成 PAM 登录，再以已认证用
 IceWM 的 ``/etc/icewm/startup`` 调用
 ``dex --autostart --environment ICEWM`` 处理 XDG 自启动，并启动终端。
 Xfce 分支通过 ``startxfce4`` 交给 Xfce 会话管理自启动。
+
+欢迎窗口与新年动画
+==================
+
+图形桌面默认在登录时打开 ReliefOS Hello。窗口提供官网和源代码仓库入口，
+使用当前账户的默认浏览器。取消勾选“登录时显示”会为该账户保存 XDG
+自启动覆盖，可从菜单再次打开窗口并恢复自启动。
+
+ReliefOS Hello 和“关于 ReliefOS”（``osver``）都可打开“许可证和贡献者”。
+许可证页显示随软件包安装的 Apache 2.0 原文。贡献者页在打开时通过
+GitHub API 读取 ReliefOS 与 ReliefNT 仓库的名单和提交次数，可手动刷新。
+离线或 API 出错时，窗口会显示实际请求状态，许可证页仍可使用。
+
+每年 1 月 1 日，以当前账户的本地日期为准，图形会话会播放约 10 秒烟花动画。
+每个账户每年自动播放一次，按 Esc 可提前关闭。图形安装环境也提供这两个功能，
+它的用户配置保存在临时会话中。
+
+图形设备
+========
 
 Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/glamor，
 否则使用 framebuffer。XDM 的 Xorg wrapper 为 VirtIO-GPU 生成
@@ -82,7 +101,7 @@ Xorg 从 ``/dev/input/event1`` 读取 PS/2 和 USB 鼠标的相对位移。VMwar
 Dell G3 3779 触摸板
 -------------------
 
-图形安装器和已安装桌面的 Xorg 通过 udev 发现 ``DELL0870`` 触摸板，由 libinput
+图形安装器和已安装桌面的 Xorg 通过 udev 发现 HID-over-I²C 触摸板，由 libinput
 处理指针移动、按下点击和双指滚动。可先用 UEFI 进入安装介质的
 ``Install ReliefOS``，在选择磁盘前测试光标、拖动窗口和列表滚动。
 在图形界面按 Ctrl+Alt+F2 切到控制台，再按 Alt+F1 返回确认触摸板继续响应。
@@ -91,7 +110,17 @@ Dell G3 3779 触摸板
 
     cat /sys/class/input/event3/device/name
     udevadm info -q property -n /dev/input/event3 | grep '^ID_INPUT_TOUCHPAD='
-    dmesg | grep -F '[i2c-hid]'
+    dmesg | grep -F 'i2c-hid'
+
+设备名称包含固件实际启用的型号，例如 ``DELL086F Touchpad``。
+若缺少 ``event3``，先检查输入设备列表和驱动日志::
+
+    cat /sys/class/input/input*/name
+    dmesg | grep -F 'i2c-hid'
+
+驱动通过 ACPI ``PNP0C50``、``ACPI0C50`` 兼容标识发现设备。
+固件 DSDT 可能同时包含多个 Dell 型号字符串，当前启用的型号由 ACPI 求值确定。
+初始化失败日志包含实际设备型号、阶段和错误码。
 
 安装介质的 ``Install ReliefOS (diagnostics and root shell)`` 提供 root
 调试终端，启动后按 Alt+F2。若升级保留了自定义 ``/etc/X11/xorg.conf``，
@@ -121,35 +150,41 @@ atomic KMS、跨设备共享、syncobj、blob 及 Venus/Vulkan 不在当前支�
 EGL 探针通过 ``sh tools/build-virtgpu-egl-probe.sh ROOT OUTPUT`` 编译，
 ROOT 须含完整来宾运行库；宿主只提供 EGL/GLES2/GBM 头文件，链接使用来宾库。
 探针检查实际 renderer、着色器、三角形像素与销毁；打印的 64×64 离屏 draw
-速率属于观察值，不能作为桌面 FPS。VMware 验证未完成。
+速率属于观察值，不能作为桌面 FPS。
 
 控制台
 ======
 
-控制台使用 ReliefNT 的 UTF-8 字体渲染与内建键盘映射。
-``reliefos-boot`` 为 ``systemd-vconsole-setup.service`` 安装设备条件，
-仅在内核提供真实 ``/dev/vcsN`` 屏幕设备时执行上游字体及键位配置，
-同一条件也进入 dracut initramfs。当前内核尚未提供这些屏幕设备以及完整
-Linux VT 字体、键位配置接口，因此使用内建控制台设置。X11 键位与输入法
-由桌面会话配置。
+控制台使用内建字体和键盘映射。系统直接运行上游 ``systemd-vconsole-setup.service``。
+部分 VT 字体和键位配置接口仍不完整，服务可能报错。X11 键位与输入法由桌面会话配置。
 
 启动画面
 ========
 
-IceWM 和 Xfce 使用 Arch 官方 ``extra/plymouth`` 软件包。启动画面显示深灰背景、
-居中的蓝色 ReliefOS 叶子标志、顶边进度条和左下角的启动阶段。Plymouth 根据启动耗时估算
-阶段内的进度，切换根目录、启动系统服务和交接图形会话时由 systemd 更新阶段。
+IceWM 和 Xfce 使用 Arch 官方 ``extra/plymouth`` 软件包。启动画面采用深蓝背景、
+居中的 ReliefOS 蓝色叶子 Logo 和屏幕顶部的细进度条。Logo 下方的 ``Starting...``
+以每秒 30 帧显示从左到右的灰白文字扫光，约 1.6 秒循环一次。
+主题通过 ``Plymouth.SetBootProgressFunction`` 接收启动进度。
+关机和重启沿用相同排版，分别显示 ``Shutting down...`` 和 ``Restarting...``，
+顶部使用移动指示条表示正在处理退出工作。
 主题使用 Plymouth 的 script 插件，画面由用户态通过 DRM 或 fbdev 绘制。
-配套内核提供 framebuffer 的 sysfs 设备身份，并保持重复 ``KDSETMODE`` 调用的幂等性。
-服务使用官方 ``--no-boot-log`` 选项，启动日志保存在 journal 中。
+内核通过 ``sysfb`` 注册固件帧缓冲。``simpledrm`` 提供固定模式的 DRM 设备，
+原生显卡驱动可在加载时接管。Plymouth 通过 udev 发现设备。
+固件提供的分辨率过低时，Plymouth 可能跳过 ``simpledrm``。
 
-安装介质的图形入口启用启动画面。文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
+dracut 将发行版提供的 Plymouth 和 systemd 单元装入 initramfs。
+``plymouth-start.service`` 启动动画，``plymouth-switch-root.service`` 通知守护进程切换根目录。
+``plymouth-quit.service`` 负责退出。XDM 和图形安装器都在该单元之后启动。
+
+Xorg 的标准输入连接 tty1，输出写入 ``/var/log/reliefos-xorg-console.log``，
+服务器日志位于 ``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器恢复文本界面。
+
+文本和诊断入口保留控制台输出，纯控制台安装不包含 Plymouth。
 在启动画面中按 Esc 可切换到启动详情。也可在 GRUB 的启动项内添加
 ``plymouth.enable=0``，或选择高级菜单的诊断入口。
 使用旧 GRUB 配置的桌面系统升级后，可在默认启动项的内核参数补上
-``splash plymouth.graphical``。
-主题文件安装在 ``/usr/share/plymouth/themes/reliefos/``，发行版默认配置位于
-``/usr/share/reliefos/plymouth/plymouthd.defaults``。管理员可在
+``splash plymouth.use-simpledrm=1``。
+主题文件安装在 ``/usr/share/plymouth/themes/reliefos/``。管理员可在
 ``/etc/plymouth/plymouthd.conf`` 选择其他主题，更新后运行 ``reliefos-boot-update / /boot``
 将配置写入下一次启动使用的 initramfs。
 通过 pacman 安装、升级或移除 Plymouth 和桌面配置包时，软件包钩子会自动更新 initramfs。

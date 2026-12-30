@@ -11,13 +11,11 @@ spec.loader.exec_module(report)
 
 
 class SerialEvidenceTest(unittest.TestCase):
-    def test_software_exit_preserves_unrun_external_gates(self):
+    def test_software_exit_requires_qemu_gates(self):
         evidence = {
             "gates": {"alsa_guest_preflight": True,
                       "soundctl_amixer_settings": True,
-                      "doom_freedoom_long_run": True,
-                      "visible_gui_xorg": False,
-                      "physical_codec_matrix": False},
+                      "doom_freedoom_long_run": True},
             "long_run": {"all_serial_xrun_clean": True},
         }
         self.assertTrue(report.software_gate_pass(evidence))

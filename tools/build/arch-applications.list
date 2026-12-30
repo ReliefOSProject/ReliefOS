@@ -5,8 +5,10 @@ doom                    reliefos-doom                        optional
 doomlauncher            reliefos-doomlauncher                optional
 driverinfo              reliefos-driverinfo                  optional               glibc
 fileman                 reliefos-fileman                     desktop
+reliefhello             reliefos-hello                       desktop
 imageview               reliefos-imageview                   desktop
 installer               reliefos-installer                   installer
+reliefrescue            reliefos-reliefrescue                installer
 linuxuname              reliefos-linuxuname                  desktop                glibc
 leonmmcoset             reliefos-leonmmcoset                 optional
 matrix                  reliefos-matrix                      optional               glibc
@@ -15,16 +17,19 @@ minesweeper             reliefos-minesweeper                 desktop
 osver                   reliefos-osver                       desktop
 paint                   reliefos-paint                       desktop
 reliefcapture           reliefos-reliefcapture               desktop
+reliefdriver            reliefos-reliefdriver                base
 reliefclipboard         reliefos-reliefclipboard             desktop
 reliefdiagram           reliefos-reliefdiagram               optional
 reliefexcel             reliefos-reliefexcel                 desktop
 reliefmail              reliefos-reliefmail                  optional
 reliefmath              reliefos-reliefmath                  optional
 reliefmathpp            reliefos-reliefmathpp                optional
+reliefmind              reliefos-reliefmind                  desktop                glibc
 reliefpackages          reliefos-packages                    desktop
 reliefplayer            reliefos-reliefplayer                optional
 reliefppt               reliefos-reliefppt                   desktop
 reliefsettings          reliefos-settings                    desktop
+reliefshare             reliefos-reliefshare                  desktop
 relieftodo              reliefos-relieftodo                  desktop
 reliefword              reliefos-reliefword                  desktop
 network-controller      reliefos-network-controller          desktop

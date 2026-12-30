@@ -19,10 +19,10 @@ msgstr ""
 msgid "ReliefMath 数学渲染"
 msgstr "ReliefMath Mathematical Rendering"
 
-msgid "本文件记录实现选择与实际证据；目标 GUI 及虚拟机运行仍待验收。"
+msgid "本文件记录实现选择与实际检查结果。"
 msgstr ""
-"This document records implementation choices and actual evidence; target "
-"GUI and VM runtime acceptance are still pending."
+"This document records implementation choices and the results of checks "
+"performed."
 
 msgid "选择依据"
 msgstr "Selection Rationale"

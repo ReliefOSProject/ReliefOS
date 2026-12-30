@@ -54,7 +54,7 @@ static int allowed_product(struct kernel_bundle_checked *bundle, const char *nam
     }
     if (strncmp(name, bundle->prefix, strlen(bundle->prefix))) return 0;
     name += strlen(bundle->prefix);
-    return !strcmp(name, "kernel.sys") ||
+    return !strcmp(name, "rntImage") ||
            !strcmp(name, "initramfs.cpio") || !strcmp(name, "boot.env");
 }
 
@@ -104,7 +104,7 @@ static int checksum_list(struct kernel_bundle_checked *bundle)
  */
 static int required_products(struct kernel_bundle_checked *bundle)
 {
-    const char *const boot[] = {"kernel.sys", "initramfs.cpio", "boot.env"};
+    const char *const boot[] = {"rntImage", "initramfs.cpio", "boot.env"};
     const char *const modules[] = {"config", "module.abi", "Module.symvers", "System.map", "modules.order",
         "modules.builtin", "modules.builtin.modinfo", "modules.dep", "modules.alias", "modules.symbols",
         "modules-load.d/reliefnt-platform.conf"};

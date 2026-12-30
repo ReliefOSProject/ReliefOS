@@ -16,7 +16,7 @@
 
 `.github/workflows/` 必须能从干净 checkout 和递归子模块构建。依赖、Kconfig、组件、
 目标、SDK、Installer、第三方适配或产物布局变更时检查 CI 调用链。
-Linux CI 与 QEMU、VMware 交互各自报告验证结果。
+报告实际执行的 CI 和运行检查及其结果。
 
 ## 版本与 Release
 

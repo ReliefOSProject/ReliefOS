@@ -41,10 +41,6 @@ msgstr "添加到安装计划"
 msgid "Administrator: root"
 msgstr "管理员：root"
 
-#: userland/apps/installer/main.cpp:558
-msgid "After installation, update ReliefOS with pacman -Syu."
-msgstr "安装后使用 pacman -Syu 更新 ReliefOS。"
-
 #: userland/apps/fltk_support.h:30
 msgid "All Files (*)"
 msgstr "所有文件 (*)"
@@ -1295,3 +1291,19 @@ msgstr "选择桌面环境和可选组件。"
 
 msgid "Install XJ380Layer"
 msgstr "安装 XJ380Layer"
+
+#: userland/apps/installer/main.cpp
+msgid "Select an internal disk or a separate USB drive. The next steps configure its partitions."
+msgstr "选择内置磁盘或另一块 USB 存储设备，接下来配置它的分区。"
+
+#: userland/apps/installer/main.cpp
+msgid "USB installation supports BIOS and UEFI. Swapfiles require AHCI, NVMe, or VirtIO-Block storage."
+msgstr "USB 安装支持 BIOS 和 UEFI。交换文件需要 AHCI、NVMe 或 VirtIO-Block 存储。"
+
+#: userland/apps/installer/installer_timezone_choice.h:106
+msgid "No matching time zones"
+msgstr "没有匹配的时区"
+
+#: userland/apps/installer/installer_timezone_choice.h:102
+msgid "Search"
+msgstr "搜索"

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+- name: ReliefOS 手册 / Documentation
+  url: https://reliefosproject.github.io/ReliefOS/docs/reliefos/
+  about: 查找操作说明、已知限制和排障步骤。
+- name: ReliefNT Issues
+  url: https://github.com/ReliefOSProject/ReliefNT/issues/new/choose
+  about: 独立内核、驱动、内核文件系统和 Linux 用户态 ABI 问题。

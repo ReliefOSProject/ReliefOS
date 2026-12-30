@@ -22,6 +22,7 @@ from PIL import ImageOps
 import test_vdso_qemu as disk
 import test_xorg_vm_qemu as xorg
 from test_fltk_apps_qemu import target_compile_probe
+from test_installer_window_qemu import wait_log
 from arch_guest import systemd_oneshot, systemd_paths
 from qemu_control import qmp_quit
 
@@ -176,7 +177,7 @@ echo "INOTIFY_GUI_CHANGE step=$1 status=$?" >/dev/ttyS0
         stderr=subprocess.STDOUT)
     disk.put_root_back(raw, filesystem, layout)
     pins["kernel"] = disk.require_disk_kernel(
-        raw, layout["esp_first"], args.app_build / "generated/system/kernel.sys", output)["source_sha256"]
+        raw, layout["esp_first"], args.app_build / "generated/system/rntImage", output)["source_sha256"]
     if disk.file_sha256(args.image) != source_hash:
         raise RuntimeError("source disk changed during staging")
     release = json.loads((args.app_build / "kernel-install/install.bundle.json").read_text())["release"]
@@ -242,7 +243,7 @@ def main():
     process, serial, qmp = xorg.boot([], raw, runtime)
     probe = None
     try:
-        xorg.wait_log(serial, "INOTIFY_RUN_DONE", process, timeout=180)
+        wait_log(serial, "INOTIFY_RUN_DONE", process, timeout=180)
         log = serial.read_text(errors="replace")
         marker = f"INOTIFY_RUN_DONE nonce={record['nonce']} status=0"
         if marker not in log or log.count("[inotify] PASS checks=") != 2:
@@ -252,7 +253,7 @@ def main():
         probe = xorg.Probe(qmp, args.output)
         xorg.greeter_login(probe, process, timeout=120)
         xorg.wait_session(probe, process, "inotify-session", timeout=60)
-        xorg.wait_log(serial, "INOTIFY_QA_READY", process, timeout=90)
+        wait_log(serial, "INOTIFY_QA_READY", process, timeout=90)
         recent = serial.read_text(errors="replace")
         match = re.search(r"FLTK_APP_GEOMETRY pid=\d+ x=(-?\d+) y=(-?\d+) w=(\d+) h=(\d+)", recent)
         if not match or "INOTIFY_GUI_DAC_FAILED" in recent:
@@ -265,7 +266,7 @@ def main():
         for step, present, absent in ((1, ["createdmarker"], []),
                                       (2, ["renamedmarker"], ["createdmarker"]),
                                       (3, ["before"], ["renamedmarker", "createdmarker"])):
-            xorg.wait_log(serial, f"INOTIFY_GUI_CHANGE step={step} status=0", process, timeout=35)
+            wait_log(serial, f"INOTIFY_GUI_CHANGE step={step} status=0", process, timeout=35)
             wait_ocr(probe, process, args.output, geometry, f"fileman-step-{step}", present, absent)
         record["passed"] = True
         record["fileman_geometry"] = geometry

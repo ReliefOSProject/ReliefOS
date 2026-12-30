@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boot a merged-usr systemd initramfs with packages on the read-only medium.
+# Boot a small initramfs with the live system and packages on the medium.
 set -euo pipefail
 source_root=$1 output=$2 uid=$3 gid=$4
 export LC_ALL=C TZ=UTC
@@ -30,14 +30,14 @@ export GRUB_MKSTANDALONE=$output/grub-efi/bin/grub-mkstandalone
 efi=$output/grub-efi/lib/grub/x86_64-efi
 bios=$output/grub-host/lib/grub/i386-pc
 sh "$source_root/tools/build/boot-stage.sh" "$source_root" "$efi" "$bios" \
-    "$bundle/$version/kernel.sys" "$bundle/$version/initramfs.cpio" /usr/share/grub/unicode.pf2 \
+    "$bundle/$version/rntImage" "$bundle/$version/initramfs.cpio" /usr/share/grub/unicode.pf2 \
     "$root/install/esp" "$epoch"
 # The live boot needs its own kernel and userspace. Only reusable loader
 # resources belong in the installer's target boot source.
 mkdir -p -- "$work/tree/"{reliefos,grub/fonts,EFI/BOOT}
 mkdir -- "$work/tree/install"
 mv -- "$root/install/packages" "$work/tree/install/"
-install -m644 -- "$bundle/$version/kernel.sys" "$work/tree/reliefos/kernel.sys"
+install -m644 -- "$bundle/$version/rntImage" "$work/tree/reliefos/rntImage"
 install -m644 -- "$root/install/esp/grub/fonts/unicode.pf2" "$work/tree/grub/fonts/"
 printf 'ReliefOS offline installer v1\n' > "$work/tree/reliefos.id"
 live_compression=(cat)
@@ -79,9 +79,6 @@ printf '%s\n' no-auto-key-retrieve disable-dirmngr >> "$root/etc/pacman.d/gnupg/
 install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
 install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
-sh "$source_root/tools/build/install-plymouth-theme.sh" "$source_root" "$root"
-install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
-install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"
 install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme,toolbar,menu}
 install -Dm644 "$source_root/packages/arch/reliefos-desktop/mimeapps.list" "$root/etc/xdg/mimeapps.list"
 install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root/usr/lib/systemd/system/reliefos-installer.service"
@@ -102,9 +99,35 @@ systemctl --root="$root" enable reliefos-installer.service
 for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
     install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
 done
+mv -- "$root/install/early.cpio" "$work/early.cpio"
+install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
+# Keep the read-only backing files available while system services are active.
+# Regular mount units can detach them in order before systemd-shutdown begins.
+units=$root/usr/lib/systemd/system
+for mount in run-reliefoslive run-reliefosmedia; do
+    mkdir -p "$units/$mount.mount.d"
+    printf '[Unit]\nDefaultDependencies=no\nBefore=sysinit.target shutdown.target\nConflicts=shutdown.target\n' \
+        > "$units/$mount.mount.d/live.conf"
+done
+printf 'Requires=run-reliefosmedia.mount\nAfter=run-reliefosmedia.mount\n' >> "$units/run-reliefoslive.mount.d/live.conf"
+for mount in run-reliefoslive run-reliefosmedia; do
+    printf '\n[Mount]\nLazyUnmount=yes\n' >> "$units/$mount.mount.d/live.conf"
+done
+# Fontconfig validates caches against font directory timestamps. Generate them
+# with the final archive timestamps so Plymouth can use them on the first boot.
+find "$root/usr/share/fonts" -exec touch -h -d "@$epoch" {} +
+chroot "$root" /usr/bin/fc-cache --force --system-only
+bash "$source_root/tools/build/arch-live-startup.sh" "$root" "$work/startup"
+tar --sort=name --mtime="@$epoch" --format=posix --pax-option=delete=atime,delete=ctime \
+    --numeric-owner --xattrs --no-acls -C "$work/startup" -cf - . |
+    zstd --quiet --check -T1 -6 -c > "$work/tree/install/live.tzst"
 find "$root" -exec touch -h -d "@$epoch" {} +
-(cd -- "$root" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
-    "${live_compression[@]}" > "$work/initramfs.cpio"
+env -u SOURCE_DATE_EPOCH mksquashfs "$root" "$work/tree/install/root.sfs" -noappend -comp zstd -b 131072 \
+    -no-progress -processors 1 -mkfs-time "$epoch" -all-time "$epoch"
+"${live_compression[@]}" < "$work/early.cpio" > "$work/initramfs.cpio"
+printf 'Installer boot archive %s bytes; startup archive %s bytes; SquashFS %s bytes\n' \
+    "$(stat -c %s "$work/initramfs.cpio")" "$(stat -c %s "$work/tree/install/live.tzst")" \
+    "$(stat -c %s "$work/tree/install/root.sfs")"
 rm -rf -- "$root"
 
 sh "$source_root/tools/build/iso.sh" "$source_root" "$efi" "$work/tree" \

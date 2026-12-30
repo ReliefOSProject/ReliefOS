@@ -86,7 +86,7 @@ modules=$(realpath -e -- "$1") || fail 'kernel module directory does not exist'
 [[ -d $modules ]] || fail 'kernel module path is not a directory'
 release=${modules##*/}
 [[ $release =~ ^[a-zA-Z0-9][a-zA-Z0-9._+-]*$ ]] || fail 'invalid kernel release'
-for file in kernel.sys config module.abi; do
+for file in rntImage config module.abi; do
     [[ -f $modules/$file && ! -L $modules/$file ]] || fail "missing regular kernel package file: $file"
 done
 abi=$(<"$modules/module.abi")
@@ -98,7 +98,7 @@ package_root=$(pacman-conf RootDir) || fail 'cannot determine the pacman root'
 package_db=$(pacman-conf DBPath) || fail 'cannot determine the pacman database path'
 [[ $package_root == /* && $package_db == /* ]] || fail 'invalid pacman root or database path'
 local_pacman=(pacman --config /dev/null --root "$package_root" --dbpath "$package_db")
-owners=$("${local_pacman[@]}" -Qoq -- "$modules/kernel.sys" "$modules/config" "$modules/module.abi") ||
+owners=$("${local_pacman[@]}" -Qoq -- "$modules/rntImage" "$modules/config" "$modules/module.abi") ||
     fail 'cannot determine the owners of the kernel package files'
 expected=$(printf '%s\n' "$package" "$package" "$package")
 [[ $owners == "$expected" ]] || fail 'kernel package files have unexpected owners'
@@ -135,7 +135,7 @@ if (( bundle_mode )); then
         cp --preserve=mode,timestamps -- "$file" "$module_source/$relative"
         cmp -s -- "$file" "$module_source/$relative" || fail "changed package file: $file"
     done < "$pending/owned"
-    for file in kernel.sys config module.abi; do
+    for file in rntImage config module.abi; do
         [[ -f $module_source/$file && ! -L $module_source/$file ]] || fail "missing package file in inventory: $file"
     done
     verify_package || fail "kernel package verification failed: $package"
@@ -173,10 +173,8 @@ else
         compression=(--gzip)
     fi
     rule=59-reliefos-block-state.rules
-    console_policy=/usr/lib/systemd/system/systemd-vconsole-setup.service.d/10-reliefos-platform.conf
     dracut "${scratch[@]}" --force --kver "$release" --kmoddir "$module_source" --no-hostonly --no-hostonly-cmdline \
         --include "/usr/lib/reliefos/initramfs/$rule" "/usr/lib/udev/rules.d/$rule" \
-        --include "$console_policy" "$console_policy" \
         "${cpio_format[@]}" "${compression[@]}" --no-early-microcode "$archive" || fail 'dracut generation failed'
 fi
 [[ -s $archive && -f $archive && ! -L $archive ]] || fail 'dracut produced no regular initramfs'

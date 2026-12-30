@@ -114,7 +114,7 @@ int kernel_boot_stage(int argc, char **argv)
     char version[160];
     if (reliefos_kernel_boot_directory(&identity, version, sizeof(version))) goto out;
     char member[192], sums[300], template_hash[65];
-    snprintf(member, sizeof(member), "%s/kernel.sys", version);
+    snprintf(member, sizeof(member), "%s/rntImage", version);
     if (kernel_stage_copy_fd(pair.kernel, root, member, pair.kernel_hash, 0644)) goto out;
     snprintf(member, sizeof(member), "%s/initramfs.cpio", version);
     if (kernel_stage_copy_fd(pair.archive, root, member, pair.archive_hash, 0644)) goto out;
@@ -124,7 +124,7 @@ int kernel_boot_stage(int argc, char **argv)
     int bad_template = template < 0 || kernel_tools_sha256_fd(template, template_hash);
     if (template >= 0) close(template);
     if (bad_template) goto out;
-    int size = snprintf(sums, sizeof(sums), "%s  kernel.sys\n%s  initramfs.cpio\n%s  boot.env\n",
+    int size = snprintf(sums, sizeof(sums), "%s  rntImage\n%s  initramfs.cpio\n%s  boot.env\n",
                         pair.kernel_hash, pair.archive_hash, template_hash);
     snprintf(member, sizeof(member), "%s/SHA256SUMS", version);
     if (kernel_stage_write(root, member, sums, (size_t)size, 0644)) goto out;

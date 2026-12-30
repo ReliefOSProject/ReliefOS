@@ -31,7 +31,7 @@ cmp -- "$work/expected-release" "$work/current-release"
 
 # A prior kernel remains installed when pacman updates the fixed-name package.
 mkdir -p "$work/previous/usr/lib/modules/previous" "$work/previous-meta"
-printf 'previous kernel\n' > "$work/previous/usr/lib/modules/previous/kernel.sys"
+printf 'previous kernel\n' > "$work/previous/usr/lib/modules/previous/rntImage"
 cat > "$work/previous/.PKGINFO" <<'PKG'
 pkgname = reliefos-kernel-previous
 pkgbase = reliefos-kernel-previous
@@ -59,7 +59,7 @@ pacman "${pacman_options[@]}" -U -- "$package" "$update_package"
 pacman "${pacman_options[@]}" -Qkk -- "$name"
 [[ $(pacman "${pacman_options[@]}" -Q reliefos-kernel) == "$update" ]]
 pacman "${pacman_options[@]}" -Q reliefos-kernel-previous
-test -s "$work/root/usr/lib/modules/previous/kernel.sys"
+test -s "$work/root/usr/lib/modules/previous/rntImage"
 cmp -- "$work/expected-release" "$work/root/usr/lib/reliefos/kernel/current-release"
 [[ $(pacman "${pacman_options[@]}" -Qoq -- "$work/root/usr/lib/reliefos/kernel/current-release") == reliefos-kernel ]]
 diff -qr -- "${releases[0]}" "$work/root/usr/lib/modules/$release"

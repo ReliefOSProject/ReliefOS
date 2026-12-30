@@ -22,7 +22,20 @@ DOC_INPUTS = (
     "tools/build/docs-page.sh", "tools/test_documentation.py",
     ".github/workflows/check-docs.yml", ".github/workflows/ci.yml", ".github/actions/",
 )
-STAGES = ("changes", "checks", "documentation", "regressions", "arch_root")
+METADATA = (
+    "Documentation/", "README.rst", "README.en.rst", "README.ja.rst", "LICENSE", "NOTICE",
+    "AGENTS.md", ".agents/", ".github/CI.md", ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/ISSUE_TEMPLATE/", ".github/workflows/check-docs.yml",
+    ".github/workflows/code-count.yml", ".github/workflows/sourcehut-sync.yml",
+    "tools/check_github_forms.py",
+)
+STAGES = {
+    "changes": "Select checks",
+    "checks": "Workflow and orchestration",
+    "documentation": "Documentation",
+    "regressions": "Native regressions",
+    "arch_root": "Arch products and boot checks",
+}
 
 
 def matches(path, patterns):
@@ -31,19 +44,13 @@ def matches(path, patterns):
 
 
 def select_checks(paths, *, event):
-    """Only documentation-only PRs can skip product and regression checks."""
+    """Documentation and project metadata can use the lightweight PR checks."""
     if event != "pull_request":
         return dict(build=True, docs=True)
     build = docs = False
     for path in paths:
+        build = build or not matches(path, METADATA)
         docs = docs or matches(path, DOC_INPUTS)
-        if (path.startswith("Documentation/") or path.startswith("README") or
-                path in {"LICENSE", "NOTICE", ".github/CI.md", ".github/PULL_REQUEST_TEMPLATE.md"} or
-                path.startswith(".github/ISSUE_TEMPLATE/") or
-                path in {".github/workflows/check-docs.yml", ".github/workflows/code-count.yml",
-                         ".github/workflows/sourcehut-sync.yml"}):
-            continue
-        build = True
     return dict(build=build, docs=docs)
 
 
@@ -59,10 +66,10 @@ def current_commit():
 
 
 def changes():
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
     kind = os.environ["GITHUB_EVENT_NAME"]
     paths = []
     if kind == "pull_request":
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
         pr_base = event["pull_request"]["base"]
         base = commit_sha(pr_base["sha"])
         changed = subprocess.check_output([
@@ -138,10 +145,12 @@ def summary(needs):
         required.update(("regressions", "arch_root"))
     passed = valid_scope and set(needs) == set(STAGES)
     lines = ["## ReliefOS CI", "", "| Stage | Required | Result |", "| --- | --- | --- |"]
-    for name in STAGES:
+    for name, label in STAGES.items():
         result = needs.get(name, {}).get("result", "missing")
         passed = passed and (result == "success" if name in required else result in {"success", "skipped"})
-        lines.append(f"| {name} | {'yes' if name in required else 'no'} | {result} |")
+        if result == "skipped" and name not in required:
+            continue
+        lines.append(f"| {label} | {'yes' if name in required else 'no'} | {result} |")
     lines += ["", "All required checks passed." if passed else "Required checks did not pass.", ""]
     return passed, "\n".join(lines)
 

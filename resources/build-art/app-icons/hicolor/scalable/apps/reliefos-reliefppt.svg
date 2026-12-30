@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <rect x="29" y="36" width="6" height="18" fill="#666b68"/>
+  <path d="M19 55l13-8 13 8v4l-13-8-13 8z" fill="#6f6662"/>
+  <rect x="5" y="9" width="54" height="36" fill="#343840"/>
+  <rect x="7" y="11" width="50" height="32" fill="#b2907e"/>
+  <path d="M7 43V11h50l-3 3H10v26z" fill="#e8cdb8"/>
+  <path d="M7 43l3-3h44V14l3-3v32z" fill="#876454"/>
+  <rect x="11" y="15" width="42" height="24" fill="#f3e9d0"/>
+  <path d="M39 19a8 8 0 1 0 8 8h-8z" fill="#ad6756"/>
+  <path d="M42 18v7h7a8 8 0 0 0-7-7z" fill="#d09569"/>
+  <path d="M15 22h11m-11 6h11m-11 6h8" fill="none" stroke="#9b7466" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

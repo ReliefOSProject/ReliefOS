@@ -110,24 +110,29 @@ def format_size(size):
 
 
 def render_catalog(packages, changes, labels):
-    print(f'<section id="packages"><h2>{escape(labels.title)}</h2>')
+    print(f'<section id="packages" aria-labelledby="package-list-title">'
+          f'<h2 class="h4 mb-3" id="package-list-title">{escape(labels.title)}</h2>')
     for package in packages:
         name = escape(package.name)
         size = format_size(package.download_size)
-        print(f'<details class="rpr-package" id="package-{name}">')
-        print(f'<summary><strong>{name}</strong> · {escape(package.version)} · '
-              f'<span title="{escape(labels.download_size)}">{size}</span></summary>')
+        print(f'<details class="card rpr-package mb-2" id="package-{name}">')
+        print(f'<summary class="p-3">'
+              f'<strong class="font-monospace text-break">{name}</strong>'
+              f'<span class="small text-body-secondary ms-2">{escape(package.version)}</span>'
+              f'<span class="small text-body-secondary ms-2" title="{escape(labels.download_size)}">{size}</span>'
+              '</summary>')
+        print('<div class="card-body px-3 pt-3 border-top">')
         if package.description:
             print(f"<p>{escape(package.description)}</p>")
         print(f"<pre>pacman -S rpr/{name}</pre>")
-        print('<dl class="meta">')
+        print('<dl class="text-break">')
         depends = ", ".join(f"<code>{escape(item)}</code>" for item in package.depends) or "—"
         print(f"<dt>{escape(labels.dependencies)}</dt><dd>{depends}</dd>")
         if package.optional:
             optional = ", ".join(f"<code>{escape(item)}</code>" for item in package.optional)
             print(f"<dt>{escape(labels.optional_dependencies)}</dt><dd>{optional}</dd>")
         print("</dl>")
-        print(f"<h3>{escape(labels.changelog)}</h3>")
+        print(f'<h3 class="h6">{escape(labels.changelog)}</h3>')
         history = changes.get(package.name)
         if history:
             print("<ul>")
@@ -137,7 +142,7 @@ def render_catalog(packages, changes, labels):
             print("</ul>")
         else:
             print(f"<p>{escape(labels.no_changes)}</p>")
-        print("</details>")
+        print("</div></details>")
     print("</section>")
 
 

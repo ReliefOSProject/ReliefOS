@@ -36,7 +36,7 @@ from fltk_taskmgr_gui import exercise_taskmgr
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "out/arch-root/x86_64/release"
 DEFAULT_IMAGE = OUT / "images/reliefos.raw"
-DEFAULT_KERNEL = OUT / "generated/system/kernel.sys"
+DEFAULT_KERNEL = OUT / "generated/system/rntImage"
 APP_BUILD = "arch-package/kbuild/glibc/bin"
 APP_NAMES = (
     "calc", "osver", "fileman", "taskmgr", "minesweeper", "leonmmcoset",
@@ -1825,7 +1825,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE,
                         help="raw Arch/ReliefOS QA image with the test user")
     parser.add_argument("--kernel", type=Path, default=DEFAULT_KERNEL,
-                        help="kernel.sys that matches the versioned kernel on the image")
+                        help="rntImage that matches the versioned kernel on the image")
     parser.add_argument("--probe-elf", type=Path,
                         help="use a prebuilt target probe instead of compiling it here")
     parser.add_argument("--skip-input-probe", action="store_true",
@@ -1907,7 +1907,6 @@ def main() -> int:
                 raise RuntimeError("QEMU exited before its QMP socket was ready")
             time.sleep(.1)
         probe_qmp = xorg.Probe(qmp, output)
-        xorg.wait_log(serial, "boot complete:", process, timeout=args.boot_timeout)
         xorg.wait_greeter_stage(probe_qmp, process, "login", "fltk-greeter-login",
                                 timeout=min(args.boot_timeout, 120))
         xorg.greeter_login(probe_qmp, process)

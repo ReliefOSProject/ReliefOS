@@ -222,7 +222,7 @@ void set_status(const char *status, const char *detail)
 {
     copy_text(status_text, sizeof(status_text), status);
     copy_text(detail_text, sizeof(detail_text), detail);
-    /* The status line is the only account of why an install or update stopped,
+    /* The status line is the only account of why an install stopped,
      * and it lives in the GUI. Mirror it to the serial console so a failure can
      * be diagnosed from a log instead of a screenshot: without this, a reported
      * "mount failed ret=-22" gives no way to tell which check produced it. */
@@ -266,8 +266,11 @@ void format_disk_line(char *buf, uint32_t cap,
         copy_text(buf, cap, "");
         return;
     }
-    installer_model_format_disk_line(buf, cap, disk->id, disk->name,
+    char description[128];
+    installer_model_format_disk_line(description, sizeof(description), disk->id, disk->name,
                                     disk->sector_count, disk->sector_size);
+    snprintf(buf, cap, "%s  %s%s", disk->path,
+        installer_storage_is_usb(disk->path) > 0 ? "[USB]  " : "", description);
 }
 
 static int partition_at_selection(struct reliefos_block_partition **out)
@@ -331,6 +334,8 @@ int installer_partition_select_disk(int32_t index)
         (partition_draft.loaded && !strcmp(partition_draft.disk.path, disks[index].path))))
         return partition_draft_error;
     selected_disk = index;
+    if (index >= 0 && installer_swap_storage_supported(disks[index].path) != 0)
+        setup.swap_enabled = false;
     installer_partition_reset();
     return partition_draft_error;
 }
@@ -596,7 +601,7 @@ void reset_confirm(void)
  * must stay inside the kernel's accepted mask (extents, 64bit, flex_bg,
  * filetype, csum_seed incompat; metadata_csum/extra_isize/dir_nlink/... ro). */
 #define INSTALLER_MKFS_EXT4_FEATURES \
-    "none,filetype,extents,dir_index,metadata_csum,64bit,flex_bg," \
+    "none,filetype,extents,dir_index,sparse_super,metadata_csum,64bit,flex_bg," \
     "has_journal,large_file,huge_file,extra_isize"
 
 /** @brief Format an unmounted ext4 partition for the package transaction. */
@@ -607,7 +612,7 @@ static int installer_format_ext4(const char *device)
                            (char *)"-I", (char *)"256",
                            (char *)"-i", (char *)"16384",
                            (char *)"-O", (char *)INSTALLER_MKFS_EXT4_FEATURES,
-                           (char *)"-E", (char *)"no_copy_xattrs",
+                           (char *)"-E", (char *)"no_copy_xattrs,nodiscard,lazy_itable_init=1,lazy_journal_init=0",
                            (char *)device, NULL };
     uint32_t progress = 14;
     const char *message = T("Formatting root filesystem");
@@ -662,6 +667,14 @@ static int installer_wait_partition_nodes(const char *esp, const char *root)
     return -ENODEV;
 }
 
+static int installer_target_error(const char *stage, const char *path, int result)
+{
+    if (result < 0)
+        fprintf(stderr, "[installer.elf] target preparation stage=%s path=%s ret=%d (%s)\n",
+                stage, path, result, strerror(-result));
+    return result;
+}
+
 /** @brief Apply the confirmed partition plan and initialize the selected filesystems. */
 static int installer_fresh_partitions(const char *disk_path,
                                       char *esp_path, uint32_t esp_cap,
@@ -678,27 +691,35 @@ static int installer_fresh_partitions(const char *disk_path,
         struct reliefos_block_disk_info info;
         struct installer_partition_plan plan;
         ret = reliefos_block_get_info(disk_path, &info);
-        if (!ret) ret = installer_partition_plan_default(&info, installer_boot_modes(), &plan);
-        if (!ret) ret = installer_capacity_check(capacity, plan.root.sector_count, plan.esp.sector_count);
-        if (!ret && partition_draft.loaded) ret = installer_plan_check(&partition_draft);
-        if (!ret) ret = installer_partition_apply_default(disk_path, &plan);
-        if (ret < 0) return ret;
+        if (ret) return installer_target_error("read-disk-geometry", disk_path, ret);
+        ret = installer_partition_plan_default(&info, installer_boot_modes(), &plan);
+        if (ret) return installer_target_error("plan-default-layout", disk_path, ret);
+        ret = installer_capacity_check(capacity, plan.root.sector_count, plan.esp.sector_count);
+        if (ret) return installer_target_error("check-capacity", disk_path, ret);
+        if (partition_draft.loaded) {
+            ret = installer_plan_check(&partition_draft);
+            if (ret) return installer_target_error("revalidate-disk", disk_path, ret);
+        }
+        ret = installer_partition_apply_default(disk_path, &plan);
+        if (ret) return installer_target_error("apply-default-layout", disk_path, ret);
         esp = plan.esp.index;
         root = plan.root.index;
         /* Format through the partition nodes after the GPT reread. */
         ret = reliefos_block_partition_path(disk_path, esp, esp_path, esp_cap);
-        if (ret < 0) return ret;
+        if (ret) return installer_target_error("resolve-esp-path", disk_path, ret);
         ret = reliefos_block_partition_path(disk_path, root, root_path, root_cap);
-        if (ret < 0) return ret;
+        if (ret) return installer_target_error("resolve-root-path", disk_path, ret);
         ret = installer_wait_partition_nodes(esp_path, root_path);
-        if (ret) return ret;
+        if (ret) return installer_target_error("wait-for-partitions", disk_path, ret);
         ret = reliefos_block_format(esp_path, RELIEFOS_BLOCK_FILESYSTEM_FAT32, "RELIEFOS");
-        if (ret < 0) return ret;
+        if (ret) return installer_target_error("format-esp", esp_path, ret);
         *root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_EXT4;
         ret = installer_format_ext4(root_path);
-        if (!ret) ret = reliefos_block_partition_uuid(disk_path, root, installer_root_uuid);
-        if (!ret) ret = reliefos_block_partition_uuid(disk_path, esp, installer_esp_uuid);
-        return ret;
+        if (ret) return installer_target_error("format-root", root_path, ret);
+        ret = reliefos_block_partition_uuid(disk_path, root, installer_root_uuid);
+        if (ret) return installer_target_error("read-root-partuuid", root_path, ret);
+        ret = reliefos_block_partition_uuid(disk_path, esp, installer_esp_uuid);
+        return installer_target_error("read-esp-partuuid", esp_path, ret);
     }
     uint32_t planned_root_filesystem = RELIEFOS_BLOCK_FILESYSTEM_UNKNOWN;
     if (partition_draft.loaded) {
@@ -714,7 +735,7 @@ static int installer_fresh_partitions(const char *disk_path,
         planned_root_filesystem = planned_root->filesystem;
         if (installer_plan_requires_format(&partition_draft, (unsigned)installer_esp_partition)) setup.format_esp = 1;
         ret = installer_plan_apply(&partition_draft, installer_root_partition, installer_esp_partition);
-        if (ret) return ret;
+        if (ret) return installer_target_error("apply-custom-layout", disk_path, ret);
     }
     ret = reliefos_block_list_partitions(disk_path, parts, RELIEFOS_BLOCK_MAX_PARTITIONS, &count);
     printf("[installer.elf] block list partitions ret=%d count=%u disk=%s\n",
@@ -736,7 +757,8 @@ static int installer_fresh_partitions(const char *disk_path,
         if ((int32_t)parts[i].index == installer_esp_partition) esp = i;
         if ((int32_t)parts[i].index == installer_root_partition) root = i;
     }
-    if (esp == UINT32_MAX || root == UINT32_MAX || esp == root) return -ENOENT;
+    if (esp == UINT32_MAX || root == UINT32_MAX || esp == root)
+        return installer_target_error("find-selected-partitions", disk_path, -ENOENT);
     if (parts[esp].gpt_type != RELIEFOS_BLOCK_GPT_ESP ||
         parts[root].gpt_type != RELIEFOS_BLOCK_GPT_LINUX) return -EINVAL;
     if (parts[esp].filesystem == RELIEFOS_BLOCK_FILESYSTEM_NTFS ||
@@ -748,10 +770,10 @@ static int installer_fresh_partitions(const char *disk_path,
     copy_text(esp_path, esp_cap, parts[esp].path);
     copy_text(root_path, root_cap, parts[root].path);
     ret = installer_wait_partition_nodes(esp_path, root_path);
-    if (ret) return ret;
+    if (ret) return installer_target_error("wait-for-partitions", disk_path, ret);
     if (setup.format_esp) {
         ret = reliefos_block_format(esp_path, RELIEFOS_BLOCK_FILESYSTEM_FAT32, "RELIEFOS");
-        if (ret < 0) return ret;
+        if (ret) return installer_target_error("format-esp", esp_path, ret);
     } else if (parts[esp].filesystem != RELIEFOS_BLOCK_FILESYSTEM_FAT32) return -EINVAL;
     *root_filesystem = (partition_draft.loaded ? planned_root_filesystem : parts[root].filesystem)
                          == RELIEFOS_BLOCK_FILESYSTEM_EXT3
@@ -759,11 +781,11 @@ static int installer_fresh_partitions(const char *disk_path,
     ret = *root_filesystem == RELIEFOS_BLOCK_FILESYSTEM_EXT3
         ? reliefos_block_format(root_path, RELIEFOS_BLOCK_FILESYSTEM_EXT3, "RELIEFOS")
         : installer_format_ext4(root_path);
-    if (!ret) ret = reliefos_block_partition_uuid(disk_path, parts[root].index,
-                                                   installer_root_uuid);
-    if (!ret) ret = reliefos_block_partition_uuid(disk_path, parts[esp].index,
-                                                   installer_esp_uuid);
-    return ret;
+    if (ret) return installer_target_error("format-root", root_path, ret);
+    ret = reliefos_block_partition_uuid(disk_path, parts[root].index, installer_root_uuid);
+    if (ret) return installer_target_error("read-root-partuuid", root_path, ret);
+    ret = reliefos_block_partition_uuid(disk_path, parts[esp].index, installer_esp_uuid);
+    return installer_target_error("read-esp-partuuid", esp_path, ret);
 }
 
 /** @brief Mount the fresh root, physical ESP and the per-installation boot directory. */
@@ -804,8 +826,8 @@ static int installer_mount_targets(const char *disk_path,
                                           root_path, sizeof(root_path),
                                           &root_filesystem, capacity);
     if (ret < 0) {
-        printf("[installer.elf] mount target partitions failed ret=%d disk=%s\n",
-               ret, disk_path ? disk_path : "?");
+        fprintf(stderr, "[installer.elf] prepare target partitions failed ret=%d disk=%s mode=%s\n",
+                ret, disk_path ? disk_path : "?", installer_partition_auto ? "auto" : "custom");
         return ret;
     }
     show_progress(22, T("Mounting target filesystems"), T("Root and boot partitions"));

@@ -66,9 +66,9 @@ def prepare(build: Path, output: Path, source: Path) -> tuple[Path, dict]:
     records = {}
     # Validate the image's kernel and programs before adding any test files.
     # Replacing them here would hide a stale image dependency.
-    expected_kernel = build / "generated/system/kernel.sys"
+    expected_kernel = build / "generated/system/rntImage"
     disk_tools.require_disk_kernel(raw, int(layout["esp_first"]), expected_kernel, output)
-    records["kernel.sys"] = digest(expected_kernel)
+    records["rntImage"] = digest(expected_kernel)
     artifacts = build / "arch-package/kbuild/glibc"
     for name in ("fileman", "taskmgr"):
         readback = output / f"shipped-{name}.elf"

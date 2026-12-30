@@ -14,13 +14,13 @@ cc -static -O2 -Wall -Wextra -Werror \
     kernel/reliefnt/tools/tests/systemd_compat_runtime_probe.c -o "$probe"
 
 boot_products() {
-    local firmware=$1 output=out/ci-smoke/$1
-    local -a systemd_options=()
+    local firmware=$1 output=out/ci-smoke/$1 result=0
     python3 tools/test_arch_installer_iso.py --iso "$root/images/reliefos-installer.iso" \
-        --firmware "$firmware" --output "$output/installer" --timeout 600
+        --firmware "$firmware" --output "$output/installer" --timeout 600 || result=$?
     python3 tools/test_arch_systemd_qemu.py --disk "$root/images/reliefos.vmdk" \
-        --firmwares "$firmware" "${systemd_options[@]}" --output "$output/systemd" --timeout 600 \
-        --guest-check tests/integration/arch-systemd-compat.sh --guest-file "$probe"
+        --firmwares "$firmware" --output "$output/systemd" --timeout 600 \
+        --guest-check tests/integration/arch-systemd-compat.sh --guest-file "$probe" || result=$?
+    return "$result"
 }
 
 status=0
@@ -32,11 +32,11 @@ if [[ $firmwares == both ]]; then
     wait "$bios" || status=$?
     wait "$uefi" || status=$?
 else
-    boot_products "$firmwares"
+    boot_products "$firmwares" || status=$?
 fi
 if [[ $firmwares != bios ]]; then
     python3 tools/test_arch_installer_iso.py --iso "$root/images/reliefos-installer.iso" \
-        --firmware uefi --media usb --output out/ci-smoke/uefi/installer-usb --timeout 600
+        --firmware uefi --media usb --memory-mib 1024 --output out/ci-smoke/uefi/installer-usb --timeout 600 || status=$?
 fi
 python3 tools/ci.py verify --root "$root"
 exit "$status"

@@ -1,0 +1,120 @@
+# ReliefMind user guide.
+# Copyright (C) 2021-2026, ReliefOS contributors
+# This file is distributed under the same license as the ReliefOS package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 13:41+0000\n"
+"PO-Revision-Date: 2026-12-28 13:42+0000\n"
+"Last-Translator: ReliefOS Documentation\n"
+"Language: ja\n"
+"Language-Team: Japanese\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+msgid "ReliefMind 心理测评"
+msgstr "ReliefMind 心理尺度"
+
+msgid "从已安装的 IceWM 或 Xfce 桌面的应用菜单打开 ReliefMind。安装介质的 Live 会话和仅控制台系统 没有安装这个程序。离线安装所需的软件包保存在安装介质的软件包仓库中。"
+msgstr "インストール済みのIceWMまたはXfceのアプリケーションメニューからReliefMindを開きます。ライブセッションとコンソール専用環境ではインストールされません。オフラインインストール用のパッケージはインストールメディアのリポジトリにあります。"
+
+msgid "填写与计分"
+msgstr "回答と採点"
+
+msgid ""
+"在左侧选择量表，再选择「开始答题」或「开始录入」。右上角可切换简体中文、英文、日文。 在答题页用鼠标或 Alt+1 至 Alt+5 选择选项，可返回修改。填写完后查看结果。分数用于筛查或参考， "
+"请由专业人员结合实际情况解读。"
+msgstr "左側で尺度を選び、「回答を始める」または「入力を始める」を押します。右上のメニューで簡体字中国語、英語、日本語を切り替えられます。マウスまたはAlt+1〜Alt+5で回答を選び、前の項目に戻って修正できます。入力後に結果を表示します。得点はスクリーニングや参考用です。解釈は状況をふまえて専門家に相談してください。"
+
+msgid ""
+"内置问卷包括 PHQ-9、GAD-7、DASS-21、PCL-5 月度标准版，以及按 PHQ 模块得分的 PHQ-15。PHQ-15 的前 13 "
+"项回顾过去四周，睡眠和疲倦两项回顾过去两周并将最高两档 合并为 2 分。不适用的经期项目不计分。DASS-21 分别报告乘以 2 "
+"后的抑郁、焦虑和压力分。 PCL-5 报告总分及 B、C、D、E 四个症状组的分数，原量表面向具备资质的健康专业人员与研究者。 "
+"内置量表的简体中文和日文题目为 ReliefOS 译文，仅供参考。临床评估请使用正式量表。"
+msgstr ""
+"内蔵の質問票はPHQ-9、GAD-7、DASS-21、過去1か月のPCL-5標準版、およびPHQの各モジュールから算出するPHQ-15です。PHQ-15の最初の13項目は過去4週間、睡眠と疲労の2項目は過去2週間を対象とし、後者の上位2段階はどちらも2点です。月経の項目が該当しない場合は除外します。DASS-21は抑うつ・不安・ストレスの得点をそれぞれ2倍して表示します"
+"。PCL-"
+"5は総得点と症状群B・C・D・Eの得点を表示します。PCL-5の原版は有資格の医療専門職と研究者を対象にしています。簡体字中国語版と日本語版は "
+"ReliefOS による参考訳です。臨床評価には正式な尺度を使用してください。"
+
+msgid ""
+"SDS（Zung 抑郁自评量表）、BDI-II、SCL-90-R、MDQ、HCL-32、Y-BOCS、PSQI 和 ASRS-v1.1 "
+"提供手工计分。先用相同版本的正式题本作答，再按编号录入相应的选项或分值。 SCL-90-R 计算三个原始总体指标（GSI、PST、PSDI），常模分和各维度请查阅出版方手册。 Y-BOCS "
+"使用专业人员按原版访谈给出的评分。PSQI 使用按官方指南确定的七项成分分数。 ASRS-v1.1 报告 A 部分的六项筛查结果，B 部分按正式题本随访。"
+msgstr ""
+"SDS（ツァン自己評価式抑うつ尺度）、BDI-"
+"II、SCL-90-R、MDQ、HCL-32、Y-BOCS、PSQI、ASRS-v1.1は手入力で採点できます。同じ版の正規の質問票を使い、項目番号に従って回答または得点を入力します。SCL-90-Rは標準化前の全般指標（GSI、PST、PSDI）を算出します。標準化得点と症状次元は出版社の手引きを参照してください。Y-BOCSは専門家による原版の面接評定を使います。PSQIは公式の手引きで採点した7成分を入力します。ASRS-v1.1はA部の6項目によるスクリーニング結果を表示します。B部は正規の手引きに従って評価してください。"
+
+msgid "本机记录"
+msgstr "端末内の履歴"
+
+msgid ""
+"查看结果时自动保存量表、答题语言、完成时间与汇总分数。右上角的「测评记录」可查看 最近 200 条结果，删除选中记录或清除全部记录。逐题答案只在当前答题时保留，不会保存到文件。 "
+"应用本身不上传数据。点击量表来源会在浏览器中打开固定网址。"
+msgstr "結果を表示すると、尺度、回答言語、完了時刻、集計得点が自動的に保存されます。右上の「得点履歴」で最新200件を確認し、選択した履歴を削除するか、すべて消去できます。各項目の回答は現在のセッションでのみ保持されます。アプリから回答を送信することはありません。出典のボタンを押すと、固定のアドレスがブラウザーで開きます。"
+
+msgid ""
+"数据文件位于 ``$XDG_STATE_HOME/reliefmind/history.sqlite3``， 默认使用 "
+"``~/.local/state/reliefmind/history.sqlite3``。 文件由当前账户读取，内容未加密。"
+msgstr ""
+"データベースは ``$XDG_STATE_HOME/reliefmind/history.sqlite3`` に保存されます。既定のパスは "
+"``~/.local/state/reliefmind/history.sqlite3`` です。ファイルの権限は現在のアカウントに限定されています。内容は暗号化されません。"
+
+msgid "量表来源"
+msgstr "尺度の出典"
+
+msgid ""
+"`PHQ 和 GAD-7 计分、授权及作者说明 "
+"<https://www.phqscreeners.com/images/sites/g/files/g10016261/f/201412/instructions.pdf>`_"
+msgstr ""
+"`PHQとGAD-7の採点、使用許可、著者情報 "
+"<https://www.phqscreeners.com/images/sites/g/files/g10016261/f/201412/instructions.pdf>`_"
+
+msgid ""
+"`新南威尔士大学 DASS 量表 <https://www2.psy.unsw.edu.au/dass/>`_。S. H. Lovibond 与 P. F. Lovibond， *Manual "
+"for the Depression Anxiety Stress Scales*，第 2 版，Psychology Foundation，1995 年。"
+msgstr ""
+"`ニューサウスウェールズ大学のDASS <https://www2.psy.unsw.edu.au/dass/>`_。S. H. Lovibond・P. F. Lovibond、*Manual "
+"for the Depression Anxiety Stress Scales*、第2版、Psychology Foundation、1995年。"
+
+msgid ""
+"`美国退伍军人事务部 PCL-5 题本、计分和使用说明 <https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-"
+"checklist.asp>`_"
+msgstr ""
+"`米国退役軍人省のPCL-5質問票、採点、使用の手引き <https://www.ptsd.va.gov/professional/assessment/adult-sr/ptsd-"
+"checklist.asp>`_"
+
+msgid "`Zung SDS 原始论文 <https://doi.org/10.1001/archpsyc.1965.01720310065008>`_"
+msgstr "`ツァンSDSの原著論文 <https://doi.org/10.1001/archpsyc.1965.01720310065008>`_"
+
+msgid ""
+"`Pearson BDI-II <https://www.pearsonassessments.com/en-us/Store/Professional-"
+"Assessments/Personality-%26-Biopsychosocial/Beck-Depression-Inventory-II/p/100000159>`_ 与 "
+"`Pearson SCL-90-R <https://www.pearsonassessments.com/en-us/Store/Professional-"
+"Assessments/Personality-%26-Biopsychosocial/Symptom-Checklist-90-Revised/p/100000645>`_"
+msgstr ""
+"`PearsonのBDI-II <https://www.pearsonassessments.com/en-us/Store/Professional-"
+"Assessments/Personality-%26-Biopsychosocial/Beck-Depression-Inventory-II/p/100000159>`_ と "
+"`PearsonのSCL-90-R <https://www.pearsonassessments.com/en-us/Store/Professional-"
+"Assessments/Personality-%26-Biopsychosocial/Symptom-Checklist-90-Revised/p/100000645>`_"
+
+msgid ""
+"`MDQ 原始论文 <https://doi.org/10.1176/appi.ajp.157.11.1873>`_ 与 `HCL-32 原始论文 "
+"<https://doi.org/10.1016/j.jad.2005.05.011>`_"
+msgstr ""
+"`MDQの原著論文 <https://doi.org/10.1176/appi.ajp.157.11.1873>`_ と `HCL-32の原著論文 "
+"<https://doi.org/10.1016/j.jad.2005.05.011>`_"
+
+msgid "`Y-BOCS 原始论文 <https://doi.org/10.1001/archpsyc.1989.01810110048007>`_"
+msgstr "`Y-BOCSの原著論文 <https://doi.org/10.1001/archpsyc.1989.01810110048007>`_"
+
+msgid "`匹兹堡大学 PSQI 题本与计分指南 <https://www.sleep.pitt.edu/psqi>`_"
+msgstr "`ピッツバーグ大学のPSQI質問票と採点の手引き <https://www.sleep.pitt.edu/psqi>`_"
+
+msgid "`Harvard NCS 成人 ADHD 自评量表 <https://www.hcp.med.harvard.edu/ncs/asrs.php>`_"
+msgstr "`Harvard NCSの成人ADHD自己記入式尺度 <https://www.hcp.med.harvard.edu/ncs/asrs.php>`_"

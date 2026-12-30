@@ -1,0 +1,365 @@
+msgid ""
+msgstr "Project-Id-Version: ReliefOS ReliefDriver 5.4.1\nReport-Msgid-Bugs-To: https://github.com/ReliefOSProject/ReliefOS/issues\nPOT-Creation-Date: 2026-12-25 00:00+0000\nPO-Revision-Date: 2026-12-25 00:00+0000\nLast-Translator: ReliefOS NLS\nLanguage-Team: ReliefOS\nLanguage: zh_CN\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Add to Favorites"
+msgstr "添加到收藏夹"
+
+msgid "All Files (*)"
+msgstr "所有文件 (*)"
+
+msgid "All binding states"
+msgstr "全部绑定状态"
+
+msgid "All categories"
+msgstr "全部类别"
+
+msgid "Allow runtime power saving"
+msgstr "允许运行时省电"
+
+msgid "An operation is active. Close the window after it finishes?"
+msgstr "当前有操作正在进行。完成后关闭窗口吗？"
+
+msgid "Apply this device operation?"
+msgstr "执行此设备操作吗？"
+
+msgid "Ask the PCI bus to discover additional hardware?"
+msgstr "让 PCI 总线重新发现硬件吗？"
+
+msgid "Audio"
+msgstr "音频设备"
+
+msgid "Authorize"
+msgstr "授权"
+
+msgid "Auto refresh"
+msgstr "自动刷新"
+
+msgid "Available actions follow the kernel's exported sysfs controls."
+msgstr "可用操作取决于内核公开的 sysfs 控制接口。"
+
+msgid "Bind registered driver…"
+msgstr "绑定已注册驱动…"
+
+msgid "Binding information unavailable"
+msgstr "绑定信息不可用"
+
+msgid "Bluetooth"
+msgstr "蓝牙"
+
+msgid "Bound devices"
+msgstr "绑定设备数"
+
+msgid "Bus"
+msgstr "总线"
+
+msgid "Cameras"
+msgstr "摄像头"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Category"
+msgstr "类别"
+
+msgid "Choose an existing driver with a bind control on this device bus."
+msgstr "请填写该设备总线上具有绑定接口的现有驱动名称。"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Copy details"
+msgstr "复制详情"
+
+msgid "Could not save the hardware report."
+msgstr "无法保存硬件报告。"
+
+msgid "Could not scan devices."
+msgstr "无法扫描设备。"
+
+msgid "Could not start the command."
+msgstr "无法启动命令。"
+
+msgid "Create a new directory"
+msgstr "创建新目录"
+
+msgid "Custom Filter"
+msgstr "自定义筛选器"
+
+msgid "Details copied."
+msgstr "详情已复制。"
+
+msgid "Device"
+msgstr "设备"
+
+msgid "Device actions"
+msgstr "设备操作"
+
+msgid "Device bus unavailable"
+msgstr "设备总线不可用"
+
+msgid "Devices"
+msgstr "设备"
+
+msgid "Devices and kernel drivers"
+msgstr "硬件设备与内核驱动"
+
+msgid "Display adapters"
+msgstr "显示适配器"
+
+msgid "Driver"
+msgstr "驱动"
+
+msgid "Driver bound"
+msgstr "已绑定驱动"
+
+msgid "Drivers"
+msgstr "驱动"
+
+msgid "Enter your password to authorize this driver operation."
+msgstr "输入您的密码以授权此驱动操作。"
+
+msgid "Export hardware report"
+msgstr "导出硬件报告"
+
+msgid "Export report…"
+msgstr "导出报告…"
+
+msgid "Favorites"
+msgstr "收藏夹"
+
+msgid "File Systems"
+msgstr "文件系统"
+
+msgid "File name:"
+msgstr "文件名："
+
+msgid "Find matching modules"
+msgstr "查找匹配模块"
+
+msgid "Hardware report saved."
+msgstr "硬件报告已保存。"
+
+msgid "Identifier"
+msgstr "标识符"
+
+msgid "Input devices"
+msgstr "键盘与指针设备"
+
+msgid "Invalid module name."
+msgstr "模块名称无效。"
+
+msgid "Keep runtime power on"
+msgstr "保持运行时供电"
+
+msgid "Kernel driver"
+msgstr "内核驱动"
+
+msgid "Kernel interface"
+msgstr "内核接口"
+
+msgid "Kernel log…"
+msgstr "内核日志…"
+
+msgid "Load module…"
+msgstr "加载模块…"
+
+msgid "Load this module using the system modprobe configuration?"
+msgstr "使用系统 modprobe 配置加载该模块吗？"
+
+msgid "Loaded module"
+msgstr "已加载模块"
+
+msgid "Manage Favorites"
+msgstr "管理收藏夹"
+
+msgid "Modalias"
+msgstr "模块匹配标识"
+
+msgid "Module"
+msgstr "模块"
+
+msgid "Module actions"
+msgstr "模块操作"
+
+msgid "Module interface"
+msgstr "模块接口"
+
+msgid "Module metadata"
+msgstr "模块元数据"
+
+msgid "Module name"
+msgstr "模块名称"
+
+msgid "Network adapters"
+msgstr "网络适配器"
+
+msgid "New Directory?"
+msgstr "新建目录？"
+
+msgid "No"
+msgstr "否"
+
+msgid "No additional information is available."
+msgstr "暂无更多信息。"
+
+msgid "No bound driver"
+msgstr "未绑定驱动"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Operation completed."
+msgstr "操作已完成。"
+
+msgid "Operation failed. See the system output below."
+msgstr "操作失败，请查看下方系统输出。"
+
+msgid "Operation output"
+msgstr "操作输出"
+
+msgid "Other devices"
+msgstr "其他设备"
+
+msgid "Output was truncated."
+msgstr "输出已截断。"
+
+msgid "Overview"
+msgstr "概览"
+
+msgid "Please choose an existing file!"
+msgstr "请选择已存在的文件！"
+
+msgid "Power and batteries"
+msgstr "电源与电池"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Printers"
+msgstr "打印机"
+
+msgid "Probe for a driver"
+msgstr "重新探测驱动"
+
+msgid "Processors"
+msgstr "处理器"
+
+msgid "Properties"
+msgstr "属性"
+
+msgid "Reading system information…"
+msgstr "正在读取系统信息…"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Registered driver name"
+msgstr "已注册的驱动名称"
+
+msgid "Replace the existing report file?"
+msgstr "覆盖现有报告文件吗？"
+
+msgid "Rescan PCI…"
+msgstr "重新扫描 PCI…"
+
+msgid "Resource information is unavailable for this device."
+msgstr "该设备的资源信息不可用。"
+
+msgid "Resources"
+msgstr "资源"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Scanning hardware…"
+msgstr "正在扫描硬件…"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Select a device or driver to inspect its details."
+msgstr "选择设备或驱动以查看详细信息。"
+
+msgid "Select a loadable module to inspect its metadata. Built-in drivers are managed by the kernel."
+msgstr "选择可加载模块可查看元数据。内置驱动由内核管理。"
+
+msgid "Show hidden files"
+msgstr "显示隐藏文件"
+
+msgid "Show virtual devices"
+msgstr "显示虚拟设备"
+
+msgid "Show:"
+msgstr "显示："
+
+msgid "Some hardware interfaces are unavailable. See Overview."
+msgstr "部分硬件接口不可用，请查看概览。"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Storage"
+msgstr "存储设备"
+
+msgid "Sysfs path"
+msgstr "Sysfs 路径"
+
+msgid "System devices"
+msgstr "系统设备"
+
+msgid "The inventory contains devices exposed by the running kernel through sysfs."
+msgstr "清单展示当前内核通过 sysfs 公开的设备。"
+
+msgid "The kernel reports no bound driver. Some system devices operate without a dedicated driver."
+msgstr "内核报告该设备未绑定驱动。部分系统设备无需专用驱动即可工作。"
+
+msgid "The kernel's binding information is unavailable for this device."
+msgstr "内核提供的该设备驱动绑定信息不可用。"
+
+msgid "The sysfs device inventory is unavailable."
+msgstr "Sysfs 设备清单不可用。"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "USB devices"
+msgstr "USB 控制器与设备"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "Unbind driver…"
+msgstr "解绑驱动…"
+
+msgid "Unbinding may interrupt storage, networking or input. Continue with this device?"
+msgstr "解绑可能中断存储、网络或输入设备。继续操作此设备吗？"
+
+msgid "Unload module…"
+msgstr "卸载模块…"
+
+msgid "Unload this module? The kernel will reject removal while it is in use."
+msgstr "卸载此模块吗？内核会拒绝卸载正在使用的模块。"
+
+msgid "Waiting for sudo authorization or the driver operation…"
+msgstr "正在等待 sudo 授权或驱动操作完成…"
+
+msgid "Waiting for the active operation to finish…"
+msgstr "正在等待当前操作完成…"
+
+msgid "Working…"
+msgstr "正在处理…"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "devices"
+msgstr "个设备"
+
+msgid "drivers"
+msgstr "个驱动"
+
+msgid "items shown"
+msgstr "项已显示"

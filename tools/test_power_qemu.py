@@ -12,6 +12,7 @@ import subprocess
 import time
 
 from qemu_control import qmp_quit
+from kernel_log import BOOT_COMPLETE
 from test_installer_window_qemu import Probe, ROOT, wait_log
 
 
@@ -112,8 +113,7 @@ def desktop_power(probe, serial, process, action):
     else:
         assert event["data"]["reason"] == "guest-reset"
         deadline = time.monotonic() + 90
-        while sum(serial.read_text(errors="replace").count(marker)
-                  for marker in ("[reliefnt] boot complete:", "[ntclks] boot complete:")) < 2:
+        while len(BOOT_COMPLETE.findall(serial.read_text(errors="replace"))) < 2:
             assert time.monotonic() < deadline, "Reset did not reach a second kernel boot"
             assert process.poll() is None
             time.sleep(0.2)
@@ -161,8 +161,7 @@ def complete_installer_power(probe, serial, process):
     assert "restart requested from completion page" in serial.read_text(errors="replace")
     wait_log(serial, "[oobe.elf] starting first-run", process, 90)
     text = serial.read_text(errors="replace")
-    assert sum(text.count(marker)
-               for marker in ("[reliefnt] boot complete:", "[ntclks] boot complete:")) >= 2
+    assert len(BOOT_COMPLETE.findall(text)) >= 2
     assert "boot complete:" in text
     time.sleep(8)
     probe.frame("installed-disk-rebooted")

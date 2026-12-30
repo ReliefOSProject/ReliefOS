@@ -2,16 +2,19 @@
 set -euo pipefail
 
 case "${1:-}" in
+  checks)
+    packages=(shellcheck cpio gawk util-linux kmod python3 python3-pil python3-yaml gzip zstd)
+    ;;
   build)
     packages=(build-essential clang libclang-rt-dev lld llvm bison flex gettext gnupg
       git make file pkg-config python3 cpio curl libncurses-dev)
     ;;
   desktop)
     packages=(build-essential clang libclang-rt-dev bison flex gettext desktop-file-utils
-      gnupg pkg-config libx11-dev libfltk1.3-dev libpng-dev libglib2.0-dev libsqlite3-dev libmbedtls-dev
+      gnupg pkg-config libx11-dev libfltk1.3-dev libpng-dev libglib2.0-dev libsqlite3-dev libmbedtls-dev libjson-c-dev
       libasound2-dev libcairo2-dev libfreetype6-dev libpango1.0-dev libcups2-dev
-      libarchive-dev libxml2-dev poppler-utils ffmpeg libavcodec-dev libavformat-dev
-      libavutil-dev libswresample-dev libswscale-dev libssl-dev openssl e2fsprogs
+      libarchive-dev libxml2-dev libmicrohttpd-dev libqrencode-dev poppler-utils ffmpeg libavcodec-dev libavformat-dev
+      libavutil-dev libswresample-dev libswscale-dev libssl-dev openssl e2fsprogs dosfstools exfatprogs
       libext2fs-dev util-linux python3 python3-pil xvfb xauth fonts-noto-cjk)
     ;;
   kernel)
@@ -22,7 +25,7 @@ case "${1:-}" in
   smoke)
     packages=(qemu-system-x86 qemu-utils ovmf python3-pil tesseract-ocr dosfstools mtools gnupg gcc libc6-dev)
     ;;
-  *) echo 'Usage: install.sh build|desktop|kernel|smoke' >&2; exit 2 ;;
+  *) echo 'Usage: install.sh checks|build|desktop|kernel|smoke' >&2; exit 2 ;;
 esac
 
 if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted && -f /etc/apt/apt-mirrors.txt ]]; then

@@ -19,9 +19,12 @@ test-reliefcapture-ownership.sh
 test-reliefcapture-x11.sh
 test-reliefdiagram.sh
 test-reliefdiagram-ownership.sh
+test-reliefdriver.sh
+test-reliefrescue.sh
 test-reliefexcel.sh
 test-reliefmail.sh
 test-reliefmail-detail-widget.sh
+test-reliefmind.sh
 test-reliefmath.sh
 test-reliefmath-backend.sh
 test-reliefmath-dialogs.sh
@@ -46,3 +49,4 @@ test-reliefword-pdf.sh
 test-x11-terminal-launch.sh
 test-xdg-shortcuts.sh
 test-xorg-wrapper.sh
+test-reliefshare.sh

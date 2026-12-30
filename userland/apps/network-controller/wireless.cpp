@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "wireless.h"
 #include "supplicant.h"
+#include "wifi_status.h"
 #include <errno.h>
 #include <linux/genetlink.h>
 #include <linux/nl80211.h>
@@ -80,6 +81,7 @@ class Radio {
   unsigned sequence_ = 0;
   uint16_t family_ = 0;
   uint32_t index_ = 0, scan_group_ = 0, mlme_group_ = 0;
+  unsigned timeout_;
 
   /** @brief Bind an independent kernel netlink endpoint. @return Descriptor or -1. */
   int socket_open() {
@@ -196,7 +198,8 @@ class Radio {
    * @param query Bounded request. @param rows Optional scan output.
    * @return Success, preserving kernel errno on failure.
    */
-  bool exchange(const Query &query, Array<WirelessBss> *rows = nullptr) {
+  bool exchange(const Query &query, Array<WirelessBss> *rows = nullptr,
+                int *signal = nullptr) {
     sockaddr_nl kernel{};
     kernel.nl_family = AF_NETLINK;
     if (sendto(control_, &query, query.header.nlmsg_len, 0,
@@ -204,7 +207,7 @@ class Radio {
     bool dump = (query.header.nlmsg_flags & NLM_F_DUMP) == NLM_F_DUMP;
     bool needs_data = query.header.nlmsg_type == GENL_ID_CTRL || query.generic.cmd == NL80211_CMD_GET_INTERFACE;
     bool received_data = false, received_ack = false;
-    uint64_t deadline = milliseconds() + 3000;
+    uint64_t deadline = milliseconds() + timeout_;
     for (;;) {
       alignas(8) char buffer[16384];
       int received = receive(control_, buffer, sizeof(buffer), deadline);
@@ -240,6 +243,13 @@ class Radio {
           uint32_t type = 0;
           valid = scalar(attribute(data, length, NL80211_ATTR_IFTYPE), type) && type == NL80211_IFTYPE_STATION;
         } else if (rows) valid = bss(data, length, *rows);
+        else if (signal &&
+                 reinterpret_cast<const genlmsghdr *>(NLMSG_DATA(header))->cmd == NL80211_CMD_NEW_STATION) {
+          int8_t dbm;
+          if (scalar(nested(attribute(data, length, NL80211_ATTR_STA_INFO),
+                            NL80211_STA_INFO_SIGNAL), dbm) && dbm > *signal)
+            *signal = dbm;
+        }
         if (!valid) { errno = EPROTO; return false; }
         received_data = true;
         if (!dump && received_ack) return true;
@@ -248,6 +258,8 @@ class Radio {
     }
   }
 public:
+  explicit Radio(unsigned timeout = 3000) : timeout_(timeout) {}
+
   /** @brief Close both worker-owned sockets. */
   ~Radio() { if (control_ >= 0) close(control_); if (events_ >= 0) close(events_); }
   /** @brief Discover the family and verify a live managed station.
@@ -264,6 +276,12 @@ public:
     events_ = socket_open();
     return events_ >= 0 && !setsockopt(events_, SOL_NETLINK, NETLINK_ADD_MEMBERSHIP, &scan_group_, sizeof(scan_group_)) &&
         !setsockopt(events_, SOL_NETLINK, NETLINK_ADD_MEMBERSHIP, &mlme_group_, sizeof(mlme_group_));
+  }
+  int signal() {
+    int dbm = unknown_signal_dbm;
+    Query query(family_, NL80211_CMD_GET_STATION, NLM_F_DUMP, ++sequence_);
+    query.add(NL80211_ATTR_IFINDEX, &index_, sizeof(index_));
+    return exchange(query, nullptr, &dbm) ? dbm : unknown_signal_dbm;
   }
   /** @brief Issue an interface-scoped query.
    * @param cmd Command ID. @param request Optional connection fields. @param rows Optional BSS output.
@@ -361,10 +379,16 @@ bool enable(const char *name) {
 /** @copydoc wireless_interface */
 bool wireless_interface(const char *name) { Radio radio; return radio.open(name, false); }
 
+/** @copydoc wireless_signal */
+int wireless_signal(const char *name) {
+  Radio radio(300);
+  return radio.open(name, false) ? radio.signal() : unknown_signal_dbm;
+}
+
 /** @copydoc wireless_run */
 int wireless_run(const Request &request) {
   Radio radio;
-  if (!radio.open(request.a.c_str(), true)) goto failed;
+  if (!radio.open(request.a.c_str(), request.op != Op::WifiStatus)) goto failed;
   if (request.op == Op::WifiScan || request.op == Op::WifiConnect) {
     if (!enable(request.a.c_str())) goto failed;
   }

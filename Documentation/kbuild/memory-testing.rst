@@ -45,7 +45,7 @@ QEMU 编排
 =========
 
 ``tools/test_memory_qemu.py`` 消费已有标准磁盘、内核 payload/ESP cohort、所选
-``kernel.sys`` 以及由 glibc 工具链编译好的 lifecycle、pressure 和 OOM 可执行文件。
+``rntImage`` 以及由 glibc 工具链编译好的 lifecycle、pressure 和 OOM 可执行文件。
 它在新输出目录内制作私有磁盘并逐项读回载荷；不改写源盘，不编译、不下载、不修改
 用户磁盘。每次准备生成随机 nonce。来宾 workload 由调用方提供，它应使用
 ``MEMORY_QA_NONCE`` 生成自己的文件名，检查每个命令的返回值并在完成或错误时处理
@@ -62,7 +62,7 @@ QEMU 编排
    TMPDIR="$PWD/out/tmp" PYTHONDONTWRITEBYTECODE=1 \
    python3 tools/test_memory_qemu.py \
        --source "$SOURCE_IMAGE" --source-sha256 "$SOURCE_SHA256" \
-       --kernel "$KERNEL_SYS" --root-payload "$ROOT_PAYLOAD" \
+       --kernel "$KERNEL_IMAGE" --root-payload "$ROOT_PAYLOAD" \
        --boot-payload "$ESP_PAYLOAD" --lifecycle "$LIFECYCLE_BIN" \
        --pressure "$PRESSURE_BIN" --oom "$OOM_BIN" --workload "$GUEST_SCRIPT" \
        --output "$NEW_OUTPUT_DIR" --qmp-dir "$NON_TMPFS_DATA_DIR" \

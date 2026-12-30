@@ -12,6 +12,8 @@ import subprocess
 import time
 import uuid
 
+from kernel_log import BOOT_COMPLETE, PID_ONE, component
+from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import (Probe, install_gui, install_tty,
                                         USER_PASSWORD, ROOT_PASSWORD, login_tty)
 from test_vt_qemu import wait_text
@@ -40,10 +42,10 @@ def boot_evidence(text, firmware, release=None, *, cpus=None):
     """Require this firmware's kernel completion and actual PID 1 handoff."""
     expected = "UEFI" if firmware == "uefi" else "legacy"
     online = cpus is None or re.search(
-        r"\[reliefnt\] boot complete:[^\r\n]*\bonline_cpus=" + str(cpus) + "/" + str(cpus) + r"(?:\s|$)", text)
-    return bool(online) and (release is None or "version=" + release + " " in text) and all(marker in text for marker in (
-        f"[boot] firmware={expected}", "[reliefnt] boot complete:",
-        "[reliefnt] PID 1 path="))
+        BOOT_COMPLETE.pattern + rf"[^\r\n]*\bonline_cpus={cpus}/{cpus}(?:\s|$)", text)
+    return (bool(online) and (release is None or "version=" + release + " " in text)
+            and bool(re.search(component("boot") + f"firmware={expected}", text))
+            and bool(BOOT_COMPLETE.search(text)) and bool(PID_ONE.search(text)))
 
 
 def wait_for(serial, process, predicate, description, timeout):
@@ -210,7 +212,6 @@ def wait_installer_language(probe, serial, process, timeout):
         time.sleep(.5)
     raise AssertionError("Installer language page did not appear")
 
-
 def boot_matrix(args, output):
     """Reach the kernel and corresponding user environment on each same media."""
     results = []
@@ -223,6 +224,8 @@ def boot_matrix(args, output):
                 with boot(output / name, firmware,
                           disk=copy_disk(disk, output / f"{name}.raw") if medium == "disk" else None,
                           iso=args.images / f"reliefos-{medium}.iso" if medium != "disk" else None) as (probe, serial, process):
+                    if medium == "disk":
+                        select_serial_diagnostics(probe, serial, process, args.timeout)
                     wait_for(serial, process, lambda text: boot_evidence(text, firmware, args.expected_release, cpus=2),
                              f"{name} kernel/PID1", args.timeout)
                     if medium == "installer":
@@ -358,6 +361,7 @@ def install_matrix(args, output):
                 boot_disk = copy_disk(disk, output / f"{name}-{target}.raw")
                 with boot(output / f"{name}-{target}", target, disk=boot_disk) as (probe, serial, process):
                     if expected:
+                        select_serial_diagnostics(probe, serial, process, args.timeout)
                         wait_for(serial, process, lambda text: boot_evidence(text, target, args.expected_release, cpus=2),
                                  f"installed {name}/{target}", args.timeout)
                         if frontend == "gui":
@@ -372,7 +376,7 @@ def install_matrix(args, output):
                                 login_tty(probe, serial, process, True, skip_xorg=True)
                     else:
                         try:
-                            wait_for(serial, process, lambda text: "[reliefnt] boot complete:" in text,
+                            wait_for(serial, process, BOOT_COMPLETE.search,
                                      "expected absent loader", args.negative_timeout)
                         except AssertionError as error:
                             if not str(error).startswith("Timed out"):
@@ -396,6 +400,9 @@ def self_test():
     """Prove banners, missing completion and wrong firmware cannot pass."""
     complete = "[boot] firmware=legacy\n[reliefnt] boot complete:\n[reliefnt] PID 1 path=/init\n"
     assert boot_evidence(complete, "bios")
+    printk = complete.replace("[boot] ", "[    0.000000] boot: ").replace(
+        "[reliefnt] ", "[    0.894173] reliefnt: ")
+    assert boot_evidence(printk, "bios")
     assert not boot_evidence(complete, "uefi")
     assert not boot_evidence(complete.replace("[reliefnt] boot complete:", ""), "bios")
     assert not boot_evidence("GNU GRUB 2.12\n", "bios")

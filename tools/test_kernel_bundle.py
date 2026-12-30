@@ -417,7 +417,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         self.check(False)
 
     def test_symlink_and_nonregular_members_refused_without_blocking(self):
-        kernel = self.payload / self.prefix / "kernel.sys"
+        kernel = self.payload / self.prefix / "rntImage"
         original = kernel.read_bytes()
         kernel.unlink()
         os.mkfifo(kernel)
@@ -570,7 +570,7 @@ if [[ ${TEST_ONLY_EXISTING-} && $2 != 0 ]]; then exit 1; fi
         # Confirmation holds the publication lock throughout validation. Each
         # ESP payload is read once, including the retained fallback version.
         for version in (esp / "reliefos/versions" / fixtures.RELEASE).iterdir():
-            for filename in ("kernel.sys", "initramfs.cpio"):
+            for filename in ("rntImage", "initramfs.cpio"):
                 self.assertEqual(opened.count(f"<{version / filename}>"), 1, opened)
         self.assertEqual(status(), "PROTOCOL=1 LATEST=B/2/1/0 CONFIRMED=B/2")
         self.assertEqual(subprocess.run(command, capture_output=True).returncode, 0)

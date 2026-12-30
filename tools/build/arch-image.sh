@@ -33,7 +33,7 @@ epoch=${epoch#"${epoch%%[!0]*}"}
 epoch=${epoch:-0}
 docker run --rm --pull=never --platform=linux/amd64 --read-only --network none \
     --cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER \
-    --cap-add=FSETID --cap-add=SETFCAP --security-opt=no-new-privileges \
+    --cap-add=FSETID --cap-add=SETFCAP --cap-add=SYS_CHROOT --security-opt=no-new-privileges \
     --tmpfs /tmp:rw,nosuid,nodev,mode=1777 --env HOME=/tmp \
     --env "SOURCE_DATE_EPOCH=$epoch" --env "RELIEFOS_IMAGE_INSTANCE=${RELIEFOS_IMAGE_INSTANCE:-reliefos}" \
     --env "IMAGE_MIN_MIB=${IMAGE_MIN_MIB:-0}" \

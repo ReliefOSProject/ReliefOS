@@ -24,6 +24,7 @@ class InstallerMediaTests(unittest.TestCase):
                     source = source.replace("/usr/bin/" + executable, str(work / executable))
                 entry = work / "session"
                 entry.write_text(source)
+                entry.chmod(0o755)
                 background = """#!/bin/bash
 set -eu
 name=${0##*/}
@@ -56,6 +57,7 @@ exit 98
                                         capture_output=True, timeout=10, env={
                                             **os.environ, "INSTALLER_SESSION_STATE": str(work),
                                             "INSTALLER_SESSION_STATUS": str(installer_status),
+                                            "DBUS_SESSION_BUS_ADDRESS": "",
                                         })
                 self.assertEqual(result.returncode, installer_status, result.stderr)
                 self.assertCountEqual((work / "stopped").read_text().splitlines(),
@@ -165,6 +167,7 @@ exit 98
             "fi\n"
             "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then exit 0; fi\n"
             "printf '[usb] xHCI root_port=1 attach error=-110 stage=address\\n'\n"
+            "printf '[    2.543210] xhci_hcd: port reset failed rc=-110\\n'\n"
             "if [[ $INSTALLER_TEST_FAULT == helper-noise ]]; then\n"
             "  for ((i=0; i<80; ++i)); do\n"
             "    printf '[reliefnt] exec pid=%s path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n' \"$i\"\n"
@@ -178,8 +181,8 @@ exit 98
             "#!/bin/bash\n"
             "[[ $* == '-k -b --no-pager --quiet -o cat' ]] || exit 2\n"
             "if [[ $INSTALLER_TEST_FAULT == journal-history ]]; then\n"
-            "  printf '[usb] storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
-            "  printf '[reliefnt] exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
+            "  printf 'usb: storage cache-query lun=0 sense=6 page=3f rc=-71 bytes=68\\n'\n"
+            "  printf 'reliefnt: exec pid=500 path=/usr/libexec/reliefos/ventoy-media pty=0 committed\\n'\n"
             "elif [[ $INSTALLER_TEST_FAULT == diagnostics ]]; then\n"
             "  exit 1\n"
             "fi\n"
@@ -283,6 +286,7 @@ exit 98
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Block devices", result.stdout)
             self.assertIn("[usb] xHCI", result.stdout)
+            self.assertIn("xhci_hcd: port reset failed", result.stdout)
             self.assertFalse((work / "mount.log").exists())
 
     def test_diagnostic_command_reports_unavailable_tools(self):
@@ -330,13 +334,13 @@ exit 98
 
     def test_root_shell_boot_entry_uses_an_available_vt(self):
         config = (ROOT / "boot/grub/arch-installer.cfg").read_text()
-        self.assertIn('console=tty1 console=ttyS0 "$@"', config)
+        self.assertIn('console=tty1 "$@"', config)
         entry = config.split('menuentry "Install ReliefOS (diagnostics and root shell)"', 1)[1]
         command = next(line.strip() for line in entry.splitlines()
                        if line.strip().startswith("reliefos_live_installer "))
         arguments = shlex.split(command)[1:]
         self.assertEqual(arguments, [
-            "reliefos.installer=tty", "plymouth.enable=0", "systemd.show_status=yes",
+            "console=ttyS0", "reliefos.installer=tty", "plymouth.enable=0", "systemd.show_status=yes",
             "systemd.debug_shell=/dev/tty2",
             "systemd.mask=getty@tty2.service",
         ])
@@ -426,9 +430,10 @@ exit 98
             )
             installer.chmod(0o755)
             session = work / "installer-session"
-            session.write_text(SESSION.read_text().replace(
-                "/usr/bin/icewm-session &", "sleep 30 &"
-            ).replace("/usr/bin/installer --graphical", shlex.quote(str(installer))))
+            source = SESSION.read_text()
+            source = source.replace("/usr/bin/icewm-session &", "sleep 30 &")
+            source = source.replace("/usr/bin/installer --graphical", shlex.quote(str(installer)))
+            session.write_text(source)
             session.chmod(0o755)
             environment = dict(os.environ)
             environment.pop("DBUS_SESSION_BUS_ADDRESS", None)
@@ -474,11 +479,27 @@ systemctl() {
             if line.strip().startswith("reliefos_live_installer ")
         ]
         self.assertIn("splash", graphical)
-        self.assertIn("plymouth.graphical", graphical)
+        self.assertIn("plymouth.use-simpledrm=1", graphical)
+        self.assertNotIn("console=ttyS0", graphical)
         self.assertNotIn("plymouth.enable=0", graphical)
         for arguments in (console, diagnostic):
             self.assertIn("plymouth.enable=0", arguments)
             self.assertNotIn("splash", arguments)
+
+    def test_live_root_leaves_handoff_to_systemd(self):
+        staging = (ROOT / "tools/build/arch-live-initramfs.sh").read_text()
+        self.assertIn("/usr/bin/dracut", staging)
+        self.assertIn("systemd-initrd dracut-systemd simpledrm plymouth reliefos-live", staging)
+        self.assertIn("usr/lib/plymouth/renderers/drm.so", staging)
+        module = ROOT / "system/installer/90reliefos-live"
+        unit = (module / "reliefos-live-root.service").read_text()
+        self.assertIn("Requires=sysroot.mount", unit)
+        self.assertIn("Before=initrd-root-fs.target", unit)
+        self.assertIn("add-requires initrd-root-fs.target reliefos-live-root.service",
+                      (module / "module-setup.sh").read_text())
+        for script in (module / "live-root", SESSION, ROOT / "system/xorg/xorg-tty-wrapper"):
+            self.assertNotIn("switch_root ", script.read_text())
+            self.assertNotIn("plymouth ", script.read_text())
 
     def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -490,17 +511,11 @@ systemctl() {
             theme = root / "usr/share/plymouth/themes/reliefos"
             self.assertEqual((theme / "logo.png").read_bytes(), (ROOT / "logo.png").read_bytes())
             self.assertIn("ModuleName=script", (theme / "reliefos.plymouth").read_text())
-            units = root / "usr/lib/systemd/system"
-            for unit, mode in (("start", "boot"), ("halt", "shutdown"),
-                               ("poweroff", "shutdown"), ("kexec", "shutdown"),
-                               ("reboot", "reboot")):
-                config = (units / f"plymouth-{unit}.service.d/50-reliefos.conf").read_text()
-                self.assertIn("ConditionKernelCommandLine=plymouth.graphical", config)
-                self.assertIn(f"--mode={mode}", config)
-                self.assertIn("--no-boot-log", config)
-                self.assertNotIn("@MODE@", config)
-                if unit == "start":
-                    self.assertIn("--subsystem-match=graphics --subsystem-match=drm --settle", config)
+            self.assertEqual((theme / "progress.png").read_bytes(),
+                             (ROOT / "system/plymouth/progress.png").read_bytes())
+            self.assertIn("Plymouth.SetBootProgressFunction", (theme / "reliefos.script").read_text())
+            self.assertFalse((root / "usr/lib/systemd/system").exists())
+            self.assertFalse((root / "usr/lib/reliefos/plymouth-start").exists())
 
     def test_default_iso_build_includes_root_shell_requirements(self):
         build = (ROOT / "tools/build/arch-installer-build.sh").read_text()
@@ -510,10 +525,105 @@ systemctl() {
         self.assertIn('"$root/etc/systemd/system/debug-shell.service.d/terminal.conf"', build)
         self.assertIn("[Service]\nEnvironment=TERM=xterm\n", build)
 
+    def test_live_startup_stages_time_zones_and_leaves_target_initramfs_on_media(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            root = work / "root"
+            startup = work / "startup"
+            relative = Path("usr/lib/reliefos")
+            (root / relative / "installer-initramfs").mkdir(parents=True)
+            (root / relative / "installer-initramfs/initramfs.cpio").write_bytes(b"target archive")
+            (root / relative / "xorg-tty-wrapper").write_text("wrapper\n")
+            timezone = Path("usr/share/zoneinfo/Etc/UTC")
+            (root / timezone).parent.mkdir(parents=True)
+            (root / timezone).write_bytes(b"TZif fixture")
+            commands = work / "commands"
+            commands.mkdir()
+            mock_chroot = commands / "chroot"
+            mock_chroot.write_text("#!/bin/sh\nexit 0\n")
+            mock_chroot.chmod(0o755)
+            subprocess.run(
+                ["bash", str(ROOT / "tools/build/arch-live-startup.sh"), str(root), str(startup)],
+                env={**os.environ, "PATH": f"{commands}:{os.environ['PATH']}", "SOURCE_DATE_EPOCH": "1"},
+                check=True,
+            )
+            cache = startup / relative / "installer-initramfs"
+            self.assertEqual(cache.readlink(), Path("/run/reliefoslive") / relative / cache.name)
+            self.assertEqual((startup / relative / "xorg-tty-wrapper").read_text(), "wrapper\n")
+            self.assertFalse((startup / timezone).is_symlink())
+            self.assertEqual((startup / timezone).read_bytes(), b"TZif fixture")
+
+    def test_installer_font_cache_uses_final_font_directory_timestamps(self):
+        build = (ROOT / "tools/build/arch-installer-build.sh").read_text()
+        timestamps = build.index('find "$root/usr/share/fonts" -exec touch -h -d "@$epoch" {} +')
+        cache = build.index('chroot "$root" /usr/bin/fc-cache --force --system-only')
+        startup = build.index('bash "$source_root/tools/build/arch-live-startup.sh"')
+        archive = build.index('tar --sort=name --mtime="@$epoch"')
+        self.assertLess(timestamps, cache)
+        self.assertLess(cache, startup)
+        self.assertLess(startup, archive)
+
+    def test_live_payload_requires_matching_identity_and_both_runtime_archives(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            expected = work / "expected"
+            medium = work / "media"
+            (medium / "install").mkdir(parents=True)
+            function = SESSION.read_text().split("valid_live_payload() {", 1)[1].split(
+                "\n}\n", 1)[0]
+            function = "valid_live_payload() {" + function.replace(
+                "/etc/reliefos/live-image", str(expected)) + "\n}\n"
+
+            def valid():
+                return subprocess.run(["bash", "-eu", "-c", function +
+                                       'valid_live_payload "$1"', "fixture", str(medium)],
+                                      capture_output=True).returncode == 0
+
+            self.assertTrue(valid())
+            expected.write_text("image-a\n")
+            self.assertFalse(valid())
+            (medium / "install/root.sfs").write_bytes(b"squashfs fixture")
+            self.assertFalse(valid())
+            (medium / "install/live.id").write_text("image-b\n")
+            self.assertFalse(valid())
+            (medium / "install/live.tzst").write_bytes(b"startup fixture")
+            self.assertFalse(valid())
+            (medium / "install/live.id").write_text("image-a\n")
+            self.assertTrue(valid())
+            (medium / "install/live.tzst").write_bytes(b"")
+            self.assertFalse(valid())
+            (medium / "install/live.tzst").write_bytes(b"startup fixture")
+            (medium / "install/root.sfs").write_bytes(b"")
+            self.assertFalse(valid())
+
+    def test_live_medium_cleanup_waits_for_runtime_unmount(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work = Path(directory)
+            for name, content in {
+                "mountpoint": '#!/bin/bash\nexit "$LIVE_TEST_MOUNTED"\n',
+                "umount": '#!/bin/bash\nprintf "%s\\n" "$*" > "$LIVE_TEST_LOG"\n',
+            }.items():
+                command = work / name
+                command.write_text(content)
+                command.chmod(0o755)
+            log = work / "unmount.log"
+            for mounted in (0, 1):
+                with self.subTest(mounted=mounted):
+                    log.unlink(missing_ok=True)
+                    result = subprocess.run(["bash", str(SESSION), "--unmount-media"],
+                                            env={**os.environ, "PATH": f"{work}:{os.environ['PATH']}",
+                                                 "LIVE_TEST_MOUNTED": str(mounted),
+                                                 "LIVE_TEST_LOG": str(log)},
+                                            capture_output=True, text=True, timeout=5)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(log.exists(), bool(mounted))
+                    if mounted:
+                        self.assertEqual(log.read_text(), "-q -- /run/reliefosmedia\n")
+
     def test_service_suppresses_unmounted_cleanup_noise(self):
         service = (ROOT / "system/installer/reliefos-installer.service").read_text()
         self.assertIn(
-            "ExecStopPost=-/usr/bin/umount -q -- /run/reliefosmedia",
+            "ExecStopPost=-/usr/libexec/reliefos/installer-session --unmount-media",
             service,
         )
 
