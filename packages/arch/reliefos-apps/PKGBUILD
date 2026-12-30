@@ -253,7 +253,7 @@ package_reliefos-reliefremote() {
     pkgdesc='Browser access to the local X11 desktop'
     license=('Apache-2.0' 'MPL-2.0' 'LGPL-3.0-or-later' 'BSD-2-Clause' 'BSD-3-Clause'
              'OFL-1.1' 'CC-BY-SA-3.0' 'MIT')
-    depends=('python' 'python-gobject' 'gtk3' 'iproute2' 'openssl' 'tigervnc')
+    depends=('glibc' 'python' 'python-gobject' 'gtk3' 'iproute2' 'openssl' 'tigervnc')
     local source="$RELIEFOS_SOURCE_ROOT/userland/apps/reliefremote"
     local dest="$pkgdir/usr/lib/reliefos/remote" licenses="$pkgdir/usr/share/licenses/$pkgname"
     local locale

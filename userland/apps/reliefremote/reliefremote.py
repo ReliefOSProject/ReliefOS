@@ -29,6 +29,7 @@ class Window(Gtk.Window):
         self.starting = False
         self.closing = False
         self.set_default_size(530, -1)
+        self.set_resizable(False)
         self.set_border_width(22)
 
         content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -50,6 +51,7 @@ class Window(Gtk.Window):
         self.status = self.label("")
         content.pack_start(self.status, False, False, 0)
         self.details = Gtk.Grid(column_spacing=12, row_spacing=8, hexpand=True)
+        self.details.set_no_show_all(True)
         self.values = []
         for index, key in enumerate((_("Browser address"), _("Username"), _("Session password"),
                                      _("Certificate SHA-256"))):
@@ -95,7 +97,7 @@ class Window(Gtk.Window):
         label.set_line_wrap(True)
         return label
 
-    def load_networks(self, *_):
+    def load_networks(self, *_args):
         old = self.networks.get_active_id()
         self.networks.remove_all()
         if not self.allowed:
@@ -115,7 +117,7 @@ class Window(Gtk.Window):
         self.status.set_text(_("Sharing is off.") if options else _("No active IPv4 network."))
         self.details.hide()
 
-    def toggle_sharing(self, *_):
+    def toggle_sharing(self, *_args):
         if self.session:
             self.stop_sharing()
             return
@@ -149,6 +151,7 @@ class Window(Gtk.Window):
         for widget, value in zip(self.values, (session.url, "relief", session.password,
                                               session.fingerprint)):
             widget.set_text(value)
+        self.details.set_no_show_all(False)
         self.details.show_all()
         self.status.set_text(_("Sharing is active."))
         self.toggle.set_label(_("Stop sharing"))
@@ -162,6 +165,7 @@ class Window(Gtk.Window):
             widget.set_text("")
         self.values[2].set_visibility(False)
         self.details.hide()
+        self.details.set_no_show_all(True)
         self.networks.set_sensitive(True)
         self.refresh.set_sensitive(True)
         self.toggle.set_label(_("Start sharing"))
