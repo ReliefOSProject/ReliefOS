@@ -48,7 +48,7 @@ public:
         window_.callback([](Fl_Widget *, void *) {});
         window_.show();
         // Process the initial expose before synchronous application setup.
-        Fl::check();
+        window_.wait_for_expose();
         Fl::flush();
     }
 
