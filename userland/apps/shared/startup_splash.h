@@ -39,6 +39,12 @@ public:
         activity_.label(T("Starting application…"));
         activity_.labelsize(15);
         activity_.align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE);
+        if (icon_.fail()) {
+            title_.resize(16, 40, width - 32, 46);
+            activity_.resize(16, 86, width - 32, 30);
+            title_.align(FL_ALIGN_CENTER | FL_ALIGN_INSIDE);
+            activity_.align(FL_ALIGN_CENTER | FL_ALIGN_INSIDE);
+        }
         stripe_.box(FL_FLAT_BOX);
         stripe_.color(accent);
         int x, y, w, h, pointer_x, pointer_y;
