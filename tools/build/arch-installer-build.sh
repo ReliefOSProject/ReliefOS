@@ -89,10 +89,13 @@ install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root
 test -x "$root/usr/lib/systemd/system-generators/systemd-debug-generator"
 test -r "$root/usr/lib/systemd/system/debug-shell.service"
 test -x "$root/bin/bash"
+test -x "$root/bin/zsh"
 install -d "$root/etc/systemd/system/debug-shell.service.d"
 cat > "$root/etc/systemd/system/debug-shell.service.d/terminal.conf" <<'EOF'
 [Service]
 Environment=TERM=xterm
+ExecStart=
+ExecStart=/usr/bin/zsh -l
 EOF
 # systemd can select a console getty in addition to the VT-specific one.
 # The installer session is the sole owner of the live console.
