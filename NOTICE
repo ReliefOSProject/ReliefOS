@@ -77,7 +77,10 @@ The headers_install export includes Linux 6.12 linux/dma-buf.h
 from ReliefNT. The Linux 6.12 drm/drm_fourcc.h header retains Intel Corporation's
 2011 copyright and MIT-style permission notice. See kernel/reliefnt/NOTICE for
 the upstream revisions and the BSD, MIT and GPL-1.0-or-later WITH Linux-syscall-note
-terms. The libreliefos package installs ReliefNT's LICENSE and NOTICE under
+terms. The Linux 6.12 netlink.h and genetlink.h headers retain GPL-2.0 WITH
+Linux-syscall-note. The wireless nl80211.h header includes its original permissive
+license and copyright notices. The libreliefos package installs ReliefNT's
+LICENSE, NOTICE, THIRD-PARTY.txt, GPLv2, LGPLv2 and Linux-syscall-note under
 /usr/share/licenses/libreliefos/reliefnt/. Arch's linux-api-headers package
 provides the system DRM headers.
 

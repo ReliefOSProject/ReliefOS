@@ -17,4 +17,6 @@ package() {
     }
     install -d "$pkgdir/usr/lib/reliefos/kernel"
     printf '%s\n' "$release" > "$pkgdir/usr/lib/reliefos/kernel/current-release"
+    local notices=${RELIEFOS_KERNEL_STAGE:?build via make arch-build}/usr/lib/modules/$release/LICENSES
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$notices/LICENSE" "$notices/NOTICE"
 }
