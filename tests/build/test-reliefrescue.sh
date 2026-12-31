@@ -46,6 +46,8 @@ package_reliefos-reliefrescue
 test -x "$pkgdir/usr/bin/reliefrescue"
 test -s "$pkgdir/usr/share/applications/reliefrescue.desktop"
 test -s "$pkgdir/usr/share/polkit-1/actions/org.reliefos.rescue.policy"
+cmp "$src/resources/licenses/fltk-tigervnc/LICENSE" \
+    "$pkgdir/usr/share/licenses/$pkgname/TigerVNC-theme-LICENSE"
 for language in zh_CN ja_JP; do test -s "$pkgdir/usr/share/locale/$language/LC_MESSAGES/reliefrescue.mo"; done
 for size in 16 32 48 64 128 256; do test -s "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/reliefos-reliefrescue.png"; done
 for profile in installer icewm xfce console; do

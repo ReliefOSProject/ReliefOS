@@ -12,6 +12,7 @@
 #include <reliefos/layout.h>
 #include "fltk_icons.h"
 #include "fltk_clipboard.h"
+#include "fltk_tigervnc_theme.h"
 
 #ifndef T
 #define T(text) gettext(text)
@@ -67,8 +68,17 @@ inline void init(const char *app)
     Fl::set_font(FL_TIMES_BOLD_ITALIC, bold_italic);
     fl_message_font(FL_HELVETICA, 15);
     translate_dialogs();
-    Fl::scheme("gtk+");
+    apply_tigervnc_theme();
     app_icons(app);
+}
+
+inline void show(Fl_Window &window, int argc, char **argv)
+{
+    // FLTK applies X resources and reloads its scheme in this overload.
+    // Restore our drawing functions before the event loop paints widgets.
+    window.show(argc, argv);
+    apply_tigervnc_theme();
+    window.redraw();
 }
 
 inline void style(Fl_Widget *widget)

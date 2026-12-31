@@ -941,7 +941,7 @@ int main(int argc, char **argv)
     Fl::option(Fl::OPTION_FNFC_USES_GTK, false);
     taskmgr_perf_history_init(&history);
     build_ui();
-    shell->show(argc, argv);
+    reliefos_fltk::show(*shell, argc, argv);
     refresh_performance();
     refresh_tasks();
     refresh_startup();

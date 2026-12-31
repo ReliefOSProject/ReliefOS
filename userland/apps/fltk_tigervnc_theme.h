@@ -29,6 +29,7 @@
 // https://github.com/TigerVNC/tigervnc/blob/v1.16.2/vncviewer/fltk/theme.cxx
 
 #include <FL/Fl.H>
+#include <FL/Fl_Tooltip.H>
 #include <FL/fl_draw.H>
 #include <algorithm>
 
@@ -142,6 +143,7 @@ inline void draw_round_raised_box(int x, int y, int width, int height, Fl_Color 
     if (width <= 0 || height <= 0)
         return;
 
+    fl_push_clip(x, y, width, height);
     Fl::set_box_color(color);
     fl_pie(x, y, width, height, 0, 360);
     Fl::set_box_color(light_border(color));
@@ -150,6 +152,7 @@ inline void draw_round_raised_box(int x, int y, int width, int height, Fl_Color 
     fl_arc(x, y, width, height, 180, 360);
     Fl::set_box_color(fl_color_average(light_border(color), dark_border(color), 0.5f));
     fl_arc(x, y, width, height, 225, 315);
+    fl_pop_clip();
 }
 
 inline void draw_round_recessed_box(int x, int y, int width, int height, Fl_Color color)
@@ -157,6 +160,7 @@ inline void draw_round_recessed_box(int x, int y, int width, int height, Fl_Colo
     if (width <= 0 || height <= 0)
         return;
 
+    fl_push_clip(x, y, width, height);
     Fl::set_box_color(color);
     fl_pie(x, y, width, height, 0, 360);
     Fl::set_box_color(fl_color_average(light_border(color), dark_border(color), 0.5f));
@@ -165,12 +169,72 @@ inline void draw_round_recessed_box(int x, int y, int width, int height, Fl_Colo
     fl_arc(x, y, width, height, 45, 135);
     Fl::set_box_color(light_border(color));
     fl_arc(x, y, width, height, 180, 360);
+    fl_pop_clip();
+}
+
+inline void draw_border_frame(int x, int y, int width, int height, Fl_Color color)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    Fl::set_box_color(dark_border(color));
+    fl_rect(x, y, width, height);
+}
+
+inline void draw_border_box(int x, int y, int width, int height, Fl_Color color)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    Fl::set_box_color(color);
+    fl_rectf(x, y, width, height);
+    draw_border_frame(x, y, width, height, color);
+}
+
+inline void draw_oval_frame(int x, int y, int width, int height, Fl_Color color)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    fl_push_clip(x, y, width, height);
+    Fl::set_box_color(dark_border(color));
+    fl_arc(x, y, width, height, 0, 360);
+    fl_pop_clip();
+}
+
+inline void draw_oval_fill(int x, int y, int width, int height, Fl_Color color)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    fl_push_clip(x, y, width, height);
+    Fl::set_box_color(color);
+    fl_pie(x, y, width, height, 0, 360);
+    fl_pop_clip();
+}
+
+inline void draw_oval_box(int x, int y, int width, int height, Fl_Color color)
+{
+    draw_oval_fill(x, y, width, height, color);
+    draw_oval_frame(x, y, width, height, color);
+}
+
+inline void draw_diamond_box(int x, int y, int width, int height, Fl_Color color)
+{
+    if (width <= 0 || height <= 0)
+        return;
+    fl_push_clip(x, y, width, height);
+    const int middle_x = x + (width - 1) / 2;
+    const int middle_y = y + (height - 1) / 2;
+    const int right = x + width - 1;
+    const int bottom = y + height - 1;
+    Fl::set_box_color(color);
+    fl_polygon(middle_x, y, right, middle_y, middle_x, bottom, x, middle_y);
+    Fl::set_box_color(dark_border(color));
+    fl_loop(middle_x, y, right, middle_y, middle_x, bottom, x, middle_y);
+    fl_pop_clip();
 }
 
 } // namespace tigervnc_theme_detail
 
-// Call after reliefos_fltk::init() and before creating widgets on the UI thread.
-// Use Fl_Window::show(). The overload that takes argv reloads the FLTK scheme.
+// Installed by reliefos_fltk::init() before constructing widgets on the UI thread.
+// For command-line X resources, use reliefos_fltk::show(window, argc, argv).
 inline void apply_tigervnc_theme()
 {
     using namespace tigervnc_theme_detail;
@@ -178,7 +242,12 @@ inline void apply_tigervnc_theme()
     FL_NORMAL_SIZE = 13;
     Fl::foreground(46, 52, 54);
     Fl::background(246, 245, 244);
+    Fl::background2(255, 255, 255);
     Fl::set_color(FL_SELECTION_COLOR, 53, 132, 228);
+    Fl_Tooltip::color(fl_rgb_color(46, 52, 54));
+    Fl_Tooltip::textcolor(FL_WHITE);
+    Fl_Tooltip::font(FL_HELVETICA);
+    Fl_Tooltip::size(13);
 
     const Fl_Color button_color = fl_color_average(FL_WHITE, FL_BACKGROUND_COLOR, 0.5f);
     Fl::set_color(FL_LIGHT3, light_border(button_color));
@@ -196,6 +265,60 @@ inline void apply_tigervnc_theme()
     Fl::set_boxtype(FL_THIN_DOWN_BOX, draw_recessed_box, 2, 2, 4, 4);
     Fl::set_boxtype(FL_ROUND_UP_BOX, draw_round_raised_box, 2, 2, 4, 4);
     Fl::set_boxtype(FL_ROUND_DOWN_BOX, draw_round_recessed_box, 2, 2, 4, 4);
+
+    // FLTK uses these IDs for group panels, menu popups, tabs, tables,
+    // file choosers, progress bars and tooltips as well as ordinary buttons.
+    Fl::set_boxtype(FL_BORDER_BOX, draw_border_box, 1, 1, 2, 2);
+    Fl::set_boxtype(FL_BORDER_FRAME, draw_border_frame, 1, 1, 2, 2);
+    Fl::set_boxtype(FL_ENGRAVED_BOX, draw_recessed_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_EMBOSSED_BOX, draw_thin_raised_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_ENGRAVED_FRAME, draw_recessed_frame, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_EMBOSSED_FRAME, draw_raised_frame, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_SHADOW_BOX, draw_border_box, 1, 1, 2, 2);
+    Fl::set_boxtype(FL_SHADOW_FRAME, draw_border_frame, 1, 1, 2, 2);
+    Fl::set_boxtype(FL_ROUNDED_BOX, draw_recessed_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_ROUNDED_FRAME, draw_recessed_frame, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_RFLAT_BOX, draw_rounded_fill, 0, 0, 0, 0);
+    Fl::set_boxtype(FL_RSHADOW_BOX, draw_recessed_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_DIAMOND_UP_BOX, draw_diamond_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_DIAMOND_DOWN_BOX, draw_diamond_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_OVAL_BOX, draw_oval_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_OSHADOW_BOX, draw_oval_box, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_OVAL_FRAME, draw_oval_frame, 2, 2, 4, 4);
+    Fl::set_boxtype(FL_OFLAT_BOX, draw_oval_fill, 0, 0, 0, 0);
+
+    // Some built-in widgets use scheme-specific IDs directly, particularly
+    // slider thumbs and scrollbars. Initialize the lazy box families first.
+    const Fl_Boxtype raised[] = {
+        FL_GTK_UP_BOX, FL_GTK_THIN_UP_BOX, FL_PLASTIC_UP_BOX, FL_PLASTIC_THIN_UP_BOX,
+        FL_GLEAM_UP_BOX, FL_GLEAM_THIN_UP_BOX, FL_OXY_UP_BOX, FL_OXY_THIN_UP_BOX,
+        FL_OXY_BUTTON_UP_BOX
+    };
+    const Fl_Boxtype recessed[] = {
+        FL_GTK_DOWN_BOX, FL_GTK_THIN_DOWN_BOX, FL_PLASTIC_DOWN_BOX, FL_PLASTIC_THIN_DOWN_BOX,
+        FL_GLEAM_DOWN_BOX, FL_GLEAM_THIN_DOWN_BOX, FL_OXY_DOWN_BOX, FL_OXY_THIN_DOWN_BOX,
+        FL_OXY_BUTTON_DOWN_BOX
+    };
+    const Fl_Boxtype raised_frames[] = {
+        FL_GTK_UP_FRAME, FL_GTK_THIN_UP_FRAME, FL_PLASTIC_UP_FRAME,
+        FL_GLEAM_UP_FRAME, FL_OXY_UP_FRAME, FL_OXY_THIN_UP_FRAME
+    };
+    const Fl_Boxtype recessed_frames[] = {
+        FL_GTK_DOWN_FRAME, FL_GTK_THIN_DOWN_FRAME, FL_PLASTIC_DOWN_FRAME,
+        FL_GLEAM_DOWN_FRAME, FL_OXY_DOWN_FRAME, FL_OXY_THIN_DOWN_FRAME
+    };
+    const Fl_Boxtype round_raised[] = {
+        FL_GTK_ROUND_UP_BOX, FL_PLASTIC_ROUND_UP_BOX, FL_GLEAM_ROUND_UP_BOX, FL_OXY_ROUND_UP_BOX
+    };
+    const Fl_Boxtype round_recessed[] = {
+        FL_GTK_ROUND_DOWN_BOX, FL_PLASTIC_ROUND_DOWN_BOX, FL_GLEAM_ROUND_DOWN_BOX, FL_OXY_ROUND_DOWN_BOX
+    };
+    for (Fl_Boxtype box : raised) Fl::set_boxtype(box, FL_UP_BOX);
+    for (Fl_Boxtype box : recessed) Fl::set_boxtype(box, FL_DOWN_BOX);
+    for (Fl_Boxtype box : raised_frames) Fl::set_boxtype(box, FL_UP_FRAME);
+    for (Fl_Boxtype box : recessed_frames) Fl::set_boxtype(box, FL_THIN_DOWN_FRAME);
+    for (Fl_Boxtype box : round_raised) Fl::set_boxtype(box, FL_ROUND_UP_BOX);
+    for (Fl_Boxtype box : round_recessed) Fl::set_boxtype(box, FL_ROUND_DOWN_BOX);
 }
 
 } // namespace reliefos_fltk
