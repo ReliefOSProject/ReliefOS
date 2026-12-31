@@ -25,6 +25,7 @@ WEB_ROOT = APP_ROOT / "web"
 class Window(Gtk.Window):
     def __init__(self):
         super().__init__(title="ReliefRemote")
+        self.set_icon_name("reliefos-reliefremote")
         self.session = None
         self.starting = False
         self.closing = False

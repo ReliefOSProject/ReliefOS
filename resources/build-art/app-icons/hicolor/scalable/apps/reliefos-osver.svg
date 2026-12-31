@@ -1,11 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <rect x="9" y="9" width="46" height="46" fill="#343840"/>
-  <rect x="11" y="11" width="42" height="42" fill="#bfc6c8"/>
-  <path d="M11 53V11h42l-3 3H14v36z" fill="#f0f1e9"/>
-  <path d="M11 53l3-3h36V14l3-3v42z" fill="#77858e"/>
-  <ellipse cx="32" cy="32" rx="16" ry="17" fill="#44729d" stroke="#334f6d" stroke-width="2"/>
-  <path d="M19 28l4-7 7-3" fill="none" stroke="#91b5d0" stroke-width="3.2" stroke-linejoin="round"/>
-  <rect x="30" y="23" width="4" height="4" fill="#f9f9f0"/>
-  <path d="M27 31h7v10h4v3H27v-3h3v-7h-3z" fill="#f9f9f0"/>
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#cae8ff"/>
+      <stop offset="1" stop-color="#6ca6cf"/>
+    </linearGradient>
+    <linearGradient id="inner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#429fda"/>
+      <stop offset="1" stop-color="#175d9c"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="25" fill="url(#edge)" stroke="#38648e" stroke-width="2"/>
+  <circle cx="32" cy="32" r="20" fill="url(#inner)" stroke="#17609d" stroke-width="1.6"/>
+  <circle cx="32" cy="22" r="3.2" fill="#ffffff"/>
+  <path d="M27 29h8v14h4v3H26v-3h4V32h-3Z" fill="#ffffff"/>
 </svg>

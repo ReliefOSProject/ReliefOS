@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#719bd5"/>
+      <stop offset="1" stop-color="#416ca5"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9d4fd"/>
+      <stop offset="1" stop-color="#6ca4e0"/>
+    </linearGradient>
+  </defs>
+  <path d="M7 27 28 10a6 6 0 0 1 8 0l21 17v23a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5Z" fill="url(#back)" stroke="#31558c" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="16" y="14" width="32" height="30" rx="3" fill="#f8fbff" stroke="#719bd0" stroke-width="1.7"/>
+  <path d="M23 23h18m-18 6h15" fill="none" stroke="#6488b9" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7 29 32 44l25-15v21a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5Z" fill="url(#front)" stroke="#31558c" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M9 51l14-12m32 12L41 39" fill="none" stroke="#508ac6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -261,7 +261,7 @@ package_reliefos-reliefremote() {
     local locale
     install -Dm755 "$source/reliefremote.py" "$dest/reliefremote.py"
     install -Dm644 "$source/session.py" "$dest/session.py"
-    install -Dm644 "$source/reliefremote.desktop" "$pkgdir/usr/share/applications/reliefremote.desktop"
+    install_app_files reliefremote
     install -d "$pkgdir/usr/bin" "$dest/web" "$dest/python" "$licenses/novnc" "$licenses/websockify"
     ln -s ../lib/reliefos/remote/reliefremote.py "$pkgdir/usr/bin/reliefremote"
 

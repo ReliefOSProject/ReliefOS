@@ -1,13 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <ellipse cx="28" cy="29" rx="22" ry="22" fill="#c1c8cc" stroke="#4e6077" stroke-width="2"/>
-  <path d="M13 15l5-4 9 13-3 3z" fill="#f2f1d9"/>
-  <path d="M31 33l11 11-7 5-8-12z" fill="#94a9bf"/>
-  <ellipse cx="28" cy="29" rx="7" ry="7" fill="#eeeae0" stroke="#82919a" stroke-width="2"/>
-  <ellipse cx="28" cy="29" rx="2.4" ry="2.4" fill="#687781"/>
-  <rect x="32" y="32" width="25" height="24" fill="#343840"/>
-  <rect x="34" y="34" width="21" height="20" fill="#677fa8"/>
-  <path d="M34 54V34h21l-3 3H37v14z" fill="#b9cff0"/>
-  <path d="M34 54l3-3h15V37l3-3v20z" fill="#482d5e"/>
-  <path d="M40 38l11 6-11 6z" fill="#f5f2db"/>
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9eaf5"/>
+      <stop offset="1" stop-color="#9a9ed0"/>
+    </linearGradient>
+    <linearGradient id="badge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ac7cdd"/>
+      <stop offset="1" stop-color="#6443af"/>
+    </linearGradient>
+  </defs>
+  <circle cx="30" cy="30" r="24" fill="url(#disc)" stroke="#585c91" stroke-width="2"/>
+  <path d="M30 8a22 22 0 0 1 17 8L34 27l-4-4ZM14 45 26 34l5 3v15a22 22 0 0 1-17-7Z" fill="#e6dcf7"/>
+  <circle cx="30" cy="30" r="7.5" fill="#7479aa" stroke="#eff0ff" stroke-width="2"/>
+  <circle cx="45" cy="44" r="14" fill="url(#badge)" stroke="#614193" stroke-width="2"/>
+  <path d="m41 36 11 8-11 8Z" fill="#f8fcff"/>
 </svg>

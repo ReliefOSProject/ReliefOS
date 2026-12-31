@@ -1,7 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <g transform="translate(4 5) scale(.11765) translate(-132 -140)">
-    <path fill="#0078D4" d="M210 147C294 121 403 174 443 267c-60 38-135 31-185 88 21-34 32-79 21-114 5 67-37 109-69 161-37 56-25 124 28 174-65-34-106-92-106-157-3-69 58-118 73-179 8-28 9-60 5-93Z"/>
-    <path fill="#005A9E" d="M504 220c67 29 104 93 104 173 0 117-94 207-225 207-38 0-79-8-116-24-17-74 19-130 79-149 64-20 111-19 147-92-42 49-89 52-147 65-69 15-107 66-110 152-30-48-16-110 16-156 31-45 77-72 131-91 47-17 95-39 121-85Z"/>
-  </g>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#bad5e3"/>
+      <stop offset="1" stop-color="#6d95ae"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#65c8ff"/>
+      <stop offset="1" stop-color="#237cd1"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 31h32l9 13v9a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4v-9Z" fill="url(#body)" stroke="#346282" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m16 32 32 0 7 11H9Z" fill="#d1e5ec"/>
+  <rect x="10" y="44" width="44" height="10" rx="2" fill="#81abc3"/>
+  <path d="M16 49h8" fill="none" stroke="#ecf8fb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="48" cy="49" r="2" fill="#d2f7cb"/>
+  <path d="M26 7h12v14h9L32 38 17 21h9Z" fill="url(#arrow)" stroke="#155796" stroke-width="2" stroke-linejoin="round"/>
 </svg>
