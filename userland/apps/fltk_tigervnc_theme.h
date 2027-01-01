@@ -289,29 +289,46 @@ inline void apply_tigervnc_theme()
 
     // Some built-in widgets use scheme-specific IDs directly, particularly
     // slider thumbs and scrollbars. Initialize the lazy box families first.
+    // The native desktop build also supports FLTK 1.3, so detect Oxy by its API.
     const Fl_Boxtype raised[] = {
         FL_GTK_UP_BOX, FL_GTK_THIN_UP_BOX, FL_PLASTIC_UP_BOX, FL_PLASTIC_THIN_UP_BOX,
-        FL_GLEAM_UP_BOX, FL_GLEAM_THIN_UP_BOX, FL_OXY_UP_BOX, FL_OXY_THIN_UP_BOX,
-        FL_OXY_BUTTON_UP_BOX
+        FL_GLEAM_UP_BOX, FL_GLEAM_THIN_UP_BOX,
+#ifdef FL_OXY_UP_BOX
+        FL_OXY_UP_BOX, FL_OXY_THIN_UP_BOX, FL_OXY_BUTTON_UP_BOX,
+#endif
     };
     const Fl_Boxtype recessed[] = {
         FL_GTK_DOWN_BOX, FL_GTK_THIN_DOWN_BOX, FL_PLASTIC_DOWN_BOX, FL_PLASTIC_THIN_DOWN_BOX,
-        FL_GLEAM_DOWN_BOX, FL_GLEAM_THIN_DOWN_BOX, FL_OXY_DOWN_BOX, FL_OXY_THIN_DOWN_BOX,
-        FL_OXY_BUTTON_DOWN_BOX
+        FL_GLEAM_DOWN_BOX, FL_GLEAM_THIN_DOWN_BOX,
+#ifdef FL_OXY_UP_BOX
+        FL_OXY_DOWN_BOX, FL_OXY_THIN_DOWN_BOX, FL_OXY_BUTTON_DOWN_BOX,
+#endif
     };
     const Fl_Boxtype raised_frames[] = {
         FL_GTK_UP_FRAME, FL_GTK_THIN_UP_FRAME, FL_PLASTIC_UP_FRAME,
-        FL_GLEAM_UP_FRAME, FL_OXY_UP_FRAME, FL_OXY_THIN_UP_FRAME
+        FL_GLEAM_UP_FRAME,
+#ifdef FL_OXY_UP_BOX
+        FL_OXY_UP_FRAME, FL_OXY_THIN_UP_FRAME,
+#endif
     };
     const Fl_Boxtype recessed_frames[] = {
         FL_GTK_DOWN_FRAME, FL_GTK_THIN_DOWN_FRAME, FL_PLASTIC_DOWN_FRAME,
-        FL_GLEAM_DOWN_FRAME, FL_OXY_DOWN_FRAME, FL_OXY_THIN_DOWN_FRAME
+        FL_GLEAM_DOWN_FRAME,
+#ifdef FL_OXY_UP_BOX
+        FL_OXY_DOWN_FRAME, FL_OXY_THIN_DOWN_FRAME,
+#endif
     };
     const Fl_Boxtype round_raised[] = {
-        FL_GTK_ROUND_UP_BOX, FL_PLASTIC_ROUND_UP_BOX, FL_GLEAM_ROUND_UP_BOX, FL_OXY_ROUND_UP_BOX
+        FL_GTK_ROUND_UP_BOX, FL_PLASTIC_ROUND_UP_BOX, FL_GLEAM_ROUND_UP_BOX,
+#ifdef FL_OXY_UP_BOX
+        FL_OXY_ROUND_UP_BOX,
+#endif
     };
     const Fl_Boxtype round_recessed[] = {
-        FL_GTK_ROUND_DOWN_BOX, FL_PLASTIC_ROUND_DOWN_BOX, FL_GLEAM_ROUND_DOWN_BOX, FL_OXY_ROUND_DOWN_BOX
+        FL_GTK_ROUND_DOWN_BOX, FL_PLASTIC_ROUND_DOWN_BOX, FL_GLEAM_ROUND_DOWN_BOX,
+#ifdef FL_OXY_UP_BOX
+        FL_OXY_ROUND_DOWN_BOX,
+#endif
     };
     for (Fl_Boxtype box : raised) Fl::set_boxtype(box, FL_UP_BOX);
     for (Fl_Boxtype box : recessed) Fl::set_boxtype(box, FL_DOWN_BOX);
