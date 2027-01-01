@@ -6,7 +6,8 @@ UI 变化检查所有受影响应用、共享 FLTK 组件、会话配置和 stag
 `system/xorg/`、`userland/apps/fltk_*.h`、应用前端、`system/` 字体/图标和资源生成工具。
 
 - IceWM 用户主题与会话设置位于 `~/.icewm/`，系统默认值来自 `system/xorg/`。
-  FLTK 使用默认 `gtk+` scheme，优先改善布局和使用体验。
+  FLTK 通过 `reliefos_fltk::init()` 使用 TigerVNC 衍生的共享现代主题。
+  需要解析 X11 命令行选项时使用 `reliefos_fltk::show()`，确保 FLTK 重载后恢复主题。
 - 程序名放在标题栏，内容区优先展示工具栏、数据和工作画布，空状态使用普通字号。
 - 检查 UTF-8、字体、图标、焦点、键鼠、文本编辑、主题变化、快捷方式、分辨率和高 DPI。
   登录、OOBE、Installer 与早期 framebuffer 按各自阶段和配置时机验证。

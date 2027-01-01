@@ -2,8 +2,12 @@
 #include "wifi_status.h"
 #include <ctype.h>
 #include <dirent.h>
+#include <limits.h>
+#include <net/if.h>
+#include <net/route.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 namespace nc {
 namespace {
@@ -40,6 +44,58 @@ bool read_operstate(const char *path, WifiLinkState &state) {
   else return false;
   return true;
 }
+
+bool default_interface(const char *path, bool ipv6, char (&name)[16]) {
+  FILE *file = fopen(path, "r");
+  if (!file) return false;
+  unsigned best = UINT_MAX;
+  bool found = false;
+  char line[512];
+  while (fgets(line, sizeof(line), file)) {
+    unsigned flags, metric, destination, mask;
+    char iface[16], prefix[33];
+    if (ipv6) {
+      if (sscanf(line, "%32[0-9a-fA-F] %x %*32s %x %*32s %x %*x %*x %x %15s",
+                 prefix, &destination, &mask, &metric, &flags, iface) != 6 ||
+          strcmp(prefix, "00000000000000000000000000000000")) continue;
+    } else if (sscanf(line, "%15s %x %*x %x %*u %*u %u %x",
+                      iface, &destination, &flags, &metric, &mask) != 5) continue;
+    if (destination || mask || !(flags & RTF_UP) || (flags & RTF_REJECT) ||
+        (found && metric >= best)) continue;
+    best = metric;
+    strcpy(name, iface);
+    found = true;
+  }
+  fclose(file);
+  return found;
+}
+
+bool wired(const char *class_net, const char *name) {
+  if (!strcmp(name, "lo") || !strcmp(name, ".") || !strcmp(name, "..") || strchr(name, '/'))
+    return false;
+  std::string path = std::string(class_net) + "/" + name;
+  bool wireless;
+  WifiLinkState state;
+  if (!is_wireless((path + "/uevent").c_str(), wireless) || wireless ||
+      !read_operstate((path + "/operstate").c_str(), state) ||
+      state != WifiLinkState::Connected) return false;
+  // ReliefNT currently exposes some Ethernet devices without a physical sysfs parent.
+  if (!strncmp(name, "eth", 3) && name[3] &&
+      name[3 + strspn(name + 3, "0123456789")] == '\0') return true;
+  if (access((path + "/device").c_str(), F_OK)) return false;
+  FILE *type = fopen((path + "/type").c_str(), "r");
+  if (!type) return false;
+  unsigned value;
+  bool ethernet = fscanf(type, "%u", &value) == 1 && value == 1; // ARPHRD_ETHER
+  fclose(type);
+  return ethernet;
+}
+}
+
+bool wired_default_route(const char *class_net, const char *route4, const char *route6) {
+  char name[16];
+  return (default_interface(route4, false, name) && wired(class_net, name)) ||
+         (default_interface(route6, true, name) && wired(class_net, name));
 }
 
 WifiLinkState wifi_link_state(const char *class_net, std::string *connected) {

@@ -14,6 +14,28 @@
       "license_in_source": "LICENSE"
     },
     {
+      "id": "novnc",
+      "kind": "tarball",
+      "version": "1.7.0",
+      "url": "https://codeload.github.com/novnc/noVNC/tar.gz/refs/tags/v1.7.0",
+      "sha256": "b1003a11b6e6e8d8f7f5e5586daae7f8ca651d8aee0aa155ff9ac841c48f52c6",
+      "directory": "noVNC-1.7.0",
+      "script": "tools/build/arch-apps.sh",
+      "target": "reliefos-reliefremote",
+      "license_in_source": "LICENSE.txt"
+    },
+    {
+      "id": "websockify",
+      "kind": "tarball",
+      "version": "0.13.0",
+      "url": "https://codeload.github.com/novnc/websockify/tar.gz/refs/tags/v0.13.0",
+      "sha256": "b6413e364efd04f3c92ec8c17747e3c4adc20157c2ef1c5d019a26d944a46df8",
+      "directory": "websockify-0.13.0",
+      "script": "tools/build/arch-apps.sh",
+      "target": "reliefos-reliefremote",
+      "license_in_source": "COPYING"
+    },
+    {
       "id": "slate-ntfs",
       "kind": "tarball",
       "version": "0.8.2",

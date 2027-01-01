@@ -1,9 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <path d="M14 10h30l11 11v38H14z" fill="#8c9194"/>
-  <path d="M11 7h30l11 11v38H11z" fill="#fbf7eb" stroke="#343840" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M41 7v11h11z" fill="#c2b9ca" stroke="#343840" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M17 33h6l4 11 7-20h12" fill="none" stroke="#735c82" stroke-width="3.8" stroke-linejoin="round"/>
-  <rect x="36" y="33" width="8" height="3" fill="#536882"/>
-  <rect x="36" y="39" width="8" height="3" fill="#536882"/>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fdf8ff"/>
+      <stop offset="1" stop-color="#e5d6f3"/>
+    </linearGradient>
+  </defs>
+  <path d="M16 6h23l13 13v34a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5Z" fill="url(#paper)" stroke="#7253a1" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M38 6v10a5 5 0 0 0 5 5h9Z" fill="#ceabf0"/>
+  <path d="M18 35h5l5 9 7-17h11" fill="none" stroke="#7040a2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M37 36h7m-7 6h7" fill="none" stroke="#8960b6" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

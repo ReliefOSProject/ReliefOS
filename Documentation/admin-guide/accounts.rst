@@ -5,15 +5,21 @@
 日常身份
 ========
 
-使用普通账户登录，需要时在终端通过 sudo 提权。系统使用 Arch 提供的 PAM、shadow
-和标准用户组资料。wheel 组的 sudo 权限要求密码认证。systemd-logind 管理图形会话及设备访问。
+使用普通账户登录，需要时在终端通过 ``sudo`` 提权。默认策略允许 ``wheel`` 组成员
+以 root 或其他账户身份运行任意命令，认证使用调用者自己的密码。
+系统使用 Arch 提供的 PAM、shadow 和标准用户组资料。systemd-logind 管理图形会话及设备访问。
 密码不得出现在命令行、环境、串口或调试日志中。
 
 安装后的账户
 ============
 
-安装器按向导中的设置创建普通账户和 root 账户，使用 yescrypt 把密码保存到 ``/etc/shadow``。
+安装器按向导中的设置创建普通账户和 root 账户，将普通账户加入 ``wheel`` 组，
+并使用 yescrypt 把密码保存到 ``/etc/shadow``。
 开发镜像的自动测试可以在临时副本中创建测试账户。
+
+默认规则由 ``reliefos-filesystem`` 软件包安装到 ``/etc/sudoers.d/reliefos-pacman``。
+如果软件包更新了这条规则，而本地也修改过该文件，pacman 会保留本地配置，
+并将有差异的新规则保存为 ``reliefos-pacman.pacnew``。
 
 授权边界
 ========

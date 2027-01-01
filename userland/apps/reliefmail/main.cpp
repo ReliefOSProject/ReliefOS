@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "window.h"
 #include "../fltk_support.h"
 #include <FL/Fl.H>
@@ -24,6 +25,7 @@ int main(int argc, char **argv) {
         return rmail::worker_entry_main();
 
     reliefos_fltk::init("reliefmail");
+    reliefos_fltk::StartupSplash splash("reliefmail", "ReliefMail", 0x306daf00u);
     setlocale(LC_NUMERIC, "C");
     const char *families[] = {"Liberation Sans", "SimSun", "Liberation Mono"};
     const char *prefixes[] = {"", "B", "I", "P"};
@@ -37,16 +39,19 @@ int main(int argc, char **argv) {
     }
     char executable[4096];
     if (!worker_executable_path(argc ? argv[0] : nullptr, executable, sizeof(executable))) {
+        splash.finish();
         fl_alert("%s", T("Could not locate the ReliefMail worker executable."));
         return 1;
     }
     rmail::MailWindow window(executable);
     reliefos_fltk::style(&window);
     if (!window.start()) {
+        splash.finish();
         fl_alert("%s", T("Could not start the local mail profile."));
         return 1;
     }
     window.show();
+    splash.finish();
     puts("[reliefmail.elf] FLTK mail window ready");
     fflush(stdout);
     return Fl::run();

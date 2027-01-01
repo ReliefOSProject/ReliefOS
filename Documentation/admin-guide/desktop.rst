@@ -44,6 +44,9 @@ Xfce 分支通过 ``startxfce4`` 交给 Xfce 会话管理自启动。
 使用当前账户的默认浏览器。取消勾选“登录时显示”会为该账户保存 XDG
 自启动覆盖，可从菜单再次打开窗口并恢复自启动。
 
+点击“交互式桌面教程”可以练习鼠标单击、双击、右击、滚动和拖动，以及常见的标签页、
+下拉菜单和复选框。教程中的选项只影响练习预览。
+
 ReliefOS Hello 和“关于 ReliefOS”（``osver``）都可打开“许可证和贡献者”。
 许可证页显示随软件包安装的 Apache 2.0 原文。贡献者页在打开时通过
 GitHub API 读取 ReliefOS 与 ReliefNT 仓库的名单和提交次数，可手动刷新。
@@ -199,7 +202,7 @@ IceWM 的 preferences、theme、menu、toolbar、keys、winoptions 和 startup
 系统配置搜索路径。用户的 ``~/.icewm/`` 可覆盖系统配置。
 ``/etc/reliefos/icewm/`` 保存终端及关于对话框的辅助脚本。
 
-IceWM 的系统默认主题是 ``default/default.theme``。用户自己选择的主题优先。
+IceWM 的系统默认主题是 ``light/default.theme``，采用 ReliefOS 的浅色 Arc 风格。用户自己选择的主题优先。
 
 修改键位或会话配置后需要重新加载 IceWM 或重新登录。自定义菜单应保留按功能
 分组的应用入口。默认的 Win+Shift+S 启动 ReliefCapture；用户自定义 keys 覆盖默认键位时
@@ -229,7 +232,9 @@ IceWM 的应用菜单继续通过 ``icewm-menu-fdo`` 读取标准应用入口。
 中文与故障排查
 ==============
 
-原生 C++ 应用使用 FLTK gtk+ 控件、系统中文字体和 UTF-8。
+原生 C++ 应用通过 ``reliefos_fltk::init()`` 使用 TigerVNC 衍生的现代 FLTK 主题、系统中文字体和 UTF-8。
+按钮、输入框、菜单、列表、表格、树、标签页、滚动条、进度条和文件对话框共享浅色样式。
+需要解析 X11 命令行选项的窗口使用 ``reliefos_fltk::show()`` 恢复共享主题。
 显示字体、键盘布局和输入法是不同配置，见 :doc:`../userspace-api/locale`。
 密码输入不能交给第三方输入法。
 

@@ -1,9 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <path d="M32 7l23 12v26L32 57 9 45V19z" fill="#ceaa6f" stroke="#6b5036" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M11 20l21 12v23L11 44z" fill="#c49a63"/>
-  <path d="M53 20 32 32v23l21-11z" fill="#a5784a"/>
-  <path d="M11 19 32 9l21 10-21 12z" fill="#e6c380"/>
-  <path d="M10 19l22 13 22-13M32 33v22" fill="none" stroke="#785837" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M19 15l24 13v11l-5 3V31L14 17z" fill="#f0d595"/>
+  <defs>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9b873"/>
+      <stop offset="1" stop-color="#d39a58"/>
+    </linearGradient>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fce1a1"/>
+      <stop offset="1" stop-color="#eebc76"/>
+    </linearGradient>
+  </defs>
+  <path d="M6 19 32 7l26 12v27L32 58 6 46Z" fill="url(#front)" stroke="#926333" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M6 19 32 7l26 12-26 13Z" fill="url(#lid)" stroke="#926333" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="M32 32 58 19v27L32 58Z" fill="#c28b52" stroke="#926333" stroke-width="1.7" stroke-linejoin="round"/>
+  <path d="m17 14 26 12v14l7-3V23L23 11Z" fill="#ffe1a0"/>
+  <path d="m12 38 14 6v6l-14-6Z" fill="#f8dfac"/>
 </svg>

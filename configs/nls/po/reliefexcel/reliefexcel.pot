@@ -2541,3 +2541,7 @@ msgstr ""
 #: configs/nls/messages/reliefexcel.c:229
 msgid "计算已取消，筛选未执行"
 msgstr ""
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr ""

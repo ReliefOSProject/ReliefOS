@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "window.h"
 #include <locale.h>
 #include <stdio.h>
@@ -23,7 +24,9 @@ int main(int argc,char **argv){
         if(!strcmp(argv[n],"--help")){puts("Usage: reliefmath [document.rmath]\nOffline mathematical formula editor with SVG, transparent PNG and LaTeX export.");return 0;}
         if(path||argv[n][0]=='-'){fprintf(stderr,"reliefmath: unsupported argument\n");return 2;}path=argv[n];
     }
+    reliefos_fltk::StartupSplash splash("reliefmath", "ReliefMath", 0x7851ad00u);
     rm::MathWindow window;reliefos_fltk::style(&window);window.show();
+    splash.finish();
     Startup startup{&window,path};
     Fl::add_timeout(.2,finish_startup,&startup);
     return Fl::run();

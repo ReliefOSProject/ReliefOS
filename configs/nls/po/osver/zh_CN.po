@@ -10,7 +10,7 @@ msgstr ""
 "Language: zh_CN\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: userland/apps/osver/main.cpp:176
+#: userland/apps/osver/main.cpp:198
 msgid "About ReliefOS"
 msgstr "关于 ReliefOS"
 
@@ -22,11 +22,15 @@ msgstr "添加到收藏夹"
 msgid "All Files (*)"
 msgstr "所有文件 (*)"
 
-#: userland/apps/osver/main.cpp:128
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr "匿名贡献者"
+
+#: userland/apps/osver/main.cpp:131
 msgid "Architecture"
 msgstr "架构"
 
-#: userland/apps/osver/main.cpp:136
+#: userland/apps/osver/main.cpp:139
 msgid "Build time (UTC)"
 msgstr "构建时间（UTC）"
 
@@ -34,21 +38,37 @@ msgstr "构建时间（UTC）"
 msgid "Cancel"
 msgstr "取消"
 
-#: userland/apps/osver/main.cpp:239
+#: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "关闭"
 
-#: userland/apps/osver/main.cpp:231
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr "贡献者"
+
+#: userland/apps/osver/main.cpp:256
 msgid "Copy details"
 msgstr "复制信息"
 
-#: userland/apps/osver/main.cpp:144
+#: userland/apps/osver/main.cpp:147
 msgid "Core packages"
 msgstr "核心组件"
 
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "无法解码图像"
+
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr "未能完整加载贡献者名单。"
+
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr "无法连接 GitHub。"
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr "无法发起 GitHub 请求。"
 
 #: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
@@ -58,7 +78,7 @@ msgstr "创建新目录"
 msgid "Custom Filter"
 msgstr "自定义筛选器"
 
-#: userland/apps/osver/main.cpp:132
+#: userland/apps/osver/main.cpp:135
 msgid "Desktop session"
 msgstr "桌面会话"
 
@@ -74,15 +94,35 @@ msgstr "文件系统"
 msgid "File name:"
 msgstr "文件名："
 
+#: userland/apps/shared/project_info.cpp:94
+msgid "GitHub API returned HTTP %ld."
+msgstr "GitHub API 返回了 HTTP %ld。"
+
+#: userland/apps/shared/project_info.cpp:133
+msgid "GitHub contributors (commit counts)"
+msgstr "GitHub 贡献者（提交次数）"
+
 #: userland/apps/fltk_files.h:23
 msgid "Input is too long"
 msgstr "输入内容过长"
 
-#: userland/apps/osver/main.cpp:124
+#: userland/apps/shared/project_info.cpp:101
+msgid "Invalid contributor data from GitHub."
+msgstr "GitHub 返回的贡献者数据无效。"
+
+#: userland/apps/osver/main.cpp:127
 msgid "Kernel"
 msgstr "内核"
 
-#: userland/apps/osver/main.cpp:44
+#: userland/apps/osver/main.cpp:253
+msgid "License and contributors"
+msgstr "许可证和贡献者"
+
+#: userland/apps/shared/project_info.cpp:156
+msgid "Loading contributors from GitHub…"
+msgstr "正在从 GitHub 获取贡献者名单…"
+
+#: userland/apps/osver/main.cpp:47
 msgid "Logo unavailable"
 msgstr "Logo 不可用"
 
@@ -98,6 +138,10 @@ msgstr "新建目录？"
 msgid "No"
 msgstr "否"
 
+#: userland/apps/shared/project_info.cpp:106
+msgid "No contributors returned."
+msgstr "GitHub 未返回贡献者。"
+
 #: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "确定"
@@ -109,6 +153,14 @@ msgstr "请选择已存在的文件！"
 #: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "预览"
+
+#: userland/apps/shared/project_info.cpp:204
+msgid "Refresh list"
+msgstr "刷新名单"
+
+#: userland/apps/osver/main.cpp:164
+msgid "ReliefOS kernel notice"
+msgstr "ReliefOS 内核提示"
 
 #: userland/apps/fltk_support.h:40
 msgid "Save"
@@ -122,19 +174,27 @@ msgstr "显示隐藏文件"
 msgid "Show:"
 msgstr "显示："
 
-#: userland/apps/osver/main.cpp:140
+#: userland/apps/osver/main.cpp:143
 msgid "Source revision"
 msgstr "源码修订"
 
-#: userland/apps/osver/main.cpp:235
+#: userland/apps/osver/main.cpp:260
 msgid "System information copied"
 msgstr "系统信息已复制"
 
-#: userland/apps/osver/main.cpp:82
+#: userland/apps/shared/project_info.cpp:208
+msgid "The installed Apache License text could not be opened."
+msgstr "无法打开已安装的 Apache 许可证文本。"
+
+#: userland/apps/osver/main.cpp:165
+msgid "This session is running on %s %s.\n\nReliefOS normally uses ReliefNT. Some hardware or system features may behave differently."
+msgstr "当前会话运行在 %s %s 上。\n\nReliefOS 通常使用 ReliefNT。部分硬件或系统功能的表现可能不同。"
+
+#: userland/apps/osver/main.cpp:85
 msgid "Unavailable"
 msgstr "不可用"
 
-#: userland/apps/osver/main.cpp:185
+#: userland/apps/osver/main.cpp:207
 msgid "Version %s"
 msgstr "版本 %s"
 
@@ -162,55 +222,3 @@ msgstr "是"
 
 #~ msgid "System version information"
 #~ msgstr "系统版本信息"
-
-#: userland/apps/shared/project_info.cpp:68
-msgid "Anonymous contributor"
-msgstr "匿名贡献者"
-
-#: userland/apps/shared/project_info.cpp:200
-msgid "Contributors"
-msgstr "贡献者"
-
-#: userland/apps/shared/project_info.cpp:110
-msgid "Could not finish loading contributors."
-msgstr "未能完整加载贡献者名单。"
-
-#: userland/apps/shared/project_info.cpp:91
-msgid "Could not reach GitHub."
-msgstr "无法连接 GitHub。"
-
-#: userland/apps/shared/project_info.cpp:138
-msgid "Could not start the GitHub request."
-msgstr "无法发起 GitHub 请求。"
-
-#: userland/apps/shared/project_info.cpp:94
-msgid "GitHub API returned HTTP %ld."
-msgstr "GitHub API 返回了 HTTP %ld。"
-
-#: userland/apps/shared/project_info.cpp:133
-msgid "GitHub contributors (commit counts)"
-msgstr "GitHub 贡献者（提交次数）"
-
-#: userland/apps/shared/project_info.cpp:101
-msgid "Invalid contributor data from GitHub."
-msgstr "GitHub 返回的贡献者数据无效。"
-
-#: userland/apps/osver/main.cpp:232
-msgid "License and contributors"
-msgstr "许可证和贡献者"
-
-#: userland/apps/shared/project_info.cpp:156
-msgid "Loading contributors from GitHub…"
-msgstr "正在从 GitHub 获取贡献者名单…"
-
-#: userland/apps/shared/project_info.cpp:106
-msgid "No contributors returned."
-msgstr "GitHub 未返回贡献者。"
-
-#: userland/apps/shared/project_info.cpp:204
-msgid "Refresh list"
-msgstr "刷新名单"
-
-#: userland/apps/shared/project_info.cpp:208
-msgid "The installed Apache License text could not be opened."
-msgstr "无法打开已安装的 Apache 许可证文本。"

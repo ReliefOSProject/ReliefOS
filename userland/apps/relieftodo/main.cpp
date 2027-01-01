@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "window.h"
 #include <stdio.h>
 namespace {
@@ -17,7 +18,9 @@ int main(int argc,char **argv) {
         path=argv[n];
     }
     reliefos_fltk::init("relieftodo");
+    reliefos_fltk::StartupSplash splash("relieftodo", "ReliefTodo", 0x35799800u);
     rt::TodoWindow window; reliefos_fltk::style(&window); window.show();
+    splash.finish();
     Startup startup{&window,path}; Fl::add_timeout(.2,ready,&startup);
     return Fl::run();
 }

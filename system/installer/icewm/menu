@@ -7,4 +7,4 @@ prog "ReliefShare" reliefos-reliefshare /usr/bin/reliefshare
 prog "ReliefDriver" reliefos-reliefdriver /usr/bin/reliefdriver
 prog "ReliefRescue" reliefos-reliefrescue /usr/bin/reliefrescue
 prog "Ladybird" org.ladybird.Ladybird /usr/bin/ladybird
-prog "Terminal" xterm /usr/bin/st -e /usr/bin/bash
+prog "Terminal" xterm /usr/bin/st -e /usr/bin/zsh -l

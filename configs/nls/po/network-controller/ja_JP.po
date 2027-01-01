@@ -811,9 +811,13 @@ msgstr "現在のネットワーク接続が中断される場合があります
 msgid "The gateway must be a different usable address in the same subnet."
 msgstr "ゲートウェイには同じサブネット内の別の使用可能なアドレスを指定してください。"
 
-#: userland/apps/network-controller/wifi.cpp:65
-msgid "The password is stored in memory."
-msgstr "パスワードはメモリーに保存されます。"
+#: userland/apps/network-controller/wifi.cpp:68
+msgid "ReliefOS-managed networks are saved after a successful connection."
+msgstr "ReliefOS が管理する Wi-Fi は、接続に成功すると保存されます。"
+
+#: userland/apps/network-controller/supplicant.h:9
+msgid "Cannot save this Wi-Fi network for automatic connection."
+msgstr "自動接続用にこの Wi-Fi ネットワークを保存できません。"
 
 #: configs/nls/messages/network-controller.c:33
 msgid "The selected Ethernet interface is no longer present.\n"

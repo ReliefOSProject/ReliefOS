@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefOS kernel notice
+Name[zh_CN]=ReliefOS 内核提示
+Name[ja]=ReliefOS カーネル通知
+Exec=/usr/bin/osver --check-kernel
+TryExec=/usr/bin/osver
+Icon=reliefos-osver
+NoDisplay=true
+Terminal=false

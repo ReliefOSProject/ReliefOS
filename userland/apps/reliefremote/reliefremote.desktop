@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefRemote
+GenericName=Remote Desktop
+GenericName[zh_CN]=远程桌面
+GenericName[ja]=リモートデスクトップ
+Comment=Share this X11 desktop through a browser on your local network
+Comment[zh_CN]=通过局域网浏览器共享此 X11 桌面
+Comment[ja]=ローカルネットワークのブラウザーに X11 デスクトップを共有
+Exec=/usr/bin/reliefremote
+Icon=reliefos-reliefremote
+Categories=Network;RemoteAccess;
+Terminal=false
+StartupNotify=true

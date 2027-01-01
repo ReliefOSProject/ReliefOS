@@ -1,0 +1,29 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2021-2026, ReliefOS contributors
+# This file is distributed under the same license as the ReliefOS package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 10:20+0000\n"
+"PO-Revision-Date: 2026-12-30 00:00+0000\n"
+"Last-Translator: ReliefOS contributors\n"
+"Language-Team: en\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "ReliefRemote 远程桌面"
+msgstr "ReliefRemote Remote Desktop"
+
+msgid "ReliefRemote 随桌面系统安装。以普通用户登录本机 X11 桌面，从应用菜单打开 ReliefRemote， 选择局域网 IPv4 地址，再点击“开始共享”。服务只监听选中的地址和临时端口。"
+msgstr "ReliefRemote is installed with the desktop system. Sign in to a local X11 desktop as a regular user, open ReliefRemote from the application menu, select a LAN IPv4 address, and start sharing. The service listens on the selected address and a temporary port."
+
+msgid "在同一可信局域网的手机或电脑上打开窗口显示的 HTTPS 地址。每次共享都会生成一张临时证书。 浏览器出现证书提示时，比对证书的 SHA-256 指纹和本机窗口显示的指纹。 使用窗口中的用户名和会话密码登录，即可查看桌面并操作鼠标和键盘。"
+msgstr "On a phone or computer on the same trusted network, open the HTTPS address shown in the window. Each sharing session generates a temporary certificate. When the browser shows a certificate prompt, compare its SHA-256 fingerprint with the one in the local window. Sign in using the displayed username and session password to see the desktop and use its mouse and keyboard."
+
+msgid "点击“停止共享”或关闭窗口会立即断开远程连接。下次共享时密码和证书都会更新。 使用的 X11 服务器为 TigerVNC，浏览器客户端为 noVNC。Wayland 会话、剪贴板同步和远程修改分辨率均不在当前支持范围内。"
+msgstr "Stop sharing or close the window to disconnect remote clients immediately. A new password and certificate are generated the next time you share. TigerVNC serves the X11 desktop and noVNC runs in the browser. Wayland sessions, clipboard synchronisation and remote display resizing are outside the current scope."

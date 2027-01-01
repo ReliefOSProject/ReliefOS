@@ -1,1 +1,2 @@
-Theme="default/default.theme"
+# ReliefOS ships the Arc-inspired light theme in both the live and installed desktop.
+Theme="light/default.theme"

@@ -14,7 +14,7 @@
 using namespace nc;
 
 /** @brief One deterministic control-protocol outcome. */
-enum class Outcome { Connected, WrongKey, Cancelled, ConfigurationRejected, WrongIdentity, Truncated, Concurrent };
+enum class Outcome { Connected, WrongKey, Cancelled, ConfigurationRejected, WrongIdentity, Truncated, Concurrent, SaveFailed };
 
 /** @brief Require an exact command without printing its credential-bearing contents.
  * @param actual Received datagram. @param expected Expected datagram.
@@ -26,7 +26,8 @@ static void expect(const char *actual, const char *expected) { assert(!strcmp(ac
  * @param outcome Requested result. @param sae Verify SAE credential encoding.
  * @param directory Private control and lock directory.
  */
-static void daemon_loop(int fd, pid_t client, Outcome outcome, bool sae, const char *directory) {
+static void daemon_loop(int fd, pid_t client, Outcome outcome, bool sae, const char *directory,
+                        bool save) {
   bool selected = false, rolled_back = false, previous_restored = false;
   bool enabled_restored = false, old_removed = false, key_set = false;
   sockaddr_un monitor{};
@@ -47,15 +48,18 @@ static void daemon_loop(int fd, pid_t client, Outcome outcome, bool sae, const c
     if (!strcmp(command, "PING")) response = "PONG\n";
     else if (!strcmp(command, "LIST_NETWORKS"))
       response = "network id / ssid / bssid / flags\n7\tprevious\tany\t[CURRENT]\n8\told-selector\tany\t[DISABLED]\n";
-    else if (!strcmp(command, "GET_NETWORK 7 id_str")) response = "FAIL\n";
-    else if (!strcmp(command, "GET_NETWORK 8 id_str")) response = "\"reliefos-wifi\"";
+    else if (!strcmp(command, "GET_NETWORK 7 id_str")) response = save ? "\"reliefos-wifi:6f74686572\"" : "FAIL\n";
+    else if (!strcmp(command, "GET_NETWORK 8 id_str")) response = save ? "\"reliefos-wifi:410042\"" : "\"reliefos-wifi\"";
     else if (!strcmp(command, "ADD_NETWORK")) response = "9\n";
     else if (!strncmp(command, "SET_NETWORK 9 ", 14)) {
       const char *field = command + 14;
       if (!strncmp(field, "ssid ", 5)) expect(field, "ssid 410042");
-      else if (!strncmp(field, "bssid ", 6)) expect(field, "bssid 02:51:41:00:00:01");
-      else if (!strncmp(field, "scan_freq ", 10)) expect(field, "scan_freq 2412");
-      else if (!strncmp(field, "id_str ", 7)) expect(field, "id_str \"reliefos-wifi\"");
+      else if (!strncmp(field, "bssid ", 6))
+        expect(field, save && selected ? "bssid any" : "bssid 02:51:41:00:00:01");
+      else if (!strncmp(field, "scan_freq ", 10))
+        expect(field, save && selected ? "scan_freq 0" : "scan_freq 2412");
+      else if (!strncmp(field, "id_str ", 7))
+        expect(field, save ? "id_str \"reliefos-wifi:410042\"" : "id_str \"reliefos-wifi\"");
       else if (!strncmp(field, "proto ", 6)) expect(field, "proto RSN");
       else if (!strncmp(field, "pairwise ", 9)) expect(field, "pairwise CCMP");
       else if (!strncmp(field, "group ", 6)) {
@@ -139,7 +143,8 @@ static void daemon_loop(int fd, pid_t client, Outcome outcome, bool sae, const c
 /** @brief Verify authentication, identity matching and rollback against an isolated daemon.
  * @param directory Owned test directory. @param outcome Fixture outcome. @param sae SAE policy.
  */
-static void scenario(const char *directory, Outcome outcome, bool sae = false) {
+static void scenario(const char *directory, Outcome outcome, bool sae = false,
+                     const char *profiles = nullptr) {
   char socket_path[sizeof(sockaddr_un::sun_path)];
   snprintf(socket_path, sizeof(socket_path), "%s/wlan0", directory);
   sockaddr_un address{};
@@ -150,7 +155,7 @@ static void scenario(const char *directory, Outcome outcome, bool sae = false) {
   assert(fd >= 0 && !bind(fd, reinterpret_cast<sockaddr *>(&address), sizeof(address)));
   pid_t parent = getpid(), daemon = fork();
   assert(daemon >= 0);
-  if (!daemon) daemon_loop(fd, parent, outcome, sae, directory);
+  if (!daemon) daemon_loop(fd, parent, outcome, sae, directory, profiles);
   close(fd);
   Request request;
   request.op = Op::WifiConnect;
@@ -159,7 +164,7 @@ static void scenario(const char *directory, Outcome outcome, bool sae = false) {
   request.security = sae ? WirelessSecurity::Wpa3Sae : WirelessSecurity::Wpa2Psk;
   assert(request.password.set(sae ? "p;\"\\\n" : "0123456789abcdef0123456789abcdef"));
   Text error;
-  bool result = supplicant_connect(request, error, directory, directory);
+  bool result = supplicant_connect(request, error, directory, directory, profiles);
   int saved = errno;
   assert(result == (outcome == Outcome::Connected || outcome == Outcome::WrongIdentity ||
                     outcome == Outcome::Concurrent));
@@ -167,9 +172,49 @@ static void scenario(const char *directory, Outcome outcome, bool sae = false) {
   if (outcome == Outcome::Cancelled) assert(saved == ECANCELED);
   if (outcome == Outcome::WrongKey) assert(saved == EACCES);
   if (outcome == Outcome::Truncated) assert(saved == EPROTO);
+  if (outcome == Outcome::SaveFailed)
+    assert(error == "Cannot save this Wi-Fi network for automatic connection.");
   int status;
   assert(waitpid(daemon, &status, 0) == daemon && WIFEXITED(status) && !WEXITSTATUS(status));
   assert(!unlink(socket_path));
+}
+
+static void check_profile(const char *path, const char *expected) {
+  struct stat st{};
+  assert(!lstat(path, &st));
+  assert(S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0600 && st.st_uid == geteuid());
+  FILE *f = fopen(path, "r");
+  assert(f);
+  char buffer[1024]{};
+  assert(fread(buffer, 1, sizeof(buffer) - 1, f) == strlen(expected));
+  assert(!ferror(f) && !fclose(f));
+  expect(buffer, expected);
+}
+
+/** @brief Check replacement, private permissions and preservation after failures. */
+static void saved_profiles(const char *directory) {
+  char profiles[512], path[544];
+  snprintf(profiles, sizeof(profiles), "%s/profiles", directory);
+  snprintf(path, sizeof(path), "%s/wlan0+410042.conf", profiles);
+  assert(!mkdir(profiles, 0700));
+  scenario(directory, Outcome::WrongKey, false, profiles);
+  assert(access(path, F_OK) == -1 && errno == ENOENT);
+  scenario(directory, Outcome::Connected, false, profiles);
+  const char *wpa2 = "network={\n\tssid=410042\n\tid_str=\"reliefos-wifi:410042\"\n"
+      "\tproto=RSN\n\tpairwise=CCMP\n\tgroup=CCMP\n\tkey_mgmt=WPA-PSK\n\tieee80211w=1\n"
+      "\tpsk=\"0123456789abcdef0123456789abcdef\"\n}\n";
+  check_profile(path, wpa2);
+  scenario(directory, Outcome::WrongKey, false, profiles);
+  check_profile(path, wpa2);
+  assert(!chmod(profiles, 0755));
+  scenario(directory, Outcome::SaveFailed, true, profiles);
+  check_profile(path, wpa2);
+  assert(!chmod(profiles, 0700));
+  scenario(directory, Outcome::Connected, true, profiles);
+  check_profile(path, "network={\n\tssid=410042\n\tid_str=\"reliefos-wifi:410042\"\n"
+      "\tproto=RSN\n\tpairwise=CCMP\n\tgroup=CCMP\n\tkey_mgmt=SAE\n\tieee80211w=2\n"
+      "\tsae_password=703b225c0a\n}\n");
+  assert(!unlink(path) && !rmdir(profiles));
 }
 
 /** @brief Reject lock aliases and unsafe types before contacting the daemon.
@@ -220,6 +265,8 @@ int main(int argc, char **argv) {
   scenario(argv[1], Outcome::Truncated);
   scenario(argv[1], Outcome::Concurrent);
   lock_validation(argv[1]);
+  saved_profiles(argv[1]);
   puts("PASS Wi-Fi authentication control, explicit WPA2/WPA3 policy, credentials, identity and rollback");
   puts("PASS Wi-Fi concurrent selection and lock-file isolation");
+  puts("PASS Wi-Fi persistent profiles, replacement, file permissions and failure rollback");
 }

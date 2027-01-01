@@ -3597,3 +3597,7 @@ msgstr "数式のレイアウトを構築できません"
 #: userland/apps/reliefmath/window.cpp
 msgid "Clipboard image is unavailable"
 msgstr "クリップボード画像を利用できません"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "アプリを起動しています…"

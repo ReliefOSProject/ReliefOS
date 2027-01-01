@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: userland/apps/osver/main.cpp:176
+#: userland/apps/osver/main.cpp:198
 msgid "About ReliefOS"
 msgstr "ReliefOS について"
 
@@ -22,11 +22,15 @@ msgstr "お気に入りに追加"
 msgid "All Files (*)"
 msgstr "すべてのファイル (*)"
 
-#: userland/apps/osver/main.cpp:128
+#: userland/apps/shared/project_info.cpp:68
+msgid "Anonymous contributor"
+msgstr "匿名の貢献者"
+
+#: userland/apps/osver/main.cpp:131
 msgid "Architecture"
 msgstr "アーキテクチャ"
 
-#: userland/apps/osver/main.cpp:136
+#: userland/apps/osver/main.cpp:139
 msgid "Build time (UTC)"
 msgstr "ビルド日時 (UTC)"
 
@@ -34,21 +38,37 @@ msgstr "ビルド日時 (UTC)"
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: userland/apps/osver/main.cpp:239
+#: userland/apps/fltk_support.h:26
 msgid "Close"
 msgstr "閉じる"
 
-#: userland/apps/osver/main.cpp:231
+#: userland/apps/shared/project_info.cpp:200
+msgid "Contributors"
+msgstr "貢献者"
+
+#: userland/apps/osver/main.cpp:256
 msgid "Copy details"
 msgstr "情報をコピー"
 
-#: userland/apps/osver/main.cpp:144
+#: userland/apps/osver/main.cpp:147
 msgid "Core packages"
 msgstr "主要パッケージ"
 
 #: userland/apps/fltk_png_app.h:46
 msgid "Could not decode image"
 msgstr "画像をデコードできません"
+
+#: userland/apps/shared/project_info.cpp:110
+msgid "Could not finish loading contributors."
+msgstr "貢献者一覧を最後まで読み込めませんでした。"
+
+#: userland/apps/shared/project_info.cpp:91
+msgid "Could not reach GitHub."
+msgstr "GitHub に接続できませんでした。"
+
+#: userland/apps/shared/project_info.cpp:138
+msgid "Could not start the GitHub request."
+msgstr "GitHub へのリクエストを開始できませんでした。"
 
 #: userland/apps/fltk_support.h:38
 msgid "Create a new directory"
@@ -58,7 +78,7 @@ msgstr "新しいフォルダーを作成"
 msgid "Custom Filter"
 msgstr "カスタムフィルター"
 
-#: userland/apps/osver/main.cpp:132
+#: userland/apps/osver/main.cpp:135
 msgid "Desktop session"
 msgstr "デスクトップセッション"
 
@@ -74,15 +94,35 @@ msgstr "ファイルシステム"
 msgid "File name:"
 msgstr "ファイル名:"
 
+#: userland/apps/shared/project_info.cpp:94
+msgid "GitHub API returned HTTP %ld."
+msgstr "GitHub API が HTTP %ld を返しました。"
+
+#: userland/apps/shared/project_info.cpp:133
+msgid "GitHub contributors (commit counts)"
+msgstr "GitHub の貢献者（コミット数）"
+
 #: userland/apps/fltk_files.h:23
 msgid "Input is too long"
 msgstr "入力が長すぎます"
 
-#: userland/apps/osver/main.cpp:124
+#: userland/apps/shared/project_info.cpp:101
+msgid "Invalid contributor data from GitHub."
+msgstr "GitHub の貢献者データが無効です。"
+
+#: userland/apps/osver/main.cpp:127
 msgid "Kernel"
 msgstr "カーネル"
 
-#: userland/apps/osver/main.cpp:44
+#: userland/apps/osver/main.cpp:253
+msgid "License and contributors"
+msgstr "ライセンスと貢献者"
+
+#: userland/apps/shared/project_info.cpp:156
+msgid "Loading contributors from GitHub…"
+msgstr "GitHub から貢献者一覧を取得しています…"
+
+#: userland/apps/osver/main.cpp:47
 msgid "Logo unavailable"
 msgstr "ロゴを利用できません"
 
@@ -98,6 +138,10 @@ msgstr "新しいフォルダーを作成しますか?"
 msgid "No"
 msgstr "いいえ"
 
+#: userland/apps/shared/project_info.cpp:106
+msgid "No contributors returned."
+msgstr "GitHub から貢献者が返されませんでした。"
+
 #: userland/apps/fltk_support.h:24
 msgid "OK"
 msgstr "OK"
@@ -109,6 +153,14 @@ msgstr "既存のファイルを選択してください。"
 #: userland/apps/fltk_support.h:39
 msgid "Preview"
 msgstr "プレビュー"
+
+#: userland/apps/shared/project_info.cpp:204
+msgid "Refresh list"
+msgstr "一覧を更新"
+
+#: userland/apps/osver/main.cpp:164
+msgid "ReliefOS kernel notice"
+msgstr "ReliefOS カーネル通知"
 
 #: userland/apps/fltk_support.h:40
 msgid "Save"
@@ -122,19 +174,27 @@ msgstr "隠しファイルを表示"
 msgid "Show:"
 msgstr "表示:"
 
-#: userland/apps/osver/main.cpp:140
+#: userland/apps/osver/main.cpp:143
 msgid "Source revision"
 msgstr "ソースリビジョン"
 
-#: userland/apps/osver/main.cpp:235
+#: userland/apps/osver/main.cpp:260
 msgid "System information copied"
 msgstr "システム情報をコピーしました"
 
-#: userland/apps/osver/main.cpp:82
+#: userland/apps/shared/project_info.cpp:208
+msgid "The installed Apache License text could not be opened."
+msgstr "インストール済みの Apache ライセンス本文を開けませんでした。"
+
+#: userland/apps/osver/main.cpp:165
+msgid "This session is running on %s %s.\n\nReliefOS normally uses ReliefNT. Some hardware or system features may behave differently."
+msgstr "このセッションは %s %s で動作しています。\n\nReliefOS は通常 ReliefNT を使います。一部のハードウェアやシステム機能の動作が異なる場合があります。"
+
+#: userland/apps/osver/main.cpp:85
 msgid "Unavailable"
 msgstr "利用不可"
 
-#: userland/apps/osver/main.cpp:185
+#: userland/apps/osver/main.cpp:207
 msgid "Version %s"
 msgstr "バージョン %s"
 
@@ -162,55 +222,3 @@ msgstr "はい"
 
 #~ msgid "System version information"
 #~ msgstr "システムのバージョン情報"
-
-#: userland/apps/shared/project_info.cpp:68
-msgid "Anonymous contributor"
-msgstr "匿名の貢献者"
-
-#: userland/apps/shared/project_info.cpp:200
-msgid "Contributors"
-msgstr "貢献者"
-
-#: userland/apps/shared/project_info.cpp:110
-msgid "Could not finish loading contributors."
-msgstr "貢献者一覧を最後まで読み込めませんでした。"
-
-#: userland/apps/shared/project_info.cpp:91
-msgid "Could not reach GitHub."
-msgstr "GitHub に接続できませんでした。"
-
-#: userland/apps/shared/project_info.cpp:138
-msgid "Could not start the GitHub request."
-msgstr "GitHub へのリクエストを開始できませんでした。"
-
-#: userland/apps/shared/project_info.cpp:94
-msgid "GitHub API returned HTTP %ld."
-msgstr "GitHub API が HTTP %ld を返しました。"
-
-#: userland/apps/shared/project_info.cpp:133
-msgid "GitHub contributors (commit counts)"
-msgstr "GitHub の貢献者（コミット数）"
-
-#: userland/apps/shared/project_info.cpp:101
-msgid "Invalid contributor data from GitHub."
-msgstr "GitHub の貢献者データが無効です。"
-
-#: userland/apps/osver/main.cpp:232
-msgid "License and contributors"
-msgstr "ライセンスと貢献者"
-
-#: userland/apps/shared/project_info.cpp:156
-msgid "Loading contributors from GitHub…"
-msgstr "GitHub から貢献者一覧を取得しています…"
-
-#: userland/apps/shared/project_info.cpp:106
-msgid "No contributors returned."
-msgstr "GitHub から貢献者が返されませんでした。"
-
-#: userland/apps/shared/project_info.cpp:204
-msgid "Refresh list"
-msgstr "一覧を更新"
-
-#: userland/apps/shared/project_info.cpp:208
-msgid "The installed Apache License text could not be opened."
-msgstr "インストール済みの Apache ライセンス本文を開けませんでした。"

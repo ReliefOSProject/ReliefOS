@@ -10,7 +10,7 @@ pkgrel=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?build via make arch-build}
 pkgdesc='ReliefOS graphical applications'
 arch=('x86_64')
 url='https://github.com/ReliefOSProject/ReliefOS'
-license=('Apache-2.0')
+license=('Apache-2.0' 'MIT')
 depends=("libreliefos>=$pkgver-$pkgrel" 'fltk' 'libx11' 'gcc-libs' 'noto-fonts-cjk')
 makedepends=('clang' 'lld' 'llvm' 'pkgconf' 'linux-api-headers' 'gettext' 'libpng' 'cairo' 'freetype2' 'ffmpeg'
              'sqlite' 'mbedtls3' 'alsa-lib' 'ncurses' 'glib2' 'fltk' 'libx11' 'pacman'
@@ -48,6 +48,8 @@ install_command() {
             "$root/configs/nls/po/$app/$locale.po"
     done
     install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
+    install -Dm644 "$root/resources/licenses/fltk-tigervnc/LICENSE" \
+        "$pkgdir/usr/share/licenses/$pkgname/TigerVNC-theme-LICENSE"
 }
 
 install_app() {
@@ -106,6 +108,8 @@ package_reliefos-osver() {
     depends+=('curl' 'json-c' 'ca-certificates')
     install_app osver
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/logo.png" "$pkgdir/usr/share/reliefos/resources/logo.png"
+    install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/osver/reliefos-kernel-notice.desktop" \
+        "$pkgdir/etc/xdg/autostart/reliefos-kernel-notice.desktop"
 }
 
 package_reliefos-installer() {
@@ -209,6 +213,8 @@ package_reliefos-network-controller() {
         "$pkgdir/etc/xdg/autostart/reliefos-wifi.desktop"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/reliefos-wifi@.service" \
         "$pkgdir/usr/lib/systemd/system/reliefos-wifi@.service"
+    install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/wifi-supplicant" \
+        "$pkgdir/usr/libexec/reliefos/wifi-supplicant"
     install -Dm755 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/network-configuration" \
         "$pkgdir/usr/libexec/reliefos/network-configuration"
     install -Dm644 "$RELIEFOS_SOURCE_ROOT/userland/apps/network-controller/org.reliefos.network.policy" \
@@ -243,6 +249,37 @@ package_reliefos-reliefshare() {
     pkgdesc='ReliefOS local network file sharing with a phone browser'
     depends+=('libmicrohttpd' 'qrencode')
     install_app reliefshare
+}
+
+package_reliefos-reliefremote() {
+    pkgdesc='Browser access to the local X11 desktop'
+    license=('Apache-2.0' 'MPL-2.0' 'LGPL-3.0-or-later' 'BSD-2-Clause' 'BSD-3-Clause'
+             'OFL-1.1' 'CC-BY-SA-3.0' 'MIT')
+    depends=('glibc' 'python' 'python-gobject' 'gtk3' 'iproute2' 'openssl' 'tigervnc')
+    local source="$RELIEFOS_SOURCE_ROOT/userland/apps/reliefremote"
+    local dest="$pkgdir/usr/lib/reliefos/remote" licenses="$pkgdir/usr/share/licenses/$pkgname"
+    local locale
+    install -Dm755 "$source/reliefremote.py" "$dest/reliefremote.py"
+    install -Dm644 "$source/session.py" "$dest/session.py"
+    install_app_files reliefremote
+    install -d "$pkgdir/usr/bin" "$dest/web" "$dest/python" "$licenses/novnc" "$licenses/websockify"
+    ln -s ../lib/reliefos/remote/reliefremote.py "$pkgdir/usr/bin/reliefremote"
+
+    local novnc="$srcdir/reliefremote-web" proxy="$srcdir/reliefremote-proxy"
+    install -d "$novnc" "$proxy"
+    tar -xf "${RELIEFOS_NOVNC_ARCHIVE:?}" -C "$novnc" --strip-components=1 --no-same-permissions --no-same-owner
+    tar -xf "${RELIEFOS_WEBSOCKIFY_ARCHIVE:?}" -C "$proxy" --strip-components=1 --no-same-permissions --no-same-owner
+    cp -r -- "$novnc/app" "$novnc/core" "$novnc/vendor" "$novnc/vnc.html" \
+        "$novnc/defaults.json" "$novnc/mandatory.json" "$dest/web"
+    cp -r -- "$proxy/websockify" "$dest/python"
+    install -m644 -t "$licenses/novnc" "$novnc/LICENSE.txt" "$novnc/AUTHORS" "$novnc"/docs/LICENSE.*
+    install -Dm644 "$novnc/vendor/pako/LICENSE" "$licenses/novnc/pako-LICENSE"
+    install -m644 "$proxy/COPYING" "$licenses/websockify/COPYING"
+    install -m644 -t "$licenses" "$RELIEFOS_SOURCE_ROOT/LICENSE" "$RELIEFOS_SOURCE_ROOT/NOTICE"
+    for locale in zh_CN ja_JP; do
+        install -d "$pkgdir/usr/share/locale/$locale/LC_MESSAGES"
+        msgfmt -c -o "$pkgdir/usr/share/locale/$locale/LC_MESSAGES/reliefremote.mo" "$source/$locale.po"
+    done
 }
 
 package_reliefos-diskmgr() {

@@ -148,7 +148,7 @@ public:
 
 class App {
     reliefshare::Server server_;
-    std::vector<reliefshare::Address> addresses_ = reliefshare::addresses();
+    std::vector<reliefshare::Address> addresses_;
     std::thread control_;
     std::atomic<bool> done_{false};
     bool busy_ = false, closing_ = false, success_ = false;
@@ -156,7 +156,7 @@ class App {
     Fl_Double_Window window_{900, 700, "ReliefShare"};
     Fl_Input *directory_;
     Fl_Choice *network_;
-    Fl_Button *browse_, *toggle_, *copy_, *cancel_;
+    Fl_Button *browse_, *refresh_, *toggle_, *copy_, *cancel_;
     Fl_Box *status_, *address_;
     QrBox *qr_;
     Transfers *table_;
@@ -169,17 +169,38 @@ class App {
     void controls() {
         bool running = server_.running();
         toggle_->copy_label(busy_ ? T("Please wait...") : running ? T("Stop sharing") : T("Start sharing"));
-        if (busy_) toggle_->deactivate(); else toggle_->activate();
+        if (busy_ || (!running && addresses_.empty())) toggle_->deactivate(); else toggle_->activate();
         if (busy_ || running) {
             directory_->deactivate();
             browse_->deactivate();
             network_->deactivate();
+            refresh_->deactivate();
         } else {
             directory_->activate();
             browse_->activate();
-            network_->activate();
+            if (addresses_.empty()) network_->deactivate(); else network_->activate();
+            refresh_->activate();
         }
         if (running && !busy_) copy_->activate(); else copy_->deactivate();
+    }
+    void refresh_networks() {
+        const int previous = network_->value();
+        auto available = reliefshare::addresses();
+        int selected = available.empty() ? -1 : 0;
+        network_->clear();
+        for (size_t i = 0; i < available.size(); ++i) {
+            const auto &entry = available[i];
+            network_->add(" ");
+            network_->replace(static_cast<int>(i), (entry.interface + "  " + entry.ip).c_str());
+            if (previous >= 0 && static_cast<size_t>(previous) < addresses_.size() &&
+                entry.interface == addresses_[previous].interface && entry.ip == addresses_[previous].ip)
+                selected = static_cast<int>(i);
+        }
+        addresses_ = std::move(available);
+        network_->value(selected);
+        network_->redraw();
+        status_->copy_label(addresses_.empty() ? T("No IPv4 network interfaces available") : T("Sharing is stopped"));
+        controls();
     }
     void stop() {
         busy_ = true;
@@ -271,13 +292,10 @@ public:
             const char *path = fl_dir_chooser(T("Choose a shared folder"), app.directory_->value(), 0);
             if (path) app.directory_->value(path);
         }, this);
-        network_ = new Fl_Choice(20, 110, 660, 34, T("Network interface"));
+        network_ = new Fl_Choice(20, 110, 508, 34, T("Network interface"));
         network_->align(FL_ALIGN_TOP_LEFT);
-        for (const auto &entry : addresses_) {
-            network_->add(" ");
-            network_->replace(network_->size() - 2, (entry.interface + "  " + entry.ip).c_str());
-        }
-        network_->value(0);
+        refresh_ = new Fl_Button(540, 110, 140, 34, T("Refresh networks"));
+        refresh_->callback([](Fl_Widget *, void *data) { static_cast<App *>(data)->refresh_networks(); }, this);
         toggle_ = new Fl_Button(692, 110, 188, 34, T("Start sharing"));
         toggle_->callback([](Fl_Widget *, void *data) { static_cast<App *>(data)->toggle(); }, this);
         qr_ = new QrBox(20, 166, 266, 266);
@@ -319,7 +337,7 @@ public:
         window_.size_range(900, 700);
         window_.callback([](Fl_Widget *, void *data) { static_cast<App *>(data)->close(); }, this);
         reliefos_fltk::style(&window_);
-        controls();
+        refresh_networks();
         cancel_->deactivate();
     }
     ~App() {

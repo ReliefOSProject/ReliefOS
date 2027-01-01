@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "../fltk_support.h"
 #include "window.h"
 #include <stdio.h>
@@ -20,11 +21,13 @@ void start(void *context) {
 int main(int argc, char **argv)
 {
     reliefos_fltk::init("reliefexcel");
+    reliefos_fltk::StartupSplash splash("reliefexcel", "ReliefExcel", 0x18785100u);
     // Native formulas and CSV use a dot independently of the UI language.
     setlocale(LC_NUMERIC,"C");
     rx::ExcelWindow window;
     reliefos_fltk::style(&window);
     window.show();
+    splash.finish();
     Startup startup{&window,argc==2?argv[1]:nullptr,argc>2};
     Fl::add_timeout(.2,start,&startup);
     return Fl::run();

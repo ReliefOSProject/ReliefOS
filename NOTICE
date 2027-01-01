@@ -33,6 +33,10 @@ Runtime, libraries, and applications
   source commit and checksum, and /usr/share/licenses/paru/LICENSE.
 * st: MIT/X Consortium License. See packages/arch/reliefos-st/PKGBUILD and
   /usr/share/licenses/reliefos-st/LICENSE.
+* The shared FLTK theme adapts TigerVNC v1.16.2's Linux widget drawing code,
+  Copyright 2011-2022 Pierre Ossman for Cendio AB, under the MIT license.
+  See userland/apps/fltk_tigervnc_theme.h, resources/licenses/fltk-tigervnc/LICENSE,
+  and TigerVNC-theme-LICENSE in the ReliefOS application package license directory.
 * Xorg fbdev and evdev drivers use MIT. See packages/arch/xf86-video-fbdev/PKGBUILD
   and packages/arch/xf86-input-evdev/PKGBUILD for the pinned upstream sources,
   and /usr/share/licenses/xf86-{video-fbdev,input-evdev}/COPYING.

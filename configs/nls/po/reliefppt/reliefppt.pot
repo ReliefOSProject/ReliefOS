@@ -2169,3 +2169,7 @@ msgstr ""
 #: configs/nls/messages/reliefppt.c:203
 msgid "页面尺寸无效"
 msgstr ""
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr ""

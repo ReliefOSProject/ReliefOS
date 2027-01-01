@@ -1,0 +1,97 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2026 ReliefOS contributors
+# This file is distributed under the same license as the ReliefRemote package.
+# ReliefOS contributors, 2026.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefRemote 5.4.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 10:21+0000\n"
+"PO-Revision-Date: 2026-12-30 00:00+0000\n"
+"Last-Translator: ReliefOS contributors\n"
+"Language-Team: zh_CN\n"
+"Language: zh_CN\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: userland/apps/reliefremote/reliefremote.py:40
+msgid "Control this X11 desktop from a browser on your local network."
+msgstr "在同一局域网的浏览器中操控此 X11 桌面。"
+
+#: userland/apps/reliefremote/reliefremote.py:45
+msgid "Refresh networks"
+msgstr "刷新网络列表"
+
+#: userland/apps/reliefremote/reliefremote.py:54
+msgid "Browser address"
+msgstr "浏览器地址"
+
+#: userland/apps/reliefremote/reliefremote.py:54
+msgid "Username"
+msgstr "用户名"
+
+#: userland/apps/reliefremote/reliefremote.py:54
+msgid "Session password"
+msgstr "会话密码"
+
+#: userland/apps/reliefremote/reliefremote.py:55
+msgid "Certificate SHA-256"
+msgstr "证书 SHA-256"
+
+#: userland/apps/reliefremote/reliefremote.py:63
+#, fuzzy
+msgid "Show or hide the session password"
+msgstr "会话密码"
+
+#: userland/apps/reliefremote/reliefremote.py:67
+msgid ""
+"Use a trusted local network. The browser may ask you to verify the session "
+"certificate. Anyone with the password can use the desktop until you stop "
+"sharing."
+msgstr ""
+"请使用可信局域网。浏览器可能要求验证会话证书。停止共享前，知道密码的人都能操"
+"作桌面。"
+
+#: userland/apps/reliefremote/reliefremote.py:74
+msgid "Close"
+msgstr "关闭"
+
+#: userland/apps/reliefremote/reliefremote.py:76
+#: userland/apps/reliefremote/reliefremote.py:167
+msgid "Start sharing"
+msgstr "开始共享"
+
+#: userland/apps/reliefremote/reliefremote.py:102
+msgid "Open ReliefRemote as a regular user in a local X11 session."
+msgstr "请在本机 X11 会话中以普通用户打开 ReliefRemote。"
+
+#: userland/apps/reliefremote/reliefremote.py:115
+msgid "Sharing is off."
+msgstr "共享已关闭。"
+
+#: userland/apps/reliefremote/reliefremote.py:115
+msgid "No active IPv4 network."
+msgstr "没有可用的 IPv4 网络。"
+
+#: userland/apps/reliefremote/reliefremote.py:129
+msgid "Starting sharing…"
+msgstr "正在开始共享…"
+
+#: userland/apps/reliefremote/reliefremote.py:147
+msgid "Could not start desktop sharing. Check the network and X11 session."
+msgstr "无法开始桌面共享。请检查网络和 X11 会话。"
+
+#: userland/apps/reliefremote/reliefremote.py:153
+msgid "Sharing is active."
+msgstr "正在共享桌面。"
+
+#: userland/apps/reliefremote/reliefremote.py:154
+msgid "Stop sharing"
+msgstr "停止共享"
+
+#: userland/apps/reliefremote/reliefremote.py:174
+msgid "The X11 sharing session ended."
+msgstr "X11 桌面共享已结束。"

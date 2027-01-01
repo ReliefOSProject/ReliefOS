@@ -8,9 +8,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <string>
+#include <sys/prctl.h>
 #include <sys/utsname.h>
 extern "C" {
 #include <reliefos/png.h>
+#include <reliefos/prctl.h>
 }
 
 class Logo : public Fl_Widget {
@@ -148,9 +150,28 @@ static std::string system_details(const std::string &release,
     return text;
 }
 
-int main()
+static int check_running_kernel()
+{
+    utsname uts{};
+    if (uname(&uts) != 0) {
+        perror("osver: uname");
+        return 1;
+    }
+    if (!strcmp(uts.sysname, "ReliefNT") ||
+        prctl(RELIEFOS_PR_GET_UNAME_LINUX, 0UL, 0UL, 0UL, 0UL) >= 0)
+        return 0;
+
+    fl_message_title(T("ReliefOS kernel notice"));
+    fl_alert(T("This session is running on %s %s.\n\n"
+               "ReliefOS normally uses ReliefNT. Some hardware or system features may behave differently."),
+             uts.sysname, uts.release);
+    return 0;
+}
+
+int main(int argc, char **argv)
 {
     reliefos_fltk::init("osver");
+    if (argc == 2 && !strcmp(argv[1], "--check-kernel")) return check_running_kernel();
 
     std::string release = read_os_release_value("VERSION_ID");
     if (release.empty()) release = RELIEFOS_KERNEL_VERSION;

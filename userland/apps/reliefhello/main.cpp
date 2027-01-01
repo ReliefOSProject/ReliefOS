@@ -12,6 +12,7 @@
 
 int preview_fireworks();
 int watch_new_year();
+void show_tutorial(Fl_Widget *, void *);
 
 namespace {
 constexpr char startup_id[] = "reliefhello.desktop";
@@ -74,7 +75,7 @@ int welcome(bool at_login)
 
     constexpr Fl_Color ink = 0x17284000u, blue = 0x1e59b500u;
     Fl_PNG_Image logo("/usr/share/icons/hicolor/128x128/apps/reliefos-reliefhello.png");
-    Fl_Double_Window window(480, 378, "ReliefOS Hello");
+    Fl_Double_Window window(480, 424, "ReliefOS Hello");
     window.xclass("reliefos-reliefhello");
     window.color(fl_rgb_color(247, 250, 255));
     Fl_Box emblem(176, 16, 128, 128);
@@ -95,14 +96,18 @@ int welcome(bool at_login)
     source.tooltip(repository);
     source.callback(open_link, const_cast<char *>(repository));
 
-    Fl_Check_Button startup(34, 286, 278, 27, T("Show at sign-in"));
+    Fl_Button tutorial(35, 276, 410, 38, T("Interactive desktop tutorial"));
+    tutorial.labelcolor(blue);
+    tutorial.callback(show_tutorial);
+
+    Fl_Check_Button startup(34, 332, 278, 27, T("Show at sign-in"));
     startup.value(entry && !entry->hidden);
     if (!entry) startup.deactivate();
     else startup.callback(toggle_startup);
     static char license[] = "/usr/share/licenses/reliefos-hello/LICENSE";
-    Fl_Button project(35, 324, 210, 35, T("License and contributors"));
+    Fl_Button project(35, 370, 210, 35, T("License and contributors"));
     project.callback(show_project_info, license);
-    Fl_Button close(347, 324, 98, 35, T("Close"));
+    Fl_Button close(347, 370, 98, 35, T("Close"));
     close.callback([](Fl_Widget *, void *data) { static_cast<Fl_Window *>(data)->hide(); }, &window);
     window.end();
     reliefos_fltk::style(&window);

@@ -17,6 +17,10 @@
 
 namespace nc {
 namespace {
+constexpr const char *ManagedControls = "/run/reliefos-wifi";
+constexpr const char *ExternalControls = "/run/wpa_supplicant";
+constexpr const char *SavedProfiles = "/var/lib/reliefos-wifi";
+constexpr const char *TemporaryOwner = "\"reliefos-wifi\"";
 volatile sig_atomic_t cancelled;
 
 /** @brief Record cancellation so the worker can roll back an authentication attempt.
@@ -81,6 +85,102 @@ bool status_field(const Text &status, const char *key, const char *value) {
     line = *end ? end + 1 : end;
   }
   return false;
+}
+
+bool service_action(const char *action, const char *interface) {
+  char unit[128] = "reliefos-wifi@";
+  size_t used = strlen(unit);
+  for (const char *p = interface; *p; ++p) {
+    if (*p == '-') {
+      memcpy(unit + used, "\\x2d", 4);
+      used += 4;
+    } else unit[used++] = *p;
+  }
+  memcpy(unit + used, ".service", sizeof(".service"));
+  pid_t child = fork();
+  if (!child) {
+    execl("/usr/bin/systemctl", "systemctl", action, "--quiet", "--no-block", "--", unit,
+          static_cast<char *>(nullptr));
+    _exit(127);
+  }
+  if (child < 0) return false;
+  int status;
+  pid_t got;
+  do { got = waitpid(child, &status, 0); } while (got < 0 && errno == EINTR);
+  if (got != child || !WIFEXITED(status) || WEXITSTATUS(status)) { errno = EIO; return false; }
+  return true;
+}
+
+bool socket_present(const char *directory, const char *interface) {
+  char path[sizeof(sockaddr_un::sun_path)];
+  int length = snprintf(path, sizeof(path), "%s/%s", directory, interface);
+  if (length < 0 || size_t(length) >= sizeof(path)) return false;
+  struct stat state{};
+  return !lstat(path, &state) && S_ISSOCK(state.st_mode) && state.st_uid == 0;
+}
+
+/** Use the same security parameters for control commands and startup profiles. */
+template <class Set>
+bool network_fields(const Request &desired, const char *owner, Set set) {
+  if (!set("ssid", desired.b.c_str()) || !set("id_str", owner)) return false;
+  if (desired.security == WirelessSecurity::Open) return set("key_mgmt", "NONE");
+  bool sae = desired.security == WirelessSecurity::Wpa3Sae;
+  if (!set("proto", "RSN") || !set("pairwise", "CCMP") || !set("group", "CCMP") ||
+      !set("key_mgmt", sae ? "SAE" : "WPA-PSK") || !set("ieee80211w", sae ? "2" : "1")) return false;
+  char credential[2 * MaxWifiPassword + 3]{};
+  if (sae) {
+    for (size_t n = 0; n < desired.password.size(); ++n)
+      snprintf(credential + 2 * n, 3, "%02x", static_cast<unsigned char>(desired.password.c_str()[n]));
+  } else if (desired.password.size() == 64) {
+    memcpy(credential, desired.password.c_str(), 65);
+  } else {
+    snprintf(credential, sizeof(credential), "\"%s\"", desired.password.c_str());
+  }
+  bool accepted = set(sae ? "sae_password" : "psk", credential);
+  erase_bytes(credential, sizeof(credential));
+  return accepted;
+}
+
+/** Publish a private, complete wpa_supplicant network block after authentication. */
+bool save_profile(const char *directory, const Request &desired, const char *key, const char *owner) {
+  int dir = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if (dir < 0) return false;
+  struct stat state{};
+  if (fstat(dir, &state) < 0 || state.st_uid != geteuid() || (state.st_mode & 0077)) {
+    close(dir);
+    errno = EACCES;
+    return false;
+  }
+  char temporary[PATH_MAX], name[96];
+  int length = snprintf(temporary, sizeof(temporary), "%s/.profile-XXXXXX", directory);
+  if (length < 0 || size_t(length) >= sizeof(temporary)) {
+    close(dir);
+    errno = ENAMETOOLONG;
+    return false;
+  }
+  snprintf(name, sizeof(name), "%s+%s.conf", desired.a.c_str(), key);
+  int fd = mkostemp(temporary, O_CLOEXEC);
+  if (fd < 0) {
+    int saved = errno;
+    close(dir);
+    errno = saved;
+    return false;
+  }
+  const char *leaf = strrchr(temporary, '/') + 1;
+  bool ok = fchmod(fd, 0600) == 0 && dprintf(fd, "network={\n") >= 0 &&
+      network_fields(desired, owner, [fd](const char *field, const char *value) {
+        return dprintf(fd, "\t%s=%s\n", field, value) >= 0;
+      }) && dprintf(fd, "}\n") >= 0 && fsync(fd) == 0;
+  int saved = errno;
+  if (close(fd) < 0 && ok) { ok = false; saved = errno; }
+  errno = saved;
+  if (ok && cancelled) { ok = false; errno = ECANCELED; }
+  if (ok) ok = renameat(dir, leaf, dir, name) == 0 && fsync(dir) == 0;
+  saved = errno;
+  if (!ok) unlinkat(dir, leaf, 0);
+  close(dir);
+  errno = saved;
+  return ok;
 }
 
 /** @brief Own private datagram clients and a reversible supplicant selection. */
@@ -195,10 +295,11 @@ class Control {
     return result;
   }
 
-  /** @brief Snapshot enabled networks and identify profiles owned by this selector.
+  /** @brief Snapshot enabled networks and identify obsolete profiles owned by this selector.
+   * @param owner Identifier of the replacement network.
    * @return True after a complete bounded LIST_NETWORKS and ownership query.
    */
-  bool remember() {
+  bool remember(const char *owner) {
     Text reply;
     if (!request("LIST_NETWORKS", reply)) return false;
     const char *line = strchr(reply.c_str(), '\n');
@@ -222,9 +323,12 @@ class Control {
       if (strstr(state.c_str(), "[CURRENT]")) previous_ = int(id);
       char command[64];
       snprintf(command, sizeof(command), "GET_NETWORK %u id_str", id);
-      Text owner;
-      if (!request(command, owner)) return false;
-      if (owner == "\"reliefos-wifi\"" && !owned_.push(id)) { errno = ENOMEM; return false; }
+      Text existing;
+      if (!request(command, existing)) return false;
+      if ((existing == TemporaryOwner || existing == owner) && !owned_.push(id)) {
+        errno = ENOMEM;
+        return false;
+      }
       line = end;
     }
     return true;
@@ -311,35 +415,26 @@ public:
   }
 
   /** @brief Select a reversible, explicitly secured candidate and wait for authentication.
-   * @param desired Exact BSS and security. @return True for authenticated completion.
+   * @param desired Exact BSS and security. @param profiles Optional private profile directory.
+   * @param startup Enable the managed systemd service. @param error Save failure diagnostic.
+   * @return True for authenticated completion and any requested persistence.
    */
-  bool authenticate(const Request &desired) {
-    if (!remember()) return false;
+  bool authenticate(const Request &desired, const char *profiles, bool startup, Text &error) {
+    char key[65], owner[82];
+    if (profiles) {
+      memcpy(key, desired.b.c_str(), desired.b.size() + 1);
+      for (char *p = key; *p; ++p) if (*p >= 'A' && *p <= 'F') *p += 'a' - 'A';
+      snprintf(owner, sizeof(owner), "\"reliefos-wifi:%s\"", key);
+    } else strcpy(owner, TemporaryOwner);
+    if (!remember(owner)) return false;
     Text reply;
     unsigned id;
     if (!request("ADD_NETWORK", reply) || !network_id(reply.c_str(), id)) return false;
     candidate_ = int(id);
-    if (!set("ssid", desired.b.c_str()) || !set("bssid", desired.c.c_str()) ||
-        !set("scan_freq", desired.d.c_str()) || !set("id_str", "\"reliefos-wifi\"")) return false;
-    bool sae = desired.security == WirelessSecurity::Wpa3Sae;
-    if (desired.security == WirelessSecurity::Open) {
-      if (!set("key_mgmt", "NONE")) return false;
-    } else {
-      if (!set("proto", "RSN") || !set("pairwise", "CCMP") || !set("group", "CCMP") ||
-          !set("key_mgmt", sae ? "SAE" : "WPA-PSK") || !set("ieee80211w", sae ? "2" : "1")) return false;
-      char credential[2 * MaxWifiPassword + 3]{};
-      if (sae) {
-        for (size_t n = 0; n < desired.password.size(); ++n)
-          snprintf(credential + 2 * n, 3, "%02x", static_cast<unsigned char>(desired.password.c_str()[n]));
-      } else if (desired.password.size() == 64) {
-        memcpy(credential, desired.password.c_str(), 65);
-      } else {
-        snprintf(credential, sizeof(credential), "\"%s\"", desired.password.c_str());
-      }
-      bool accepted = set(sae ? "sae_password" : "psk", credential);
-      erase_bytes(credential, sizeof(credential));
-      if (!accepted) return false;
-    }
+    if (!set("bssid", desired.c.c_str()) || !set("scan_freq", desired.d.c_str()) ||
+        !network_fields(desired, owner, [this](const char *field, const char *value) {
+          return set(field, value);
+        })) return false;
     if (send(events_, "ATTACH", 6, MSG_NOSIGNAL) != 6 ||
         !receive(events_, reply, milliseconds() + 3000) || !(reply == "OK\n")) return false;
     char command[64], expected[24];
@@ -352,6 +447,13 @@ public:
       if (!request("STATUS", reply)) return false;
       if (status_field(reply, "wpa_state", "COMPLETED") && status_field(reply, "id", expected) &&
           status_field(reply, "bssid", desired.c.c_str())) {
+        if (profiles && (!set("scan_freq", "0") || !set("bssid", "any") ||
+            (startup && !service_action("enable", desired.a.c_str())) ||
+            !save_profile(profiles, desired, key, owner))) {
+          if (errno != ECANCELED)
+            error.set(ProfileSaveError);
+          return false;
+        }
         restore_enabled();
         for (size_t n = 0; n < owned_.size(); ++n) {
           snprintf(command, sizeof(command), "REMOVE_NETWORK %u", owned_[n]);
@@ -405,35 +507,14 @@ bool failure(Text &error) {
 /** @copydoc supplicant_present */
 bool supplicant_present(const char *interface) {
   if (!interface_name(interface)) return false;
-  char path[sizeof(sockaddr_un::sun_path)];
-  snprintf(path, sizeof(path), "/run/wpa_supplicant/%s", interface);
-  struct stat state{};
-  return !lstat(path, &state) && S_ISSOCK(state.st_mode) && state.st_uid == 0;
+  return socket_present(ManagedControls, interface) || socket_present(ExternalControls, interface);
 }
 
 /** @copydoc supplicant_prepare */
 bool supplicant_prepare(const char *interface) {
   if (!interface_name(interface)) { errno = EINVAL; return false; }
   if (supplicant_present(interface)) return true;
-  char unit[128] = "reliefos-wifi@";
-  size_t used = strlen(unit);
-  for (const unsigned char *p = reinterpret_cast<const unsigned char *>(interface); *p; ++p) {
-    if (*p == '-') {
-      memcpy(unit + used, "\\x2d", 4);
-      used += 4;
-    } else unit[used++] = *p;
-  }
-  memcpy(unit + used, ".service", sizeof(".service"));
-  pid_t child = fork();
-  if (!child) {
-    execl("/usr/bin/systemctl", "systemctl", "start", "--quiet", "--no-block", "--", unit, static_cast<char *>(nullptr));
-    _exit(127);
-  }
-  if (child < 0) return false;
-  int status;
-  pid_t got;
-  do { got = waitpid(child, &status, 0); } while (got < 0 && errno == EINTR);
-  if (got != child || !WIFEXITED(status) || WEXITSTATUS(status)) { errno = EIO; return false; }
+  if (!service_action("start", interface)) return false;
   uint64_t deadline = milliseconds() + 5000;
   while (milliseconds() < deadline) {
     if (supplicant_present(interface)) return true;
@@ -444,18 +525,34 @@ bool supplicant_prepare(const char *interface) {
 }
 
 /** @copydoc supplicant_connect */
-bool supplicant_connect(const Request &request, Text &error, const char *controls, const char *temporary) {
+bool supplicant_connect(const Request &request, Text &error, const char *controls,
+                        const char *temporary, const char *profiles) {
   Text validation;
   if (request.op != Op::WifiConnect || !validate(request, validation)) { errno = EINVAL; return failure(error); }
+  error.clear();
+  bool startup = false;
+  if (!controls) {
+    bool managed = socket_present(ManagedControls, request.a.c_str());
+    controls = managed ? ManagedControls : ExternalControls;
+    if (managed && request.security != WirelessSecurity::Open) {
+      profiles = SavedProfiles;
+      startup = true;
+    }
+  }
   Cancellation cancellation;
   bool connected;
   int saved;
   {
     Control control;
-    connected = control.open(request.a.c_str(), controls, temporary) && control.authenticate(request);
+    connected = control.open(request.a.c_str(), controls, temporary) &&
+                control.authenticate(request, profiles, startup, error);
     saved = errno;
   }
-  if (!connected) { errno = saved; return failure(error); }
+  if (!connected) {
+    errno = saved;
+    if (error.empty()) return failure(error);
+    return false;
+  }
   return true;
 }
 
@@ -464,7 +561,8 @@ bool supplicant_disconnect(const char *interface, Text &error) {
   Cancellation cancellation;
   Control control;
   if (!interface_name(interface)) { errno = EINVAL; return failure(error); }
-  if (!control.open(interface, "/run/wpa_supplicant", "/run") || !control.disconnect()) return failure(error);
+  const char *controls = socket_present(ManagedControls, interface) ? ManagedControls : ExternalControls;
+  if (!control.open(interface, controls, "/run") || !control.disconnect()) return failure(error);
   return true;
 }
 }

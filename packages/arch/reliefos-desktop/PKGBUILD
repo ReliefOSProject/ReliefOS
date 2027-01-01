@@ -1,6 +1,6 @@
 pkgname=reliefos-desktop
 pkgver=5.4.1
-pkgrel=16
+pkgrel=18
 install=reliefos-desktop.install
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
@@ -61,7 +61,8 @@ package() {
     install -d "$pkgdir/usr/etc"
     ln -s /etc/icewm "$pkgdir/usr/etc/icewm"
     install -Dm755 -t "$config/icewm" "$xorg/icewm/"{terminal,about}.sh
-    install -Dm644 "$xorg/icewm/themes/light/default.theme" \
-        "$pkgdir/usr/share/icewm/themes/light/default.theme"
+    local theme=$xorg/icewm/themes/light
+    install -Dm644 -t "$pkgdir/usr/share/icewm/themes/light" "$theme/"{default.theme,wallpaper.jpg} "$theme/"*.xpm
+    install -Dm644 -t "$pkgdir/usr/share/icewm/themes/light/taskbar" "$theme/taskbar/"*.xpm
     install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" "$root/LICENSE" "$root/NOTICE"
 }

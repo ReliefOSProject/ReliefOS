@@ -27,6 +27,10 @@ RELIEFOS_NLS_SHARED_reliefword := userland/apps/shared/printing.cpp userland/app
 RELIEFOS_NLS_SHARED_reliefexcel := $(RELIEFOS_NLS_SHARED_reliefword)
 RELIEFOS_NLS_SHARED_reliefppt := $(RELIEFOS_NLS_SHARED_reliefword)
 
+RELIEFOS_NLS_SPLASH_APPS := reliefword reliefexcel reliefppt relieftodo reliefmath reliefmathpp reliefdiagram reliefmail
+$(foreach app,$(RELIEFOS_NLS_SPLASH_APPS),\
+    $(eval RELIEFOS_NLS_SHARED_$(app) += userland/apps/shared/startup_splash.h))
+
 reliefos_nls_directory_sources = $(wildcard $(1)/*.[ch] $(1)/*.cpp) \
     $(foreach directory,$(wildcard $(1)/*/),\
         $(call reliefos_nls_directory_sources,$(patsubst %/,%,$(directory))))

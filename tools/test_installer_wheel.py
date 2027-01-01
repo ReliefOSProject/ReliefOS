@@ -24,10 +24,10 @@ def main():
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", str(binary),
     ], check=True, timeout=60)
     policy = ROOT / "packages/arch/reliefos-filesystem/reliefos-pacman.sudoers"
-    if policy.read_text().strip() != "%wheel ALL=(root) /usr/bin/pacman":
-        raise RuntimeError("the installed wheel policy must authorize only pacman")
+    if policy.read_text().strip() != "%wheel ALL=(ALL:ALL) ALL":
+        raise RuntimeError("the installed wheel policy must allow all commands with authentication")
     subprocess.run(["visudo", "-c", "-f", str(policy)], check=True, timeout=30)
-    print("installer wheel: PASS package authorization policy")
+    print("installer wheel: PASS sudo authorization policy")
 
 
 

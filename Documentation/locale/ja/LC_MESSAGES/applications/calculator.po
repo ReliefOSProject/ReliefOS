@@ -17,10 +17,10 @@ msgid "计算器"
 msgstr "電卓"
 
 msgid ""
-"启动命令为 ``calc``，桌面入口仍归属“工具”，不属于 ReliefOffice。 界面使用项目公共 FLTK gtk+ "
+"启动命令为 ``calc``，桌面入口仍归属“工具”，不属于 ReliefOffice。 界面使用项目公共 TigerVNC 衍生 FLTK "
 "主题、中文字体和系统剪贴板。"
 msgstr ""
-"``calc`` で起動します。デスクトップ項目は引き続き「ツール」に属し、ReliefOffice には含まれません。共通の FLTK gtk+ "
+"``calc`` で起動します。デスクトップ項目は引き続き「ツール」に属し、ReliefOffice には含まれません。共通の TigerVNC 由来の FLTK "
 "テーマ、中国語フォント、システムクリップボードを使用します。"
 
 msgid "模式"

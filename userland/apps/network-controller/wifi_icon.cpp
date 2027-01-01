@@ -8,7 +8,8 @@ void draw_wifi_icon(Display *display, Window window, WifiLinkState state, int si
   if (!display || !window || !XGetWindowAttributes(display, window, &attributes)) return;
   const char *title = "Wi-Fi status unknown";
   char signal_title[64];
-  if (state == WifiLinkState::Connected) {
+  if (state == WifiLinkState::Wired) title = "Wired network connected";
+  else if (state == WifiLinkState::Connected) {
     if (signal_dbm == unknown_signal_dbm) title = "Wi-Fi connected";
     else {
       snprintf(signal_title, sizeof(signal_title), "Wi-Fi connected (%d dBm)", signal_dbm);
@@ -24,7 +25,16 @@ void draw_wifi_icon(Display *display, Window window, WifiLinkState state, int si
   int x = attributes.width / 2, y = attributes.height / 2 + 7;
   XSetForeground(display, gc, 0xe8edf2);
   XFillRectangle(display, window, gc, 0, 0, attributes.width, attributes.height);
-  if (state == WifiLinkState::Unavailable) {
+  if (state == WifiLinkState::Wired) {
+    const int left = x - 8, top = attributes.height / 2 - 7;
+    XSetLineAttributes(display, gc, 2, LineSolid, CapRound, JoinRound);
+    XSetForeground(display, gc, 0x1684c5);
+    XDrawRectangle(display, window, gc, left, top, 16, 10);
+    XDrawLine(display, window, gc, x, top + 10, x, top + 15);
+    XDrawLine(display, window, gc, x - 4, top + 15, x + 4, top + 15);
+    XSetForeground(display, gc, 0x249447);
+    XFillArc(display, window, gc, left + 11, top + 2, 4, 4, 0, 360 * 64);
+  } else if (state == WifiLinkState::Unavailable) {
     int device_x = (attributes.width - 15) / 2;
     int device_y = (attributes.height - 11) / 2;
     XSetForeground(display, gc, 0x77818a);
