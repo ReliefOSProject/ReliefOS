@@ -38,19 +38,6 @@ trap 'rm -f -- "$pending" "$pending.snapshot"' EXIT
 # AppArmor default profile denies these mounts even with the capability.
 options=()
 if [[ $security == *name=apparmor* ]]; then options+=(--security-opt=apparmor=unconfined); fi
-if [[ $desktop == installer ]]; then
-    revision=$(git -C "$source_root" rev-parse HEAD)
-    epoch=${SOURCE_DATE_EPOCH:-$(git -C "$source_root" show -s --format=%ct HEAD)}
-    options+=(
-        --env "RELIEFOS_LIVE_REVISION=$revision" --env "SOURCE_DATE_EPOCH=$epoch"
-        --mount "type=bind,src=$source_root/system/installer,dst=/source/system/installer,readonly,bind-recursive=disabled"
-        --mount "type=bind,src=$source_root/system/plymouth,dst=/source/system/plymouth,readonly,bind-recursive=disabled"
-        --mount "type=bind,src=$source_root/logo.png,dst=/source/logo.png,readonly"
-        --mount "type=bind,src=$source_root/tools/build/install-plymouth-theme.sh,dst=/source/tools/build/install-plymouth-theme.sh,readonly"
-        --mount "type=bind,src=$source_root/tools/build/arch-live-initramfs.sh,dst=/source/tools/build/arch-live-initramfs.sh,readonly"
-        --mount "type=bind,src=$output/host/bin/reliefos-ventoy-media,dst=/ventoy-media,readonly"
-    )
-fi
 # The archive is binary and can exceed the space available to Docker logs.
 docker run --rm --pull=never --log-driver=none --platform=linux/amd64 --read-only --network bridge \
     --cap-drop=ALL --cap-add=CHOWN --cap-add=DAC_OVERRIDE --cap-add=FOWNER \

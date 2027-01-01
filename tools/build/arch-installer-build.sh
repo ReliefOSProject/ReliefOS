@@ -79,6 +79,9 @@ printf '%s\n' no-auto-key-retrieve disable-dirmngr >> "$root/etc/pacman.d/gnupg/
 install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
 install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
+sh "$source_root/tools/build/install-plymouth-theme.sh" "$source_root" "$root"
+install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
+install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"
 install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme,toolbar,menu}
 install -Dm644 "$source_root/packages/arch/reliefos-desktop/mimeapps.list" "$root/etc/xdg/mimeapps.list"
 install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root/usr/lib/systemd/system/reliefos-installer.service"
@@ -99,7 +102,13 @@ systemctl --root="$root" enable reliefos-installer.service
 for tool in grub-install grub-bios-setup grub-probe grub-mkimage; do
     install -Dm755 "$output/grub-host/bin/$tool" "$root/usr/bin/$tool"
 done
-mv -- "$root/install/early.cpio" "$work/early.cpio"
+# Identify the live payload before selecting a medium when several are attached.
+mkdir -p "$root/etc/reliefos"
+{
+    git -c safe.directory="$source_root" -C "$source_root" rev-parse HEAD
+    printf '%s\n' "$epoch" "$release"
+    pacman --root "$root" -Q
+} | sha256sum | cut -d ' ' -f1 > "$root/etc/reliefos/live-image"
 install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
 # Keep the read-only backing files available while system services are active.
 # Regular mount units can detach them in order before systemd-shutdown begins.
@@ -117,14 +126,16 @@ done
 # with the final archive timestamps so Plymouth can use them on the first boot.
 find "$root/usr/share/fonts" -exec touch -h -d "@$epoch" {} +
 chroot "$root" /usr/bin/fc-cache --force --system-only
+bash "$source_root/tools/build/arch-live-initramfs.sh" "$source_root" "$root" "$work/early"
 bash "$source_root/tools/build/arch-live-startup.sh" "$root" "$work/startup"
 tar --sort=name --mtime="@$epoch" --format=posix --pax-option=delete=atime,delete=ctime \
     --numeric-owner --xattrs --no-acls -C "$work/startup" -cf - . |
     zstd --quiet --check -T1 -6 -c > "$work/tree/install/live.tzst"
-find "$root" -exec touch -h -d "@$epoch" {} +
+find "$root" "$work/early" -exec touch -h -d "@$epoch" {} +
 env -u SOURCE_DATE_EPOCH mksquashfs "$root" "$work/tree/install/root.sfs" -noappend -comp zstd -b 131072 \
     -no-progress -processors 1 -mkfs-time "$epoch" -all-time "$epoch"
-"${live_compression[@]}" < "$work/early.cpio" > "$work/initramfs.cpio"
+(cd -- "$work/early" && find . -print0 | sort -z | bsdcpio -0 -o -H newc) |
+    "${live_compression[@]}" > "$work/initramfs.cpio"
 printf 'Installer boot archive %s bytes; startup archive %s bytes; SquashFS %s bytes\n' \
     "$(stat -c %s "$work/initramfs.cpio")" "$(stat -c %s "$work/tree/install/live.tzst")" \
     "$(stat -c %s "$work/tree/install/root.sfs")"

@@ -1,5 +1,5 @@
-RELIEFOS_RUNTIME_SRC_OBJECTS := auth_accounts.o auth_password.o blockdev.o bootloader.o bootloader_publish.o bootloader_process.o fb.o ini.o launch.o libc.o locale_conf.o net_service.o netsock.o ntp.o png.o procsys.o syscall.o tar.o text_encoding.o tls.o unix_ipc.o
-RELIEFOS_RUNTIME_SRC_C_OBJECTS := auth_accounts.o auth_password.o blockdev.o bootloader.o bootloader_publish.o bootloader_process.o fb.o ini.o launch.o libc.o locale_conf.o net_service.o netsock.o ntp.o png.o procsys.o tar.o text_encoding.o tls.o unix_ipc.o
+RELIEFOS_RUNTIME_SRC_OBJECTS := auth_accounts.o auth_password.o blockdev.o bootloader.o bootloader_publish.o bootloader_process.o gpu.o gpu_sdk.o fb.o ini.o launch.o libc.o locale_conf.o net_service.o netsock.o ntp.o png.o procsys.o syscall.o tar.o text_encoding.o tls.o unix_ipc.o
+RELIEFOS_RUNTIME_SRC_C_OBJECTS := auth_accounts.o auth_password.o blockdev.o bootloader.o bootloader_publish.o bootloader_process.o gpu.o gpu_sdk.o fb.o ini.o launch.o libc.o locale_conf.o net_service.o netsock.o ntp.o png.o procsys.o tar.o text_encoding.o tls.o unix_ipc.o
 RELIEFOS_RUNTIME_SRC_OBJECTS += xdg.o desktop_entry.o
 RELIEFOS_RUNTIME_SRC_C_OBJECTS += xdg.o desktop_entry.o
 RELIEFOS_RUNTIME_SRC_OBJECTS += bootloader_uefi.o

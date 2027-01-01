@@ -10,7 +10,7 @@ shellcheck scripts/ci/{install,checks,smoke,arch-host,arch-packages}.sh tools/bu
   packages/arch/reliefos-boot/reliefos-kernel-prune \
   tools/build/arch-rootfs{,-install}.sh tools/build/arch-guest-packages.sh \
   tools/build/glibc-runtime-headers.sh userland/apps/installer/arch-offline-install.sh \
-  system/installer/installer-session system/installer/90reliefos-live/live-root \
+  system/installer/installer-session system/installer/live-init \
   tools/build/arch-rpr-{sign,trust,kernel-check,package-check}.sh \
   tests/integration/arch-{runtime,kernel,boot}-package.sh tests/integration/arch-boot-hook.sh \
   tests/integration/arch-rpr-{testing,pacman}.sh \

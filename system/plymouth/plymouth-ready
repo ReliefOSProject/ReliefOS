@@ -1,0 +1,10 @@
+#!/bin/sh
+# Finish Plymouth while it owns the VT so the daemon hides the splash
+# and cancels the pending frame callbacks before freeing its pixel displays.
+if command -v plymouth >/dev/null 2>&1 && timeout -k 1s 2s plymouth --ping; then
+    timeout -k 1s 2s plymouth update --status=reliefos-graphical-session || :
+    if ! timeout -k 1s 5s plymouth quit; then
+        printf '%s\n' 'reliefos: Plymouth did not finish the Xorg handoff' >&2
+    fi
+fi
+exit 0

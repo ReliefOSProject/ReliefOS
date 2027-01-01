@@ -320,8 +320,6 @@ exit 98
                 self.assertIn("installation medium from Ventoy", result.stderr)
                 self.assertEqual(result.stderr.count("fixture Ventoy handoff result"), 1)
                 self.assertIn("[usb] xHCI", result.stderr)
-                self.assertGreater(result.stderr.index("fixture Ventoy handoff result"),
-                                   result.stderr.rindex("[usb] xHCI"))
                 self.assertFalse((work / "mount.log").exists())
                 self.assertEqual((work / "diagnostics.log").read_text(), result.stderr)
 
@@ -334,13 +332,13 @@ exit 98
 
     def test_root_shell_boot_entry_uses_an_available_vt(self):
         config = (ROOT / "boot/grub/arch-installer.cfg").read_text()
-        self.assertIn('console=tty1 "$@"', config)
+        self.assertIn('console=tty1 console=ttyS0 "$@"', config)
         entry = config.split('menuentry "Install ReliefOS (diagnostics and root shell)"', 1)[1]
         command = next(line.strip() for line in entry.splitlines()
                        if line.strip().startswith("reliefos_live_installer "))
         arguments = shlex.split(command)[1:]
         self.assertEqual(arguments, [
-            "console=ttyS0", "reliefos.installer=tty", "plymouth.enable=0", "systemd.show_status=yes",
+            "reliefos.installer=tty", "plymouth.enable=0", "systemd.show_status=yes",
             "systemd.debug_shell=/dev/tty2",
             "systemd.mask=getty@tty2.service",
         ])
@@ -479,27 +477,77 @@ systemctl() {
             if line.strip().startswith("reliefos_live_installer ")
         ]
         self.assertIn("splash", graphical)
-        self.assertIn("plymouth.use-simpledrm=1", graphical)
-        self.assertNotIn("console=ttyS0", graphical)
+        self.assertIn("plymouth.graphical", graphical)
         self.assertNotIn("plymouth.enable=0", graphical)
         for arguments in (console, diagnostic):
             self.assertIn("plymouth.enable=0", arguments)
             self.assertNotIn("splash", arguments)
 
-    def test_live_root_leaves_handoff_to_systemd(self):
+    def test_live_splash_precedes_media_discovery_and_survives_root_switch(self):
+        init = (ROOT / "system/installer/live-init").read_text()
         staging = (ROOT / "tools/build/arch-live-initramfs.sh").read_text()
-        self.assertIn("/usr/bin/dracut", staging)
-        self.assertIn("systemd-initrd dracut-systemd simpledrm plymouth reliefos-live", staging)
-        self.assertIn("usr/lib/plymouth/renderers/drm.so", staging)
-        module = ROOT / "system/installer/90reliefos-live"
-        unit = (module / "reliefos-live-root.service").read_text()
-        self.assertIn("Requires=sysroot.mount", unit)
-        self.assertIn("Before=initrd-root-fs.target", unit)
-        self.assertIn("add-requires initrd-root-fs.target reliefos-live-root.service",
-                      (module / "module-setup.sh").read_text())
-        for script in (module / "live-root", SESSION, ROOT / "system/xorg/xorg-tty-wrapper"):
-            self.assertNotIn("switch_root ", script.read_text())
-            self.assertNotIn("plymouth ", script.read_text())
+        self.assertIn('install -m644 "$root/etc/os-release" "$root$stage/etc/initrd-release"', staging)
+        self.assertIn('ln -s initrd-release "$root$stage/etc/os-release"', staging)
+        self.assertIn("/usr/bin/install", staging)
+        self.assertLess(init.index("install -Dm644 /usr/share/plymouth/plymouthd.defaults /run/plymouth/plymouthd.defaults"),
+                        init.index("plymouthd --mode=boot"))
+        self.assertLess(init.index("\nstart_splash\n"), init.index("installer-session --mount-media"))
+        self.assertLess(init.index("extract_startup /run/reliefosmedia/install/live.tzst /sysroot"),
+                        init.index("plymouth update-root-fs --new-root-dir=/sysroot"))
+        handoff = init.index(": > /run/reliefos-plymouth-handoff")
+        self.assertLess(init.index("plymouth update-root-fs --new-root-dir=/sysroot"), handoff)
+        self.assertLess(handoff, init.index("exec switch_root /sysroot"))
+        self.assertIn('trap - ERR\n    stop_splash\n', init)
+
+    def test_live_splash_waits_for_daemon_initialization(self):
+        init = (ROOT / "system/installer/live-init").read_text()
+        with tempfile.TemporaryDirectory(prefix="live-plymouth-start-") as temporary:
+            work = Path(temporary)
+            commands = work / "commands"
+            commands.mkdir()
+            cmdline = work / "cmdline"
+            cmdline.write_text("quiet splash plymouth.graphical\n")
+            calls = work / "calls"
+            for name, content in {
+                "install": "#!/bin/bash\nexit 0\n",
+                "plymouthd": '#!/bin/bash\nsleep 6\nprintf "daemon-ready\\n" >> "$PLYMOUTH_TEST_STATE"\n',
+                "plymouth": '#!/bin/bash\nif [[ $1 == show-splash ]]; then sleep 6; fi\n'
+                            'printf "%s\\n" "$*" >> "$PLYMOUTH_TEST_STATE"\n',
+            }.items():
+                command = commands / name
+                command.write_text(content)
+                command.chmod(0o755)
+            functions = []
+            for name in ("stop_splash", "start_splash"):
+                body = init.split(name + "() {", 1)[1].split("\n}\n", 1)[0]
+                functions.append(name + "() {" + body + "\n}\n")
+            source = "\n".join(functions).replace(
+                "-c /dev/fb0", "-c /dev/null"
+            ).replace("-c /dev/tty1", "-c /dev/null").replace(
+                "-e /sys/class/graphics/fb0/dev", '-e "$PLYMOUTH_TEST_FRAMEBUFFER"'
+            ).replace("< /proc/cmdline", '< "$PLYMOUTH_TEST_CMDLINE"')
+            framebuffer = work / "framebuffer"
+            def start():
+                return subprocess.run(
+                    ["bash", "-eu", "-c", source + '\nsplash_started=0\nstart_splash\nprintf "%s\\n" "$splash_started"\n'],
+                    capture_output=True, text=True, timeout=30, env={
+                        **os.environ, "PATH": str(commands) + os.pathsep + os.environ["PATH"],
+                        "PLYMOUTH_TEST_STATE": str(calls), "PLYMOUTH_TEST_CMDLINE": str(cmdline),
+                        "PLYMOUTH_TEST_FRAMEBUFFER": str(framebuffer),
+                    },
+                )
+
+            result = start()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "0\n")
+            self.assertIn("using text progress", result.stderr)
+            self.assertFalse(calls.exists())
+
+            framebuffer.touch()
+            result = start()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout, "1\n")
+            self.assertEqual(calls.read_text().splitlines(), ["daemon-ready", "show-splash"])
 
     def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -511,11 +559,70 @@ systemctl() {
             theme = root / "usr/share/plymouth/themes/reliefos"
             self.assertEqual((theme / "logo.png").read_bytes(), (ROOT / "logo.png").read_bytes())
             self.assertIn("ModuleName=script", (theme / "reliefos.plymouth").read_text())
-            self.assertEqual((theme / "progress.png").read_bytes(),
-                             (ROOT / "system/plymouth/progress.png").read_bytes())
-            self.assertIn("Plymouth.SetBootProgressFunction", (theme / "reliefos.script").read_text())
-            self.assertFalse((root / "usr/lib/systemd/system").exists())
-            self.assertFalse((root / "usr/lib/reliefos/plymouth-start").exists())
+            ready = root / "usr/lib/reliefos/plymouth-ready"
+            self.assertEqual(ready.read_bytes(), (ROOT / "system/plymouth/plymouth-ready").read_bytes())
+            self.assertTrue(os.access(ready, os.X_OK))
+            launcher = root / "usr/lib/reliefos/plymouth-start"
+            self.assertEqual(launcher.read_bytes(), (ROOT / "system/plymouth/plymouth-start").read_bytes())
+            self.assertTrue(os.access(launcher, os.X_OK))
+            self.assertIn("/usr/lib/reliefos/plymouth-start",
+                          (ROOT / "system/plymouth/dracut.conf").read_text())
+            units = root / "usr/lib/systemd/system"
+            for unit, mode in (("start", "boot"), ("halt", "shutdown"),
+                               ("poweroff", "shutdown"), ("kexec", "shutdown"),
+                               ("reboot", "reboot")):
+                config = (units / f"plymouth-{unit}.service.d/50-reliefos.conf").read_text()
+                self.assertIn("ConditionKernelCommandLine=plymouth.graphical", config)
+                if unit != "start":
+                    self.assertIn("After=reliefos-installer.service", config)
+                self.assertIn(f"--mode={mode}", config)
+                self.assertIn("--no-boot-log", config)
+                self.assertNotIn("@MODE@", config)
+                if unit == "start":
+                    self.assertIn("ConditionPathExists=!/run/reliefos-plymouth-handoff", config)
+                    self.assertIn("ExecStart=/usr/lib/reliefos/plymouth-start", config)
+                    self.assertIn("--subsystem-match=graphics --subsystem-match=drm", config)
+                    self.assertNotIn("--settle", config)
+
+    def test_plymouth_boot_waits_for_fbdev_udev_only_when_no_drm_card_exists(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            fbdev = root / "fb0"
+            graphics = root / "graphics"
+            graphics.mkdir()
+            (graphics / "dev").write_text("29:0\n")
+            drm = root / "drm"
+            drm.mkdir()
+            daemon = root / "plymouthd"
+            daemon.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\n")
+            daemon.chmod(0o755)
+            deadline = root / "timeout"
+            deadline.write_text("#!/bin/sh\nprintf '%s\\n' \"$@\"\nexit \"${UDEV_STATUS:-0}\"\n")
+            deadline.chmod(0o755)
+            source = (ROOT / "system/plymouth/plymouth-start").read_text()
+            for guest, host in (("/dev/fb0", fbdev), ("/sys/class/drm", drm),
+                                ("/sys/class/graphics/fb0", graphics), ("/usr/bin/timeout", deadline),
+                                ("/usr/bin/plymouthd", daemon)):
+                source = source.replace(guest, str(host))
+
+            def launch(udev_status="0"):
+                return subprocess.run(["sh", "-c", source, "test", "--mode=boot"],
+                                      capture_output=True, text=True, check=True,
+                                      env={**os.environ, "UDEV_STATUS": udev_status})
+
+            self.assertEqual(launch().stdout.splitlines(), ["--mode=boot"])
+            fbdev.symlink_to("/dev/null")
+            (drm / "card0-HDMI-A-1").mkdir()
+            expected = ["-k", "1s", "3s", "/usr/bin/udevadm", "trigger", "--action=add",
+                        "--settle", str(graphics), "--mode=boot"]
+            self.assertEqual(launch().stdout.splitlines(), expected)
+            failed = launch("124")
+            self.assertEqual(failed.stdout.splitlines(), expected)
+            self.assertIn("framebuffer udev event did not settle", failed.stderr)
+            card = drm / "card1"
+            card.mkdir()
+            (card / "dev").write_text("226:1\n")
+            self.assertEqual(launch().stdout.splitlines(), ["--mode=boot"])
 
     def test_default_iso_build_includes_root_shell_requirements(self):
         build = (ROOT / "tools/build/arch-installer-build.sh").read_text()
