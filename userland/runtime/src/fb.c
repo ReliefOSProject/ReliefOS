@@ -2,6 +2,7 @@
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif
+#include <reliefos/device_abi.h>
 #include <reliefos/fb.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -36,7 +37,7 @@ static int close_result(int fd, int result)
 int reliefos_fb_info(struct reliefos_fb_info *info)
 {
     if (!info) { errno = EINVAL; return -1; }
-    int fd = open("/dev/fb0", O_RDONLY | O_CLOEXEC);
+    int fd = open(RELIEFOS_DEV_FB0, O_RDONLY | O_CLOEXEC);
     if (fd < 0) return -1;
     struct fb_layout layout;
     int result = read_layout(fd, &layout);
@@ -49,7 +50,7 @@ int reliefos_fb_info(struct reliefos_fb_info *info)
 int reliefos_fb_capabilities(struct reliefos_fb_capabilities *caps)
 {
     if (!caps) { errno = EINVAL; return -1; }
-    int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
+    int fd = open(RELIEFOS_DEV_FB0, O_RDWR | O_CLOEXEC);
     if (fd < 0) return -1;
     struct fb_layout layout;
     if (read_layout(fd, &layout) < 0) return close_result(fd, -1);
@@ -73,7 +74,7 @@ int reliefos_fb_capabilities(struct reliefos_fb_capabilities *caps)
 int reliefos_fb_set_mode(uint32_t width, uint32_t height)
 {
     if (!width || !height) { errno = EINVAL; return -1; }
-    int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
+    int fd = open(RELIEFOS_DEV_FB0, O_RDWR | O_CLOEXEC);
     if (fd < 0) return -1;
     struct fb_var_screeninfo var = {0};
     int result = ioctl(fd, FBIOGET_VSCREENINFO, &var);
@@ -137,7 +138,7 @@ static uint32_t unpack_channel(uint32_t pixel, struct fb_bitfield field)
 static int fb_draw(uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                    uint32_t color, uint32_t stride, const uint32_t *pixels)
 {
-    int fd = open("/dev/fb0", O_RDWR | O_CLOEXEC);
+    int fd = open(RELIEFOS_DEV_FB0, O_RDWR | O_CLOEXEC);
     if (fd < 0) return -1;
     struct fb_layout layout;
     size_t length;
@@ -218,7 +219,7 @@ int reliefos_fb_text(uint32_t x, uint32_t y, const char *text, uint32_t fg, uint
 
 uint32_t reliefos_fb_pixel(uint32_t x, uint32_t y)
 {
-    int fd = open("/dev/fb0", O_RDONLY | O_CLOEXEC);
+    int fd = open(RELIEFOS_DEV_FB0, O_RDONLY | O_CLOEXEC);
     if (fd < 0) return 0;
     struct fb_layout layout;
     size_t length;

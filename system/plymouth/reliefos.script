@@ -30,6 +30,8 @@ screen_width = 0;
 screen_height = 0;
 fill_width = -1;
 progress = 0.02;
+phase_floor = 0.02;
+phase_limit = 0.50;
 message_image = NULL;
 prompt_image = NULL;
 message_text = NULL;
@@ -39,6 +41,13 @@ if (mode != "boot") progress = 1;
 fun status_image(text)
 {
     return Image.Text(text, 1, 1, 1, 1, "Monospace 14");
+}
+
+fun set_phase(floor, limit)
+{
+    global.phase_floor = floor;
+    global.phase_limit = limit;
+    global.progress = Math.Max(global.progress, floor);
 }
 
 fun draw_progress()
@@ -117,7 +126,29 @@ fun refresh()
 fun boot_progress(duration, estimate)
 {
     if (global.mode != "boot") return;
-    global.progress = Math.Max(global.progress, Math.Clamp(estimate, 0, 1));
+    global.progress = Math.Max(global.progress, Math.Clamp(estimate, global.phase_floor,
+                                                          global.phase_limit));
+}
+
+fun update_status(status)
+{
+    if (global.mode != "boot") return;
+    for (local.percent = 0; percent <= 100; percent++)
+    {
+        if (status == "reliefos-live-progress-" + percent)
+        {
+            local.fraction = 0.02 + percent * 0.0048;
+            set_phase(fraction, fraction);
+            global.progress = fraction;
+            return;
+        }
+    }
+    if (status == "reliefos-switch-root" && global.phase_floor < 0.68)
+        set_phase(0.50, 0.68);
+    if (status == "reliefos-system-services" && global.phase_floor < 0.68)
+        set_phase(0.68, 0.88);
+    if (status == "reliefos-graphical-session")
+        set_phase(1, 1);
 }
 
 fun display_message(text)
@@ -160,6 +191,7 @@ fun display_normal()
 Plymouth.SetRefreshRate(30);
 Plymouth.SetRefreshFunction(refresh);
 Plymouth.SetBootProgressFunction(boot_progress);
+Plymouth.SetUpdateStatusFunction(update_status);
 Plymouth.SetDisplayMessageFunction(display_message);
 Plymouth.SetHideMessageFunction(hide_message);
 Plymouth.SetDisplayQuestionFunction(display_question);

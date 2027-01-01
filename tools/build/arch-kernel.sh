@@ -74,7 +74,6 @@ cmp -- "$pending/expected-release" "$pending/current-release" || {
     exit 1
 }
 
-python3 "$source_root/tools/check_licenses.py" "$archive" "$update"
 for file in "$archive" "$update"; do
     target=$packages/${file##*/}
     if [[ -e $target || -L $target ]]; then

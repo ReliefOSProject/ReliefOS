@@ -30,6 +30,6 @@ package() {
         install -Dm644 "$build_root/include/$header" "$headers/$header"
     done < "$build_root/headers.list"
     install -Dm644 -t "$licenses" "$root/LICENSE" "$root/NOTICE"
-    sh "$root/kernel/reliefnt/scripts/install-licenses.sh" "$root/kernel/reliefnt" "$licenses/reliefnt" headers
+    install -Dm644 -t "$licenses/reliefnt" "$root/kernel/reliefnt/LICENSE" "$root/kernel/reliefnt/NOTICE"
     install -Dm644 "$root/userland/runtime/data/ICU-DATA-LICENSE" "$licenses/GBK-mapping-COPYRIGHT"
 }
