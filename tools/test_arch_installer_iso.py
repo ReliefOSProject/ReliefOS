@@ -3,30 +3,32 @@
 import argparse
 import os
 from pathlib import Path
-import re
 import subprocess
+import uuid
 
-from test_arch_systemd_qemu import ROOT, firmware_arguments, qemu_acceleration, serial_text, wait_for
-
-
-def installer_started(serial_output):
-    """Recognize the mounted installer medium and the first graphical page."""
-    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", serial_output).lower()
-    return ("mounted reliefos installation medium" in text and
-            "[installer.elf] page=0" in text)
+from qemu_control import qmp_quit
+from test_arch_systemd_qemu import ROOT, Probe, wait_for
+from test_installer_window_qemu import firmware_arguments, qemu_acceleration
 
 
 def boot_installer(args, firmware, media):
-    """Require systemd to mount the boot medium and launch the installer service."""
+    """Observe the default GUI after systemd has validated the boot medium."""
     output = args.output / media / firmware
     output.mkdir(parents=True, exist_ok=True)
     serial = output / "serial.log"
     serial.unlink(missing_ok=True)
+    screenshot = output / "installer-screen.png"
+    screenshot.unlink(missing_ok=True)
+    qmp = Path(os.environ.get("RELIEFOS_QMP_DIR", ROOT.parent)).resolve() / (
+        ".reliefos-installer-" + uuid.uuid4().hex[:12] + ".sock")
+    if qmp.exists() or len(os.fsencode(qmp)) >= 104:
+        raise ValueError("Choose an available short RELIEFOS_QMP_DIR on the project filesystem")
     command = [
         os.environ.get("QEMU", "qemu-system-x86_64"), *qemu_acceleration(args.accel),
         "-machine", "q35", "-m", str(args.memory_mib), "-smp", "2",
         *firmware_arguments(firmware, args.firmware_image),
-        "-display", "none", "-serial", f"file:{serial}",
+        "-display", "none", "-serial", f"file:{serial}", "-monitor", "none",
+        "-qmp", f"unix:{qmp},server=on,wait=off",
         "-nic", "none",
         "-no-reboot", "-no-shutdown",
     ]
@@ -39,19 +41,41 @@ def boot_installer(args, firmware, media):
     else:
         command += ["-cdrom", str(args.iso), "-boot", "order=d"]
     with (output / "qemu.log").open("w") as log:
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=log)
+        process = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
+        probe = None
+        frame = None
+
+        def connect():
+            nonlocal probe
+            try:
+                probe = Probe(qmp, output)
+            except (FileNotFoundError, ConnectionRefusedError):
+                return False
+            return True
+
+        def language_page_visible():
+            nonlocal frame
+            frame = probe.frame("installer-startup")
+            return probe.visible_page(frame) == 0
+
         try:
-            wait_for(process, lambda: installer_started(serial_text(serial)),
-                     f"{firmware} offline installer from {media}", args.timeout)
+            wait_for(process, connect,
+                     f"{firmware} installer QMP connection from {media}; see {output}", 15)
+            # ExecStartPre validates the media before the service launches Xorg.
+            # The guest's default /dev/console points to the graphical VT.
+            wait_for(process, language_page_visible,
+                     f"{firmware} installer language page from {media}; see {output}", args.timeout)
         finally:
-            if process.poll() is None:
-                process.terminate()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    process.wait(timeout=5)
-    print(f"{firmware}: systemd mounted the {media} medium and started the installer")
+            try:
+                if frame is not None:
+                    frame.save(screenshot)
+            finally:
+                if probe:
+                    probe.close()
+                if process.poll() is None:
+                    qmp_quit(qmp, process)
+                qmp.unlink(missing_ok=True)
+    print(f"{firmware}: default graphical installer ready from {media}; screenshot {screenshot}")
 
 
 def main():

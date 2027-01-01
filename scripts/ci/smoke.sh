@@ -7,8 +7,8 @@ case "$firmwares" in
   *) echo 'SMOKE_FIRMWARE must be bios, uefi or both' >&2; exit 2 ;;
 esac
 python3 tools/ci.py manifest --root "$root"
-export RELIEFOS_QMP_DIR=${RUNNER_TEMP:-/tmp}
 mkdir -p out/ci-smoke
+export RELIEFOS_QMP_DIR=${RELIEFOS_QMP_DIR:-${RUNNER_TEMP:-$PWD/out/ci-smoke}}
 probe=out/ci-smoke/systemd-compat-probe
 cc -static -O2 -Wall -Wextra -Werror \
     kernel/reliefnt/tools/tests/systemd_compat_runtime_probe.c -o "$probe"
