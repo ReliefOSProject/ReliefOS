@@ -3,7 +3,7 @@ Description=Populate the live root from the ReliefOS installation medium
 DefaultDependencies=no
 ConditionPathExists=/etc/initrd-release
 Requires=sysroot.mount
-After=sysroot.mount dracut-pre-mount.service
+After=sysroot.mount dracut-pre-mount.service plymouth-start.service
 Before=initrd-root-fs.target
 OnFailure=emergency.target
 # Keep the FUSE server backing /run alive across initrd-switch-root.target.

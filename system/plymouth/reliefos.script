@@ -30,6 +30,7 @@ screen_width = 0;
 screen_height = 0;
 fill_width = -1;
 progress = 0.02;
+live_loading = 0;
 message_image = NULL;
 prompt_image = NULL;
 message_text = NULL;
@@ -116,8 +117,24 @@ fun refresh()
 
 fun boot_progress(duration, estimate)
 {
-    if (global.mode != "boot") return;
+    if (global.mode != "boot" || global.live_loading) return;
     global.progress = Math.Max(global.progress, Math.Clamp(estimate, 0, 1));
+}
+
+fun update_status(status)
+{
+    if (global.mode != "boot") return;
+    for (local.percent = 0; percent <= 100; percent++)
+    {
+        if (status == "reliefos-live-progress-" + percent)
+        {
+            // The first half is measured live-root work. The usual boot estimate
+            // resumes from there while systemd starts the desktop services.
+            global.progress = 0.02 + percent * 0.0048;
+            global.live_loading = percent < 100;
+            return;
+        }
+    }
 }
 
 fun display_message(text)
@@ -160,6 +177,7 @@ fun display_normal()
 Plymouth.SetRefreshRate(30);
 Plymouth.SetRefreshFunction(refresh);
 Plymouth.SetBootProgressFunction(boot_progress);
+Plymouth.SetUpdateStatusFunction(update_status);
 Plymouth.SetDisplayMessageFunction(display_message);
 Plymouth.SetHideMessageFunction(hide_message);
 Plymouth.SetDisplayQuestionFunction(display_question);

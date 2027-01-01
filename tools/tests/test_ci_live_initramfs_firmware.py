@@ -43,7 +43,7 @@ chroot() {
     local root=$1 stage=$1/tmp/contents item
     [[ $2 == /usr/bin/dracut ]]
     mkdir -p "$stage"
-    for item in init usr/lib/systemd/systemd usr/lib/plymouth/renderers/drm.so \
+    for item in init usr/bin/pv usr/lib/systemd/systemd usr/lib/plymouth/renderers/drm.so \
         usr/lib/systemd/system/{plymouth-start,plymouth-switch-root,reliefos-live-root}.service \
         usr/share/plymouth/themes/reliefos/{reliefos.script,logo.png,progress.png}; do
         install -Dm644 /dev/null "$stage/$item"

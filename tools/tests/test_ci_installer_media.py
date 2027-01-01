@@ -495,10 +495,13 @@ systemctl() {
         unit = (module / "reliefos-live-root.service").read_text()
         self.assertIn("Requires=sysroot.mount", unit)
         self.assertIn("Before=initrd-root-fs.target", unit)
+        self.assertIn("After=sysroot.mount dracut-pre-mount.service plymouth-start.service", unit)
         self.assertIn("add-requires initrd-root-fs.target reliefos-live-root.service",
                       (module / "module-setup.sh").read_text())
         for script in (module / "live-root", SESSION, ROOT / "system/xorg/xorg-tty-wrapper"):
             self.assertNotIn("switch_root ", script.read_text())
+            self.assertNotIn("plymouthd ", script.read_text())
+        for script in (SESSION, ROOT / "system/xorg/xorg-tty-wrapper"):
             self.assertNotIn("plymouth ", script.read_text())
 
     def test_plymouth_theme_staging_preserves_upstream_service_modes(self):
@@ -514,6 +517,7 @@ systemctl() {
             self.assertEqual((theme / "progress.png").read_bytes(),
                              (ROOT / "system/plymouth/progress.png").read_bytes())
             self.assertIn("Plymouth.SetBootProgressFunction", (theme / "reliefos.script").read_text())
+            self.assertIn("Plymouth.SetUpdateStatusFunction", (theme / "reliefos.script").read_text())
             self.assertFalse((root / "usr/lib/systemd/system").exists())
             self.assertFalse((root / "usr/lib/reliefos/plymouth-start").exists())
 

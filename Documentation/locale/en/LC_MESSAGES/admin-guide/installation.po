@@ -666,6 +666,15 @@ msgstr ""
 "systemd executable have been checked, systemd switches roots. Plymouth "
 "uses the distribution's start, switch-root and quit units."
 
+msgid ""
+"启动画面按阶段显示查找介质、挂载 SquashFS 和检查启动文件的进度。解包百分比按 "
+"实际读取的压缩归档字节计算。控制台入口和 Plymouth 无法使用时在终端显示进度条。"
+msgstr ""
+"The boot screen shows the stages of finding the medium, mounting SquashFS "
+"and checking the startup files. The extraction percentage reflects the bytes "
+"read from the compressed archive. The console boot entry and boots without a "
+"working Plymouth daemon show a progress bar in the terminal."
+
 msgid "安装器重启后，内存中的修改会消失。"
 msgstr "Changes held in memory disappear when the installer reboots."
 

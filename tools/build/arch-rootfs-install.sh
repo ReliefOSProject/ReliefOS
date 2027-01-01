@@ -174,7 +174,7 @@ for locale in en_US.utf8 zh_CN.utf8 ja_JP.utf8; do
 done
 printf 'LANG=en_US.UTF-8\n' > "$root/etc/locale.conf"
 if [[ $desktop == installer ]]; then
-    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse plymouth reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-reliefdriver ladybird shared-mime-info
+    "${pacman[@]}" -Q bash coreutils pacman less busybox strace squashfuse pv plymouth reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-reliefdriver ladybird shared-mime-info
     "${pacman[@]}" -Q reliefos-reliefrescue
     for file in usr/bin/reliefrescue usr/bin/e2fsck usr/bin/fsck.fat usr/bin/chpasswd usr/bin/pkexec \
         usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \

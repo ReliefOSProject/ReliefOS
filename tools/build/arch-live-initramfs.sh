@@ -14,7 +14,7 @@ chroot "$root" /usr/bin/dracut --force --kver "$release" --tmpdir /tmp \
     --no-hostonly --no-hostonly-cmdline --no-early-microcode --no-compress --reproducible \
     --add 'systemd systemd-initrd dracut-systemd simpledrm plymouth reliefos-live' "$stage"
 members=$(cpio --quiet -it < "$root$stage")
-for path in init usr/lib/systemd/systemd usr/lib/plymouth/renderers/drm.so \
+for path in init usr/bin/pv usr/lib/systemd/systemd usr/lib/plymouth/renderers/drm.so \
     usr/lib/systemd/system/{plymouth-start,plymouth-switch-root,reliefos-live-root}.service \
     usr/share/plymouth/themes/reliefos/{reliefos.script,logo.png,progress.png}; do
     grep -Fxq "$path" <<< "$members" || { printf 'Missing initrd file %s\n' "$path" >&2; exit 1; }

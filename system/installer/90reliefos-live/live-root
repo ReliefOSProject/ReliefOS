@@ -2,8 +2,91 @@
 # systemd has mounted the tmpfs root. Populate it from the installation medium.
 set -euo pipefail
 export LC_ALL=C
+use_splash=0
+splash_message=
+progress_dir=
+
+plymouth_progress_available() {
+    local cmdline=$1
+    case " $cmdline " in
+        *' plymouth.enable=0 '*|*' rd.plymouth=0 '*|*' nosplash '*|*' reliefos.installer=tty '*) return 1 ;;
+        *' splash '*) timeout -k 1 2 plymouth --ping >/dev/null 2>&1 ;;
+        *) return 1 ;;
+    esac
+}
+
+live_progress() {
+    local percent=$1 message=$2 filled empty line terminal
+    if ((use_splash)); then
+        if timeout -k 1 2 plymouth update --status="reliefos-live-progress-$percent" &&
+            timeout -k 1 2 plymouth display-message --text="$message"; then
+            if [[ -n $splash_message && $splash_message != "$message" ]]; then
+                timeout -k 1 2 plymouth hide-message --text="$splash_message" || :
+            fi
+            splash_message=$message
+            return
+        fi
+        use_splash=0
+    fi
+
+    printf -v filled '%*s' "$((percent / 5))" ''
+    printf -v empty '%*s' "$((20 - percent / 5))" ''
+    printf -v line 'ReliefOS [%s%s] %3d%%  %s' "${filled// /=}" "$empty" "$percent" "$message"
+    # Match the installer VT even when the kernel also selects a serial console.
+    for terminal in /dev/tty1 /dev/console; do
+        if [[ -c $terminal ]] && {
+            printf '\r%s\033[K' "$line" && { ((percent < 100)) || printf '\n'; }
+        } 2>/dev/null > "$terminal"; then
+            return
+        fi
+    done
+    printf '%s\n' "$line"
+}
+
+extract_startup() {
+    local archive=$1 destination=$2 bytes fifo extractor raw percent previous=-1
+    bytes=$(stat -c %s -- "$archive")
+    [[ $bytes =~ ^[1-9][0-9]*$ ]] || { printf 'Invalid startup archive size\n' >&2; return 1; }
+    progress_dir=$(mktemp -d /run/reliefos-live-progress.XXXXXXXX)
+    fifo=$progress_dir/progress
+    mkfifo -m 600 -- "$fifo"
+    (
+        # pv reports compressed input bytes. Only tar completion and the root
+        # checks below can report completion of the live-root service.
+        pv --numeric --interval 1 --size "$bytes" -- "$archive" 2> "$fifo" |
+            tar --zstd --numeric-owner --xattrs --xattrs-include='*' --no-acls \
+                -xpf - -C "$destination"
+    ) &
+    extractor=$!
+    while IFS= read -r raw; do
+        if [[ ! $raw =~ ^[0-9]{1,3}$ ]]; then
+            printf '%s\n' "$raw" >&2
+            continue
+        fi
+        percent=$((10#$raw))
+        ((percent <= 100 && percent > previous)) || continue
+        previous=$percent
+        live_progress "$((35 + 59 * percent / 100))" "Loading startup files... $percent%"
+    done < "$fifo"
+    wait "$extractor"
+}
+
+prepare_startup() {
+    local archive=$1 destination=$2 marker=$3
+    live_progress 35 'System image mounted. Loading startup files...'
+    extract_startup "$archive" "$destination"
+    live_progress 95 'Checking the live system...'
+    cmp "$marker" "$destination/etc/reliefos/live-image"
+    [[ -x $destination/usr/lib/systemd/systemd ]]
+    live_progress 100 'Starting system services...'
+}
+
+trap 'if [[ -n $progress_dir ]]; then rm -f -- "$progress_dir/progress"; rmdir -- "$progress_dir"; fi' EXIT
+if plymouth_progress_available "$(</proc/cmdline)"; then use_splash=1; fi
 mkdir -p /var/log /run/reliefoslive
+live_progress 15 'Finding the installation medium...'
 /usr/libexec/reliefos/installer-session --mount-media
+live_progress 25 'Mounting SquashFS system image...'
 
 # The @ prefix identifies an initramfs storage daemon to systemd-shutdown.
 # Load unwind support before switch-root removes the initramfs files.
@@ -21,6 +104,4 @@ done
 mountpoint -q /run/reliefoslive
 cmp /etc/reliefos/live-image /run/reliefoslive/etc/reliefos/live-image
 
-tar --zstd -xf /run/reliefosmedia/install/live.tzst -C /sysroot
-cmp /etc/reliefos/live-image /sysroot/etc/reliefos/live-image
-[[ -x /sysroot/usr/lib/systemd/systemd ]]
+prepare_startup /run/reliefosmedia/install/live.tzst /sysroot /etc/reliefos/live-image
