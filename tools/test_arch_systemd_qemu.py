@@ -109,7 +109,9 @@ def boot(args, firmware, output, fixture, *, overlay=None):
                "-qmp", f"unix:{qmp},server=on,wait=off", "-S",
                "-device", "VGA,xres=1280,yres=800",
                "-drive", f"file={overlay},format=qcow2,if=none,id=root",
-               "-drive", f"file={fixture},format=raw,if=none,id=checks,readonly=on",
+               # systemd checks a command-line-mounted block filesystem before
+               # mounting it read-only. Let fsck write to a temporary overlay.
+               "-drive", f"file={fixture},format=raw,if=none,id=checks,snapshot=on",
                # Put the fixture after the root disk so OVMF connects its VirtIO driver.
                "-device", "virtio-blk-pci,drive=checks,bootindex=2",
                "-no-reboot", "-no-shutdown"]
