@@ -1009,3 +1009,7 @@ msgstr "ReliefDiagram"
 #: configs/nls/messages/reliefdiagram.c
 msgid "none"
 msgstr "なし"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "アプリを起動しています…"

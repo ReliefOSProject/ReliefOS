@@ -13,7 +13,7 @@ reliefos_application_packages() {
         [[ $app =~ ^[a-z][a-z0-9-]*$ && $package =~ ^reliefos-[a-z][a-z0-9-]*$ && -z $extra ]] || return 2
         case $profile in base|desktop|installer|optional) ;; *) return 2 ;; esac
         case $runtime in ''|glibc) ;; *) return 2 ;; esac
-        case $origin in ''|submodule) ;; *) return 2 ;; esac
+        case $origin in ''|submodule|script) ;; *) return 2 ;; esac
         if [[ $selected == all || $selected == "$profile" ]]; then
             application_packages+=("$package")
             if [[ $runtime == glibc ]]; then glibc_only_packages+=("$package"); fi
@@ -28,7 +28,7 @@ reliefos_guest_packages() {
     case $xj380layer in 0|1) ;; *) return 2 ;; esac
     reliefos_application_packages base || return
     local_packages=(reliefos-filesystem libreliefos paru reliefos-keyring reliefos-kernel reliefos-boot reliefos-ntfs "${application_packages[@]}")
-    official_packages=(core/base core/systemd core/systemd-sysvcompat core/dbus-broker-units
+    official_packages=(core/base core/bash extra/zsh core/systemd core/systemd-sysvcompat core/dbus-broker-units
         core/linux-firmware-intel core/iw core/wpa_supplicant extra/iwd extra/dracut extra/ntfs-3g)
     case $desktop in
         icewm|xfce)
@@ -40,7 +40,7 @@ reliefos_guest_packages() {
             reliefos_application_packages installer || return
             local_packages+=(reliefos-st reliefos-fileman reliefos-taskmgr reliefos-reliefshare reliefos-network-controller reliefos-hello reliefos-settings reliefos-osver
                 xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
-            official_packages+=(core/bash core/coreutils core/pacman core/less extra/busybox extra/strace extra/squashfuse extra/pv)
+            official_packages+=(core/coreutils core/pacman core/less extra/busybox extra/strace extra/squashfuse extra/pv)
             # FLTK creates core X11 cursors from the cursor font. TTF fonts
             # alone do not supply it, even when the WM's pointer is visible.
             official_packages+=(core/grub extra/icewm extra/plymouth extra/xorg-server extra/xorg-xinit extra/xorg-xauth extra/xorg-fonts-misc

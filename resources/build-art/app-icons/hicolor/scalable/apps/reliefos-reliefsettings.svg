@@ -1,7 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <path d="M27 5h10l2 8 6 3 8-3 6 9-6 6v8l6 6-6 9-8-3-6 3-2 8H27l-2-8-6-3-8 3-6-9 6-6v-8l-6-6 6-9 8 3 6-3z" fill="#929ea3" stroke="#404d59" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M28 8h7l2 7 8 4 7-3 3 4-10 5-10-7h-7l-8 4-9-5 1-2 7 3 7-4z" fill="#d9dfe0"/>
-  <ellipse cx="32" cy="32" rx="14" ry="14" fill="#404f61" stroke="#657482" stroke-width="2.6"/>
-  <ellipse cx="32" cy="32" rx="7" ry="7" fill="#9ab0c6" stroke="#2d3a4a" stroke-width="1.5"/>
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d6e5ed"/>
+      <stop offset="1" stop-color="#778da5"/>
+    </linearGradient>
+  </defs>
+  <path d="M26 4h12l2 8 6 3 8-2 6 10-6 6v6l6 6-6 10-8-2-6 3-2 8H26l-2-8-6-3-8 2-6-10 6-6v-6l-6-6 6-10 8 2 6-3Z" fill="url(#steel)" stroke="#405970" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="32" cy="32" r="16" fill="#5b7791"/>
+  <circle cx="32" cy="32" r="10" fill="#1e334b" stroke="#c8dbe7" stroke-width="2"/>
+  <path d="M18 26a15 15 0 0 1 13-9" fill="none" stroke="#daeaf2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

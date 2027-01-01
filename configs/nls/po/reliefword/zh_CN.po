@@ -2443,3 +2443,7 @@ msgstr ""
 
 #~ msgid "Usage: reliefword [document.rword | text.txt | page.html]"
 #~ msgstr "用法：reliefword [文档.rword | 文本.txt | 网页.html]"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "正在启动应用…"

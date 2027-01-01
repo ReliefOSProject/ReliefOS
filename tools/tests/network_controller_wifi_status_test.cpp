@@ -37,6 +37,24 @@ int main() {
   assert(nc::wifi_link_state(root) == nc::WifiLinkState::Unavailable);
   interface(root, "wlan0", true, "down\n");
   assert(nc::wifi_link_state(root) == nc::WifiLinkState::Disconnected);
+  std::string routes = std::string(root) + "/routes";
+  FILE *route_file = fopen(routes.c_str(), "w");
+  assert(route_file && fputs("eth0 00000000 0100A8C0 0003 0 0 100 00000000\n"
+                             "wlan0 00000000 0100A8C0 0003 0 0 600 00000000\n", route_file) >= 0);
+  assert(fclose(route_file) == 0);
+  assert(nc::wired_default_route(root, routes.c_str(), "/dev/null"));
+  route_file = fopen(routes.c_str(), "w");
+  assert(route_file && fputs("wlan0 00000000 0100A8C0 0003 0 0 100 00000000\n"
+                             "eth0 00000000 0100A8C0 0003 0 0 600 00000000\n", route_file) >= 0);
+  assert(fclose(route_file) == 0);
+  assert(!nc::wired_default_route(root, routes.c_str(), "/dev/null"));
+  route_file = fopen(routes.c_str(), "w");
+  assert(route_file && fputs("00000000000000000000000000000000 00 "
+                             "00000000000000000000000000000000 00 "
+                             "fe800000000000000000000000000001 00000064 00000000 00000000 00000003 eth0\n", route_file) >= 0);
+  assert(fclose(route_file) == 0);
+  assert(nc::wired_default_route(root, "/dev/null", routes.c_str()));
+  assert(unlink(routes.c_str()) == 0);
   interface(root, "wlan1", true, "up\n");
   std::string connected;
   assert(nc::wifi_link_state(root) == nc::WifiLinkState::Connected);

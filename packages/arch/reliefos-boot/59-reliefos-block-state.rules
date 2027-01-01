@@ -1,2 +1,6 @@
 # Preserve initialized block devices when dracut clears the initrd udev database.
 SUBSYSTEM=="block", OPTIONS+="db_persist"
+
+# TODO: Temporary Plymouth workaround until early boot uses DRM/KMS.
+# Keep fb0 initialized across initrd udev database cleanup so Plymouth can use it.
+SUBSYSTEM=="graphics", KERNEL=="fb0", OPTIONS+="db_persist"

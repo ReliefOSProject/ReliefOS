@@ -123,7 +123,9 @@ fi
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
 "${pacman[@]}" -Q filesystem glibc pacman systemd systemd-sysvcompat dbus-broker dbus-broker-units \
-    linux-firmware-intel iw wpa_supplicant iwd dracut ntfs-3g "${local_packages[@]}"
+    linux-firmware-intel iw wpa_supplicant iwd bash zsh dracut ntfs-3g "${local_packages[@]}"
+chroot "$root" /usr/bin/usermod -s /bin/zsh root
+chroot "$root" /usr/bin/useradd -D -s /bin/zsh
 test -x "$root/usr/bin/lowntfs-3g"
 test -x "$root/usr/bin/reliefos-ntfs"
 for file in usr/bin/iw usr/bin/wpa_supplicant usr/bin/wpa_cli usr/bin/iwctl usr/lib/iwd/iwd; do
@@ -172,7 +174,7 @@ if [[ $desktop == installer ]]; then
     "${pacman[@]}" -Q reliefos-reliefrescue
     for file in usr/bin/reliefrescue usr/bin/e2fsck usr/bin/fsck.fat usr/bin/chpasswd usr/bin/pkexec \
         usr/bin/installer usr/bin/icewm-session usr/bin/icewm usr/bin/Xorg usr/bin/xinit usr/bin/xauth \
-        usr/bin/squashfuse_ll usr/bin/st usr/bin/bash usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
+        usr/bin/squashfuse_ll usr/bin/st usr/bin/bash usr/bin/zsh usr/bin/ls usr/bin/pacman usr/bin/less usr/bin/busybox usr/bin/strace \
         usr/bin/network-controller usr/libexec/reliefos/network-configuration \
         usr/bin/reliefdriver usr/bin/sudo usr/libexec/reliefos/reliefdriver-askpass \
         usr/bin/taskmgr usr/bin/reliefshare usr/bin/dbus-run-session usr/bin/fileman usr/libexec/reliefos/fileman-volume-helper \

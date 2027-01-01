@@ -71,7 +71,7 @@ static const struct {
     unsigned id;
     const char *row[SEED_FILES];
 } seed_defaults[] = {
-    {"root", 0, {"root:x:0:0:root:/root:/bin/bash", NULL, "root:x:0:", "root:!::"}},
+    {"root", 0, {"root:x:0:0:root:/root:/bin/zsh", NULL, "root:x:0:", "root:!::"}},
     {"nobody", 65534, {"nobody:x:65534:65534:nobody:/:/sbin/nologin", "nobody:!:::::::",
                        "nobody:x:65534:", "nobody:!::"}},
     {"wheel", 10, {NULL, NULL, "wheel:x:10:", "wheel:!::"}},
@@ -181,7 +181,7 @@ static int merge_seed_file(int directory, enum seed_file kind, const char *name,
         }
         switch (kind) {
         case SEED_PASSWD:
-            result = fprintf(output, "%s:x:1000:1000::/home/%s:/bin/bash\n", name, name);
+            result = fprintf(output, "%s:x:1000:1000::/home/%s:/bin/zsh\n", name, name);
             break;
         case SEED_SHADOW:
             result = fprintf(output, "%s:%s:%ld:0:99999:7:::\n", name, user_hash, day);

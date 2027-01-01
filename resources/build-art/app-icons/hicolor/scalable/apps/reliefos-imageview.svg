@@ -1,9 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <path d="M12 9l45 4-4 42-45-4z" fill="#9ea7a9" stroke="#343840" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M6 11h46v41H6z" fill="#f9f9f0" stroke="#343840" stroke-width="2" stroke-linejoin="round"/>
-  <rect x="10" y="15" width="38" height="28" fill="#92b6ca"/>
-  <ellipse cx="39" cy="22" rx="4.5" ry="4.5" fill="#e4bf72"/>
-  <path d="M10 39l12-15 10 12 5-5 11 8v4H10z" fill="#547751"/>
-  <path d="M25 43l12-12 11 8v4z" fill="#83a16a"/>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#73b8df"/>
+      <stop offset="1" stop-color="#d6f0f4"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-9 30 30)">
+    <rect x="6" y="12" width="44" height="34" rx="3" fill="#6c95ad" stroke="#365a75" stroke-width="2"/>
+  </g>
+  <g transform="rotate(7 34 34)">
+    <rect x="13" y="16" width="45" height="37" rx="4" fill="#f3fbff" stroke="#50788f" stroke-width="2"/>
+    <rect x="17" y="20" width="37" height="29" rx="1" fill="url(#sky)"/>
+    <circle cx="44" cy="28" r="4" fill="#ffda83"/>
+    <path d="M17 45 29 30l9 10 6-6 10 12v3H17Z" fill="#368477"/>
+    <path d="m17 46 10-4 9 3 9-4 9 6v2H17Z" fill="#65a768"/>
+  </g>
 </svg>

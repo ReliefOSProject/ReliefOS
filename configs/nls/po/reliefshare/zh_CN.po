@@ -30,7 +30,7 @@ msgstr "所有文件 (*)"
 msgid "Cancel"
 msgstr "取消"
 
-#: userland/apps/reliefshare/main.cpp:310
+#: userland/apps/reliefshare/main.cpp:328
 msgid "Cancel selected transfer"
 msgstr "取消选中的传输"
 
@@ -38,11 +38,11 @@ msgstr "取消选中的传输"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: userland/apps/reliefshare/main.cpp:271
+#: userland/apps/reliefshare/main.cpp:292
 msgid "Choose a shared folder"
 msgstr "选择共享文件夹"
 
-#: userland/apps/reliefshare/main.cpp:268
+#: userland/apps/reliefshare/main.cpp:289
 msgid "Choose folder..."
 msgstr "选择文件夹…"
 
@@ -54,11 +54,11 @@ msgstr "关闭"
 msgid "Complete"
 msgstr "已完成"
 
-#: userland/apps/reliefshare/main.cpp:289
+#: userland/apps/reliefshare/main.cpp:307
 msgid "Connect your phone to the same local network, then scan the QR code in its browser."
 msgstr "让手机连接同一个局域网，然后用手机浏览器扫描二维码。"
 
-#: userland/apps/reliefshare/main.cpp:294
+#: userland/apps/reliefshare/main.cpp:312
 msgid "Copy private link"
 msgstr "复制专用链接"
 
@@ -106,7 +106,7 @@ msgstr "输入内容过长"
 msgid "Manage Favorites"
 msgstr "管理收藏夹"
 
-#: userland/apps/reliefshare/main.cpp:274
+#: userland/apps/reliefshare/main.cpp:295
 msgid "Network interface"
 msgstr "网络接口"
 
@@ -117,6 +117,10 @@ msgstr "新建目录？"
 #: userland/apps/fltk_support.h:28
 msgid "No"
 msgstr "否"
+
+#: userland/apps/reliefshare/main.cpp:202
+msgid "No IPv4 network interfaces available"
+msgstr "没有可用的 IPv4 网络接口"
 
 #: userland/apps/fltk_support.h:24
 msgid "OK"
@@ -134,7 +138,7 @@ msgstr "请稍候…"
 msgid "Preview"
 msgstr "预览"
 
-#: userland/apps/reliefshare/main.cpp:299
+#: userland/apps/reliefshare/main.cpp:317
 msgid "Private link copied"
 msgstr "专用链接已复制"
 
@@ -146,6 +150,10 @@ msgstr "进度"
 msgid "Receive"
 msgstr "接收"
 
+#: userland/apps/reliefshare/main.cpp:297
+msgid "Refresh networks"
+msgstr "刷新网络列表"
+
 #: userland/apps/fltk_support.h:40
 msgid "Save"
 msgstr "保存"
@@ -154,7 +162,7 @@ msgstr "保存"
 msgid "Saving"
 msgstr "保存中"
 
-#: userland/apps/reliefshare/main.cpp:284
+#: userland/apps/reliefshare/main.cpp:302
 msgid "Scan with your phone"
 msgstr "用手机扫码"
 
@@ -162,19 +170,19 @@ msgstr "用手机扫码"
 msgid "Send"
 msgstr "发送"
 
-#: userland/apps/reliefshare/main.cpp:258
+#: userland/apps/reliefshare/main.cpp:279
 msgid "Shared folder"
 msgstr "共享文件夹"
 
-#: userland/apps/reliefshare/main.cpp:228
+#: userland/apps/reliefshare/main.cpp:249
 msgid "Sharing could not start"
 msgstr "无法启动共享"
 
-#: userland/apps/reliefshare/main.cpp:230
+#: userland/apps/reliefshare/main.cpp:251
 msgid "Sharing is active"
 msgstr "正在共享"
 
-#: userland/apps/reliefshare/main.cpp:234
+#: userland/apps/reliefshare/main.cpp:202
 msgid "Sharing is stopped"
 msgstr "共享已停止"
 
@@ -198,7 +206,7 @@ msgstr ""
 "开始共享后\n"
 "显示二维码。"
 
-#: userland/apps/reliefshare/main.cpp:207
+#: userland/apps/reliefshare/main.cpp:228
 msgid "Starting sharing..."
 msgstr "正在启动共享…"
 
@@ -210,7 +218,7 @@ msgstr "状态"
 msgid "Stop sharing"
 msgstr "停止共享"
 
-#: userland/apps/reliefshare/main.cpp:187
+#: userland/apps/reliefshare/main.cpp:208
 msgid "Stopping sharing..."
 msgstr "正在停止共享…"
 
@@ -218,7 +226,7 @@ msgstr "正在停止共享…"
 msgid "Transferring"
 msgstr "传输中"
 
-#: userland/apps/reliefshare/main.cpp:302
+#: userland/apps/reliefshare/main.cpp:320
 msgid ""
 "Use a trusted network. Files are transferred over HTTP. A new private link is created each time "
 "sharing starts."

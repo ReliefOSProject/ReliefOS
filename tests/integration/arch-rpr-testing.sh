@@ -527,7 +527,7 @@ tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
     ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
     ./etc/reliefos/desktop-session ./etc/locale.conf \
-    ./usr/etc/icewm ./etc/icewm/startup ./etc/icewm/theme ./usr/share/icewm/themes/default/default.theme \
+    ./usr/etc/icewm ./etc/icewm/startup ./etc/icewm/theme ./usr/share/icewm/themes/light/default.theme \
     ./usr/lib/systemd/network/89-reliefos-wired.network
 [[ $(readlink -- "$work/etc/resolv.conf") == ../run/systemd/resolve/stub-resolv.conf ]]
 [[ $(readlink -- "$work/etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service") == /usr/lib/systemd/system/reliefos-pacman-init.service ]]
@@ -571,7 +571,7 @@ printf 'rootfs network defaults: official units enabled and resolver stub select
 [[ $(<"$work/etc/reliefos/desktop-session") == icewm ]]
 [[ $(readlink -- "$work/usr/etc/icewm") == /etc/icewm ]]
 [[ $(stat -c %a -- "$work/etc/icewm/startup") == 755 ]]
-grep -Fxq 'Theme="default/default.theme"' "$work/etc/icewm/theme"
+grep -Fxq 'Theme="light/default.theme"' "$work/etc/icewm/theme"
 grep -Fxq LANG=en_US.UTF-8 "$work/etc/locale.conf"
 printf 'rootfs desktop defaults: XDM, IceWM and en_US.UTF-8 selected\n'
 DEFAULTS

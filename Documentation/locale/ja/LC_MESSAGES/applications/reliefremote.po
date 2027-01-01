@@ -1,0 +1,29 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) 2021-2026, ReliefOS contributors
+# This file is distributed under the same license as the ReliefOS package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: ReliefOS 5.4.1\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-30 10:20+0000\n"
+"PO-Revision-Date: 2026-12-30 00:00+0000\n"
+"Last-Translator: ReliefOS contributors\n"
+"Language-Team: ja\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "ReliefRemote 远程桌面"
+msgstr "ReliefRemote リモートデスクトップ"
+
+msgid "ReliefRemote 随桌面系统安装。以普通用户登录本机 X11 桌面，从应用菜单打开 ReliefRemote， 选择局域网 IPv4 地址，再点击“开始共享”。服务只监听选中的地址和临时端口。"
+msgstr "ReliefRemote はデスクトップシステムと一緒にインストールされます。一般ユーザーでローカルの X11 デスクトップにログインし、メニューから ReliefRemote を開いて LAN の IPv4 アドレスを選び、共有を開始します。サービスは選んだアドレスと一時ポートで待ち受けます。"
+
+msgid "在同一可信局域网的手机或电脑上打开窗口显示的 HTTPS 地址。每次共享都会生成一张临时证书。 浏览器出现证书提示时，比对证书的 SHA-256 指纹和本机窗口显示的指纹。 使用窗口中的用户名和会话密码登录，即可查看桌面并操作鼠标和键盘。"
+msgstr "同じ信頼できるネットワーク上のスマートフォンやコンピューターで、ウィンドウに表示された HTTPS アドレスを開きます。共有のたびに一時証明書が作成されます。ブラウザーの証明書確認では、SHA-256 フィンガープリントをローカルウィンドウの値と照合します。表示されたユーザー名とセッションパスワードでログインすると、デスクトップとマウス、キーボードを操作できます。"
+
+msgid "点击“停止共享”或关闭窗口会立即断开远程连接。下次共享时密码和证书都会更新。 使用的 X11 服务器为 TigerVNC，浏览器客户端为 noVNC。Wayland 会话、剪贴板同步和远程修改分辨率均不在当前支持范围内。"
+msgstr "共有を停止するかウィンドウを閉じると、リモート接続はすぐ切断されます。次回の共有ではパスワードと証明書が更新されます。X11 のサーバーは TigerVNC、ブラウザーのクライアントは noVNC です。Wayland セッション、クリップボード同期、リモートからの解像度変更は現在の対象外です。"

@@ -1387,7 +1387,7 @@ int main(int argc, char **argv)
         watch_registered = true;
     }
     refresh_ui();
-    main_window->show(argc, argv);
+    reliefos_fltk::show(*main_window, argc, argv);
     Fl::add_timeout(1.0, reap_children);
     puts("[fileman.elf] FLTK file manager ready");
     fflush(stdout);

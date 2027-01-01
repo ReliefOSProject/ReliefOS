@@ -17,11 +17,11 @@ msgid "计算器"
 msgstr "Calculator"
 
 msgid ""
-"启动命令为 ``calc``，桌面入口仍归属“工具”，不属于 ReliefOffice。 界面使用项目公共 FLTK gtk+ "
+"启动命令为 ``calc``，桌面入口仍归属“工具”，不属于 ReliefOffice。 界面使用项目公共 TigerVNC 衍生 FLTK "
 "主题、中文字体和系统剪贴板。"
 msgstr ""
 "Launch with ``calc``. Its desktop entry remains under Tools, outside "
-"ReliefOffice. The interface uses the project's shared FLTK gtk+ theme, "
+"ReliefOffice. The interface uses the project's shared TigerVNC-derived FLTK theme, "
 "Chinese fonts, and system clipboard."
 
 msgid "模式"

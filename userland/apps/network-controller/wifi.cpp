@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "wifi.h"
+#include "supplicant.h"
 #include "../fltk_support.h"
 #include <FL/Fl_Button.H>
 #include <FL/Fl_Box.H>
@@ -64,7 +65,7 @@ public:
     network->copy_label(ssid);
     network->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
     password_ = new Fl_Secret_Input(112, 72, 408, 32, T("Password"));
-    message_ = new Fl_Box(20, 116, 500, 54, T("The password is stored in memory."));
+    message_ = new Fl_Box(20, 116, 500, 54, T("ReliefOS-managed networks are saved after a successful connection."));
     message_->align(FL_ALIGN_LEFT | FL_ALIGN_INSIDE | FL_ALIGN_WRAP);
     auto *cancel_button = new Fl_Button(260, 190, 124, 30, T("Cancel"));
     connect_ = new Fl_Return_Button(396, 190, 124, 30, T("Connect"));
@@ -303,7 +304,12 @@ class WifiWindow : public Fl_Double_Window {
     busy_ = false;
     refreshed_ = seconds();
     if (code) {
-      message(response_.empty() ? T("Wi-Fi operation failed.") : response_.c_str());
+      constexpr size_t error_length = sizeof(ProfileSaveError) - 1;
+      if (response_.size() > error_length && response_.c_str()[error_length] == '\n' &&
+          !strncmp(response_.c_str(), ProfileSaveError, error_length))
+        message(T(ProfileSaveError));
+      else
+        message(response_.empty() ? T("Wi-Fi operation failed.") : response_.c_str());
       snapshot_pending_ = operation_ == Op::WifiStatus;
     } else if (operation_ == Op::Snapshot) {
       Array<Interface> next;

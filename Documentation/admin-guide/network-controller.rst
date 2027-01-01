@@ -53,10 +53,18 @@ WPA2/WPA3 过渡热点使用 SAE。隐藏 SSID 和企业认证热点可在扫描
 WPA3 接受 1–255 字节口令。取消密码窗口会结束本次连接操作。
 
 受保护热点由 wpa_supplicant 完成认证。选择器按接口复用控制服务，或启动
-``reliefos-wifi@<接口>.service``，通过 ``/run/wpa_supplicant`` 配置内存中的
-临时网络。密码在当前运行期间保留于认证服务内存中，重启后需重新输入。
-连接失败时清理候选网络并恢复此前的选择。提交的 SSID、BSSID、频率和安全策略
-取自打开密码窗口时的热点，后台列表刷新期间保持该连接身份。
+``reliefos-wifi@<接口>.service``。连接失败时清理候选网络并恢复此前的选择。
+提交的 SSID、BSSID、频率和安全策略取自打开密码窗口时的热点，
+后台列表刷新期间保持该连接身份。
+
+安装后的系统通过 ReliefOS 服务成功认证 WPA2 或 WPA3 热点后，
+把凭据写入 ``/var/lib/reliefos-wifi/``。目录和配置文件仅 root 可访问，
+权限分别为 ``0700`` 和 ``0600``。同一网卡可保存多个网络，
+再次连接同名热点成功后更新该网络的凭据。
+启动时 systemd 在网卡就绪后启动服务，由 wpa_supplicant 扫描，
+匹配保存的 SSID 和安全方式后自动连接。保存的配置不锁定 BSSID 或频率，
+同名同安全方式的多个接入点均可使用。手动断开后，下次开机仍会自动连接。
+自管 wpa_supplicant 的接口由其现有服务管理凭据。
 
 同一接口的认证连接、断开和失败回滚使用进程间互斥。其他选择窗口同时操作时
 收到忙碌提示，可在当前操作结束后重试。运行目录内的空锁文件按接口保留，
@@ -100,7 +108,7 @@ Installer ISO 的运行环境也包含这些工具、固件和 Network Controlle
 
 .. code-block:: sh
 
-    wpa_cli -i wlan0 status
+    sudo wpa_cli -p /run/reliefos-wifi -i wlan0 status
     journalctl -u reliefos-wifi@wlan0.service -b
     networkctl status wlan0
 

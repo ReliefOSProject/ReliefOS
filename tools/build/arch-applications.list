@@ -30,6 +30,7 @@ reliefplayer            reliefos-reliefplayer                optional
 reliefppt               reliefos-reliefppt                   desktop
 reliefsettings          reliefos-settings                    desktop
 reliefshare             reliefos-reliefshare                  desktop
+reliefremote            reliefos-reliefremote                 desktop                glibc                         script
 relieftodo              reliefos-relieftodo                  desktop
 reliefword              reliefos-reliefword                  desktop
 network-controller      reliefos-network-controller          desktop

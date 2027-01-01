@@ -1,12 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <rect x="6" y="9" width="24" height="46" fill="#343840"/>
-  <rect x="8" y="11" width="20" height="42" fill="#9da5a6"/>
-  <path d="M8 53V11h20l-3 3H11v36z" fill="#e0e3d9"/>
-  <path d="M8 53l3-3h14V14l3-3v42z" fill="#5e6d70"/>
-  <rect x="11" y="15" width="14" height="20" fill="#4d6e80"/>
-  <rect x="14" y="18" width="8" height="12" fill="#abcbcd"/>
-  <rect x="13" y="42" width="10" height="4" fill="#586a71"/>
-  <path d="M32 20h14v-6l12 10-12 10v-6H32z" fill="#6385a9" stroke="#344e72" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M59 39H45v-6L33 43l12 10v-6h14z" fill="#ae8850" stroke="#72533c" stroke-width="2" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#617e9b"/>
+      <stop offset="1" stop-color="#2b425e"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7be3dd"/>
+      <stop offset="1" stop-color="#36bbb4"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffda85"/>
+      <stop offset="1" stop-color="#f3ab48"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="10" width="19" height="43" rx="4" fill="url(#body)" stroke="#2c516f" stroke-width="2"/>
+  <rect x="8" y="14" width="13" height="28" rx="2" fill="#c1e7fa"/>
+  <rect x="12" y="46" width="5" height="2" rx="1" fill="#ebf5ff"/>
+  <path d="M29 21h14v-7l16 11-16 11v-7H29Z" fill="url(#teal)" stroke="#117581" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M57 42H43v-7L27 46l16 11v-7h14Z" fill="url(#gold)" stroke="#a75d1e" stroke-width="1.8" stroke-linejoin="round"/>
 </svg>

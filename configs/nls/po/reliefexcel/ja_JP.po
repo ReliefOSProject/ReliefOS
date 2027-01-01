@@ -2639,3 +2639,7 @@ msgstr "計算が中止されたため、フィルターは実行されません
 
 #~ msgid "SUMIF(range, criteria, sum_range)"
 #~ msgstr "SUMIF(range, criteria, sum_range)"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "アプリを起動しています…"

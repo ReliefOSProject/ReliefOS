@@ -3626,3 +3626,7 @@ msgstr "无法构建公式布局"
 #: userland/apps/reliefmath/window.cpp
 msgid "Clipboard image is unavailable"
 msgstr "无法使用剪贴板图像"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "正在启动应用…"

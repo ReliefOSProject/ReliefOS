@@ -2286,3 +2286,7 @@ msgstr "ページのサイズが無効です"
 
 #~ msgid "Order"
 #~ msgstr "順序"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "アプリを起動しています…"

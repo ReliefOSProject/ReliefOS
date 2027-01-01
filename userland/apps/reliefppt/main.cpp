@@ -1,3 +1,4 @@
+#include "../shared/startup_splash.h"
 #include "../fltk_support.h"
 #include "canvas.h"
 #include "window.h"
@@ -25,6 +26,7 @@ void start(void *data) {
 } // namespace
 int main(int argc, char **argv) {
     reliefos_fltk::init("reliefppt");
+    reliefos_fltk::StartupSplash splash("reliefppt", "ReliefPPT", 0xc6533300u);
     setlocale(LC_NUMERIC, "C");
     const char *families[] = {"SimSun", "Liberation Sans", "Liberation Mono"}, *faces[] = {"", "B", "I", "P"};
     for (int f = 0; f < 3; ++f)
@@ -39,6 +41,7 @@ int main(int argc, char **argv) {
         return 1;
     reliefos_fltk::style(&window);
     window.show();
+    splash.finish();
     Startup startup{&window, argc == 2 ? argv[1] : nullptr, argc > 2};
     Fl::add_timeout(.2, start, &startup);
     return Fl::run();

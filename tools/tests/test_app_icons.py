@@ -45,6 +45,19 @@ def decode_png(path):
 
 
 class AppIcons(unittest.TestCase):
+    def test_title_buttons_have_opaque_matching_backgrounds(self):
+        directory = ROOT / 'system/xorg/icewm/themes/light'
+        theme = dict(line.split('=', 1) for line in
+                     (directory / 'default.theme').read_text().splitlines()
+                     if '=' in line and not line.startswith('#'))
+        for state, setting in (('A', 'ColorActiveTitleBar'), ('I', 'ColorNormalTitleBar')):
+            for button in ('close', 'maximize', 'minimize', 'restore'):
+                path = directory / f'{button}{state}.xpm'
+                with self.subTest(button=button, state=state):
+                    content = path.read_text()
+                    self.assertNotIn(' c None', content)
+                    self.assertIn(f'"  c {theme[setting]}"', content)
+
     def test_only_reliefos_graphical_applications_ship_artwork(self):
         directory = ROOT / 'resources/build-art/app-icons'
         self.assertEqual({p.stem for p in directory.glob('*.bmp')}, set(APPS))

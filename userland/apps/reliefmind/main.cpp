@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 #include "assessment.h"
 #include "history.h"
-#include "../fltk_icons.h"
+#include "../fltk_support.h"
 
 #include <FL/Fl.H>
 #include <FL/Fl_Box.H>
@@ -527,11 +527,7 @@ int main()
     const char *display = getenv("DISPLAY");
     if (!display || !*display) return 1;
     umask(0077);
-    Fl::scheme("gtk+");
-    Fl::set_font(FL_HELVETICA, "Noto Sans CJK SC");
-    Fl::set_font(FL_HELVETICA_BOLD, "BNoto Sans CJK SC");
-    fl_message_font(FL_HELVETICA, 15);
-    reliefos_fltk::app_icons("reliefmind");
+    reliefos_fltk::init("reliefmind");
     MindWindow window(locale_language());
     int screen_x, screen_y, screen_w, screen_h;
     Fl::screen_work_area(screen_x, screen_y, screen_w, screen_h);

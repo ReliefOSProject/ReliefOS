@@ -259,6 +259,7 @@ DEVICES
             sed -i -E 's/^#[[:space:]]*((en_US|zh_CN|ja_JP)\.UTF-8[[:space:]]+UTF-8)[[:space:]]*$/\1/' "$root/etc/locale.gen"
             configure_locales
             printf 'LANG=%s\n' "$locale" > "$root/etc/locale.conf"
+            chroot "$root" /usr/bin/useradd -D -s /bin/zsh
             install -d -m 755 -- "$root/etc/reliefos"
             systemctl --root="$root" enable reliefos-boot-confirm.service reliefos-pacman-init.service \
                 systemd-networkd.service systemd-resolved.service systemd-timesyncd.service

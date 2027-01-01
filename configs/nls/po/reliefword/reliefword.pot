@@ -2365,3 +2365,7 @@ msgstr ""
 #: configs/nls/messages/reliefword.c:268
 msgid "首段起点无效"
 msgstr ""
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr ""

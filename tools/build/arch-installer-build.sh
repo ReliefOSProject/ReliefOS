@@ -83,16 +83,23 @@ sh "$source_root/tools/build/install-plymouth-theme.sh" "$source_root" "$root"
 install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
 install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"
 install -Dm644 -t "$root/etc/reliefos/installer/icewm" "$source_root/system/installer/icewm/"{preferences,theme,toolbar,menu}
+# The live session uses its own configuration and the shared Light theme.
+theme=$source_root/system/xorg/icewm/themes/light
+install -Dm644 -t "$root/usr/share/icewm/themes/light" "$theme/"{default.theme,wallpaper.jpg} "$theme/"*.xpm
+install -Dm644 -t "$root/usr/share/icewm/themes/light/taskbar" "$theme/taskbar/"*.xpm
 install -Dm644 "$source_root/packages/arch/reliefos-desktop/mimeapps.list" "$root/etc/xdg/mimeapps.list"
 install -Dm644 "$source_root/system/installer/reliefos-installer.service" "$root/usr/lib/systemd/system/reliefos-installer.service"
 # The diagnostic boot entry uses systemd's root shell on ReliefNT's tty2.
 test -x "$root/usr/lib/systemd/system-generators/systemd-debug-generator"
 test -r "$root/usr/lib/systemd/system/debug-shell.service"
 test -x "$root/bin/bash"
+test -x "$root/bin/zsh"
 install -d "$root/etc/systemd/system/debug-shell.service.d"
 cat > "$root/etc/systemd/system/debug-shell.service.d/terminal.conf" <<'EOF'
 [Service]
 Environment=TERM=xterm
+ExecStart=
+ExecStart=/usr/bin/zsh -l
 EOF
 # systemd can select a console getty in addition to the VT-specific one.
 # The installer session is the sole owner of the live console.

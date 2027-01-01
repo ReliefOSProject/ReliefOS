@@ -1209,3 +1209,7 @@ msgstr "需要数值、变量或函数"
 #: userland/apps/reliefmathpp/window.cpp:147
 msgid "颜色"
 msgstr "颜色"
+
+#: userland/apps/shared/startup_splash.h:39
+msgid "Starting application…"
+msgstr "正在启动应用…"

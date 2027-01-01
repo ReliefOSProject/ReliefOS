@@ -1,46 +1,102 @@
-ThemeDescription="ReliefOS Light"
+# ReliefOS Light, an Arc-inspired IceWM theme.
+# Visual direction based on Aethusx/icewm-arc-dark, adapted for a light desktop.
+ThemeName="ReliefOS Light"
+ThemeDescription="ReliefOS light Arc-inspired theme"
 ThemeAuthor="ReliefOS"
+Look=flat
 
-Look="nice"
-TitleBarHeight=20
+# Desktop
+DesktopBackgroundImage="wallpaper.jpg"
+DesktopBackgroundScaled=1
+DesktopBackgroundCenter=0
+DesktopBackgroundColor=#4385DB
+
+# Taskbar
+ColorDefaultTaskBar=#F4F7FB
+ColorNormalTaskBarApp=#F4F7FB
+ColorNormalTaskBarAppText=#263449
+ColorActiveTaskBarApp=#E5EFFB
+ColorActiveTaskBarAppText=#135EA9
+ColorMinimizedTaskBarApp=#EDF2F8
+ColorMinimizedTaskBarAppText=#657389
+ColorInvisibleTaskBarApp=#F4F7FB
+ColorInvisibleTaskBarAppText=#8B96A8
+TaskbarButtonWidthDivisor=1
+ShowMoveSizeStatus=0
+
+# Title bar
+TitleBarHeight=21
+TitleBarCentered=0
 TitleBarJustify=50
 
-TitleButtonsLeft="s"
-TitleButtonsRight="xmirh"
+# Window title buttons
 TitleButtonsSupported="sxmihrd"
+TitleButtonsLeft="s"
+TitleButtonsRight="xmi"
 
-BorderSizeX=2
-BorderSizeY=2
-CornerSizeX=8
-CornerSizeY=8
-DlgBorderSizeX=2
-DlgBorderSizeY=2
+# Window borders
+# IceWM's flat look draws black fallback edges unless all frame tiles exist.
+# The frame and dframe tiles use these shades for windows and dialogs.
+BorderSizeX=1
+BorderSizeY=1
+DlgBorderSizeX=1
+DlgBorderSizeY=1
+ColorNormalBorder=#D8E1EC
+ColorActiveBorder=#9FC2E8
+ColorNormalButton=#F4F7FB
+ColorActiveButton=#E5EFFB
+ColorNormalTitleBar=#F4F7FB
+ColorActiveTitleBar=#E5EFFB
+ColorNormalTitleBarText=#526176
+ColorActiveTitleBarText=#20334D
 
-ColorNormalBorder="rgb:c3/cc/df"
-ColorActiveBorder="rgb:8a/a0/d6"
-ColorActiveTitleBar="rgb:dc/e4/f5"
-ColorNormalTitleBar="rgb:ec/ee/f4"
-ColorNormalButton="rgb:dc/e4/f5"
-ColorNormalTitleBarText="rgb:22/24/2e"
-ColorActiveTitleBarText="rgb:1a/1b/26"
-ColorNormalMenu="rgb:ff/ff/ff"
-ColorActiveMenuItem="rgb:3b/62/a6"
-ColorNormalMenuItemText="rgb:22/24/2e"
-ColorActiveMenuItemText="rgb:ff/ff/ff"
-ColorDisabledMenuItemText="rgb:9a/a0/b0"
-ColorMoveSizeStatus="rgb:dc/e4/f5"
-ColorMoveSizeStatusText="rgb:1a/1b/26"
-ColorDefaultTaskBar="rgb:ec/ee/f4"
-ColorNormalTaskBarApp="rgb:dc/e4/f5"
-ColorNormalTaskBarAppText="rgb:22/24/2e"
-ColorActiveTaskBarApp="rgb:3b/62/a6"
-ColorActiveTaskBarAppText="rgb:ff/ff/ff"
-ColorMinimizedTaskBarApp="rgb:d0/d4/e0"
-ColorMinimizedTaskBarAppText="rgb:22/24/2e"
-ColorListBox="rgb:ff/ff/ff"
-ColorListBoxText="rgb:22/24/2e"
-ColorListBoxSelection="rgb:3b/62/a6"
-ColorListBoxSelectionText="rgb:ff/ff/ff"
-ColorScrollBar="rgb:ec/ee/f4"
-ColorScrollBarSlider="rgb:c3/cc/df"
-ColorScrollBarButtonArrow="rgb:ec/ee/f4"
+# Menus
+ColorNormalMenu=#FFFFFF
+ColorActiveMenuItem=#1677D2
+ColorNormalMenuItemText=#263449
+ColorActiveMenuItemText=#FFFFFF
+ColorDisabledMenuItemText=#8B96A8
+MenuItemTextPadding=8
+
+# Quick switch
+ColorQuickSwitch=#FFFFFF
+ColorQuickSwitchText=#263449
+ColorQuickSwitchActive=#E5EFFB
+QuickSwitchHorzMargin=0
+QuickSwitchVertMargin=0
+QuickSwitchIconMargin=0
+QuickSwitchIconBorder=3
+QuickSwitchSeparatorSize=0
+
+# Move/resize status, labels, and tooltips
+ColorMoveSizeStatus=#FFFFFF
+ColorMoveSizeStatusText=#263449
+ColorToolTip=#FFFFFF
+ColorToolTipText=#263449
+ColorLabel=#FFFFFF
+ColorLabelText=#263449
+
+# Scrollbars and list boxes
+ColorScrollBar=#F4F7FB
+ColorScrollBarArrow=#F4F7FB
+ColorScrollBarSlider=#C7D8EA
+ColorListBox=#FFFFFF
+ColorListBoxText=#263449
+ColorListBoxSelection=#DCEBFA
+ColorListBoxSelectionText=#135EA9
+
+# Clock and status indicators
+ColorClock=#F4F7FB
+ColorClockText=#263449
+ColorCPUStatusUser=#1677D2
+ColorCPUStatusSystem=#7C9FC4
+ColorCPUStatusNice=#9BB8D4
+ColorCPUStatusIdle=#F4F7FB
+ColorNetSend=#1677D2
+ColorNetReceive=#4C9BE8
+ColorNetIdle=#F4F7FB
+
+# Workspaces and icons
+ColorActiveWorkspaceButton=#1677D2
+ColorActiveWorkspaceButtonText=#FFFFFF
+SmallIconSize=16

@@ -1,5 +1,5 @@
 RELIEFOS_APP_NAME := reliefhello
-RELIEFOS_APP_OBJECTS := main.o fireworks.o autostart.o project_info.o
+RELIEFOS_APP_OBJECTS := main.o fireworks.o tutorial.o autostart.o project_info.o
 RELIEFOS_APP_C_OBJECTS :=
 RELIEFOS_APP_CXX_OBJECTS := $(RELIEFOS_APP_OBJECTS)
 RELIEFOS_APP_ASM_OBJECTS :=
