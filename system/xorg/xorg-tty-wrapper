@@ -17,19 +17,22 @@ fi
 umask 027
 exec <"$tty" >/var/log/reliefos-xorg-console.log 2>&1
 # SVGA and VirtIO use hardware cursors, and VirtIO uses fenced page flips.
-# The HD 520 modesetting driver uses software rendering with DRM damage
-# updates. An explicitly selected administrator configuration wins.
+# Bochs provides scanout. Use software rendering for Bochs and the HD 520
+# while keeping KMS for display updates. Explicit configuration wins.
 explicit_config=false
 for argument do
     case "$argument" in
         -config|-configdir) explicit_config=true ;;
     esac
 done
-backend= cursor= pageflip= device_options=
+backend='' cursor='' pageflip='' device_options=''
+software_modesetting='/Identifier "Card0"/a\
+    Driver "modesetting"\
+    Option "AccelMethod" "none"'
 pci=/sys/class/drm/card0/device
 if test "$explicit_config" = false && test -c /dev/dri/card0 &&
    test -r "$pci/vendor" && test -r "$pci/device"; then
-    vendor= device=
+    vendor='' device=''
     read -r vendor <"$pci/vendor" || :
     read -r device <"$pci/device" || :
     case "$vendor:$device" in
@@ -42,11 +45,13 @@ if test "$explicit_config" = false && test -c /dev/dri/card0 &&
             cursor='s/Option "SWcursor" "true"/Option "SWcursor" "false"/'
             pageflip='s/Option "PageFlip" "false"/Option "PageFlip" "true"/'
             ;;
+        0x1234:0x1111|0x4321:0x1111)
+            backend=bochs
+            device_options=$software_modesetting
+            ;;
         0x8086:0x1916)
             backend=intel-hd520
-            device_options='/Identifier "Card0"/a\
-    Driver "modesetting"\
-    Option "AccelMethod" "none"'
+            device_options=$software_modesetting
             ;;
     esac
 fi

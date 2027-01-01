@@ -60,7 +60,8 @@ GitHub API 读取 ReliefOS 与 ReliefNT 仓库的名单和提交次数，可手�
 ========
 
 Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/glamor，
-否则使用 framebuffer。XDM 的 Xorg wrapper 为 VirtIO-GPU 生成
+否则使用 framebuffer。Bochs 虚拟显卡使用 modesetting 和软件绘制。
+XDM 的 Xorg wrapper 为 VirtIO-GPU 生成
 ``/run/X11/xorg-virtio.conf``，
 开启硬件光标和 page flip。显式指定 ``-config`` 或 ``-configdir`` 时尊重
 管理员配置。检查实际 Xorg/Mesa 日志与绘制结果，不能只看显卡名称。
