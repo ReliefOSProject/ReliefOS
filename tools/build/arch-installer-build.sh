@@ -111,6 +111,9 @@ install -m644 "$root/etc/reliefos/live-image" "$work/tree/install/live.id"
 # Keep the read-only backing files available while system services are active.
 # Regular mount units can detach them in order before systemd-shutdown begins.
 units=$root/usr/lib/systemd/system
+# Keep systemd's unit definition available after switching out of the initrd.
+install -Dm644 -- "$source_root/system/installer/90reliefos-live/reliefos-live-root.service" \
+    "$units/reliefos-live-root.service"
 for mount in run-reliefoslive run-reliefosmedia; do
     mkdir -p "$units/$mount.mount.d"
     printf '[Unit]\nDefaultDependencies=no\nBefore=sysinit.target shutdown.target\nConflicts=shutdown.target\n' \

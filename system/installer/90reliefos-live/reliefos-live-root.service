@@ -8,6 +8,7 @@ Before=initrd-root-fs.target
 OnFailure=emergency.target
 # Keep the FUSE server backing /run alive across initrd-switch-root.target.
 IgnoreOnIsolate=yes
+RefuseManualStop=yes
 
 [Service]
 Type=oneshot

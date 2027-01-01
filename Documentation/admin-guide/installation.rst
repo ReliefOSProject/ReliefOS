@@ -72,6 +72,7 @@ GRUB 加载内核和 dracut 生成的 initramfs。图形入口启用 Plymouth，
 ``reliefos-live-root.service`` 只读挂载安装介质，通过 squashfuse 挂载
 ``/install/root.sfs``，再把 ``/install/live.tzst`` 解包到 ``/sysroot``。
 核对镜像标识和 systemd 可执行文件后，由 systemd 完成根目录切换。
+启动归档保留同一份服务定义，使 systemd 切换根目录后继续管理提供 SquashFS 的进程。
 Plymouth 使用发行版提供的启动、切根和退出单元。
 
 启动画面按阶段显示查找介质、挂载 SquashFS 和检查启动文件的进度。解包百分比按
