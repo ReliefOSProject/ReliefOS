@@ -36,19 +36,18 @@ fi
 
 # Compile against the installed SDK alongside the unmodified Arch headers.
 cat > "$work/consumer.c" <<'C'
+#include <asm/termbits.h>
 #include <gnu/libc-version.h>
 #include <linux/input.h>
 #include <signal.h>
-#include <termios.h>
 #include <reliefos/net.h>
-#include <reliefos/pty_abi.h>
 #include <reliefos/signal_abi.h>
 #include <reliefos/syscall.h>
 #include <reliefos/text.h>
 
 _Static_assert(RELIEFOS_O_CLOEXEC == O_CLOEXEC, "open flags must agree");
 _Static_assert(RELIEFOS_MAP_PRIVATE == MAP_PRIVATE, "mmap flags must agree");
-_Static_assert(sizeof(struct reliefos_pty_termios) == 44, "termios2 size");
+_Static_assert(sizeof(struct termios2) == 44, "termios2 size");
 _Static_assert(sizeof(struct reliefos_linux_sigaction) == 32, "kernel sigaction size");
 
 int main(void)

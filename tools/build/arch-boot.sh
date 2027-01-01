@@ -46,8 +46,10 @@ if (( ${#archives[@]} != 1 )); then
     exit 1
 fi
 archive=${archives[0]}
-expected=1.${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?missing package sequence}-1
-[[ $(pacman -Qp -- "$archive") == "reliefos-boot $expected" ]] || {
+sequence=${RELIEFOS_KERNEL_PACKAGE_SEQUENCE:?missing package sequence}
+archive_pattern='^reliefos-boot-(1\.'$sequence'-[1-9][0-9]*(\.[0-9]+)?)-x86_64\.pkg\.tar\.zst$'
+[[ ${archive##*/} =~ $archive_pattern &&
+   $(pacman -Qp -- "$archive") == "reliefos-boot ${BASH_REMATCH[1]}" ]] || {
     echo 'reliefos-boot: package metadata disagrees with the sequence' >&2
     exit 1
 }

@@ -78,11 +78,11 @@ done
 boot_pointer=$output/packages/arch/reliefos-boot-current
 [[ -f $boot_pointer && ! -L $boot_pointer ]] || fail 'missing regular boot package pointer; run arch-build'
 mapfile -t boot_packages < "$boot_pointer"
-boot_pattern='^reliefos-boot-1\.([1-9][0-9]*)-1-(any|x86_64)\.pkg\.tar\.zst$'
+boot_pattern='^reliefos-boot-(1\.[1-9][0-9]*-[1-9][0-9]*(\.[0-9]+)?)-(any|x86_64)\.pkg\.tar\.zst$'
 [[ ${#boot_packages[@]} == 1 && ${boot_packages[0]} =~ $boot_pattern ]] || fail 'invalid boot package pointer'
 boot=${boot_packages[0]}
-boot_sequence=${BASH_REMATCH[1]}
-boot_arch=${BASH_REMATCH[2]}
+boot_version=${BASH_REMATCH[1]}
+boot_arch=${BASH_REMATCH[3]}
 [[ -f $output/packages/arch/$boot && ! -L $output/packages/arch/$boot ]] || fail 'missing regular boot package'
 inputs+=("$output/packages/arch/$boot")
 archives+=("$boot")
@@ -121,6 +121,7 @@ pointer=$parent/current-$fingerprint
 previous_update=
 previous_history=
 previous_runtime_version=
+previous_boot_version=
 previous=
 kernel_archives=()
 if [[ -e $pointer || -L $pointer ]]; then
@@ -159,16 +160,9 @@ if [[ -e $pointer || -L $pointer ]]; then
         previous_boot=${previous_boots[0]}
         [[ ${previous_boot##*/} =~ $boot_pattern && -f $previous_boot && ! -L $previous_boot ]] ||
             fail 'invalid previous boot package'
-        previous_boot_sequence=${BASH_REMATCH[1]}
+        previous_boot_version=${BASH_REMATCH[1]}
         gpgv --homedir "$work/verify" --keyring "$public" -- "$previous_boot.sig" "$previous_boot"
-        if (( ${#boot_sequence} < ${#previous_boot_sequence} )) ||
-            { (( ${#boot_sequence} == ${#previous_boot_sequence} )) && [[ $boot_sequence < $previous_boot_sequence ]]; }; then
-            fail 'boot package version is older than the previous snapshot'
-        fi
-        if [[ $boot_sequence == "$previous_boot_sequence" ]]; then
-            cmp -s -- "$previous_boot" "$output/packages/arch/$boot" ||
-                fail 'boot package version has different contents from the previous snapshot'
-        fi
+        cp -- "$previous_boot" "$work/previous-boot.pkg.tar.zst"
     fi
     previous_updates=("$previous"/reliefos-kernel-1.*-1-x86_64.pkg.tar.zst)
     [[ ${#previous_updates[@]} == 1 && ${previous_updates[0]##*/} =~ $update_pattern ]] ||
@@ -222,7 +216,7 @@ for name in "${app_packages[@]}"; do
     app_contracts+=("$name|${app_archives[$name]}|${app_versions[$name]}|${glibc_only[$name]:-0}|${previous_app_versions[$name]:-}")
 done
 arch bash /package-check.sh "$runtime" "$runtime_version" "$previous_runtime_version" \
-    "$boot" "$boot_sequence" "$boot_arch" "${app_contracts[@]}"
+    "$boot" "$boot_version" "$boot_arch" "$previous_boot_version" "${app_contracts[@]}"
 arch env "SOURCE_DATE_EPOCH=$(git -C "$source_root" show -s --format=%ct "$source_commit")" \
     RELIEFOS_KEYRING_DIR=/rpr-work \
     makepkg --dir /keyring --nocolor --nosign \

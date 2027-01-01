@@ -6,9 +6,10 @@ runtime=$1
 runtime_version=$2
 previous_runtime_version=$3
 boot=$4
-boot_sequence=$5
+boot_version=$5
 boot_arch=$6
-shift 6
+previous_boot_version=$7
+shift 7
 
 fail() { printf 'arch-rpr-testing: %s\n' "$*" >&2; exit 1; }
 
@@ -58,7 +59,18 @@ for contract in "$@"; do
     fi
 done
 
-[[ $(pacman -Qp -- "$boot") == "reliefos-boot 1.$boot_sequence-1" ]] ||
+if [[ -n $previous_boot_version ]]; then
+    previous_boot=../previous-boot.pkg.tar.zst
+    [[ $(pacman -Qp -- "$previous_boot") == "reliefos-boot $previous_boot_version" ]] ||
+        fail 'previous boot package metadata disagrees with its filename'
+    comparison=$(vercmp "$boot_version" "$previous_boot_version")
+    [[ $comparison != -1 ]] || fail 'boot package version is older than the previous snapshot'
+    if [[ $comparison == 0 ]]; then
+        cmp -s -- "$previous_boot" "$boot" ||
+            fail 'boot package version has different contents from the previous snapshot'
+    fi
+fi
+[[ $(pacman -Qp -- "$boot") == "reliefos-boot $boot_version" ]] ||
     fail 'boot package metadata disagrees with its filename'
 boot_metadata=$(bsdtar -xOf "$boot" .PKGINFO) || fail 'cannot read boot package metadata'
 mapfile -t boot_arches < <(printf '%s\n' "$boot_metadata" | sed -n 's/^arch = //p')

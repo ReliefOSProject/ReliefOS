@@ -30,7 +30,8 @@ def main():
         if package.startswith("reliefos-kernel-"):
             # Kernel packages retain their notices inside the checksummed module tree.
             trees = [path.rsplit("/", 1)[0] for path in members
-                     if path.startswith("usr/lib/modules/") and path.endswith("/kernel.sys")]
+                     if path.startswith("usr/lib/modules/") and path.endswith("/rntImage")
+                     and path.count("/") == 4]
             if len(trees) != 1:
                 raise SystemExit(f"{package}: expected one versioned kernel tree")
             prefix = trees[0] + "/LICENSES/"

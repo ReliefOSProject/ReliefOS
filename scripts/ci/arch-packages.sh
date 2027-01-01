@@ -30,7 +30,7 @@ runtime_package=$(<"$root"/packages/arch/libreliefos-current)
 require_file "packages/arch/$runtime_package"
 require_file packages/arch/reliefos-boot-current
 boot_package=$(<"$root"/packages/arch/reliefos-boot-current)
-[[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-1-x86_64\.pkg\.tar\.zst$ ]] ||
+[[ $boot_package =~ ^reliefos-boot-1\.[1-9][0-9]*-[1-9][0-9]*(\.[0-9]+)?-x86_64\.pkg\.tar\.zst$ ]] ||
   fail 'invalid reliefos-boot-current entry'
 require_file "packages/arch/$boot_package"
 require_file packages/arch/reliefos-kernel-current

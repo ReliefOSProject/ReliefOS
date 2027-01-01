@@ -93,7 +93,11 @@ if [[ $desktop == installer ]]; then
     for target in icewm xfce console; do
         for xj380layer in 0 1; do
             reliefos_guest_packages "$target" "$xj380layer"
-            "${pacman[@]}" -Sp --print-format '%f' "${guest_packages[@]}" >> "$work/media-packages"
+            if ! "${pacman[@]}" -Sp --print-format '%f' "${guest_packages[@]}" > "$work/media-resolve"; then
+                cat "$work/media-resolve" >&2
+                fail "could not resolve installer packages for $target (XJ380Layer=$xj380layer)"
+            fi
+            cat "$work/media-resolve" >> "$work/media-packages"
             "${pacman[@]}" -Sw "${guest_packages[@]}"
         done
     done
