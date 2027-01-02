@@ -15,8 +15,8 @@ RUN pacman -Syu --noconfirm --needed fltk glib2 cairo freetype2 ffmpeg sqlite al
 # Offline disk composition uses upstream filesystem and BIOS/UEFI tools.
 RUN pacman -Syu --noconfirm --needed grub dosfstools mtools e2fsprogs util-linux qemu-img xorriso patch texinfo python cpio gzip zstd \
     && pacman -Scc --noconfirm
-# Use the same signed Arch mirrors as the generated distribution.
-RUN printf 'Server = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch\nServer = https://geo.mirror.pkgbuild.com/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist
+# Prefer Arch's geo mirror for the build container and offline installer cache.
+RUN printf 'Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch\nServer = https://mirrors.tuna.tsinghua.edu.cn/archlinux/$repo/os/$arch\n' > /etc/pacman.d/mirrorlist
 # Driver builds need the SDK. Installing the server here would also select the
 # distribution's libinput driver, which can lag a new server ABI.
 RUN pacman -Syu --noconfirm --needed pango gdk-pixbuf2 json-c librsvg libcups libarchive libxml2 \
