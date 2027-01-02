@@ -115,10 +115,20 @@ if [[ $desktop == installer ]]; then
     done < "$work/media-packages.sorted" > "$media/packages.lst"
     [[ -s $media/packages.lst ]] || fail 'empty installation package set'
     reliefos_guest_packages "$desktop"
-    "${pacman[@]}" -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+    operation=-S
 else
-    "${pacman[@]}" -Syu "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+    operation=-Syu
 fi
+"${pacman[@]}" "$operation" "${guest_packages[@]}" 2>&1 | tee "$work/pacman-output.log"
+# With pipefail we only get here after pacman succeeds. Keep all mirror
+# diagnostics in the build log, but don't count a recovered download as an
+# install failure. Require the integrity check before accepting a retry.
+awk '
+    /^checking package integrity\.\.\.$/ { checking = 1 }
+    !checking && /^error: failed retrieving file .* from / { retried = 1; next }
+    { print }
+    END { if (retried && !checking) exit 1 }
+' "$work/pacman-output.log" > "$work/transaction.log" || fail 'incomplete pacman transaction'
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
