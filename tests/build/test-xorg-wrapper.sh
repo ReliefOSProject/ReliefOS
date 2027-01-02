@@ -31,10 +31,15 @@ ln -s /dev/null "$w/dev/dri/card0"
 cp "$src/system/xorg/xorg.conf" "$w/etc/X11/xorg.conf"
 # Rebase absolute runtime paths without adding test-only environment inputs to
 # the production launcher. Shell/system commands still execute normally.
-sed -e "s@/dev/@$w/dev/@g" -e "s@/sys/@$w/sys/@g" \
-    -e "s@/etc/@$w/etc/@g" -e "s@/run/@$w/run/@g" \
-    -e "s@/usr/@$w/usr/@g" -e "s@/var/@$w/var/@g" \
-    "$src/system/xorg/xorg-tty-wrapper" > "$w/wrapper"
+rebase() {
+    sed -e "s@/dev/@$w/dev/@g" -e "s@/sys/@$w/sys/@g" \
+        -e "s@/etc/@$w/etc/@g" -e "s@/run/@$w/run/@g" \
+        -e "s@/usr/@$w/usr/@g" -e "s@/var/@$w/var/@g" "$1"
+}
+rebase "$src/system/xorg/xorg-tty-wrapper" > "$w/wrapper"
+rebase "$src/system/xorg/xorg-prepare" > "$w/usr/lib/reliefos/xorg-prepare"
+rebase "$src/packages/arch/reliefos-desktop/xorg-login-server" > "$w/login-server"
+chmod +x "$w/usr/lib/reliefos/xorg-prepare"
 install -m755 "$src/system/plymouth/plymouth-ready" "$w/usr/lib/reliefos/plymouth-ready"
 cat > "$w/usr/bin/Xorg" <<'EOF'
 #!/bin/sh
@@ -90,7 +95,7 @@ for backend in virtio svga; do
         svga) set_pci 0x15ad 0x0405; flip=false ;;
     esac
     run_wrapper "$backend hardware cursor configuration" :0 vt1
-    config=$w/run/X11/xorg-$backend.conf
+    config=$w/run/X11/reliefos.conf
     expect_exact_argv -config "$config" :0 vt1
     grep -Fq 'Option "SWcursor" "false"' "$config" || fail 'hardware cursor was not enabled'
     grep -Fq "Option \"PageFlip\" \"$flip\"" "$config" || fail 'unexpected page flip policy'
@@ -104,7 +109,7 @@ done
 
 set_pci 0x8086 0x1916
 run_wrapper 'HD 520 software rendering and DRM damage updates' :0 vt1
-config=$w/run/X11/xorg-intel-hd520.conf
+config=$w/run/X11/reliefos.conf
 expect_exact_argv -config "$config" :0 vt1
 grep -Fq 'Driver "modesetting"' "$config" || fail 'HD 520 did not select modesetting'
 grep -Fq 'Option "AccelMethod" "none"' "$config" || fail 'HD 520 attempted glamor'
@@ -138,7 +143,7 @@ expect_defaults
 ln -s /dev/null "$w/dev/fb0"
 ln -s /dev/null "$w/dev/dri/card0"
 run_wrapper 'DRM takes precedence over framebuffer' :0 vt1
-expect_exact_argv -config "$w/run/X11/xorg-virtio.conf" :0 vt1
+expect_exact_argv -config "$w/run/X11/reliefos.conf" :0 vt1
 [ ! -f "$w/fbset-argv" ] || fail 'DRM backend invoked fbset with a framebuffer present'
 rm "$w/dev/dri/card0"
 for result in 0 1; do
@@ -165,4 +170,23 @@ rm -f "$PLYMOUTH_TRACE"
 PLYMOUTH_PING_STATUS=1 sh "$w/usr/lib/reliefos/plymouth-ready" || fail 'callback requires a daemon'
 printf '%s\n' --ping > "$w/expected"
 cmp "$w/expected" "$PLYMOUTH_TRACE" || fail 'callback tried to update Plymouth without a daemon'
-printf 'PASS Xorg wrapper: display backends, administrator overrides, and Plymouth handoff\n'
+
+scenario='Ly launch uses a readable runtime configuration and preserves Xauthority'
+ln -s /dev/null "$w/dev/dri/card0"
+set_pci 0x1af4 0x1050
+config=$w/run/reliefos-xorg/session.conf
+"$w/usr/lib/reliefos/xorg-prepare" "$config"
+[ "$(stat -c '%a' "$config")" = 644 ] || fail 'user cannot read prepared Xorg configuration'
+ln -s "$config" "$w/etc/X11/reliefos-session.conf"
+sh "$w/login-server" :1 vt1 -auth '/run/user/1000/lyxauth' < "$w/dev/tty1" > "$w/output" 2> "$w/login-log"
+expect_exact_argv -keeptty -nolisten tcp -config reliefos-session.conf :1 vt1 -auth '/run/user/1000/lyxauth'
+[ ! -s "$w/output" ] || fail 'Xorg output reached the login terminal'
+grep -Fxq 'Xorg diagnostic' "$w/login-log" || fail 'Xorg diagnostic did not reach stderr'
+sh "$w/login-server" :1 vt1 -config custom.conf < /dev/null 2> "$w/login-log"
+expect_exact_argv -keeptty -nolisten tcp :1 vt1 -config custom.conf
+set_pci 0x1af4 0xffff
+"$w/usr/lib/reliefos/xorg-prepare" "$config"
+[ ! -e "$config" ] || fail 'stale hardware configuration was retained'
+sh "$w/login-server" :1 vt1 < /dev/null 2> "$w/login-log"
+expect_exact_argv -keeptty -nolisten tcp :1 vt1
+printf 'PASS Xorg wrapper: display backends, administrator overrides, Plymouth handoff, and Ly launch\n'

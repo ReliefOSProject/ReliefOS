@@ -16,7 +16,6 @@ import time
 
 from test_installer_accounts_qemu import Probe
 from test_xorg_vm_qemu import session_st_bounds
-from PIL import ImageChops
 
 
 class Process:
@@ -45,12 +44,8 @@ def text_cells(probe):
 
 
 def greeter(probe):
-    frame=probe.frame("greeter-poll")
-    channels=frame.convert("RGB").split()
-    masks=[channel.point(lambda v:255 if 185<=v<=195 else 0) for channel in channels]
-    mask=ImageChops.multiply(ImageChops.multiply(masks[0],masks[1]),masks[2])
-    box=mask.getbbox()
-    return bool(box and mask.histogram()[255]>50000 and box[2]-box[0]>=400)
+    cells = text_cells(probe)
+    return all(token in cells for token in (b"ReliefOS Desktop", b"login", b"password", b"Ly version"))
 
 
 def visible_text(probe,label):
@@ -122,28 +117,10 @@ def normal_shell_io(probe,process):
 
 
 def desktop_login(probe,process):
-    """Wait for each XDM input state after the X server reacquires its VT."""
-    frame=probe.frame("xdm-login-ready")
-    channels=frame.convert("RGB").split()
-    masks=[c.point(lambda v:255 if 185<=v<=195 else 0) for c in channels]
-    box=ImageChops.multiply(ImageChops.multiply(masks[0],masks[1]),masks[2]).getbbox()
-    assert box is not None
-    left,top=box[:2]
-    probe.click(left+320,top+117)
-    # The restored picture can precede Xorg's input reacquisition. Clear with
-    # unmodified keys, so an early modifier chord cannot become a literal 'u'.
-    for unused in range(8):probe.key("backspace")
+    """Submit the test password only for the expected account on the VGA VT."""
+    assert b"< test " in text_cells(probe), "Ly test account is not selected"
     probe.text("test")
-    def username_visible():
-        crop=probe.frame("xdm-username").convert("L").crop((left+134,top+108,left+230,top+126))
-        return sum(crop.histogram()[:64])>30
-    wait(probe,process,username_visible,"xdm-username",timeout=30)
     probe.key("ret")
-    def password_ready():
-        crop=probe.frame("xdm-password-ready").convert("L").crop((left+130,top+142,left+455,top+143))
-        return sum(crop.histogram()[:64])>200
-    wait(probe,process,password_ready,"xdm-password",timeout=30)
-    probe.text("test");probe.key("ret")
     wait(probe,process,lambda:session_st_bounds(probe.frame("desktop-ready")),"icewm-login",timeout=180)
 
 
@@ -162,10 +139,10 @@ def run(args):
             probe.key("ret")
         else:
             probe.key("ctrl-alt-f1")
-        wait(probe,process,lambda:greeter(probe),"xdm",timeout=420)
-        probe.frame("03-xdm")
-        print("XDM visible",flush=True)
-        result["checks"].append("VGA boot -> Xorg XDM")
+        wait(probe,process,lambda:greeter(probe),"ly",timeout=420)
+        probe.frame("03-ly")
+        print("Ly visible",flush=True)
+        result["checks"].append("VGA boot -> Ly")
         normal_login(probe,process,2)
         normal_shell_io(probe,process)
         result["checks"].append("stock login -> Bash -> automatic fastfetch and normal shell input/output")
@@ -190,11 +167,11 @@ def run(args):
         wait(probe,process,lambda:text_cells(probe)==tty2,"tty2-restored")
         result["checks"].append("tty2-tty6 independent input/output state and exact tty2 cells restored")
         probe.key("ctrl-alt-f1")
-        wait(probe,process,lambda:greeter(probe),"xdm-restored")
-        probe.frame("03-xdm")
+        wait(probe,process,lambda:greeter(probe),"ly-restored")
+        probe.frame("03-ly")
         desktop_login(probe,process)
         probe.frame("04-icewm")
-        result["checks"].append("XDM ordinary login -> IceWM")
+        result["checks"].append("Ly ordinary login -> IceWM")
         probe.key("ctrl-alt-f2")
         wait(probe,process,lambda:b"VGA_NATIVE_PROBE_PASS" in text_cells(probe),"desktop-to-vga")
         probe.frame("desktop-to-vga")

@@ -127,14 +127,6 @@ sync
 echo '{PAYLOAD_HASH}  /tmp/hub-stick/copied.bin' | sha256sum -c -
 umount /tmp/hub-stick
 echo HUB_STORAGE_RW_OK
-if test -f /run/xdm.pid; then
- xdm_pid=$(cat /run/xdm.pid)
- kill "$xdm_pid"
- tries=0
- while kill -0 "$xdm_pid" 2>/dev/null; do
-  tries=$((tries+1)); test "$tries" -lt 15; sleep 1
- done
-fi
 /tmp/usb-probe mouse
 /tmp/usb-probe block "$stick" >/tmp/old-usb.log 2>&1 &
 holder=$!

@@ -595,9 +595,9 @@ def wait_terminal_prompt(probe, process, name, needle, timeout=30):
 
 
 def verify_boot(scratch, options, timeout):
-    from test_dual_boot_qemu import wait_xdm
+    from test_xorg_vm_qemu import wait_ly
     with scratch.guest("installed-boot-" + options["firmware"], **options) as (probe, serial, process):
-        wait_xdm(probe, process, "installed-xdm", timeout)
+        wait_ly(probe, process, "installed-ly", timeout)
         assert not BOOT_COMPLETE.search(serial.read_text(errors="replace")), \
             "Ordinary startup still printed the informational kernel boot summary"
         # Console login expires after 60 guest seconds. Enter keys promptly
@@ -673,7 +673,7 @@ def execute(args):
         for firmware in firmwares:
             verify_boot(scratch, {**options, "firmware": firmware}, args.timeout)
         results["install"]["boot_firmwares"] = list(firmwares)
-        results["install"]["xdm_and_root_login"] = True
+        results["install"]["ly_and_root_login"] = True
         print("PASS manual coexistence: original GPT, unrelated data/EFI, accounts, desktop and installed boot", flush=True)
     write_json(args.output / "results.json", results)
 

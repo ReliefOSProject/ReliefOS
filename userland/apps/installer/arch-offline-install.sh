@@ -266,7 +266,7 @@ DEVICES
             if [[ $desktop == console ]]; then
                 systemctl --root="$root" set-default multi-user.target
             else
-                systemctl --root="$root" enable xdm.service
+                systemctl --root="$root" add-wants graphical.target ly@tty1.service
                 systemctl --root="$root" set-default graphical.target
                 if [[ $desktop == xfce ]]; then
                     printf 'xfce\n' > "$root/etc/reliefos/desktop-session"

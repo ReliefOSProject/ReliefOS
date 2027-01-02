@@ -27,6 +27,47 @@ class ArchOfflineInstallTests(unittest.TestCase):
                     self.assertEqual(packages.count(package), 1)
                 self.assertEqual(packages.count("rpr/reliefos-network-controller"),
                                  0 if profile == "console" else 1)
+                self.assertEqual(packages.count("extra/ly"), int(profile in ("icewm", "xfce")))
+                self.assertNotIn("extra/xorg-xdm", packages)
+
+    def test_ly_migration_respects_the_selected_display_manager(self):
+        hook = (ROOT / "packages/arch/reliefos-desktop/reliefos-desktop.install").read_text()
+        # Rebase the two package-created symlinks. Exercise dangling links, as
+        # pacman can remove the old unit before post_upgrade runs.
+        hook = hook.replace("/etc/systemd/system/", '"$tree"/')
+        driver = """
+            tree=$1
+            systemctl() {
+                [ "$*" = "--root=/ add-wants graphical.target ly@tty1.service" ] || exit 2
+                [ "$fail" = no ] || return 1
+                touch "$tree/ly-enabled"
+            }
+            post_upgrade
+        """
+        xdm = "/usr/lib/systemd/system/xdm.service"
+        other = "/usr/lib/systemd/system/sddm.service"
+        for alias, wanted, fail, enable in ((xdm, False, False, True), (None, True, False, True),
+                                            (xdm, True, False, True), (other, True, False, False),
+                                            (None, False, False, False), (xdm, True, True, False)):
+            with self.subTest(alias=alias, wanted=wanted, fail=fail), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                manager = root / "display-manager.service"
+                link = root / "graphical.target.wants/xdm.service"
+                link.parent.mkdir()
+                if alias:
+                    manager.symlink_to(alias)
+                if wanted:
+                    link.symlink_to(xdm)
+                result = subprocess.run(["sh", "-c", hook + driver, "test", tmp],
+                                        env=dict(os.environ, fail="yes" if fail else "no"),
+                                        capture_output=True, text=True)
+                self.assertEqual(result.returncode, int(fail), result.stderr)
+                self.assertEqual((root / "ly-enabled").exists(), enable)
+                self.assertEqual(link.is_symlink(), wanted and fail)
+                if alias == other or fail:
+                    self.assertEqual(os.readlink(manager), alias)
+                else:
+                    self.assertFalse(manager.is_symlink())
 
     def test_iwd_module_override_preserves_local_changes(self):
         recipe = ROOT / "packages/arch/reliefos-filesystem"
@@ -66,7 +107,7 @@ class ArchOfflineInstallTests(unittest.TestCase):
         self.assertIn("X-XFCE-Category=WebBrowser\n", helper)
         self.assertIn("X-XFCE-Binaries=ladybird;\n", helper)
         self.assertIn('X-XFCE-CommandsWithParameter=%B "%s";\n', helper)
-        session = (desktop / "xdm-session").read_text().split("# Import only", 1)[0]
+        session = (desktop / "desktop-session").read_text().split("# Import only", 1)[0]
         session = session.replace("/etc/reliefos/desktop-session", '"$1"')
         session += '\nprintf "%s\\n" "$XDG_CURRENT_DESKTOP" "$XDG_CONFIG_DIRS"\n'
         with tempfile.TemporaryDirectory(prefix="browser-session-") as tmp:

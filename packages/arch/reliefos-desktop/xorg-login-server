@@ -1,0 +1,15 @@
+#!/bin/sh
+# Ly owns authentication and passes the selected display, VT, and authority.
+set -eu
+
+explicit_config=false
+for argument do
+    case "$argument" in
+        -config|-configdir) explicit_config=true ;;
+    esac
+done
+# A relative name is accepted by Xorg both with and without elevated rights.
+if [ "$explicit_config" = false ] && [ -r /etc/X11/reliefos-session.conf ]; then
+    set -- -config reliefos-session.conf "$@"
+fi
+exec /usr/bin/Xorg -keeptty -nolisten tcp "$@" >&2

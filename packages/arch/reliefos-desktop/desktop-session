@@ -1,5 +1,5 @@
 #!/bin/sh
-# XDM runs this script after Arch's xdm PAM service has opened the login.
+# Ly runs this script as the authenticated user after starting Xorg.
 set -eu
 umask 077
 
@@ -16,7 +16,7 @@ case $desktop in
         XDG_CURRENT_DESKTOP=XFCE
         XDG_CONFIG_DIRS=${XDG_CONFIG_DIRS:-/etc/reliefos/xdg:/etc/xdg}
         ;;
-    *) printf 'xdm-session: invalid desktop: %s\n' "$desktop" >&2; exit 1 ;;
+    *) printf 'reliefos-desktop: invalid desktop: %s\n' "$desktop" >&2; exit 1 ;;
 esac
 export XDG_CURRENT_DESKTOP XDG_CONFIG_DIRS
 export XDG_SESSION_TYPE=x11 XDG_SESSION_DESKTOP="$desktop" DESKTOP_SESSION="$desktop"
@@ -68,15 +68,15 @@ if [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/bus" ]; then
     export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
     /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd \
         DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_CONFIG_DIRS XDG_SESSION_TYPE XDG_SESSION_DESKTOP DESKTOP_SESSION ||
-        printf 'xdm-session: could not update D-Bus activation environment\n' >&2
+        printf 'reliefos-desktop: could not update D-Bus activation environment\n' >&2
     if [ "$ui_scale" -ne 0 ]; then
         /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd QT_SCALE_FACTOR ||
-            printf 'xdm-session: could not publish display scale\n' >&2
+            printf 'reliefos-desktop: could not publish display scale\n' >&2
     fi
     if [ "${XMODIFIERS:-}" = @im=fcitx ] && [ -n "${GTK_IM_MODULE:-}" ] && [ -n "${QT_IM_MODULE:-}" ]; then
         /usr/bin/timeout 5s /usr/bin/dbus-update-activation-environment --systemd \
             XMODIFIERS GTK_IM_MODULE QT_IM_MODULE ||
-            printf 'xdm-session: could not update input method environment\n' >&2
+            printf 'reliefos-desktop: could not update input method environment\n' >&2
     fi
 fi
 /usr/bin/xdg-user-dirs-update
@@ -85,10 +85,7 @@ if [ -r "$HOME/.Xresources" ]; then
 fi
 if [ "$ui_scale" -ne 0 ]; then
     printf 'Xft.dpi: %s\n' "$((96 * ui_scale / 100))" | /usr/bin/xrdb -merge ||
-        printf 'xdm-session: could not set the X11 display scale\n' >&2
-fi
-if [ "${1:-}" = failsafe ]; then
-    exec /etc/reliefos/icewm/terminal.sh
+        printf 'reliefos-desktop: could not set the X11 display scale\n' >&2
 fi
 if [ -x "$HOME/.xsession" ]; then
     exec "$HOME/.xsession"

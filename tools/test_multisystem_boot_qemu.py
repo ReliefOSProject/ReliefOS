@@ -9,7 +9,8 @@ import subprocess
 import time
 import uuid
 
-from test_dual_boot_qemu import boot, boot_evidence, wait_for, wait_xdm
+from test_xorg_vm_qemu import wait_ly
+from test_dual_boot_qemu import boot, boot_evidence, wait_for
 from test_installer_accounts_qemu import install_tty
 from test_vt_qemu import ocr, wait_text
 
@@ -302,7 +303,7 @@ def main():
             wait_for(serial, process, lambda text: f"[initramfs] root=/dev/disk/by-partuuid/{identity} " in text,
                      "selected real root with its boot directory mounted", args.timeout)
             if args.first_installation and identity == identities["second"]:
-                wait_xdm(probe, process, "updated-xdm", args.timeout)
+                wait_ly(probe, process, "updated-ly", args.timeout)
             else:
                 wait_text(probe, process, "console-login", "login:", timeout=args.timeout)
             probe.frame("boot-complete")

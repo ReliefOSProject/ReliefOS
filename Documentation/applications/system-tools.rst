@@ -38,7 +38,7 @@ Taskmgr 自启动管理
 重新启用系统项目。以 root 运行时可通过用户选择器管理其他普通账户，操作进程
 先切换到目标账户身份。其他账户使用其主目录中的默认 XDG 配置路径。
 
-XDM 的 IceWM 登录会话设置 ``XDG_CURRENT_DESKTOP=ICEWM``，并运行
+ReliefOS 的 IceWM 登录会话设置 ``XDG_CURRENT_DESKTOP=ICEWM``，并运行
 ``taskmgr --run-autostart``。因此需要安装 Taskmgr 组件。
 启动器按 freedesktop Autostart 与 Desktop Entry 规则处理 ``Hidden``、
 ``OnlyShowIn``、``NotShowIn``、``TryExec``、``Exec``、``Path`` 和 ``Terminal``，

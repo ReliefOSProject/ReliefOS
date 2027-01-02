@@ -1,6 +1,6 @@
 #!/bin/sh
 # Menu/key launches inherit IceWM's nice value.  Build jobs started from the
-# terminal use normal priority, just like the initial XDM session terminal.
+# terminal use normal priority.
 if command -v renice >/dev/null 2>&1; then
     renice 0 -p "$$" >/dev/null 2>&1 || :
 fi

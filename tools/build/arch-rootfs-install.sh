@@ -115,10 +115,20 @@ if [[ $desktop == installer ]]; then
     done < "$work/media-packages.sorted" > "$media/packages.lst"
     [[ -s $media/packages.lst ]] || fail 'empty installation package set'
     reliefos_guest_packages "$desktop"
-    "${pacman[@]}" -S "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+    operation=-S
 else
-    "${pacman[@]}" -Syu "${guest_packages[@]}" 2>&1 | tee "$work/transaction.log"
+    operation=-Syu
 fi
+"${pacman[@]}" "$operation" "${guest_packages[@]}" 2>&1 | tee "$work/pacman-output.log"
+# With pipefail we only get here after pacman succeeds. Keep all mirror
+# diagnostics in the build log, but don't count a recovered download as an
+# install failure. Require the integrity check before accepting a retry.
+awk '
+    /^checking package integrity\.\.\.$/ { checking = 1 }
+    !checking && /^error: failed retrieving file .* from / { retried = 1; next }
+    { print }
+    END { if (retried && !checking) exit 1 }
+' "$work/pacman-output.log" > "$work/transaction.log" || fail 'incomplete pacman transaction'
 # libalpm can report a failing post-transaction hook but still return success.
 if grep -q '^error:' "$work/transaction.log"; then fail 'pacman reported an install script or hook error'; fi
 
@@ -195,8 +205,8 @@ if [[ $desktop == installer ]]; then
 elif [[ $desktop == console ]]; then
     systemctl --root="$root" set-default multi-user.target
 else
-    "${pacman[@]}" -Q cups cups-filters ghostscript avahi ladybird plymouth
-    for file in usr/bin/Xorg usr/bin/xdm usr/bin/icewm-session usr/bin/st usr/bin/dex \
+    "${pacman[@]}" -Q cups cups-filters ghostscript avahi ladybird plymouth ly
+    for file in usr/bin/Xorg usr/bin/ly-dm usr/bin/icewm-session usr/bin/st usr/bin/dex \
         usr/bin/calc usr/bin/fileman usr/bin/reliefshare usr/bin/osver usr/bin/reliefdriver usr/bin/lpadmin usr/bin/lpinfo usr/bin/gs \
         usr/lib/cups/backend/reliefnt-usblp opt/ladybird/bin/ladybird; do
         [[ -x $root/$file ]] || fail "missing desktop executable: $file"
@@ -212,13 +222,13 @@ else
         [[ -x $root/usr/bin/startxfce4 ]] || fail 'missing Xfce session launcher'
         printf 'xfce\n' > "$root/etc/reliefos/desktop-session"
     fi
-    [[ $("${pacman[@]}" -Qoq -- "$root/etc/pam.d/xdm") == xorg-xdm ]] ||
-        fail 'XDM PAM configuration has an unexpected owner'
-    [[ $("${pacman[@]}" -Qoq -- "$root/etc/reliefos/xdm/xdm-config") == reliefos-desktop ]] ||
-        fail 'ReliefOS XDM configuration has an unexpected owner'
-    systemctl --root="$root" enable xdm.service
-    [[ $(readlink -- "$root/etc/systemd/system/display-manager.service") == /usr/lib/systemd/system/xdm.service ]] ||
-        fail 'XDM display manager alias is missing'
+    [[ $("${pacman[@]}" -Qoq -- "$root/etc/pam.d/ly") == ly ]] ||
+        fail 'Ly PAM configuration has an unexpected owner'
+    [[ $("${pacman[@]}" -Qoq -- "$root/etc/reliefos/ly/config.ini") == reliefos-desktop ]] ||
+        fail 'ReliefOS Ly configuration has an unexpected owner'
+    systemctl --root="$root" add-wants graphical.target ly@tty1.service
+    [[ -L $root/etc/systemd/system/graphical.target.wants/ly@tty1.service ]] ||
+        fail 'Ly is missing from graphical.target'
     systemctl --root="$root" enable cups.socket avahi-daemon.service
     for service in cups.socket avahi-daemon.service; do
         [[ $(systemctl --root="$root" is-enabled "$service") == enabled ]] ||

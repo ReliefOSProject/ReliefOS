@@ -71,8 +71,8 @@ echo "INOTIFY_RUN_DONE nonce={nonce} status=$status"
     # Give the owned QA terminal a ready marker and a plain shell. A user's
     # login profile (e.g. fastfetch) must not consume the scripted input before
     # a command interpreter exists. The production image/script stays intact.
-    session = output / "Xsession"
-    run(["debugfs", "-R", f'dump /usr/lib/X11/xdm/Xsession "{session}"', filesystem],
+    session = output / "terminal.sh"
+    run(["debugfs", "-R", f'dump /etc/reliefos/icewm/terminal.sh "{session}"', filesystem],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     session_text = session.read_text()
     shell_command = '"${SHELL:-/bin/sh}" -l'
@@ -125,7 +125,7 @@ echo "INOTIFY_GUI_CHANGE step=$1 status=$?" >/dev/ttyS0
     payload = [(args.probe, GUEST + "/probe", 0o755),
                 (runner, GUEST + "/runner", 0o755),
                 (geometry, GUEST + "/geometry", 0o755),
-                (session, "/usr/lib/reliefos/xdm-session", 0o755),
+                (session, "/etc/reliefos/icewm/terminal.sh", 0o755),
                 (terminal, GUEST + "/terminal", 0o755),
                 (shellrc, GUEST + "/shellrc", 0o644),
                 (mutations, GUEST + "/mutations", 0o755),

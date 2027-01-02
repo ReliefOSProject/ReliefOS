@@ -7,7 +7,8 @@ import subprocess
 import time
 
 from kernel_log import PID_ONE, component
-from test_dual_boot_qemu import boot, boot_evidence, wait_for, source_disk, wait_xdm, copy_disk
+from test_xorg_vm_qemu import wait_ly
+from test_dual_boot_qemu import boot, boot_evidence, wait_for, source_disk, copy_disk
 from test_installer_accounts_qemu import login_tty
 from test_vt_qemu import wait_text
 
@@ -50,12 +51,10 @@ def two_disk_boots(args, output, console, desktop):
                 assert f"cmdline=root=PARTUUID={root_identity(second)} " in text
                 platform_evidence(text)
                 if graphical:
-                    wait_for(serial, process, lambda value: "VT graphics vt=1 enabled=1" in value,
-                             "selected desktop root", args.timeout)
-                    wait_xdm(probe, process, "selected-root", args.timeout)
+                    wait_ly(probe, process, "selected-root", args.timeout)
                 else:
                     wait_text(probe, process, "selected-root", "login:", timeout=args.timeout)
-                    assert "path=/usr/bin/xdm" not in serial.read_text(errors="replace")
+                    assert "path=/usr/bin/ly-dm" not in serial.read_text(errors="replace")
 
 
 def duplicate_identity(args, output, console):
@@ -145,6 +144,4 @@ def nvme_boot(args, output):
                         "UEFI NVMe kernel/PID1", args.timeout)
         platform_evidence(text)
         assert "transport=nvme" in text
-        wait_for(serial, process, lambda value: "VT graphics vt=1 enabled=1" in value,
-                 "NVMe graphical VT", args.timeout)
-        wait_xdm(probe, process, "nvme-xdm", args.timeout)
+        wait_ly(probe, process, "nvme-ly", args.timeout)

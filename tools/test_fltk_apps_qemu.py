@@ -4,7 +4,7 @@
 The runner never edits the selected image. It creates a sparse private copy
 (using a reflink where the filesystem supports one), injects current
 glibc app payloads, records
-hash-checked readbacks, then drives the test/test XDM session over QMP. A new
+hash-checked readbacks, then drives the test/test Ly session over QMP. A new
 out/fltk-guest-checks directory is created for every invocation and retained as
 reviewable evidence, including screenshots and per-window chi_sim+eng OCR.
 """
@@ -1907,7 +1907,7 @@ def main() -> int:
                 raise RuntimeError("QEMU exited before its QMP socket was ready")
             time.sleep(.1)
         probe_qmp = xorg.Probe(qmp, output)
-        xorg.wait_greeter_stage(probe_qmp, process, "login", "fltk-greeter-login",
+        xorg.wait_ly(probe_qmp, process, "fltk-greeter-login",
                                 timeout=min(args.boot_timeout, 120))
         xorg.greeter_login(probe_qmp, process)
         xorg.wait_session(probe_qmp, process, "fltk-session-live", timeout=60)

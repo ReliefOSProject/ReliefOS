@@ -17,7 +17,7 @@ ReliefSettings 是 C++/FLTK 系统设置中心，可从 IceWM 的设置菜单或
 
 ``locale.conf`` 使用 ``LANG=zh_CN.UTF-8`` 等 locale.conf 赋值语法。
 选择“系统默认”移除用户的 LANG 覆盖，现有其他区域类别赋值保留。登录
-Shell 与 XDM 会话导入经过验证的 LANG 和 LC_* 值，系统默认值仍来自
+Shell 与 ReliefOS 桌面会话导入经过验证的 LANG 和 LC_* 值，系统默认值仍来自
 ``/etc/reliefos/locale.conf``。语言修改在下次登录生效。
 
 ``desktop.conf`` 是 ReliefSettings 的键值配置文件。XKB_LAYOUT 和
@@ -41,7 +41,7 @@ XKB_VARIANT 记录 XKB 规则中的布局、变体标识。DISPLAY 行由空格�
 诊断。登录时只恢复仍连接、已启用且仍提供该模式的输出。
 
 显示页的“保存缩放”提供 100%、125%、150%、175%、200% 及系统默认。
-重新登录图形桌面后，XDM 为该会话设置 X11 的 Xft.dpi 和 Qt 缩放系数。
+重新登录后，桌面会话设置 X11 的 Xft.dpi 和 Qt 缩放系数。
 这一选项调整界面与字体大小，显示模式可独立设置。应用也可能提供自己的
 缩放设置。恢复系统默认后，下次登录使用桌面默认缩放。
 

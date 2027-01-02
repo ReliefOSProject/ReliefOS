@@ -5,7 +5,7 @@ ReliefOS
 `简体中文 <README.rst>`_ | English | `日本語 <README.ja.rst>`_
 
 ReliefOS is an operating system project for x86_64. Its kernel lives in the
-kernel/reliefnt submodule. The default desktop uses Xorg, XDM and IceWM; the
+kernel/reliefnt submodule. The default desktop uses Xorg, Ly and IceWM; the
 system supports native applications with Chinese text, console-only
 installation, and BIOS/UEFI boot. The current source manual starts at
 `Documentation/index.rst <Documentation/index.rst>`_.

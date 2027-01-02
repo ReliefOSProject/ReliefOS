@@ -6,7 +6,7 @@ ReliefOS
 
 ReliefOS は x86_64 向けのオペレーティングシステムプロジェクトです。
 カーネルは kernel/reliefnt サブモジュールにあります。標準デスクトップには
-Xorg、XDM、IceWM を使用し、中国語を扱うネイティブアプリケーション、
+Xorg、Ly、IceWM を使用し、中国語を扱うネイティブアプリケーション、
 コンソールのみのインストール、BIOS/UEFI 起動に対応しています。
 現行の原文マニュアルの入口は
 `Documentation/index.rst <Documentation/index.rst>`_ です。

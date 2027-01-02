@@ -51,6 +51,17 @@ def copy_runtime(root, sources, seeds):
         pending.extend(re.findall(r"\(NEEDED\).*?\[(.*?)\]", dynamic))
 
 
+def copy_xorg_startup(root):
+    """Stage the Xorg launcher and both of its runtime helpers."""
+    for source, target in (("system/xorg/xorg-tty-wrapper", "xorg-wrapper"),
+                           ("system/xorg/xorg-prepare", "usr/lib/reliefos/xorg-prepare"),
+                           ("system/plymouth/plymouth-ready", "usr/lib/reliefos/plymouth-ready")):
+        destination = root / target
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(ROOT / source, destination)
+        destination.chmod(0o755)
+
+
 def copy_desktop(root,sources):
     """Stage the actual Xorg, IceWM and Fileman with their own data and modules."""
     source=sources[-1]
@@ -71,8 +82,7 @@ def copy_desktop(root,sources):
     copy_runtime(root,sources,["Xorg","icewm","xkbcomp","fileman"]+dependencies)
     (root/"etc/X11").mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/"system/xorg/xorg.conf",root/"etc/X11/xorg.conf")
-    shutil.copy2(ROOT/"system/xorg/xorg-tty-wrapper",root/"xorg-wrapper")
-    (root/"xorg-wrapper").chmod(0o755)
+    copy_xorg_startup(root)
     if not (root/"usr/bin/Xorg").exists():
         actual = "../lib/Xorg" if (root/"usr/lib/Xorg").is_file() else "../libexec/Xorg"
         (root/"usr/bin/Xorg").symlink_to(actual)

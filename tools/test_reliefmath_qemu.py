@@ -126,7 +126,7 @@ class Session(BaseSession):
     def login(self):
         # This debug kernel and disk log every Xorg startup stage; require the
         # actual greeter before using the shared login helper's short timeout.
-        xorg.wait_greeter_stage(self.probe,self.process,'login','tty1-greeter',timeout=180)
+        xorg.wait_ly(self.probe, self.process, 'tty1-greeter',timeout=180)
         xorg.greeter_login(self.probe,self.process)
         xorg.wait_session(self.probe,self.process,'icewm-ready',timeout=90)
     def launch(self,path='/home/test/acceptance.rmath',crash_after=None,conflict_after=None,worker_fail_after=None):

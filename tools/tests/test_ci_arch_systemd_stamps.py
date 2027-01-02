@@ -14,6 +14,43 @@ HOOKS = ("11-glibc-ldconfig.hook", "20-systemd-sysusers.hook",
          "25-systemd-catalog.hook", "25-systemd-hwdb.hook")
 
 
+class RootfsTransactionTests(unittest.TestCase):
+    mirror = "error: failed retrieving file 'core.db' from mirror.example : HTTP 403\n"
+    install = "checking package integrity...\n:: Processing package changes...\ninstalling ly...\n"
+
+    def transaction(self, output, status=0):
+        assembler = (ROOT / "tools/build/arch-rootfs-install.sh").read_text()
+        start = assembler.index('"${pacman[@]}" "$operation"')
+        end = assembler.index('"${pacman[@]}" -Q filesystem', start)
+        fixture = """
+            set -euo pipefail
+            work=$1
+            status=$2
+            fail() { exit 1; }
+            mock_pacman() { cat; return "$status"; }
+            pacman=(mock_pacman)
+            operation=-Syu
+            guest_packages=(extra/ly)
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run(["bash", "-c", fixture + assembler[start:end], "test", tmp, str(status)],
+                                    input=output, text=True, capture_output=True)
+            self.assertEqual(result.stdout, output)
+            log = Path(tmp) / "transaction.log"
+            return result.returncode, log.read_text() if log.exists() else None
+
+    def test_mirror_retry_keeps_diagnostics_out_of_the_systemd_stamp_log(self):
+        self.assertEqual(self.transaction(self.mirror + self.install), (0, self.install))
+
+    def test_download_signature_and_install_failures_stop_the_build(self):
+        for output, status in ((self.mirror, 0), (self.mirror + self.install, 7),
+                               (self.mirror + "error: invalid signature\n" + self.install, 0),
+                               (self.install + self.mirror, 0),
+                               (self.mirror + self.install + "error: command failed to execute correctly\n", 0)):
+            with self.subTest(output=output, status=status):
+                self.assertNotEqual(self.transaction(output, status)[0], 0)
+
+
 class SystemdStampTests(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory(prefix="reliefos-test-systemd-stamps-")

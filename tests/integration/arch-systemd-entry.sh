@@ -16,7 +16,7 @@ if [[ ${1-} != copied ]]; then
     # The package transaction and new-kernel checks exercise the desktop too.
     # The remaining upgrade phases only require services and GRUB slot state.
     if [[ $action != previous && $action != unconfirmed && $action != fallback &&
-          -L /etc/systemd/system/display-manager.service ]]; then
+          -L /etc/systemd/system/graphical.target.wants/ly@tty1.service ]]; then
         target=graphical.target
     fi
     systemctl start "$target"

@@ -15,7 +15,7 @@ import sys
 import time
 import uuid
 
-from test_virtgpu_qemu import copy_runtime
+from test_virtgpu_qemu import copy_runtime, copy_xorg_startup
 
 ROOT = Path(__file__).resolve().parents[1]
 KERNEL = ROOT / "kernel/reliefnt"
@@ -171,15 +171,14 @@ def stage(root, secure_ui=False):
                  "network-controller", "udevadm", "systemd/systemd-udevd", "systemd/systemd-networkd", "systemd/systemd-sysctl",
                  "libnss_files.so.2", "ld-linux-x86-64.so.2", *dependencies])
     (root / "usr/bin/Xorg").symlink_to("../lib/Xorg")
+    copy_xorg_startup(root)
     for source, target in (("system/xorg/xorg.conf", "etc/X11/xorg.conf"),
-                           ("system/xorg/xorg-tty-wrapper", "xorg-wrapper"),
                            ("packages/arch/reliefos-filesystem/89-reliefos-wireless.network",
                             "etc/systemd/network/89-reliefos-wireless.network"),
                            ("userland/apps/network-controller/reliefos-wifi-autostart.desktop",
                             "etc/xdg/autostart/reliefos-wifi.desktop")):
         shutil.copy2(ROOT / source, root / target)
     (root / "etc/systemd/network/89-reliefos-wireless.network").chmod(0o644)
-    (root / "xorg-wrapper").chmod(0o755)
     shutil.copytree(ROOT / "system/xorg/icewm", root / "etc/icewm", dirs_exist_ok=True)
     shutil.copytree(ROOT / "system/xorg/icewm/themes/light", root / "usr/share/icewm/themes/light",
                     dirs_exist_ok=True)
