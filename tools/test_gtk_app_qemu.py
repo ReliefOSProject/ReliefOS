@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Run GTK programs in the XDM guest session and require clean startup.
+"""Run GTK programs in the Ly guest session and require clean startup.
 
 Boots the Xorg image (XORG_IMAGE, default out/x86_64/release/images/reliefos.raw),
-signs in at the xlogin greeter, and starts the shipped GTK executables from the
+signs in at the Ly greeter, and starts the shipped GTK executables from the
 session st.  Each program must still be alive once its startup window had
 time to map, and its stderr must not carry GLib/GTK warnings or errors such as
 the missing-pixbuf-loader message.  glycin's plain "Glycin running without

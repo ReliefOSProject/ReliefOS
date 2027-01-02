@@ -25,20 +25,6 @@ def ocr(frame, psm=6):
                               text=True, check=True).stdout
 
 
-def wait_graphical(probe, process, name, timeout=30):
-    """A text-only/blank VT must never count as a ready graphical session."""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        assert process.poll() is None, "QEMU exited before the graphical session"
-        frame = probe.frame(name)
-        sample = frame.resize((160, 90))
-        pixels = [sample.getpixel((x, y)) for y in range(90) for x in range(160)]
-        if sum(max(pixel) - min(pixel) > 25 for pixel in pixels) > len(pixels) // 10:
-            return frame
-        time.sleep(.5)
-    raise AssertionError(f"Graphical VT never became visible: {name}")
-
-
 def wait_text(probe, process, name, needle, timeout=30, psm=6):
     deadline = time.monotonic() + timeout
     visible = ""
@@ -92,8 +78,8 @@ def main():
                 if TEXT_ONLY:
                     wait_text(probe, process, "tty1-text", "login:", timeout=100)
                 else:
-                    wait_graphical(probe, process, "tty1-desktop", timeout=100)
-                    wait_text(probe, process, "tty1-login-ui", "root")
+                    from test_xorg_vm_qemu import wait_ly
+                    wait_ly(probe, process, "tty1-login-ui", timeout=100)
                 for number in range(2, 7):
                     probe.key(f"ctrl-alt-f{number}")
                     time.sleep(1.5)
@@ -104,8 +90,7 @@ def main():
                 if TEXT_ONLY:
                     wait_text(probe, process, "tty1-restored", "login:")
                 else:
-                    wait_graphical(probe, process, "tty1-restored")
-                    wait_text(probe, process, "tty1-login-restored", "root")
+                    wait_ly(probe, process, "tty1-login-restored")
                 probe.key("ctrl-alt-f2")
                 wait_text(probe, process, "tty2-login", "login:")
                 login_root(probe, process)

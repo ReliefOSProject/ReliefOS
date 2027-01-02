@@ -416,7 +416,7 @@ def main():
     session=None
     try:
         session=Session(output)
-        xorg.wait_greeter_stage(session.probe,session.process,'login','ppt-greeter',timeout=120)
+        xorg.wait_ly(session.probe, session.process, 'ppt-greeter',timeout=120)
         session.login(); expected=exercise(session)+exercise_branch(session)+exercise_images(session)
         if args.recovery: expected+=exercise_recovery(session)
     finally:

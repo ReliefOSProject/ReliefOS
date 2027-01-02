@@ -213,14 +213,14 @@ systemd、D-Bus broker、dracut 和 testing RPR 的 ReliefOS 包，包括 ``reli
 ``ARCH_DESKTOP`` 选择开发根文件系统的桌面配置，输出均保存在 ``O/arch-rootfs/``。
 在上述命令末尾添加 ``ARCH_DESKTOP=xfce`` 或 ``ARCH_DESKTOP=console`` 可选择对应配置。
 
-* ``icewm`` 为默认值，安装 ``reliefos-desktop``、``reliefos-st`` 及官方 XDM、Xorg、IceWM 依赖，
+* ``icewm`` 为默认值，安装 ``reliefos-desktop``、``reliefos-st`` 及官方 Ly、Xorg、IceWM 依赖，
   输出 ``reliefos-systemd-rootfs.tar.zst``。
 * ``xfce`` 为实验选项，另装官方 Xfce 会话、窗口管理器、面板、桌面和 Thunar 等包，
   输出 ``reliefos-systemd-rootfs-xfce.tar.zst``。
 * ``console`` 使用 ``multi-user.target``，输出 ``reliefos-systemd-rootfs-console.tar.zst``。
 
-图形配置启用官方 ``xdm.service`` 和 ``graphical.target``，XDM 使用官方 PAM 配置。
-ReliefOS 的 XDM 覆盖配置、会话选择和 IceWM 自启动规则见 :doc:`../admin-guide/desktop`。
+图形配置通过 ``graphical.target`` 启动官方 ``ly@tty1.service``，使用 Arch 包随附的 PAM 配置。
+ReliefOS 的 Ly 配置、会话选择和 IceWM 自启动规则见 :doc:`../admin-guide/desktop`。
 三种配置均用 glibc ``locale-gen`` 生成 en_US、zh_CN 和 ja_JP 的 UTF-8 区域数据，
 初始 ``/etc/locale.conf`` 为 ``LANG=en_US.UTF-8``，详见 :doc:`../userspace-api/locale`。
 

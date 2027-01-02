@@ -78,7 +78,7 @@ done
 printf '%s\n' no-auto-key-retrieve disable-dirmngr >> "$root/etc/pacman.d/gnupg/gpg.conf"
 install -Dm644 /dev/null "$root/var/lib/reliefos/pacman-keyring.ready"
 install -Dm644 "$source_root/system/xorg/xorg.conf" "$root/etc/X11/xorg.conf"
-install -Dm755 "$source_root/system/xorg/xorg-tty-wrapper" "$root/usr/lib/reliefos/xorg-tty-wrapper"
+install -Dm755 -t "$root/usr/lib/reliefos" "$source_root/system/xorg/"{xorg-tty-wrapper,xorg-prepare}
 sh "$source_root/tools/build/install-plymouth-theme.sh" "$source_root" "$root"
 install -Dm755 "$source_root/system/installer/installer-session" "$root/usr/libexec/reliefos/installer-session"
 install -Dm755 "$output/host/bin/reliefos-ventoy-media" "$root/usr/libexec/reliefos/ventoy-media"

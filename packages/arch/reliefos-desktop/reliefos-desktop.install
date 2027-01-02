@@ -1,0 +1,28 @@
+is_xdm_link() {
+    [ -L "$1" ] && [ "$(readlink -m -- "$1")" = /usr/lib/systemd/system/xdm.service ]
+}
+
+migrate_display_manager() {
+    manager=/etc/systemd/system/display-manager.service
+    wanted=/etc/systemd/system/graphical.target.wants/xdm.service
+    # These are the two enablement paths used by versions of Arch's XDM unit.
+    # The package may already be removed, leaving dangling symlinks.
+    set --
+    if is_xdm_link "$manager"; then set -- "$manager"; fi
+    if is_xdm_link "$wanted"; then set -- "$@" "$wanted"; fi
+    [ "$#" -ne 0 ] || return 0
+
+    if [ "$1" = "$manager" ] || { [ ! -e "$manager" ] && [ ! -L "$manager" ]; }; then
+        systemctl --root=/ add-wants graphical.target ly@tty1.service || return
+        printf '%s\n' 'ReliefOS will use Ly for desktop logins after reboot.'
+    fi
+    rm -- "$@"
+}
+
+post_install() {
+    migrate_display_manager
+}
+
+post_upgrade() {
+    migrate_display_manager
+}

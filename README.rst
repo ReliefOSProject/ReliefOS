@@ -5,7 +5,7 @@ ReliefOS
 简体中文 | `English <README.en.rst>`_ | `日本語 <README.ja.rst>`_
 
 ReliefOS 是面向 x86_64 的操作系统项目，内核位于 kernel/reliefnt 子仓。
-默认 Xorg/XDM/IceWM 桌面，支持中文原生应用、纯控制台安装及 BIOS/UEFI 启动。
+默认 Xorg/Ly/IceWM 桌面，支持中文原生应用、纯控制台安装及 BIOS/UEFI 启动。
 现行手册从 `Documentation/index.rst <Documentation/index.rst>`_ 开始。
 
 构建入口是根 GNU Make 4.3+，自研源码由固定的 Linux Kbuild/Kconfig 编译。

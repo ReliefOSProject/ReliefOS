@@ -3,7 +3,7 @@
 
 This OS integration probe consumes the kernel's actual installed manifest; it
 owns no private kernel test implementation. Each invocation is one matrix row.
-It exercises normal systemd/XDM startup, typed TTY login, current module identity,
+It exercises normal systemd/Ly startup, typed TTY login, current module identity,
 local TCP payload integrity, then the non-root IceWM session and a desktop app.
 """
 import argparse
@@ -21,8 +21,11 @@ import uuid
 
 from kernel_log import SGR, SYSLOG_CONSOLE, TIMESTAMP, component
 from test_installer_accounts_qemu import Probe
-from test_vt_qemu import wait_text, ocr
-from test_xorg_vm_qemu import collect, greeter_login, wait_greeter_stage, wait_session, session_st_bounds
+from test_vt_qemu import wait_text
+from test_xorg_vm_qemu import (
+    collect, greeter_login, wait_ly, wait_session, graphical_marker_visible,
+    graphical_terminal_text, wait_graphical_marker,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -115,31 +118,6 @@ def focus_session_terminal(probe, process, timeout=45):
     raise AssertionError("the restored session did not confirm a fresh terminal focus transition")
 
 
-def graphical_marker_visible(text, marker):
-    """Accept a fresh shell output line, never the command echo containing it."""
-    return any(line.strip() == marker for line in text.splitlines())
-
-
-def graphical_terminal_text(frame):
-    """Read the terminal client alone so adjacent windows cannot merge lines."""
-    bounds = session_st_bounds(frame)
-    return ocr(frame.crop(bounds)) if bounds else ""
-
-
-def wait_graphical_marker(probe, process, marker, timeout=30):
-    """Wait for actual terminal output after typing in the restored X session."""
-    deadline = time.monotonic() + timeout
-    last = ""
-    while time.monotonic() < deadline:
-        if process.poll() is not None:
-            raise RuntimeError("QEMU exited during graphical input confirmation")
-        last = graphical_terminal_text(probe.frame("graphical-command-output"))
-        if graphical_marker_visible(last, marker):
-            return
-        time.sleep(.5)
-    raise AssertionError("no fresh graphical shell output: " + repr(last))
-
-
 def root_login(probe, process, result):
     """Admit a real TTY session, retaining an expired first login attempt."""
     result["root_login_attempts"] = attempts = []
@@ -147,7 +125,7 @@ def root_login(probe, process, result):
         label = "tty2-attempt-" + str(number)
         try:
             wait_text(probe, process, label + "-login", "login:", timeout=45)
-            # The idle getty may have expired while XDM initialized. Clear
+            # The idle getty may have expired while Ly initialized. Clear
             # partial input and require a fresh password and shell response.
             probe.key("ctrl-u")
             probe.text("root"); probe.key("ret")
@@ -257,7 +235,7 @@ def main():
                 raise RuntimeError("owned QEMU did not create QMP; see qemu.log")
             time.sleep(.1)
         probe = Probe(socket_path, output)
-        wait_greeter_stage(probe, process, "login", "xdm-greeter", timeout=args.timeout)
+        wait_ly(probe, process, "ly-greeter", timeout=args.timeout)
         result["greeter_seconds"] = round(time.monotonic() - started, 3)
         # No debug-only VT trace is required in a release kernel. A fresh shell
         # marker and the visible greeter prove the actual VT handoffs instead.
@@ -289,7 +267,7 @@ def main():
         print("Kernel/module identity", flush=True)
         root_tty = False
         probe.key("ctrl-alt-f1")
-        wait_greeter_stage(probe, process, "login", "xdm-after-tty", timeout=args.timeout)
+        wait_ly(probe, process, "ly-after-tty", timeout=args.timeout)
         session_started = time.monotonic()
         greeter_login(probe, process, timeout=args.timeout)
         wait_session(probe, process, "icewm-session", timeout=args.timeout)
@@ -410,10 +388,9 @@ def main():
                         result["failure_root_login_attempts"] = diagnosis["root_login_attempts"]
                     root_tty = True
                 capture_guest(probe, serial, process, output, "FAILURE-STARTUP",
-                              "echo XORG-LOG; cat /var/log/Xorg.0.log; "
-                              "echo XDM-LOG; cat /var/log/xdm.log /var/log/xdm-error.log; "
-                              "echo DEVICES; ls -l /dev/fb0 /dev/dri /dev/ttyS0; "
-                              "echo XSESSION; cat /home/test/.xsession-errors; echo PROCESSES; ps", timeout=60)
+                              "systemctl is-active ly@tty1.service; "
+                              "cat /var/log/Xorg.0.log /home/test/.local/state/xorg/Xorg.0.log; "
+                              "ls -l /dev/fb0 /dev/dri /dev/ttyS0; ps -eo uid,pid,tty,comm", timeout=60)
                 text = serial.read_text(errors="replace")
                 pids = {}
                 for pid, name in re.findall(r"exec pid=([0-9]+) path=(/usr/bin/icewm|/usr/bin/st|/usr/lib/reliefos/apps/fileman/fileman\.elf)\b", text):

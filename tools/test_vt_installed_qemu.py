@@ -6,7 +6,8 @@ from pathlib import Path
 
 from test_installer_accounts_qemu import boot
 from test_installer_window_qemu import wait_log
-from test_vt_qemu import wait_text, wait_graphical
+from test_vt_qemu import wait_text
+from test_xorg_vm_qemu import wait_ly
 
 
 def main():
@@ -16,8 +17,7 @@ def main():
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=False)
     with boot(args.output.resolve(), args.disk.resolve()) as (probe, serial, process):
-        wait_graphical(probe, process, 'installed-login', timeout=100)
-        wait_text(probe, process, 'installed-accounts', 'alice')
+        assert wait_ly(probe, process, 'installed-login', timeout=100) == 'alice'
         for number in range(2, 7):
             probe.key(f'ctrl-alt-f{number}')
             wait_text(probe, process, f'installed-tty{number}', 'login:')
@@ -47,8 +47,7 @@ def main():
         probe.text('tty'); probe.key('ret')
         wait_text(probe, process, 'installed-user-tty', 'tty2')
         probe.key('ctrl-alt-f1')
-        wait_graphical(probe, process, 'installed-gui-restored')
-        wait_text(probe, process, 'installed-gui-accounts', 'alice')
+        assert wait_ly(probe, process, 'installed-gui-restored') == 'alice'
         print('PASS installed boot, six VTs, root/user authentication and tty2 ownership', flush=True)
 
 

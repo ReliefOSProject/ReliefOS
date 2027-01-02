@@ -489,7 +489,7 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
         ./etc/resolv.conf ./usr/lib/systemd/network/89-reliefos-wired.network \
         ./usr/lib/udev/hwdb.bin \
-        ./usr/bin/Xorg ./usr/bin/xdm ./usr/bin/icewm-session ./usr/bin/st ./usr/bin/dex \
+        ./usr/bin/Xorg ./usr/bin/ly-dm ./usr/bin/icewm-session ./usr/bin/st ./usr/bin/dex \
         ./usr/bin/calc ./usr/bin/fileman ./usr/bin/osver ./usr/bin/ladybird ./opt/ladybird/bin/ladybird \
         ./usr/share/applications/org.ladybird.Ladybird.desktop ./etc/xdg/mimeapps.list \
         ./etc/reliefos/xdg/xfce4/helpers.rc ./usr/share/xfce4/helpers/org.ladybird.Ladybird.desktop \
@@ -497,14 +497,23 @@ if [[ ${2:-} == --with-rootfs ]]; then
         ./usr/share/polkit-1/actions/org.reliefos.fileman.policy \
         ./usr/share/applications/calc.desktop ./usr/share/applications/fileman.desktop \
         ./usr/share/applications/osver.desktop ./usr/share/reliefos/resources/logo.png \
-        ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
-        ./usr/lib/systemd/system/xdm.service.d/50-reliefos.conf ./etc/pam.d/xdm \
-        ./etc/reliefos/desktop-session ./etc/reliefos/xdm/xdm-config \
+        ./etc/systemd/system/graphical.target.wants/ly@tty1.service ./etc/systemd/system/default.target \
+        ./usr/lib/systemd/system/ly@.service ./etc/pam.d/ly \
+        ./usr/lib/systemd/system/ly@tty1.service.d/50-reliefos.conf \
+        ./usr/lib/systemd/system/plymouth-quit.service.d/60-reliefos-desktop.conf \
+        ./usr/lib/reliefos/desktop-session ./usr/lib/reliefos/xorg-login-server ./usr/lib/reliefos/xorg-prepare \
+        ./etc/reliefos/desktop-session ./etc/reliefos/ly/config.ini \
+        ./usr/share/reliefos/xsessions/reliefos.desktop \
         ./usr/etc/icewm ./etc/icewm/startup \
         ./usr/lib/locale/locale-archive ./etc/locale.conf \
         ./var/lib/systemd/catalog/database ./var/lib/pacman/local/; do
         grep -Fxq "$member" "$scratch/members"
     done
+    if grep -Eq '^\./(usr/bin/xdm$|etc/pam\.d/xdm$|etc/(reliefos|X11)/xdm/|etc/systemd/system/(display-manager\.service$|[^/]+\.wants/xdm\.service$)|usr/lib/(reliefos/xdm-session$|systemd/system/xdm\.service($|\.d/))|var/lib/pacman/local/xorg-xdm-)' \
+        "$scratch/members"; then
+        printf 'rootfs includes an unexpected XDM login path\n' >&2
+        exit 1
+    fi
     docker run --rm -i --pull=never --log-driver=none --read-only --network none \
         --cap-drop=ALL --security-opt=no-new-privileges \
         --tmpfs /tmp:rw,nosuid,nodev,mode=1777 \
@@ -525,7 +534,7 @@ tar --zstd -xf /rootfs.tar.zst -C "$work" \
     ./etc/systemd/system/multi-user.target.wants/reliefos-pacman-init.service \
     ./etc/systemd/system/multi-user.target.wants/systemd-networkd.service \
     ./etc/systemd/system/sysinit.target.wants/systemd-resolved.service \
-    ./etc/systemd/system/display-manager.service ./etc/systemd/system/default.target \
+    ./etc/systemd/system/graphical.target.wants/ly@tty1.service ./etc/systemd/system/default.target \
     ./etc/reliefos/desktop-session ./etc/locale.conf \
     ./usr/etc/icewm ./etc/icewm/startup ./etc/icewm/theme ./usr/share/icewm/themes/light/default.theme \
     ./usr/lib/systemd/network/89-reliefos-wired.network
@@ -566,14 +575,14 @@ for setting in '[Match]' 'Kind=!*' 'Type=ether' '[Network]' 'DHCP=yes' 'IPv6Acce
     grep -Fxq "$setting" "$work/usr/lib/systemd/network/89-reliefos-wired.network"
 done
 printf 'rootfs network defaults: official units enabled and resolver stub selected\n'
-[[ $(readlink -- "$work/etc/systemd/system/display-manager.service") == /usr/lib/systemd/system/xdm.service ]]
+[[ $(readlink -- "$work/etc/systemd/system/graphical.target.wants/ly@tty1.service") == /usr/lib/systemd/system/ly@.service ]]
 [[ $(readlink -- "$work/etc/systemd/system/default.target") == /usr/lib/systemd/system/graphical.target ]]
 [[ $(<"$work/etc/reliefos/desktop-session") == icewm ]]
 [[ $(readlink -- "$work/usr/etc/icewm") == /etc/icewm ]]
 [[ $(stat -c %a -- "$work/etc/icewm/startup") == 755 ]]
 grep -Fxq 'Theme="light/default.theme"' "$work/etc/icewm/theme"
 grep -Fxq LANG=en_US.UTF-8 "$work/etc/locale.conf"
-printf 'rootfs desktop defaults: XDM, IceWM and en_US.UTF-8 selected\n'
+printf 'rootfs desktop defaults: Ly, IceWM and en_US.UTF-8 selected\n'
 DEFAULTS
     grep -Eq '^\./var/lib/pacman/local/dracut-[^/]+/desc$' "$scratch/members"
     grep -Eq '^\./var/lib/pacman/local/reliefos-boot-[^/]+/desc$' "$scratch/members"
@@ -607,6 +616,10 @@ DEFAULTS
         --cap-drop=ALL --security-opt=no-new-privileges \
         --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
         "$image" tar --zstd -tf /rootfs.tar.zst > "$scratch/installer-members"
+    if grep -Eq '^\./usr/bin/(ly-dm|xdm)$' "$scratch/installer-members"; then
+        printf 'live installer unexpectedly includes a display manager\n' >&2
+        exit 1
+    fi
     for member in ./usr/bin/fileman ./usr/libexec/reliefos/fileman-volume-helper \
         ./usr/bin/ladybird ./opt/ladybird/bin/ladybird ./usr/bin/dbus-run-session \
         ./usr/share/applications/fileman.desktop ./usr/share/applications/org.ladybird.Ladybird.desktop \
@@ -620,6 +633,12 @@ DEFAULTS
         --cap-drop=ALL --security-opt=no-new-privileges \
         --mount "type=bind,src=$installer_archive,dst=/rootfs.tar.zst,readonly" \
         "$image" tar --zstd -xOf /rootfs.tar.zst ./install/packages/packages.lst > "$scratch/installer-packages"
+    awk '$2 ~ /^ly-[0-9].*\.pkg\.tar\./ { ly = 1 }
+         $2 ~ /^xorg-xdm-[0-9]/ { xdm = 1 }
+         END { exit !ly || xdm }' "$scratch/installer-packages" || {
+        printf 'offline desktop requires Ly and must exclude XDM\n' >&2
+        exit 1
+    }
     xj380layer_archive=$(<"$output/packages/arch/reliefos-xj380layer-current")
     awk -v package="$xj380layer_archive" '$2 == package { found = 1 } END { exit !found }' \
         "$scratch/installer-packages" || { printf 'installer media is missing XJ380Layer\n' >&2; exit 1; }

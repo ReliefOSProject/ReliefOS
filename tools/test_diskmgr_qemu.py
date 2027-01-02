@@ -15,8 +15,8 @@ from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys,time,traceback
 W=Path(__file__).resolve().parents[1]
 os.chdir(W);sys.path.insert(0,str(W/'tools'))
-from test_dual_boot_qemu import boot,wait_xdm,wait_for,greeter_crop,digest,copy_disk
-from test_xorg_vm_qemu import _bright_panel_bbox,_session_st_visible
+from test_dual_boot_qemu import boot,wait_for,digest,copy_disk
+from test_xorg_vm_qemu import greeter_login, wait_session
 from test_installer_accounts_qemu import USER_PASSWORD
 from arch_guest import compile_guest
 import test_fltk_apps_qemu as fltk
@@ -73,18 +73,10 @@ with boot(out/'boot','uefi',disk=system,extra_disk=data) as (probe,serial,proces
   return unchecked_frame(name)
  probe.frame=checked_frame
  def login(user):
-  wait_xdm(probe,process,'login-'+user,180)
-  crop,left,top=greeter_crop(probe.frame('login-panel'))
-  box=_bright_panel_bbox(crop)
-  if box:probe.click(left+(box[0]+box[2])//2,top+(box[1]+box[3])//2)
-  probe.text(user);probe.key('ret')
-  wait_xdm(probe,process,'password-'+user,60,expected='password')
-  probe.text('r' if user=='root' else USER_PASSWORD);probe.key('ret')
-  deadline=time.monotonic()+90
-  while time.monotonic()<deadline:
-   if _session_st_visible(probe.frame('desktop-'+user)):break
-   time.sleep(.5)
-  else:raise AssertionError('Session terminal did not appear')
+  greeter_login(probe, process, username=user,
+                password='r' if user == 'root' else USER_PASSWORD, timeout=180)
+  wait_session(probe, process, 'desktop-'+user, timeout=90)
+  probe.click(300, 200)
   time.sleep(2);state['app']=False
  def terminal(command,expected=None,restore=True):
   start=len(serial.read_text(errors='replace'))

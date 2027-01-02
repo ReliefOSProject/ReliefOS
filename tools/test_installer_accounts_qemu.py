@@ -25,7 +25,7 @@ XORG_EXCLUDED_APPS = (
     "leonmmcoset", "minesweeper", "osver", "paint", "taskmgr", "xiaobai",
     "portablegl",
 )
-XORG_COMMANDS = ("Xorg", "icewm", "xdm")
+XORG_COMMANDS = ("Xorg", "icewm", "ly-dm", "xdm")
 
 
 class Probe(WindowProbe):
@@ -227,11 +227,12 @@ def assert_desktop_profile(image, skip_xorg):
     required_base = {
         "glibc", "systemd", "pacman", "linux-firmware-intel", "iw", "wpa_supplicant", "iwd",
     }
+    assert "xorg-xdm" not in package_names, "Obsolete display manager installed"
     assert required_base <= package_names, f"Base pacman records missing: {sorted(required_base - package_names)}"
 
     session = debugfs_output(image, "cat /etc/reliefos/desktop-session").strip()
     desktop_packages = {
-        "reliefos-desktop", "reliefos-network-controller", "xorg-server", "xorg-xdm", "icewm",
+        "reliefos-desktop", "reliefos-network-controller", "xorg-server", "ly", "icewm",
     }
     if skip_xorg:
         present = sorted(desktop_packages & package_names)
@@ -557,27 +558,14 @@ def capture_root_image(probe):
 # @param skip_xorg Whether to use the console-only installation profile.
 def login_tty(probe, serial, process, root, *, skip_xorg=False):
     # Console-profile installs expose tty1 directly. Xorg-profile installs
-    # keep a text getty on tty2, even while a graphical greeter owns tty1.
-    from test_vt_qemu import wait_text, ocr
+    # keep a text getty on tty2 while Ly owns tty1.
+    from test_vt_qemu import wait_text
     username = "root" if root else "alice"
     if skip_xorg:
         wait_text(probe, process, "console-tty1-login", "login:", timeout=90)
     else:
-        # Xorg takes tty1 after init completes. Switch only after that handoff
-        # so its startup cannot steal the test's text login back from tty2.
-        wait_log(serial, "VT graphics vt=1 enabled=1", process, timeout=120)
-        deadline = time.monotonic() + 120
-        while time.monotonic() < deadline:
-            assert process.poll() is None, "QEMU exited before XDM was ready"
-            frame = probe.frame("xdm-ready")
-            # The large X logo dominates whole-screen text segmentation.
-            greeter = frame.crop((max(0, frame.width // 2 - 320), frame.height // 4,
-                                  min(frame.width, frame.width // 2 + 180), frame.height * 3 // 4))
-            if "Login into ReliefOS" in ocr(greeter):
-                break
-            time.sleep(.5)
-        else:
-            raise AssertionError("XDM login fields did not become ready")
+        from test_xorg_vm_qemu import wait_ly
+        wait_ly(probe, process, "ly-ready", timeout=120)
         probe.key("ctrl-alt-f2")
         wait_text(probe, process, "tty-login", "login:", timeout=90)
     probe.text(username)
@@ -667,20 +655,14 @@ def shutdown_after_login(probe, process, *, root):
     raise AssertionError("The installed system did not finish its normal shutdown")
 
 
-## @brief Authenticate through XDM and verify the installed desktop's user identity.
+## @brief Authenticate through Ly and verify the installed desktop's user identity.
 # @param probe QMP controller for the installed scratch guest.
 # @param serial Path to the guest serial log, shared with other boot checks.
 # @param process Running QEMU process owned by this test.
 def login_desktop(probe, serial, process):
     from test_vt_qemu import wait_text
-    from test_xorg_vm_qemu import session_st_bounds, wait_greeter_stage, wait_session
-    wait_greeter_stage(probe, process, "login", "login-ready", timeout=90)
-    probe.frame("login")
-    probe.text("alice")
-    probe.key("ret")
-    wait_greeter_stage(probe, process, "password", "login-password")
-    probe.text(USER_PASSWORD)
-    probe.key("ret")
+    from test_xorg_vm_qemu import greeter_login, session_st_bounds, wait_session
+    greeter_login(probe, process, username="alice", password=USER_PASSWORD, timeout=90)
     wait_session(probe, process, "desktop", timeout=60)
     left, top, right, bottom = session_st_bounds(probe.frame("desktop"))
     probe.click((left + right) // 2, (top + bottom) // 2)

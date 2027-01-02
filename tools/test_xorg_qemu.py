@@ -1,32 +1,30 @@
 #!/usr/bin/env python3
-"""Validate evidence emitted by an Xorg/XDM guest run."""
+"""Validate evidence emitted by a Ly/Xorg guest run."""
 from pathlib import Path
 import argparse
-import json
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENTS = [
-    re.compile(r"desktop-backend=xorg\b"),
-    re.compile(r"xdm started on vt1\b"),
-    re.compile(r"PAM authentication accepted\b"),
-    re.compile(r"icewm started for uid=(?!0\b)\d+\b"),
-    re.compile(r"st started\b"),
-    re.compile(r"xdm session ended\b"),
-    re.compile(r"tty1 restored to text login\b"),
+    re.compile(r"(?m)^validating account\s*$"),
+    re.compile(r"(?m)^setting vt to vt1\s*$"),
+    re.compile(r"(?m)^icewm and st uid=[1-9]\d*\s*$"),
+    re.compile(r"(?m)^logged out\s*$"),
 ]
 
 
 def source_check():
     errors = []
     required = {
-        "Documentation/admin-guide/desktop.rst": ["IceWM", "make rootfs", "QEMU", "xdm.service"],
-        "system/xorg/xdm-Xservers": ["/usr/lib/reliefos/xorg-tty-wrapper", "vt1", "-keeptty"],
-        "packages/arch/reliefos-desktop/xdm-session": ["icewm-session", "startxfce4",
+        "Documentation/admin-guide/desktop.rst": ["IceWM", "make rootfs", "QEMU", "ly@tty1.service"],
+        "packages/arch/reliefos-desktop/ly.ini": ["xorg-login-server", "default_input = password"],
+        "packages/arch/reliefos-desktop/ly-systemd.conf": ["/usr/bin/ly-dm", "plymouth-quit.service"],
+        "packages/arch/reliefos-desktop/xorg-login-server": ["/usr/bin/Xorg", "-keeptty"],
+        "packages/arch/reliefos-desktop/desktop-session": ["icewm-session", "startxfce4",
                                                        "xdg-user-dirs-update"],
         "packages/arch/reliefos-desktop/icewm-startup": ["--autostart", "--environment ICEWM"],
-        "packages/arch/reliefos-desktop/PKGBUILD": ["xorg-xdm", "xdg-user-dirs", "icewm"],
+        "packages/arch/reliefos-desktop/PKGBUILD": ["ly>=1.4.1", "xdg-user-dirs", "icewm"],
         "system/xorg/icewm/menu": ["menu-pinned.sh"],
         "system/xorg/icewm/menu-pinned.sh": ["fileman", "calc"],
         "system/xorg/icewm/theme": ["Theme="],
@@ -57,9 +55,9 @@ def source_check():
                     errors.append(f"system/xorg/xorg.conf: Device missing fixed-profile option {option}")
         if 'Option "IgnoreAbsoluteAxes" "false"' not in config:
             errors.append("system/xorg/xorg.conf: preserve absolute pointer resynchronization")
-    session = ROOT / "packages/arch/reliefos-desktop/xdm-session"
+    session = ROOT / "packages/arch/reliefos-desktop/desktop-session"
     if session.is_file() and "/var/log/" in session.read_text():
-        errors.append("xdm-session must not write root-only logs")
+        errors.append("desktop-session must not write root-only logs")
     return errors
 
 
@@ -73,9 +71,9 @@ def log_check(path):
             errors.append(f"missing or out-of-order event: {event.pattern}")
             continue
         cursor = match.end()
-    if re.search(r"(?i)(password|passwd|cookie|authorization)\s*[:=]", text):
+    if re.search(r"(?i)(?:password|passwd|cookie|authorization|xauth|executing:)", text):
         errors.append("log contains password or authorization material")
-    if re.search(r"icewm started for uid=0\b", text):
+    if re.search(r"icewm and st uid=0\b", text):
         errors.append("IceWM must run as a non-root user")
     return errors
 

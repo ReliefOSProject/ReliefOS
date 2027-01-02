@@ -1,5 +1,5 @@
 ==================
-Xorg、XDM 与 IceWM
+Xorg、Ly 与 IceWM
 ==================
 
 会话
@@ -8,17 +8,18 @@ Xorg、XDM 与 IceWM
 通过 ``make rootfs`` 装配开发根文件系统。
 ``ARCH_DESKTOP=icewm`` 为默认值，``xfce`` 为实验选项，``console`` 用于控制台。
 前置步骤和各选项的归档名称见 :doc:`../kbuild/building`。
-QEMU/KVM 的 BIOS 路径已验证普通用户 XDM 登录、IceWM、st、XDG 自启动、
-用户 systemd 与 D-Bus、中英日 UTF-8 locale，以及注销后再次登录。
-普通用户执行 ``systemctl reboot`` 后，系统重新进入 XDM 登录界面。
-实验性 Xfce 也已通过普通用户 XDM 登录检查。
 
-图形配置安装 testing RPR 的 ``reliefos-desktop`` 和 ``reliefos-st``，依赖官方
-Arch ``xorg-xdm``、Xorg 和 IceWM 包。装配时启用官方 ``xdm.service``，
-建立 ``display-manager.service`` 别名并选择 ``graphical.target``。
-XDM 使用官方包的 ``/etc/pam.d/xdm`` 完成 PAM 登录，再以已认证用户身份执行
-``/usr/lib/reliefos/xdm-session``。服务覆盖配置位于
-``/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf``。
+图形配置依赖 Arch 官方仓库的 ``ly``、Xorg 和 IceWM。装配时将官方
+``ly@tty1.service`` 加入 ``graphical.target``，在 tty1 显示文字登录界面。
+用方向键选择用户和会话，用 Tab 在各栏之间移动，输入系统密码后按 Enter。
+Ly 使用官方包的 ``/etc/pam.d/ly`` 完成认证，再以登录用户身份启动 Xorg 和桌面。
+注销后回到 Ly，可按 Ctrl+Alt+F2 切换到独立的控制台。
+
+更新仓库提供新版桌面包和内核后，执行 ``sudo pacman -Syu``，
+在提示用 ``reliefos-desktop`` 替换 ``xorg-xdm`` 时确认，升级完成后重启。
+如果系统仍使用 ReliefOS 旧版启用的 XDM，更新会安排 Ly 在下一次启动时接管 tty1。
+原有账户、密码及桌面选择继续有效。pacman 移除 ReliefOS 提供的旧 XDM 配置；
+用户修改过的配置按 pacman 的规则保留为 ``.pacsave``。
 
 安装介质和桌面使用 RPR 的 ``xf86-video-fbdev``、``xf86-input-evdev`` 和
 ``xf86-input-libinput``。
@@ -60,8 +61,7 @@ GitHub API 读取 ReliefOS 与 ReliefNT 仓库的名单和提交次数，可手�
 ========
 
 Xorg 自动探测设备。在具备已实现 DRM 能力时使用 modesetting/glamor，
-否则使用 framebuffer。XDM 的 Xorg wrapper 为 VirtIO-GPU 生成
-``/run/X11/xorg-virtio.conf``，
+否则使用 framebuffer。Xorg 启动包装器为 VirtIO-GPU 生成运行时配置，
 开启硬件光标和 page flip。显式指定 ``-config`` 或 ``-configdir`` 时尊重
 管理员配置。检查实际 Xorg/Mesa 日志与绘制结果，不能只看显卡名称。
 
@@ -182,10 +182,10 @@ Plymouth 根据启动耗时估算阶段内的进度，切换根目录、启动�
 udev 事件处理完成，让 Plymouth 用正确的设备路径绘制主题。有 DRM 显卡设备时
 使用 Plymouth 的常规设备发现。
 
-图形启动时，启动器在 Xorg 接管 tty1 之前执行 ``plymouth quit``，让 Plymouth
-停止绘制并释放显示设备。Xorg 使用自己的根窗口背景，标准输入保持连接 tty1，
-标准输出和错误写入 ``/var/log/reliefos-xorg-console.log``，服务器完整日志位于
-``/var/log/Xorg.0.log``。Xorg 启动失败时，安装器恢复文本安装界面。
+已安装桌面由官方 ``plymouth-quit.service`` 结束动画并释放 tty1，然后启动 Ly。
+登录时如遇 Xorg 错误，用 ``journalctl -b -u ly@tty1.service`` 检查本次启动。
+图形安装器通过启动脚本交接给 Xorg，诊断输出写入
+``/var/log/reliefos-xorg-console.log``。Xorg 启动失败时，安装器恢复文本安装界面。
 
 安装介质的图形入口在 initramfs 中使用引导 framebuffer 显示动画，随后查找介质并解包启动文件。
 早期环境通过标准 ``/etc/initrd-release`` 标识身份，Plymouth 根据该标记保留跨根目录切换的进程，
@@ -207,8 +207,8 @@ systemd 会在切换根目录后尝试启动 Plymouth。
 主题与菜单
 ==========
 
-Arch/systemd 的 XDM 覆盖配置位于 ``/etc/reliefos/xdm/``，包括
-``xdm-config``、``Xservers`` 和 ``Xresources``。IceWM 的背景、颜色和装饰由 IceWM 主题决定。
+ReliefOS 的 Ly 配置位于 ``/etc/reliefos/ly/config.ini``，可用 ``lang`` 选择官方包随附的界面语言。
+IceWM 的背景、颜色和装饰由 IceWM 主题决定。
 IceWM 的 preferences、theme、menu、toolbar、keys、winoptions 和 startup
 沿用 ``/etc/icewm/``。``/usr/etc/icewm`` 链接到该目录，接通官方包编译时的
 系统配置搜索路径。用户的 ``~/.icewm/`` 可覆盖系统配置。
@@ -224,7 +224,7 @@ IceWM 的系统默认主题是 ``light/default.theme``，采用 ReliefOS 的浅�
 ==================
 
 登录会话运行上游 ``xdg-user-dirs-update``，按用户语言初始化 Desktop、Documents、
-Downloads 等目录。该步骤由 ``/usr/lib/reliefos/xdm-session`` 执行。
+Downloads 等目录。该步骤由 ``/usr/lib/reliefos/desktop-session`` 执行。
 
 Fileman 及下载路径读取 ``$XDG_CONFIG_HOME/user-dirs.dirs``；未设置有效的
 ``XDG_CONFIG_HOME`` 时使用 ``~/.config/user-dirs.dirs``。桌面由
@@ -253,5 +253,3 @@ IceWM 的应用菜单继续通过 ``icewm-menu-fdo`` 读取标准应用入口。
 记录启动固件、CPU/内存、Xorg 日志、用户身份、主题和复现步骤。
 通过 VT 切换或串口确认系统是否仍可调度，再区分 Xorg、窗口管理器和应用故障。
 编译压力下的拖动与硬关机后的锁文件问题见 :doc:`limitations`。
-
-上游登录管理器的程序名为 ``xdm``；它与 IceWM 的会话和主题配置分别维护。

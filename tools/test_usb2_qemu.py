@@ -23,7 +23,7 @@ from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import Probe
 from test_installer_window_qemu import wait_log
 from test_kernel_modules_qemu import digest, root_login
-from test_xorg_vm_qemu import wait_greeter_stage
+from test_xorg_vm_qemu import wait_ly
 
 ROOT = Path(__file__).resolve().parents[1]
 PAYLOAD = bytes(range(256)) * 4096
@@ -338,13 +338,6 @@ echo USB_FIXTURE:whole:/dev/sdc
 echo '{PAYLOAD_HASH}  /tmp/usb-whole/payload.bin' | sha256sum -c -
 umount /tmp/usb-whole
 echo USB_WHOLE_OK
-xdm_pid=$(cat /run/xdm.pid)
-case "$xdm_pid" in ''|*[!0-9]*) exit 44;; esac
-kill "$xdm_pid"
-tries=0
-while kill -0 "$xdm_pid" 2>/dev/null; do
- tries=$((tries+1)); test "$tries" -lt 15; sleep 1
-done
 /tmp/usb-probe mouse
 /tmp/usb-probe block /dev/sda >/tmp/old-usb.log 2>&1 &
 holder=$!
@@ -458,7 +451,7 @@ def wait_marker(serial, marker, process, timeout=90):
 
 
 def wait_root(serial, process):
-    """Stop promptly on a real initramfs failure instead of waiting for XDM."""
+    """Stop promptly on a real initramfs failure instead of waiting for Ly."""
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
         text = serial.read_text(errors='replace') if serial.exists() else ''
@@ -598,7 +591,7 @@ def main():
                 select_serial_diagnostics(probe, serial, process, timeout=180)
                 wait_log(serial, 'boot complete:', process, timeout=180)
                 wait_root(serial, process)
-                wait_greeter_stage(probe, process, 'login', 'greeter', timeout=180)
+                wait_ly(probe, process, 'greeter', timeout=180)
                 probe.key('ctrl-alt-f2')
                 root_login(probe, process, result)
                 probe.text('wget -qO- ' + base + '/u|sh')

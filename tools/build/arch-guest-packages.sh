@@ -34,7 +34,7 @@ reliefos_guest_packages() {
         icewm|xfce)
             reliefos_application_packages desktop || return
             local_packages+=(reliefos-desktop xf86-video-fbdev xf86-input-evdev xf86-input-libinput "${application_packages[@]}")
-            official_packages+=(extra/plymouth ladybird/ladybird)
+            official_packages+=(extra/ly extra/plymouth ladybird/ladybird)
             ;;
         installer)
             reliefos_application_packages installer || return

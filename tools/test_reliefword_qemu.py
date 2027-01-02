@@ -295,7 +295,7 @@ def main():
     session=None
     try:
         session=Session(output)
-        xorg.wait_greeter_stage(session.probe,session.process,'login','word-greeter',timeout=120)
+        xorg.wait_ly(session.probe, session.process, 'word-greeter',timeout=120)
         session.login(); expected=exercise(session)+exercise_imports(session)+exercise_branch(session)
         if args.recovery: expected+=exercise_recovery(session)
     finally:

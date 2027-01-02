@@ -1,11 +1,11 @@
 pkgname=reliefos-desktop
 pkgver=5.4.1
-pkgrel=18
+pkgrel=19
 pkgdesc='ReliefOS systemd X11 desktop and session defaults'
 arch=('any')
 url='https://github.com/ReliefOSProject/ReliefOS'
 license=('Apache-2.0')
-depends=('systemd' 'reliefos-boot' 'coreutils' 'dbus' 'polkit' 'polkit-gnome' 'xorg-xdm' 'xorg-server' 'xorg-xauth'
+depends=('systemd' 'reliefos-boot' 'coreutils' 'dbus' 'polkit' 'polkit-gnome' 'ly>=1.4.1' 'xorg-server' 'xorg-xauth'
          'xorg-xrdb' 'xorg-fonts-misc' 'xf86-video-fbdev' 'xf86-input-evdev' 'xf86-input-libinput'
          'icewm' 'reliefos-st' 'dex' 'xdg-terminal-exec' 'xdg-user-dirs'
          'xdg-utils' 'desktop-file-utils' 'shared-mime-info' 'ttf-dejavu' 'noto-fonts-cjk'
@@ -15,8 +15,10 @@ optdepends=('ladybird: default web browser in graphical installation profiles'
             'fcitx5-chinese-addons: Chinese input method'
             'fcitx5-gtk: Fcitx5 support for GTK applications'
             'fcitx5-qt: Fcitx5 support for Qt applications')
-backup=('etc/reliefos/desktop-session' 'etc/reliefos/xdm/xdm-config'
-        'etc/reliefos/xdm/Xservers' 'etc/reliefos/xdm/Xresources'
+conflicts=('xorg-xdm')
+replaces=('xorg-xdm')
+install=reliefos-desktop.install
+backup=('etc/reliefos/desktop-session' 'etc/reliefos/ly/config.ini'
         'etc/X11/xorg.conf' 'etc/icewm/preferences' 'etc/icewm/theme'
         'etc/icewm/menu' 'etc/icewm/toolbar' 'etc/icewm/keys' 'etc/icewm/winoptions'
         'etc/icewm/startup' 'etc/xdg/xdg-terminals.list' 'etc/xdg/mimeapps.list'
@@ -32,19 +34,21 @@ package() {
         printf 'reliefos-desktop: update pkgver to match configs/build-version\n' >&2
         return 1
     }
-    install -Dm644 "$policy/xdm-systemd.conf" \
-        "$pkgdir/usr/lib/systemd/system/xdm.service.d/50-reliefos.conf"
+    install -Dm644 "$policy/ly-systemd.conf" \
+        "$pkgdir/usr/lib/systemd/system/ly@tty1.service.d/50-reliefos.conf"
     sh "$root/tools/build/install-plymouth-theme.sh" "$root" "$pkgdir"
+    install -Dm644 "$policy/plymouth-quit-desktop.conf" \
+        "$pkgdir/usr/lib/systemd/system/plymouth-quit.service.d/60-reliefos-desktop.conf"
     install -Dm644 "$root/system/plymouth/dracut.conf" \
         "$pkgdir/usr/lib/dracut/dracut.conf.d/50-reliefos-plymouth.conf"
-    install -Dm644 "$policy/xdm-config" "$config/xdm/xdm-config"
-    install -d "$config/xdm"
-    sed 's|/usr/lib/X11/xdm/pixmaps/|/usr/share/xdm/pixmaps/|' \
-        "$xorg/xdm-Xresources" > "$config/xdm/Xresources"
-    install -m644 "$xorg/xdm-Xservers" "$config/xdm/Xservers"
+    install -Dm644 "$policy/ly.ini" "$config/ly/config.ini"
+    ln -s /etc/ly/lang "$config/ly/lang"
+    install -Dm644 "$policy/reliefos.desktop" "$pkgdir/usr/share/reliefos/xsessions/reliefos.desktop"
     printf 'icewm\n' > "$config/desktop-session"
     install -Dm644 "$xorg/xorg.conf" "$pkgdir/etc/X11/xorg.conf"
-    install -Dm755 -t "$pkgdir/usr/lib/reliefos" "$xorg/xorg-tty-wrapper" "$policy/xdm-session"
+    ln -s /run/reliefos-xorg/session.conf "$pkgdir/etc/X11/reliefos-session.conf"
+    install -Dm755 -t "$pkgdir/usr/lib/reliefos" \
+        "$xorg/xorg-tty-wrapper" "$xorg/xorg-prepare" "$policy/xorg-login-server" "$policy/desktop-session"
     install -Dm700 "$policy/reliefnt-usblp" "$pkgdir/usr/lib/cups/backend/reliefnt-usblp"
     install -Dm755 "$policy/icewm-startup" "$pkgdir/etc/icewm/startup"
     install -Dm644 "$policy/org.reliefos.St.desktop" "$pkgdir/usr/share/applications/org.reliefos.St.desktop"

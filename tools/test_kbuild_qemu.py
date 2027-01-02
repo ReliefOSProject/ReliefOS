@@ -190,7 +190,7 @@ def main() -> None:
         if "[kbuild-qa] DONE static=0 dynamic=0" not in text:
             raise AssertionError("guest POSIX I/O runner returned failure")
         probe = Probe(qmp, output)
-        probe.frame("xdm")
+        probe.frame("ly")
         xorg.greeter_login(probe, process)
         xorg.wait_session(probe, process, "icewm", timeout=90)
         probe.click(300, 200)
@@ -264,7 +264,7 @@ def main() -> None:
         (output / "results.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n")
     if not metadata["source_unchanged"]:
         raise AssertionError("source image changed")
-    print("PASS: shipped hashes, 52 POSIX I/O checks per linkage mode, XDM/IceWM/fileman/taskmgr")
+    print("PASS: shipped hashes, 52 POSIX I/O checks per linkage mode, Ly/IceWM/fileman/taskmgr")
 
 
 if __name__ == "__main__":

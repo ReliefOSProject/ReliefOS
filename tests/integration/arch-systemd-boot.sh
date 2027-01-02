@@ -4,17 +4,11 @@ set -euo pipefail
 export LC_ALL=C
 exec > /dev/console 2>&1
 report_failure() {
-    local line=$1 status=$2 logfile
+    local line=$1 status=$2
     trap - ERR
     printf '[arch-systemd] collecting diagnostics line=%s status=%s\n' "$line" "$status"
-    systemctl --no-pager --full status xdm.service || true
-    journalctl -b -u xdm.service --no-pager -n 40 || true
-    for logfile in /var/log/reliefos-xdm/xdm.log /var/log/Xorg.0.log; do
-        if [[ -r $logfile ]]; then
-            printf '[arch-systemd] diagnostic %s\n' "$logfile"
-            tail -120 "$logfile"
-        fi
-    done
+    systemctl show ly@tty1.service plymouth-quit.service getty@tty1.service \
+        -p Id -p ActiveState -p SubState -p Result -p ExecMainStatus || true
     printf '[arch-systemd] failed line=%s status=%s\n' "$line" "$status"
     exit "$status"
 }
@@ -43,9 +37,11 @@ printf '[arch-systemd] real root=%s boot=%s release=%s\n' \
 
 systemctl is-active multi-user.target systemd-journald.service systemd-udevd.service \
     systemd-logind.service systemd-networkd.service systemd-resolved.service dbus.service
-if [[ -e /etc/systemd/system/display-manager.service ]]; then
-    systemctl is-active xdm.service
-    [[ -S /tmp/.X11-unix/X0 ]]
+if [[ -L /etc/systemd/system/graphical.target.wants/ly@tty1.service ]]; then
+    systemctl is-active ly@tty1.service
+    [[ $(systemctl show ly@tty1.service -p TTYPath --value) == /dev/tty1 ]]
+    [[ $(systemctl show getty@tty1.service -p ActiveState --value) == inactive ]]
+    [[ ! -S /tmp/.X11-unix/X0 ]]
     terminal_id=$(runuser -u nobody -- xdg-terminal-exec --print-id)
     terminal_command=$(runuser -u nobody -- xdg-terminal-exec --print-cmd /usr/bin/true)
     printf '[arch-systemd] default terminal=%s\n' "$terminal_id"

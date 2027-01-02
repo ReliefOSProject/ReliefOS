@@ -2,8 +2,8 @@
 """Boot the Xorg image on QEMU standard VGA and verify the tty1 session.
 
 The scenario is the acceptance walk-through from the desktop task: tty1 runs the
-XDM/Xorg/IceWM graphical session, tty2-tty6 stay text logins that accept typed
-input, Ctrl+Alt+Fn switches the display both ways, and the guest's XDM lifecycle
+Ly login and Xorg/IceWM session, tty2-tty6 stay text logins that accept typed
+input, Ctrl+Alt+Fn switches the display both ways, and the guest's login lifecycle
 record is captured as the evidence log that tools/test_xorg_qemu.py validates.
 """
 from pathlib import Path
@@ -13,7 +13,7 @@ import shutil
 import subprocess
 import time
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 from kernel_log import component
 from test_installer_accounts_qemu import Probe
@@ -67,143 +67,80 @@ def login(probe, process, name, user, password, prompt_needle):
                f"echo {marker} >/dev/ttyS0", marker)
 
 
-GREETER_NEEDLE = "unsecure"   # xlogin's banner; gone once a session runs
-
-
-def classify_greeter_text(text):
-    """Classify one panel OCR result without treating missing OCR as progress."""
-    normalized = re.sub(r"[^a-z0-9:]+", " ", text.lower())
-    if re.search(r"\bpassword\s*:", normalized):
-        return "password"
-    if re.search(r"\blogin\s*:", normalized):
-        return "login"
-    if GREETER_NEEDLE not in normalized:
-        return "session"
-    return "unknown"
-
-
-def _bright_panel_bbox(frame):
-    """Find xlogin's neutral white/gray panel, ignoring terminal glyphs."""
-    width, height = frame.size
-    pixels = frame.load()
-
-    def bright(pixel):
-        colors = pixel[:3]
-        return min(colors) >= 180 and max(colors) - min(colors) <= 20
-
-    # Upstream xlogin's fixed-size gray panel spans about one third of a full
-    # HD display; the X logo can remove another part from a neutral-color run.
-    # A bright wallpaper band (the pale sky) is bright too, but it runs edge
-    # to edge.  Only rows whose widest bright run keeps a margin on both
-    # sides can belong to the centered panel.
-    edge = width * 0.08
-    row_hits = []
-    for y in range(height):
-        if sum(bright(pixels[x, y]) for x in range(width)) < width * 0.25:
-            continue
-        runs = []
-        start = None
-        for x in range(width):
-            if bright(pixels[x, y]):
-                if start is None:
-                    start = x
-            elif start is not None:
-                runs.append((start, x))
-                start = None
-        if start is not None:
-            runs.append((start, width))
-        left, right = max(runs, key=lambda run: run[1] - run[0], default=(0, 0))
-        if left >= edge and right <= width - edge:
-            row_hits.append(y)
-    if len(row_hits) < max(20, height // 20):
+def greeter_username(text):
+    """Match the user selector on Ly's X11 login panel, never a getty prompt."""
+    if not re.search(r"(?im)^\s*x11\s+<\s*ReliefOS\b", text):
         return None
-    # Text and the separator split individual rows.  Group rows into bands
-    # tolerating short gaps, then aggregate each band so a single row cannot
-    # select only half of the white surface.  The panel is the largest band.
-    # A short text label can hide several full rows when the centered panel
-    # is only just wide enough to pass the screen-relative row threshold.
-    # On 1280x800 captures, allow the ten-row jump around xlogin's label.
-    gap = max(10, height // 100)
-    bands = [[row_hits[0]]]
-    for y in row_hits[1:]:
-        if y - bands[-1][-1] <= gap:
-            bands[-1].append(y)
-        else:
-            bands.append([y])
-    best = None
-    for band in bands:
-        if len(band) < max(20, height // 20):
-            continue
-        min_hits = int(len(band) * .70)
-        xs = [x for x in range(width)
-              if sum(bright(pixels[x, y]) for y in band) >= min_hits]
-        x_runs = []
-        for x in xs:
-            if not x_runs or x != x_runs[-1][-1] + 1:
-                x_runs.append([x])
-            else:
-                x_runs[-1].append(x)
-        columns = max(x_runs, key=len, default=[])
-        if len(columns) < width * 0.25:
-            continue
-        # xlogin's panel is centered with a margin on every side.  A running
-        # st is also a bright rectangle, but it touches the display edge
-        # and must not keep the session probe in the greeter state.
-        if (columns[0] < width * 0.10 or columns[-1] >= width * 0.90 or
-                band[0] < height * 0.10 or band[-1] >= height * 0.90):
-            continue
-        bbox = (columns[0], band[0], columns[-1] + 1, band[-1] + 1)
-        area = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1])
-        if best is None or area > best[0]:
-            best = (area, bbox)
-    return best[1] if best else None
+    if not re.search(r"(?im)^\s*password\b", text):
+        return None
+    user = re.search(r"(?im)^\s*login\s+<\s*([a-z0-9._-]+?)_?\s*>", text)
+    return user.group(1) if user else None
 
 
 def greeter_ocr(frame):
-    """OCR only xlogin's panel and label area, avoiding the surrounding VT."""
-    bbox = _bright_panel_bbox(frame)
-    if bbox is None:
+    """Locate the text box at native resolution, excluding the border and title."""
+    x, y = frame.width // 2, frame.height // 2
+    center = frame.convert("L").crop((x - 300, y - 150, x + 300, y + 150))
+    bounds = center.getbbox()
+    if not bounds:
         return ""
-    panel = frame.crop(bbox)
-    # psm 11 keeps the two labels as separate sparse text.  The label crop is
-    # a fallback for the serif Password label, which psm 6 often drops.
-    text = ocr(panel, psm=11)
-    left = panel.crop((int(panel.width * .08), int(panel.height * .35),
-                       int(panel.width * .36), int(panel.height * .78)))
-    return text + "\n" + ocr(left, psm=6)
+    left, top, right, bottom = bounds
+    if not (300 <= right - left <= 550 and 120 <= bottom - top <= 220):
+        return ""
+    panel = center.crop((left + 4, top + 17, right - 4, bottom - 6))
+    return ocr(ImageOps.invert(panel), psm=6)
 
 
-def greeter_stage(frame):
-    """Return login/password/session/unknown from an auditable frame crop."""
-    return classify_greeter_text(greeter_ocr(frame))
+def wait_ly(probe, process, name, timeout=45):
+    """Require the same selected account on two consecutive frames."""
+    deadline = time.monotonic() + timeout
+    previous = None
+    while time.monotonic() < deadline:
+        assert process.poll() is None, "QEMU exited during login"
+        current = greeter_username(greeter_ocr(probe.frame(name)))
+        if current and current == previous:
+            return current
+        previous = current
+        time.sleep(.5)
+    raise AssertionError(f"Ly login panel did not become ready on {name}")
 
 
-def lifecycle_events(log):
-    """Extract only the authenticated non-root session lifecycle events."""
-    patterns = (
-        ("PAM authentication accepted", re.compile(r"PAM authentication accepted\b")),
-        ("icewm started for uid", re.compile(r"icewm started for uid=(?!0\b)[1-9][0-9]*\b")),
-        ("st started", re.compile(r"st started\b")),
-        ("xdm session ended", re.compile(r"xdm session ended\b")),
-        ("tty1 restored to text login", re.compile(r"tty1 restored to text login\b")),
-    )
-    matches = []
-    for name, pattern in patterns:
-        match = pattern.search(log)
-        if match:
-            matches.append((match.start(), name))
-    return [name for _, name in sorted(matches)]
+def greeter_login(probe, process, *, username="test", password="test", timeout=45):
+    """Select a fixture account with Ly's arrow keys before typing its password."""
+    selected = wait_ly(probe, process, "tty1-greeter", timeout)
+    if selected != username:
+        probe.key("up")
+        seen = set()
+        while selected != username:
+            if selected in seen:
+                raise AssertionError(f"Ly did not offer the test account {username}")
+            seen.add(selected)
+            probe.key("right")
+            selected = wait_ly(probe, process, "tty1-user", timeout)
+        probe.key("down")
+    probe.text(password)
+    probe.key("ret")
 
 
-def require_event_order(log):
-    """Require the authenticated XDM lifecycle to be recorded in order."""
-    expected = [
-        "PAM authentication accepted", "icewm started for uid",
-        "st started", "xdm session ended", "tty1 restored to text login",
-    ]
-    actual = lifecycle_events(log)
-    if actual != expected:
-        raise AssertionError(f"invalid XDM lifecycle order: {actual!r}")
+# Ly records the Xauthority command in its private log. Only these literal
+# events may cross the guest boundary, including on the failure path.
+LY_EVENTS = ("grep -oF -e 'validating account' -e 'setting vt to vt1' "
+             "-e 'logged out' /var/log/reliefos-ly/ly.log")
+XORG_LOG = "cat /var/log/Xorg.0.log /home/test/.local/state/xorg/Xorg.0.log"
+
+
+def session_uid(processes):
+    """Verify IceWM and st run under the same ordinary user."""
+    def find(name):
+        match = re.search(rf"(?m)^\s*(\d+)\s+(\d+)\s+\S+\s+{name}\s*$", processes)
+        if not match or match[1] == "0":
+            raise AssertionError(f"no ordinary user running {name}")
+        return match[1]
+
+    uid = find("icewm")
+    if find("st") != uid:
+        raise AssertionError("IceWM and st belong to different users")
+    return uid
 
 
 def require_vt_handshake(serial_text):
@@ -239,41 +176,6 @@ def wait_serial_after(serial, needle, process, offset, timeout=30):
     raise AssertionError(f"Missing serial output after current action: {needle}")
 
 
-def greeter_login(probe, process, *, timeout=45):
-    """Sign in at the XDM xlogin greeter: name first, then the password."""
-    wait_greeter_stage(probe, process, "login", "tty1-greeter", timeout=timeout)
-    print("xorg-vm: greeter:", repr(greeter_ocr(probe.frame("tty1-greeter-detail"))[:400]), flush=True)
-    # Re-focus after a VT acquire.  XDM may redraw before Xorg has delivered
-    # the first post-acquire pointer/keyboard event to the input widget.
-    probe.click(700, 310)
-    probe.text("test")
-    probe.key("ret")            # accept the name; xlogin swaps in the password
-    wait_greeter_stage(probe, process, "password", "tty1-greeter-password", timeout=timeout)
-    # Return advances xlogin to its password entry. Keep that keyboard focus;
-    # field positions differ between the white and packaged gray resources.
-    probe.text("test")
-    probe.key("ret")            # submit
-
-
-def wait_greeter_stage(probe, process, expected, name, timeout=45):
-    """Wait for a specific xlogin stage using a panel-scoped OCR observation."""
-    deadline = time.monotonic() + timeout
-    observed = ""
-    stable = 0
-    while time.monotonic() < deadline:
-        assert process.poll() is None, "QEMU exited during login"
-        frame = probe.frame(name)
-        observed = greeter_stage(frame)
-        if observed == expected:
-            stable += 1
-            if stable >= 2:
-                return
-        else:
-            stable = 0
-        time.sleep(.5)
-    raise AssertionError(f"XDM greeter did not reach {expected!r}; observed {observed!r}")
-
-
 def session_st_bounds(frame):
     """Find st's default black client surface enclosed by the WM frame.
 
@@ -300,8 +202,9 @@ def session_st_bounds(frame):
                 # A thin black frame edge can join the surface beside the
                 # title. Keep rows/columns dominated by the client itself.
                 surface = component.crop(bounds)
-                columns = surface.resize((surface.width, 1), Image.Resampling.BOX)
-                rows = surface.resize((1, surface.height), Image.Resampling.BOX)
+                box = getattr(Image, "Resampling", Image).BOX
+                columns = surface.resize((surface.width, 1), box)
+                rows = surface.resize((1, surface.height), box)
                 xs = columns.point(lambda value: 255 if value >= 128 else 0).getbbox()
                 ys = rows.point(lambda value: 255 if value >= 128 else 0).getbbox()
                 if xs and ys:
@@ -329,27 +232,50 @@ def wait_session(probe, process, name, timeout=45):
     raise AssertionError(f"IceWM/st session never became visible on {name}")
 
 
+def graphical_marker_visible(text, marker):
+    """Accept a fresh shell output line, never the command echo containing it."""
+    return any(line.strip() == marker for line in text.splitlines())
+
+
+def graphical_terminal_text(frame):
+    """Read the terminal client alone so adjacent windows cannot merge lines."""
+    bounds = session_st_bounds(frame)
+    return ocr(frame.crop(bounds)) if bounds else ""
+
+
+def wait_graphical_marker(probe, process, marker, timeout=30):
+    """Wait for actual terminal output after typing in the restored X session."""
+    deadline = time.monotonic() + timeout
+    last = ""
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError("QEMU exited during graphical input confirmation")
+        last = graphical_terminal_text(probe.frame("graphical-command-output"))
+        if graphical_marker_visible(last, marker):
+            return
+        time.sleep(.5)
+    raise AssertionError("no fresh graphical shell output: " + repr(last))
+
+
 def st_marker(probe, serial, process, marker, command=None):
-    """Prove that input reached the st shell by observing its serial marker."""
-    command = command or f"echo {marker} >/dev/ttyS0"
-    offset = len(serial.read_text(errors="replace")) if serial.exists() else 0
-    # IceWM keeps the keyboard focus with the pointer, and the greeter login
-    # clicks leave the pointer outside the session st that xdm-session
-    # places at +0+0.  Click the terminal first, the same way greeter_login
-    # focuses the login field before typing.
+    """Check ordinary shell output on-screen and explicit QA helpers over serial."""
     probe.click(300, 200)
-    probe.text(command)
-    probe.key("ret")
-    wait_serial_after(serial, marker, process, offset, timeout=20)
+    if command is None:
+        probe.text(f"echo {marker}")
+        probe.key("ret")
+        wait_graphical_marker(probe, process, marker)
+        return
+    serial_run(probe, serial, process, command, marker, timeout=20)
 
 
-def switch_vt(probe, serial, process, number):
+def switch_vt(probe, serial, process, number, *, graphical=True):
     """Switch and wait for the kernel's active-VT trace, not a fixed sleep."""
     offset = len(serial.read_text(errors="replace")) if serial.exists() else 0
     probe.key(f"ctrl-alt-f{number}")
-    wait_serial_after(serial, f"VT active {number} graphics={'1' if number == 1 else '0'}",
+    acquire = number == 1 and graphical
+    wait_serial_after(serial, f"VT active {number} graphics={int(acquire)}",
                       process, offset, timeout=20)
-    if number == 1:
+    if acquire:
         # The active trace precedes the VT_PROCESS acquire signal.  Xorg can
         # redraw the saved framebuffer before its input fds are resumed, so
         # wait for that handoff and let the signal handler settle before typing.
@@ -391,7 +317,7 @@ def collect(probe, serial, process, tag, path=None, command=None, timeout=20):
     finish = text.find(end, start + len(begin))
     if start < 0 or finish < 0:
         raise AssertionError(f"serial markers incomplete for {tag}")
-    return text[start + len(begin):finish].strip("\n")
+    return text[start + len(begin):finish].strip("\r\n")
 
 
 def fresh_log_suffix(before, after, label):
@@ -416,10 +342,7 @@ def main() -> int:
     process, serial, qmp = boot([], IMAGE, OUTPUT)
     probe = None
     session_ready = False
-    xdm_before = ""
-    xdm_log = ""
-    xdm_delta = ""
-    xorg_log = ""
+    evidence = OUTPUT / "ly-evidence.log"
     try:
         deadline = time.monotonic() + 15
         while not qmp.exists() and time.monotonic() < deadline:
@@ -427,20 +350,11 @@ def main() -> int:
                 raise RuntimeError("QEMU exited before QMP became ready")
             time.sleep(.1)
         probe = Probe(qmp, OUTPUT)
-        # The greeter stage is scoped to the large white xlogin panel.  This
-        # avoids the permanent wait caused by full-screen OCR missing the
-        # serif Password label, while retaining the screenshot as evidence.
-        wait_greeter_stage(probe, process, "login", "tty1-graphical", timeout=120)
-
-        # Establish a root shell on tty2 before authentication so the final
-        # XDM log can be compared with a byte-for-byte pre-session snapshot.
-        # This prevents lifecycle records left in a prebuilt image from passing.
+        wait_ly(probe, process, "tty1-login", timeout=120)
         switch_vt(probe, serial, process, 2)
         login(probe, process, "tty2-baseline", "root", "root", "login:")
-        xdm_before = collect(probe, serial, process, "XDM-BASELINE", path="/var/log/xdm.log")
-        switch_vt(probe, serial, process, 1)
-        wait_greeter_stage(probe, process, "login", "tty1-greeter-return")
-
+        before = collect(probe, serial, process, "LY-BASELINE", command=LY_EVENTS)
+        switch_vt(probe, serial, process, 1, graphical=False)
         try:
             greeter_login(probe, process)
             wait_session(probe, process, "tty1-session-live")
@@ -448,27 +362,12 @@ def main() -> int:
             session_ready = True
         except AssertionError as error:
             fail(f"tty1 session did not replace the greeter: {error}")
-            # Keep an unsuccessful hand-off actionable.  The framebuffer only
-            # shows that xlogin remained visible; the process table and Xorg
-            # log distinguish a dead server from a live server whose VT/evdev
-            # input path never resumed.  Collect through the same serial
-            # marker protocol used by the passing path so partial output
-            # cannot be mistaken for evidence.
             try:
                 switch_vt(probe, serial, process, 2)
-                failure_ps = collect(probe, serial, process,
-                                     "GREETER-FAIL-PS", command="ps")
-                failure_xorg = collect(probe, serial, process,
-                                       "GREETER-FAIL-XORG", path="/var/log/Xorg.0.log")
-                failure_xdm = collect(probe, serial, process,
-                                      "GREETER-FAIL-XDM", path="/var/log/xdm.log")
-                failure_session = collect(probe, serial, process,
-                                          "GREETER-FAIL-XSESSION",
-                                          path="/home/test/.xsession-errors")
-                (OUTPUT / "greeter-failure-ps.txt").write_text(failure_ps + "\n")
-                (OUTPUT / "greeter-failure-Xorg.0.log").write_text(failure_xorg + "\n")
-                (OUTPUT / "greeter-failure-xdm.log").write_text(failure_xdm + "\n")
-                (OUTPUT / "greeter-failure-xsession-errors").write_text(failure_session + "\n")
+                for tag, command in (("PROCS", "ps -eo uid,pid,tty,comm"),
+                                     ("XORG", XORG_LOG), ("LY", LY_EVENTS)):
+                    result = collect(probe, serial, process, tag, command=command)
+                    (OUTPUT / f"greeter-failure-{tag}.log").write_text(result + "\n")
             except (AssertionError, RuntimeError) as diagnostic_error:
                 fail(f"greeter failure diagnostics unavailable: {diagnostic_error}")
 
@@ -512,61 +411,29 @@ def main() -> int:
             serial_run(probe, serial, process,
                        "echo TTY2-AFTER-ISOLATION >/dev/ttyS0", "TTY2-AFTER-ISOLATION")
 
-            # Capture the real process table, then terminate IceWM through the
-            # st shell.  This exercises XDM's session-ended and tty1 getty
-            # handoff paths instead of leaving the session alive at teardown.
-            processes = collect(probe, serial, process, "SESSION-PROCS", command="ps")
-            icewm = re.search(r"(?im)^\s*(\d+)\s+.*\bicewm(?:\s|$)", processes)
-            if re.search(r"(?im)(?:getty|login\.elf).*tty1\b", processes):
-                fail(f"text getty/login still owns tty1 during the graphical session: {processes!r}")
-            if not icewm:
-                fail(f"session process table has no IceWM pid: {processes!r}")
-            else:
-                icewm_pid = icewm.group(1)
-                switch_vt(probe, serial, process, 1)
-                wait_session(probe, process, "tty1-before-exit")
-                st_marker(probe, serial, process, "XORG-EXIT-REQUEST",
-                             f"echo XORG-EXIT-REQUEST >/dev/ttyS0; kill {icewm_pid}")
-                # XDM may immediately present a fresh greeter after the user
-                # session ends.  First collect that end event, then terminate
-                # the display manager itself to exercise tty1's text fallback.
-                switch_vt(probe, serial, process, 2)
-                session_log = collect(probe, serial, process,
-                                      "XDM-AFTER-SESSION", path="/home/test/.xsession-errors")
-                if "xdm session ended" not in session_log:
-                    fail("user session log has no session-ended event after IceWM termination")
-                # The root launcher merges its session-event sink only after
-                # XDM exits. Check that final log below, and stop the actual
-                # manager identified by its configured pid file: a process-name
-                # search can accidentally select the reliefos-xdm wrapper.
-                xdm_pid_output = collect(probe, serial, process, "XDM-PID", path="/run/xdm.pid")
-                # Kernel diagnostics share the serial stream, so only a
-                # standalone decimal line can be the pid file's contents.
-                xdm_pids = re.findall(r"(?m)^([1-9][0-9]*)\s*$", xdm_pid_output)
-                if len(xdm_pids) == 1:
-                    xdm_pid = xdm_pids[0]
-                    serial_run(probe, serial, process,
-                               f"echo TTY2-XDM-STOP >/dev/ttyS0; kill {xdm_pid}",
-                               "TTY2-XDM-STOP")
-                else:
-                    fail(f"XDM pid file invalid after session end: {xdm_pid_output!r}")
-                try:
-                    # Xorg has exited, so tty1 is now a text VT. Do not require
-                    # the graphics=1 handshake used for a live Xorg switch.
-                    probe.key("ctrl-alt-f1")
-                    wait_text(probe, process, "tty1-restored-login", "reliefos login:", timeout=60)
-                except AssertionError as error:
-                    fail(f"tty1 did not restore a text login after XDM exit: {error}")
-
+            processes = collect(probe, serial, process, "SESSION-PROCS",
+                                command="ps -eo uid=,pid=,tty=,comm=")
+            if re.search(r"(?m)\btty1\s+(?:agetty|login)\s*$", processes):
+                fail("text getty/login still owns tty1 during the graphical session")
+            uid = session_uid(processes)
+            live = collect(probe, serial, process, "LY-AUTH", command=LY_EVENTS)
+            auth = fresh_log_suffix(before, live, "Ly authentication")
+            switch_vt(probe, serial, process, 1)
+            wait_session(probe, process, "tty1-before-exit")
+            probe.click(300, 200)
+            probe.text("icesh logout")
+            probe.key("ret")
+            wait_text(probe, process, "logout-confirmation", "Confirm Logout", psm=11)
+            # IceWM initially focuses Cancel. Tab selects OK.
+            probe.key("tab")
+            probe.key("ret")
+            wait_ly(probe, process, "tty1-after-logout", timeout=60)
             switch_vt(probe, serial, process, 2)
-            serial_run(probe, serial, process,
-                       "echo TTY2-BACK >/dev/ttyS0", "TTY2-BACK")
-            xdm_log = collect(probe, serial, process, "XDM-LOG", path="/var/log/xdm.log")
-            xorg_log = collect(probe, serial, process, "XORG-LOG", path="/var/log/Xorg.0.log")
-            xdm_delta = fresh_log_suffix(xdm_before, xdm_log, "xdm.log")
-            (OUTPUT / "xdm-evidence.log").write_text(xdm_delta + "\n")
+            after = collect(probe, serial, process, "LY-LOGOUT", command=LY_EVENTS)
+            logout = fresh_log_suffix(live, after, "Ly logout")
+            evidence.write_text(f"{auth}\nicewm and st uid={uid}\n{logout}\n")
+            xorg_log = collect(probe, serial, process, "XORG-LOG", command=XORG_LOG)
             (OUTPUT / "Xorg.0.log").write_text(xorg_log + "\n")
-            print("xorg-vm: evidence captured", flush=True)
     finally:
         if probe is not None:
             try:
@@ -585,13 +452,10 @@ def main() -> int:
         require_vt_handshake(serial_text)
     except AssertionError as error:
         fail(f"kernel VT_PROCESS handshake evidence incomplete: {error}")
-    if xdm_delta:
-        try:
-            require_event_order(xdm_delta)
-        except AssertionError as error:
-            fail(f"XDM lifecycle evidence invalid: {error}")
-    elif session_ready:
-        fail("no fresh XDM lifecycle evidence was captured")
+    if session_ready:
+        from test_xorg_qemu import log_check
+        for error in log_check(evidence):
+            fail(error)
 
     if failures:
         print(f"xorg-vm: FAIL ({len(failures)} problems)")

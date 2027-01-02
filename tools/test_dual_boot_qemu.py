@@ -17,6 +17,7 @@ from test_arch_systemd_qemu import select_serial_diagnostics
 from test_installer_accounts_qemu import (Probe, install_gui, install_tty,
                                         USER_PASSWORD, ROOT_PASSWORD, login_tty)
 from test_vt_qemu import wait_text
+from test_xorg_vm_qemu import greeter_login, wait_ly, wait_session
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -173,29 +174,6 @@ def source_disk(images, output):
     return target
 
 
-def greeter_crop(frame):
-    """Observe the centered XDM panel at its native size on large framebuffers."""
-    width, height = min(frame.width, 1280), min(frame.height, 800)
-    left, top = (frame.width - width) // 2, (frame.height - height) // 2
-    return frame.crop((left, top, left + width, top + height)), left, top
-
-
-def wait_xdm(probe, process, name, timeout, expected="login"):
-    """Require two fresh, panel-scoped observations of the actual greeter state."""
-    from test_xorg_vm_qemu import greeter_stage
-    deadline, stable, observed = time.monotonic() + timeout, 0, "unknown"
-    while time.monotonic() < deadline:
-        assert process.poll() is None, "QEMU exited before the XDM greeter"
-        frame, _, _ = greeter_crop(probe.frame(name))
-        frame.save(probe.output / f"{name}-crop.png")
-        observed = greeter_stage(frame)
-        stable = stable + 1 if observed == expected else 0
-        if stable >= 2:
-            return
-        time.sleep(.5)
-    raise AssertionError(f"Missing XDM {expected} state; observed {observed}")
-
-
 def wait_installer_language(probe, serial, process, timeout):
     """Observe the actual wizard without depending on optional exec debug logs."""
     deadline, stable = time.monotonic() + timeout, 0
@@ -231,9 +209,7 @@ def boot_matrix(args, output):
                     if medium == "installer":
                         wait_installer_language(probe, serial, process, args.timeout)
                     else:
-                        wait_for(serial, process, lambda text: "VT graphics vt=1 enabled=1" in text,
-                                 "graphical login", args.timeout)
-                        wait_xdm(probe, process, "login", args.timeout)
+                        wait_ly(probe, process, "login", args.timeout)
                     record["passed"] = True
             except Exception as error:
                 record["error"] = str(error)
@@ -273,27 +249,10 @@ def inspect_install(disk, output, bios, uefi):
 
 
 def desktop_session(probe, serial, process, timeout):
-    """Authenticate at real XDM, then run Fileman in the Chinese IceWM session."""
-    from test_xorg_vm_qemu import _session_st_visible, _bright_panel_bbox
-    wait_xdm(probe, process, "xdm-login", timeout)
-    cropped, left, top = greeter_crop(probe.frame("xdm-panel"))
-    box = _bright_panel_bbox(cropped)
-    if box:
-        probe.click(left + (box[0] + box[2]) // 2, top + (box[1] + box[3]) // 2)
-    probe.text("alice")
-    probe.key("ret")
-    wait_xdm(probe, process, "xdm-password", timeout, expected="password")
-    probe.text(USER_PASSWORD)
-    probe.key("ret")
-    wait_for(serial, process, lambda text: "path=/usr/bin/icewm-session" in text,
-             "authenticated IceWM", timeout)
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if _session_st_visible(probe.frame("icewm-desktop")):
-            break
-        time.sleep(.5)
-    else:
-        raise AssertionError("Authenticated desktop terminal did not map")
+    """Authenticate at Ly, then run Fileman in the Chinese IceWM session."""
+    greeter_login(probe, process, username="alice", password=USER_PASSWORD, timeout=timeout)
+    wait_session(probe, process, "icewm-desktop", timeout=timeout)
+    probe.click(300, 200)
     probe.text("fileman &")
     probe.key("ret")
     wait_for(serial, process, lambda text: "path=/usr/lib/reliefos/apps/fileman/fileman.elf" in text,
@@ -365,9 +324,7 @@ def install_matrix(args, output):
                         wait_for(serial, process, lambda text: boot_evidence(text, target, args.expected_release, cpus=2),
                                  f"installed {name}/{target}", args.timeout)
                         if frontend == "gui":
-                            wait_for(serial, process, lambda text: "VT graphics vt=1 enabled=1" in text,
-                                     "installed graphical VT", args.timeout)
-                            wait_xdm(probe, process, "xdm", args.timeout)
+                            wait_ly(probe, process, "ly", args.timeout)
                             if target == "bios":
                                 desktop_session(probe, serial, process, args.timeout)
                         else:

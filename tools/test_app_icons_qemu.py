@@ -77,7 +77,7 @@ def main():
     try:
         session = Session(output)
         # Xorg/Fontconfig can take longer when another validation VM is running.
-        xorg.wait_greeter_stage(session.probe,session.process,'login','icon-greeter',timeout=120)
+        xorg.wait_ly(session.probe, session.process, 'icon-greeter',timeout=120)
         session.login()
         for app in args.apps:
             offset = len(session.serial.read_text(errors='replace'))

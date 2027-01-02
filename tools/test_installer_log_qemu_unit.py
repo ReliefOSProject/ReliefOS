@@ -56,6 +56,11 @@ class InstallerLogTests(unittest.TestCase):
 
 
 class DesktopProfileTests(unittest.TestCase):
+    base = {"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1", "linux-firmware-intel-1-1",
+            "iw-1-1", "wpa_supplicant-1-1", "iwd-1-1"}
+    graphical = {"reliefos-desktop-5.4.1-19", "reliefos-network-controller-1-1",
+                 "xorg-server-26.1.0-5", "ly-1.4.1-1", "icewm-3.8.0-1"}
+
     def check_profile(self, packages, session, *, console):
         directories = {
             "/var/lib/pacman/local": packages,
@@ -68,17 +73,19 @@ class DesktopProfileTests(unittest.TestCase):
             assert_desktop_profile(Path("target.ext4"), console)
 
     def test_console_profile_uses_pacman_without_desktop_packages(self):
-        self.check_profile({"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1"}, "", console=True)
+        self.check_profile(self.base, "", console=True)
 
     def test_icewm_profile_uses_pacman_packages_and_session(self):
-        self.check_profile({"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1",
-                            "reliefos-desktop-5.3.4-2", "xorg-server-21.1.18-1",
-                            "xorg-xdm-1.1.16-1", "icewm-3.8.0-1"}, "icewm\n", console=False)
+        self.check_profile(self.base | self.graphical, "icewm\n", console=False)
 
     def test_console_profile_rejects_graphical_packages(self):
-        with self.assertRaises(AssertionError):
-            self.check_profile({"glibc-2.42-1", "systemd-258-1", "pacman-7.0-1",
-                                "reliefos-desktop-5.3.4-2"}, "", console=True)
+        with self.assertRaisesRegex(AssertionError, "Console image includes"):
+            self.check_profile(self.base | {"ly-1.4.1-1"}, "", console=True)
+
+    def test_desktop_rejects_obsolete_manager(self):
+        with self.assertRaisesRegex(AssertionError, "Obsolete display manager"):
+            self.check_profile(self.base | self.graphical | {"xorg-xdm-1.1.17-1"},
+                               "icewm\n", console=False)
 
 
 if __name__ == "__main__":

@@ -142,7 +142,7 @@ def main():
             if process.poll() is not None or time.monotonic()>deadline: raise RuntimeError('QEMU startup failed')
             time.sleep(.1)
         probe = Probe(qmp, output)
-        xorg.wait_greeter_stage(probe, process, 'login', 'xdm-ready', timeout=120)
+        xorg.wait_ly(probe, process, 'ly-ready', timeout=120)
         if args.mode == 'tty':
             xorg.switch_vt(probe, serial, process, 2)
             wait_text(probe, process, 'tty2-ready', 'login:', timeout=30)

@@ -194,7 +194,7 @@ VMware xHCI 曾观察到虚拟 SuperSpeed 存储和全速键鼠枚举。既往 V
 ``tools/test_xhci_hub_qemu.py`` 另行验证两级全速 Hub 后的 U 盘、USB 键盘
 登录和相对鼠标、单独 U 盘拔插、整棵 Hub 树移除／重建，以及可选
 ``--modules`` 的挂载阻止卸载和卸载后重新枚举。使用 console backend 的测试
-副本，避免 XDM 在 TTY 键盘验证期间切换焦点。该脚本同样消费匹配镜像的
+副本，使 TTY 键盘验证可以独立进行。该脚本同样消费匹配镜像的
 ``--manifest``、内核仓原生 ``--probe``，并要求新建 ``--output``：
 
 .. code-block:: sh

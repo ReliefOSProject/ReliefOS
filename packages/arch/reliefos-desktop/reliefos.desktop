@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ReliefOS Desktop
+Name[ja]=ReliefOS デスクトップ
+Name[zh_CN]=ReliefOS 桌面
+Exec=/usr/lib/reliefos/desktop-session
+TryExec=/usr/lib/reliefos/desktop-session

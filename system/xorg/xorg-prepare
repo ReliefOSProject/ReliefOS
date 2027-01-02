@@ -1,0 +1,44 @@
+#!/bin/sh
+# Set up the framebuffer or generate a hardware-specific Xorg configuration.
+set -eu
+
+if [ ! -c /dev/dri/card0 ]; then
+    if [ -c /dev/fb0 ] && command -v fbset >/dev/null; then
+        fbset -fb /dev/fb0 -depth 32 || :
+    fi
+fi
+[ "$#" -eq 1 ] || exit 0
+config=$1
+rm -f -- "$config"
+
+pci=/sys/class/drm/card0/device
+if [ ! -c /dev/dri/card0 ] || [ ! -r "$pci/vendor" ] || [ ! -r "$pci/device" ]; then
+    exit 0
+fi
+vendor='' device='' cursor='' pageflip='' device_options=''
+read -r vendor < "$pci/vendor" || :
+read -r device < "$pci/device" || :
+case "$vendor:$device" in
+    # SVGA and VirtIO use hardware cursors. VirtIO also uses fenced flips.
+    0x15ad:0x0405)
+        cursor='s/Option "SWcursor" "true"/Option "SWcursor" "false"/'
+        ;;
+    0x1af4:0x1050)
+        cursor='s/Option "SWcursor" "true"/Option "SWcursor" "false"/'
+        pageflip='s/Option "PageFlip" "false"/Option "PageFlip" "true"/'
+        ;;
+    # The HD 520 uses software rendering with DRM damage updates.
+    0x8086:0x1916)
+        device_options='/Identifier "Card0"/a\
+    Driver "modesetting"\
+    Option "AccelMethod" "none"'
+        ;;
+    *) exit 0 ;;
+esac
+
+mkdir -p -- "${config%/*}"
+temporary=$(mktemp "$config.XXXXXX")
+trap 'rm -f -- "$temporary"' EXIT
+sed -e "$cursor" -e "$pageflip" -e "$device_options" /etc/X11/xorg.conf > "$temporary"
+chmod 644 "$temporary"
+mv -f -- "$temporary" "$config"
